@@ -52,6 +52,26 @@
    설명되며, 쓰기 엔드포인트 중 READ 권한으로 열리는 것은 본인 알림 읽음 처리와
    배포 신청 조회(by-content)뿐이다.
 
+## CI 첫 실행 실패(42건) 분석·수정
+
+main `a558705` CI: core E2E failures=0, qa-api pass=914/fail=42/known=6. 기대값을 느슨하게 바꾼 항목은
+없으며, 아래는 전부 페이로드·시드·호출 방식 정정 또는 실제 결함(500) 코드 수정이다.
+
+| 실패 | 원인(근거) | 처리 |
+|---|---|---|
+| 분류 노드·공통코드 그룹/아이템·템플릿 생성 400 + 후속 빈 ID 연쇄 10건 | 노드 코드 `^[A-Z_]{1,64}$`, 공통코드 groupKey/code `^[A-Z_]{1,49}$`, 템플릿 코드 `^[A-Z0-9-]+$`인데 스크립트가 숫자 접미사·`QA1`·밑줄 템플릿 코드를 사용 | 스크립트: 문자 접미사(`LETTERS`)·`QA_ITEM`·`QA-API-…`로 정정 |
+| 배너 생성 500 | `targetWindow:"_self"`가 DB CHECK(`SELF`/`BLANK`) 위반인데 DTO에 패턴 검증이 없어 500 | 스크립트 `SELF`로 정정 + 코드: `BannerUpsertRequest`에 `@Pattern(SELF|BLANK)` 추가(잘못된 값은 400) |
+| 게시물 생성 500 + 조회수/저자 게시물 빈 ID | 생성 응답이 `Boolean`인 API(태그·배너·팝업·저자·게시물 그룹·게시물)에서 `.data.id`를 추출해 ID가 비었고, 게시물은 groupId=0 FK 위반 500. 존재하지 않는 groupId도 500인 것은 실제 결함 | 스크립트: 고유값으로 목록 조회해 ID 확보(`lookup_id`) + 코드: `PostService`가 그룹 존재를 검증해 400 반환(`PostMapper.countGroupById`) |
+| 자산 메타데이터 필드 400, 자산 등록 400 + 후속 연쇄 7건 | `sortOrder` 필수 누락, SUPER_ADMIN 자산 등록은 `groupCode` 필수 | 스크립트: `sortOrder:1`, 업로드 URL 응답의 `groupCode`를 등록에 전달 |
+| VIEWER 자산/대시보드/통계 GET 403 8건 | 권한 설계가 아니라 시드 문제: VIEWER 역할에는 `ASSET_LIST/DASHBOARD READ`가 있으나 qa-viewer에 테넌트 그룹(`cms_user.group_id`, TENANT_GROUP)이 없어 서비스가 403 | 시드 보완: qa-e2e·qa-api 모두 qa-viewer(및 qa-author)에 ALPHA 그룹 지정, 기존 계정도 `ON CONFLICT DO UPDATE`로 보정 |
+| VIEWER 다운로드 URL 403 | fileKey 그룹 `qa`에 대한 테넌트 격리가 정상 동작한 것 | 스크립트: `ALPHA/nonexistent.txt`로 호출해 멤버 그룹에서 URL 발급 검증 |
+| VIEWER citations/import 415 | CSV 전용 엔드포인트에 JSON 본문이라 미디어타입 거부가 권한 검사보다 먼저 발생 | 스크립트: `text/csv` 유효 본문으로 호출해 403을 정확히 검증(기대값 완화 아님) |
+| 내보내기 6건 400 | 내보내기는 `mode`(PAGE/FILTERED_ALL)·`reason`이 필수인 감사 설계 | 스크립트: `{"mode":"FILTERED_ALL","reason":"QA API 전수 검증"}` 유효 본문으로 200 검증 |
+| 공개 자산 조회 400 | `storageUuid`는 32자 검증 | 스크립트: placeholder를 32자로 정정해 404 검증 |
+| 깨진 JSON hits 401 | publish 앱에 author 세션 쿠키를 보내 인증 실패가 본문 파싱보다 먼저 발생. 공개 엔드포인트는 무인증이 올바른 호출 | 스크립트: 공개 엔드포인트의 잘못된 입력 검증은 무인증으로 호출해 400 검증 |
+
+CI 재실행 전이므로 위 수정 후 qa-api 통과 여부는 미검증이다.
+
 ## 엔드포인트 전수 목록
 
 | 앱 | 메서드 | 경로 | 인증 | 권한(@PreAuthorize) | 핸들러 |

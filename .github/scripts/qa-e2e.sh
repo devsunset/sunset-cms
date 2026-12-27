@@ -176,12 +176,20 @@ core() {
   if command -v psql >/dev/null 2>&1; then
     PGPASSWORD="${SPRING_DATASOURCE_PASSWORD:-}" psql -h localhost -U "${SPRING_DATASOURCE_USERNAME:-cms_user}" \
       -d "${QA_DB_NAME:-sunset-cms}" -v ON_ERROR_STOP=1 -q <<SQL
-INSERT INTO cms_user (userid, username, password, account_status, must_change_password, role_id, created_by, updated_by)
-SELECT 'qa-viewer', 'QA 열람자', password, 'ACTIVE', false, 'VIEWER', userid, userid FROM cms_user WHERE userid = '$ADMIN_ID'
-ON CONFLICT (userid) DO NOTHING;
-INSERT INTO cms_user (userid, username, password, account_status, must_change_password, role_id, created_by, updated_by)
-SELECT 'qa-author', 'QA 작성자', password, 'ACTIVE', false, 'AUTHOR', userid, userid FROM cms_user WHERE userid = '$ADMIN_ID'
-ON CONFLICT (userid) DO NOTHING;
+INSERT INTO cms_user (userid, username, password, account_status, must_change_password, role_id, group_id, created_by, updated_by)
+SELECT 'qa-viewer', 'QA 열람자', password, 'ACTIVE', false, 'VIEWER',
+       (SELECT i.id FROM cms_common_code_item i
+          JOIN cms_common_code_group g ON g.id = i.group_id
+         WHERE g.group_key = 'TENANT_GROUP' AND i.code = 'ALPHA'),
+       userid, userid FROM cms_user WHERE userid = '$ADMIN_ID'
+ON CONFLICT (userid) DO UPDATE SET group_id = COALESCE(cms_user.group_id, EXCLUDED.group_id);
+INSERT INTO cms_user (userid, username, password, account_status, must_change_password, role_id, group_id, created_by, updated_by)
+SELECT 'qa-author', 'QA 작성자', password, 'ACTIVE', false, 'AUTHOR',
+       (SELECT i.id FROM cms_common_code_item i
+          JOIN cms_common_code_group g ON g.id = i.group_id
+         WHERE g.group_key = 'TENANT_GROUP' AND i.code = 'ALPHA'),
+       userid, userid FROM cms_user WHERE userid = '$ADMIN_ID'
+ON CONFLICT (userid) DO UPDATE SET group_id = COALESCE(cms_user.group_id, EXCLUDED.group_id);
 SQL
     local vjar=/tmp/qa-viewer.jar ajar=/tmp/qa-author.jar
     rm -f "$vjar" "$ajar"

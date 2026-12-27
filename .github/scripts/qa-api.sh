@@ -19,7 +19,7 @@ ADMIN_ID="${CMS_BOOTSTRAP_ADMIN_USERID:-admin}"
 BOOT_PW="${CMS_BOOTSTRAP_ADMIN_PASSWORD:-}"
 NEW_PW='CiE2e!Passw0rd'
 SUF="$(date +%s)$RANDOM"
-LETTERS="$(date +%s | tr '0-9' 'ABCDEFGHIJ')"
+LETTERS="$(echo "$(date +%s)$RANDOM" | tr '0-9' 'ABCDEFGHIJ')"
 PASS_N=0; FAIL_N=0; KNOWN_N=0
 FAIL_LIST=""
 
@@ -62,6 +62,12 @@ login() { # <jar> <userId> <password>
     "$(jq -n --arg u "$2" --arg p "$3" '{userId:$u,password:$p,force:true}')"
 }
 data_id() { echo "$BODY" | jq -r '.data.id // empty' 2>/dev/null; }
+# 생성 응답이 Boolean인 API(태그/배너/팝업/저자/게시물 그룹/게시물)는 목록에서 고유값으로 ID를 찾는다.
+lookup_id() { # <목록URL> <필드> <값>
+  req GET "$1" "$AJAR" -
+  echo "$BODY" | jq -r --arg f "$2" --arg v "$3" \
+    '[((.data // []) | if type == "array" then . else (.items // []) end)[] | select(.[$f] == $v) | .id][0] // empty' 2>/dev/null
+}
 
 AJAR=/tmp/qa-api-admin.jar; VJAR=/tmp/qa-api-viewer.jar
 rm -f "$AJAR" "$VJAR"
@@ -73,17 +79,22 @@ if [ "$CODE" != "200" ]; then
     "$(jq -n --arg c "$BOOT_PW" --arg n "$NEW_PW" '{currentPassword:$c,newPassword:$n}')"
   expect "관리자 비밀번호 변경(단독 실행)" "200"
 fi
-login "$VJAR" qa-viewer "$NEW_PW"
-if [ "$CODE" != "200" ] && command -v psql >/dev/null 2>&1; then
+# VIEWER는 테넌트 그룹(cms_user.group_id, TENANT_GROUP/ALPHA)이 있어야 자산·대시보드
+# 조회가 허용된다(그룹 없으면 서비스가 403). core 시드가 그룹 없이 만든 계정도 보정한다.
+if command -v psql >/dev/null 2>&1; then
   PGPASSWORD="${SPRING_DATASOURCE_PASSWORD:-}" psql -h localhost \
     -U "${SPRING_DATASOURCE_USERNAME:-cms_user}" -d "${QA_DB_NAME:-sunset-cms}" \
     -v ON_ERROR_STOP=1 -q <<SQL
-INSERT INTO cms_user (userid, username, password, account_status, must_change_password, role_id, created_by, updated_by)
-SELECT 'qa-viewer', 'QA 열람자', password, 'ACTIVE', false, 'VIEWER', userid, userid FROM cms_user WHERE userid = '$ADMIN_ID'
-ON CONFLICT (userid) DO NOTHING;
+INSERT INTO cms_user (userid, username, password, account_status, must_change_password, role_id, group_id, created_by, updated_by)
+SELECT 'qa-viewer', 'QA 열람자', password, 'ACTIVE', false, 'VIEWER',
+       (SELECT i.id FROM cms_common_code_item i
+          JOIN cms_common_code_group g ON g.id = i.group_id
+         WHERE g.group_key = 'TENANT_GROUP' AND i.code = 'ALPHA'),
+       userid, userid FROM cms_user WHERE userid = '$ADMIN_ID'
+ON CONFLICT (userid) DO UPDATE SET group_id = COALESCE(cms_user.group_id, EXCLUDED.group_id);
 SQL
-  login "$VJAR" qa-viewer "$NEW_PW"
 fi
+login "$VJAR" qa-viewer "$NEW_PW"
 expect "VIEWER 로그인" "200"
 
 # ---------------------------------------------------------------------------
@@ -95,13 +106,13 @@ req POST "$AUTHOR/api/admin/content/taxonomies/groups" "$AJAR" \
   "$(jq -n --arg c "QA_API_$SUF" '{code:$c,name:"QA API 그룹",enabled:true}')"
 expect "분류 그룹 생성" "200 201"; TG_ID=$(data_id)
 req POST "$AUTHOR/api/admin/content/taxonomies/nodes" "$AJAR" \
-  "$(jq -n --argjson g "${TG_ID:-0}" --arg c "QA_NODE_$SUF" '{groupId:$g,code:$c,name:"QA 노드",enabled:true}')"
+  "$(jq -n --argjson g "${TG_ID:-0}" --arg c "QA_NODE_$LETTERS" '{groupId:$g,code:$c,name:"QA 노드",enabled:true}')"
 expect "분류 노드 생성" "200 201"; TN_ID=$(data_id)
 req GET "$AUTHOR/api/admin/content/taxonomies/$TG_ID/root" "$AJAR" -
 expect "분류 루트 조회(행 매핑)" "200"
 req GET "$AUTHOR/api/admin/content/taxonomies/$TG_ID/search?q=QA" "$AJAR" -
 expect "분류 검색 조회(TaxonomySearchRow 매핑)" "200"
-req GET "$AUTHOR/api/admin/content/taxonomies/$TG_ID/nodes/code-availability?code=QA_NODE_$SUF" "$AJAR" -
+req GET "$AUTHOR/api/admin/content/taxonomies/$TG_ID/nodes/code-availability?code=QA_NODE_$LETTERS" "$AJAR" -
 expect "노드 코드 중복 확인" "200"
 req PATCH "$AUTHOR/api/admin/content/taxonomies/$TG_ID/move" "$AJAR" \
   "$(jq -n --argjson id "${TN_ID:-0}" '{id:$id,parentId:null,sortOrder:1}')"
@@ -111,40 +122,41 @@ expect "분류별 콘텐츠 조회" "200"
 
 # 공통 코드 그룹/아이템
 req POST "$AUTHOR/api/admin/system/code/groups" "$AJAR" \
-  "$(jq -n --arg k "QA_API_$SUF" '{groupKey:$k,groupName:"QA API 코드",description:"qa",enabled:true}')"
+  "$(jq -n --arg k "QA_API_$LETTERS" '{groupKey:$k,groupName:"QA API 코드",description:"qa",enabled:true}')"
 expect "공통코드 그룹 생성" "200 201"; CG_ID=$(data_id)
 req POST "$AUTHOR/api/admin/system/code/items" "$AJAR" \
-  "$(jq -n --argjson g "${CG_ID:-0}" '{groupId:$g,code:"QA1",name:"QA 항목",description:"qa",enabled:true}')"
+  "$(jq -n --argjson g "${CG_ID:-0}" '{groupId:$g,code:"QA_ITEM",name:"QA 항목",description:"qa",enabled:true}')"
 expect "공통코드 아이템 생성" "200 201"; CI_ID=$(data_id)
 req GET "$AUTHOR/api/admin/system/code/groups/$CG_ID/items" "$AJAR" -
 expect "공통코드 아이템 목록(행 매핑)" "200"
 req GET "$AUTHOR/api/admin/system/code/groups/$CG_ID/tree" "$AJAR" -
 expect "공통코드 트리 조회" "200"
-req GET "$AUTHOR/api/admin/system/code/groups/by-key/QA_API_$SUF" "$AJAR" -
+req GET "$AUTHOR/api/admin/system/code/groups/by-key/QA_API_$LETTERS" "$AJAR" -
 expect "공통코드 그룹 키 조회" "200"
 
 # 태그/배너/팝업/저자/게시물
 req POST "$AUTHOR/api/admin/site/tags" "$AJAR" \
   "$(jq -n --arg k "qa-api-$SUF" '{keyword:$k,displayLabel:"QA API",active:true}')"
-expect "태그 생성" "200 201"; TAG_ID=$(data_id)
+expect "태그 생성" "200 201"; TAG_ID=$(lookup_id "$AUTHOR/api/admin/site/tags" keyword "qa-api-$SUF")
 req POST "$AUTHOR/api/admin/site/tags" "$AJAR" \
   "$(jq -n --arg k "qa-api2-$SUF" '{keyword:$k,active:true}')"
-expect "태그2 생성" "200 201"; TAG2_ID=$(data_id)
+expect "태그2 생성" "200 201"; TAG2_ID=$(lookup_id "$AUTHOR/api/admin/site/tags" keyword "qa-api2-$SUF")
 req POST "$AUTHOR/api/admin/site/banners" "$AJAR" \
-  "$(jq -n '{title:"QA API 배너",placementCode:"QA_API",targetWindow:"_self",active:false}')"
-expect "배너 생성" "200 201"; BANNER_ID=$(data_id)
+  "$(jq -n --arg t "QA API 배너 $SUF" --arg pc "QA_API_$LETTERS" '{title:$t,placementCode:$pc,targetWindow:"SELF",active:false}')"
+expect "배너 생성" "200 201"; BANNER_ID=$(lookup_id "$AUTHOR/api/admin/site/banners" title "QA API 배너 $SUF")
 req POST "$AUTHOR/api/admin/site/popups" "$AJAR" \
-  "$(jq -n '{title:"QA API 팝업",channel:"WEB",contentType:"HTML",bodyHtml:"<p>qa</p>",dismissPolicy:"NONE",active:false}')"
-expect "팝업 생성" "200 201"; POPUP_ID=$(data_id)
+  "$(jq -n --arg t "QA API 팝업 $SUF" '{title:$t,channel:"WEB",contentType:"HTML",bodyHtml:"<p>qa</p>",dismissPolicy:"NONE",active:false}')"
+expect "팝업 생성" "200 201"; POPUP_ID=$(lookup_id "$AUTHOR/api/admin/site/popups" title "QA API 팝업 $SUF")
 req POST "$AUTHOR/api/admin/site/authors" "$AJAR" \
-  "$(jq -n '{displayName:"QA API 저자",active:true}')"
-expect "저자 생성" "200 201"; SITE_AUTHOR_ID=$(data_id)
+  "$(jq -n --arg n "QA API 저자 $SUF" '{displayName:$n,active:true}')"
+expect "저자 생성" "200 201"; SITE_AUTHOR_ID=$(lookup_id "$AUTHOR/api/admin/site/authors" displayName "QA API 저자 $SUF")
 req POST "$AUTHOR/api/admin/site/posts/groups" "$AJAR" \
   "$(jq -n --arg c "QAAPI$LETTERS" '{groupCode:$c,groupName:"QA API 게시물",active:true}')"
-expect "게시물 그룹 생성" "200 201"; PG_ID=$(data_id)
+expect "게시물 그룹 생성" "200 201"; PG_ID=$(lookup_id "$AUTHOR/api/admin/site/posts/groups" groupCode "QAAPI$LETTERS")
+[ -n "$PG_ID" ] || fail "게시물 그룹 ID 조회 실패(Boolean 응답 목록 조회)"
 req POST "$AUTHOR/api/admin/site/posts" "$AJAR" \
-  "$(jq -n --argjson g "${PG_ID:-0}" '{groupId:$g,title:"QA API 게시물",bodyHtml:"<p>qa</p>",status:"DRAFT",active:true}')"
-expect "게시물 생성" "200 201"; POST_ID=$(data_id)
+  "$(jq -n --argjson g "${PG_ID:-0}" --arg t "QA API 게시물 $SUF" '{groupId:$g,title:$t,bodyHtml:"<p>qa</p>",status:"DRAFT",active:true}')"
+expect "게시물 생성" "200 201"; POST_ID=$(lookup_id "$AUTHOR/api/admin/site/posts" title "QA API 게시물 $SUF")
 req PATCH "$AUTHOR/api/admin/site/posts/$POST_ID/view-count" "$AJAR" -
 expect "게시물 조회수 증가" "200"
 req GET "$AUTHOR/api/admin/site/authors/$SITE_AUTHOR_ID/posts" "$AJAR" -
@@ -232,7 +244,7 @@ req POST "$AUTHOR/api/assets/metadata-schemas" "$AJAR" \
   "$(jq -n --arg k "qa-api-$SUF" '{schemaKey:$k,title:"QA API 스키마",enabled:true,version:1}')"
 expect "자산 메타데이터 스키마 생성" "200 201"; MS_ID=$(data_id)
 req POST "$AUTHOR/api/assets/metadata-schemas/$MS_ID/fields" "$AJAR" \
-  "$(jq -n '{tabKey:"qa",fieldKey:"qaField",label:"QA 필드",fieldType:"TEXT",required:false,readOnly:false}')"
+  "$(jq -n '{tabKey:"qa",fieldKey:"qaField",label:"QA 필드",fieldType:"TEXT",required:false,readOnly:false,sortOrder:1}')"
 expect "자산 메타데이터 필드 생성" "200 201"; MF_ID=$(data_id)
 req GET "$AUTHOR/api/assets/metadata-schemas/$MS_ID" "$AJAR" -
 expect "자산 메타데이터 스키마 조회" "200"
@@ -243,13 +255,14 @@ expect "자산 메타데이터 스키마 해석" "200 404"
 req POST "$AUTHOR/api/storage/upload-url?filename=qa-api.txt&contentType=text/plain" "$AJAR" -
 expect "업로드 URL 발급" "200"
 UPLOAD_URL=$(echo "$BODY" | jq -r '.data.uploadUrl // empty'); FILE_KEY=$(echo "$BODY" | jq -r '.data.fileKey // empty')
+UPLOAD_GROUP=$(echo "$BODY" | jq -r '.data.groupCode // empty')
 if [ -n "$UPLOAD_URL" ] && [ -n "$FILE_KEY" ]; then
   CODE=$(curl -s --max-time 30 -X PUT -H 'Content-Type: text/plain' \
     --data-binary 'qa-api-asset-body' -o /tmp/qa-api-body -w '%{http_code}' "$UPLOAD_URL" 2>/dev/null) || CODE=000
   BODY=$(head -c 500 /tmp/qa-api-body 2>/dev/null | tr -d '\000')
   expect "서명 URL 바이트 업로드" "200 204"
   req POST "$AUTHOR/api/assets" "$AJAR" \
-    "$(jq -n --arg fk "$FILE_KEY" '{fileKey:$fk,originalName:"qa-api.txt",title:"QA API 자산",mimeType:"text/plain",fileSize:17,altText:"QA API 자산",tags:["qa-api"]}')"
+    "$(jq -n --arg fk "$FILE_KEY" --arg gc "$UPLOAD_GROUP" '{fileKey:$fk,groupCode:$gc,originalName:"qa-api.txt",title:"QA API 자산",mimeType:"text/plain",fileSize:17,altText:"QA API 자산",tags:["qa-api"]}')"
   expect "자산 등록" "200 201"; ASSET_ID=$(data_id)
   req GET "$AUTHOR/api/assets/$ASSET_ID" "$AJAR" -
   expect "자산 조회(AssetResponse 매핑)" "200"
@@ -280,10 +293,10 @@ else
 fi
 
 # 알림 템플릿/사용자/계정 신청/RBAC 조회 행 매핑
-req POST "$AUTHOR/api/admin/system/templates/QA_API_$SUF" "$AJAR" \
+req POST "$AUTHOR/api/admin/system/templates/QA-API-$SUF" "$AJAR" \
   "$(jq -n '{templateName:"QA API 템플릿",titleTpl:"제목",bodyTpl:"본문"}')"
 expect "알림 템플릿 생성" "200 201"
-req GET "$AUTHOR/api/admin/system/templates/QA_API_$SUF" "$AJAR" -
+req GET "$AUTHOR/api/admin/system/templates/QA-API-$SUF" "$AJAR" -
 expect "알림 템플릿 조회" "200"
 req POST "$AUTHOR/api/admin/system/users" "$AJAR" \
   "$(jq -n --arg u "qa-api-$SUF" --arg e "qa-api-$SUF@example.invalid" \
@@ -333,7 +346,7 @@ known "워커 ActiveQueryRow 매핑은 정적 수정+활성 질의 생성까지�
 # VIEWER 유효 본문 권한 거부(403 정확히)
 echo "== viewer forbidden with valid body =="
 req POST "$AUTHOR/api/admin/content/taxonomies/groups" "$VJAR" \
-  "$(jq -n --arg c "QA_V_$SUF" '{code:$c,name:"QA"}')"
+  "$(jq -n --arg c "QA_V_$LETTERS" '{code:$c,name:"QA"}')"
 expect "VIEWER 분류 그룹 생성 거부" "403"
 req POST "$AUTHOR/api/admin/site/tags" "$VJAR" "$(jq -n --arg k "qa-v-$SUF" '{keyword:$k}')"
 expect "VIEWER 태그 생성 거부" "403"
@@ -386,16 +399,16 @@ expect_not "깨진 CSV 가져오기 500 아님" "500"
 echo "== exhaustive loops (246 endpoints) =="
 placeholder() {
   echo "$1" | sed -e 's/{versionNo}/999/g' \
-    -e 's/{slug}/qa-nonexistent-slug/g' -e 's/{templateCode}/QA_NONEXISTENT/g' \
+    -e 's/{slug}/qa-nonexistent-slug/g' -e 's/{templateCode}/QA-NONEXISTENT/g' \
     -e 's/{userId}/qa-nonexistent/g' -e 's/{groupKey}/QA_NONEXISTENT/g' \
-    -e 's/{storageUuid}/qa-nonexistent/g' -e 's/{resourcePath}/qa.txt/g' \
+    -e 's/{storageUuid}/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/g' -e 's/{resourcePath}/qa.txt/g' \
     -e 's/{variant:.\+}/qa.webp/g' -E -e 's/\{[^}]+\}/999999999/g'
 }
 query_suffix() {
   case "$1" in
     */slug-availability) echo "?slug=qa-api-check-$SUF" ;;
     */code-availability) echo "?code=QA_API_CHECK" ;;
-    /api/storage/download-url) echo "?fileKey=qa%2Fnonexistent.txt" ;;
+    /api/storage/download-url) echo "?fileKey=ALPHA%2Fnonexistent.txt" ;;
     /api/storage/content) echo "?token=invalid-token" ;;
     /api/search) echo "?q=qa-api" ;;
     */daily) echo "?from=$FROM_D&to=$TO_D" ;;
@@ -428,7 +441,12 @@ while IFS=$'\t' read -r APP METHOD PATH_ AUTH VIEWER HAS_BODY; do
 
   # (b) VIEWER 권한
   if [ "$AUTH" = "protected" ]; then
-    req "$METHOD" "$URL" "$VJAR" "$BODY_ARG"
+    if [ "$PATH_" = "/api/admin/geo/citations/import" ]; then
+      req "$METHOD" "$URL" "$VJAR" 'engine,queryText,contentId,cited
+OTHER,qa,1,true' "text/csv"
+    else
+      req "$METHOD" "$URL" "$VJAR" "$BODY_ARG"
+    fi
     if [ "$VIEWER" = "deny" ]; then
       if [ "$METHOD" = "GET" ]; then expect "VIEWER 거부 $METHOD $PATH_" "403"
       else expect "VIEWER 거부(검증 선행 가능) $METHOD $PATH_" "400 403"; fi
@@ -452,15 +470,21 @@ while IFS=$'\t' read -r APP METHOD PATH_ AUTH VIEWER HAS_BODY; do
 
   # (c) 잘못된 입력: 빈 본문 + 깨진 JSON
   if [ "$HAS_BODY" = "1" ] && [ "$PATH_" != "/api/auth/logout" ]; then
-    req "$METHOD" "$URL" "$AJAR" '{}'
-    if is_export "$PATH_"; then expect "내보내기 빈 필터 $METHOD $PATH_" "200"
+    IJAR="$AJAR"; [ "$AUTH" = "public" ] && IJAR="-"
+    if is_export "$PATH_"; then
+      req "$METHOD" "$URL" "$AJAR" '{"mode":"FILTERED_ALL","reason":"QA API 전수 검증"}'
+      expect "내보내기 유효 본문(mode/reason) $METHOD $PATH_" "200"
+    else
+      req "$METHOD" "$URL" "$IJAR" '{}'
+    fi
+    if is_export "$PATH_"; then :
     elif [ "$PATH_" = "/api/admin/site/search/reindex-all" ]; then
       known "재색인 실행은 ES 부재로 정상/거부 판정 제외(실제 HTTP $CODE)"
     elif [ "$PATH_" = "/api/admin/geo/citations/import" ]; then
       expect "CSV 가져오기 잘못된 본문" "400 415"
     else expect "빈 본문 거부 $METHOD $PATH_" "400 404 409 422"; fi
     if [ "$PATH_" != "/api/admin/geo/citations/import" ]; then
-      req "$METHOD" "$URL" "$AJAR" '{broken-json'
+      req "$METHOD" "$URL" "$IJAR" '{broken-json'
       expect "깨진 JSON 거부 $METHOD $PATH_" "400"
     fi
   fi
@@ -737,7 +761,7 @@ echo "== cleanup deletes =="
 }
 [ -n "${MF_ID:-}" ] && { req DELETE "$AUTHOR/api/assets/metadata-schemas/$MS_ID/fields/$MF_ID" "$AJAR" -; expect "메타데이터 필드 삭제" "200"; }
 [ -n "${MS_ID:-}" ] && { req DELETE "$AUTHOR/api/assets/metadata-schemas/$MS_ID" "$AJAR" -; expect "메타데이터 스키마 삭제" "200"; }
-req DELETE "$AUTHOR/api/admin/system/templates/QA_API_$SUF" "$AJAR" -; expect "알림 템플릿 삭제" "200"
+req DELETE "$AUTHOR/api/admin/system/templates/QA-API-$SUF" "$AJAR" -; expect "알림 템플릿 삭제" "200"
 [ -n "${POST_ID:-}" ] && { req DELETE "$AUTHOR/api/admin/site/posts/$POST_ID" "$AJAR" -; expect "게시물 삭제" "200"; }
 [ -n "${PG_ID:-}" ] && { req DELETE "$AUTHOR/api/admin/site/posts/groups/$PG_ID" "$AJAR" -; expect "게시물 그룹 삭제" "200"; }
 [ -n "${SITE_AUTHOR_ID:-}" ] && { req DELETE "$AUTHOR/api/admin/site/authors/$SITE_AUTHOR_ID" "$AJAR" -; expect "저자 삭제" "200"; }

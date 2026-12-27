@@ -24,6 +24,8 @@ public interface PostMapper {
 
     long countPostsByGroupId(@Param("groupId") long groupId);
 
+    long countGroupById(@Param("groupId") long groupId);
+
     int deleteGroup(@Param("id") long id);
 
     List<PostRow> selectPosts(

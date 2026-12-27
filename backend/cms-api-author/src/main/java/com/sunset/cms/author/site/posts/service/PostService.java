@@ -78,6 +78,7 @@ public class PostService {
     @Transactional
     public boolean createPost(PostUpsertRequest body, Authentication authentication) {
         validateStatus(body.status());
+        requireGroup(body.groupId());
         String userId = requireUserId(authentication);
         return postMapper.insertPost(body, userId) > 0;
     }
@@ -85,6 +86,7 @@ public class PostService {
     @Transactional
     public boolean updatePost(long id, PostUpsertRequest body, Authentication authentication) {
         validateStatus(body.status());
+        requireGroup(body.groupId());
         String userId = requireUserId(authentication);
         if (postMapper.updatePost(id, body, userId) <= 0) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
@@ -106,6 +108,12 @@ public class PostService {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
         return true;
+    }
+
+    private void requireGroup(Long groupId) {
+        if (groupId == null || postMapper.countGroupById(groupId) <= 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "존재하지 않는 게시물 그룹입니다.");
+        }
     }
 
     private static void validateStatus(String status) {

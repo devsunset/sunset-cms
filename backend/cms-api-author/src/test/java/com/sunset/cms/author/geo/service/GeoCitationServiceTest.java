@@ -25,9 +25,9 @@ class GeoCitationServiceTest {
     void dashboardFillsEmptyEnginesAndDays() {
         String today = LocalDate.now(ZoneId.of("Asia/Seoul")).toString();
         when(geoMapper.selectCitationStatsByEngine(any()))
-                .thenReturn(List.of(new CitationEngineStatRow("CHATGPT", 4, 1)));
+                .thenReturn(List.of(new CitationEngineStatRow("CHATGPT", 4L, 1L)));
         when(geoMapper.selectCitationStatsByDay(any()))
-                .thenReturn(List.of(new CitationDayStatRow(today, 4, 1)));
+                .thenReturn(List.of(new CitationDayStatRow(today, 4L, 1L)));
 
         var dashboard = service.dashboard(7);
         assertThat(dashboard.totalChecks()).isEqualTo(4);

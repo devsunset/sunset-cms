@@ -1,6 +1,7 @@
 package com.sunset.cms.author.site.banners.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.OffsetDateTime;
 /**
@@ -16,7 +17,7 @@ public record BannerUpsertRequest(
         @Size(max = 500) String imageUrl,
         String bodyHtml,
         @Size(max = 500) String linkUrl,
-        @NotBlank @Size(max = 20) String targetWindow,
+        @NotBlank @Size(max = 20) @Pattern(regexp = "SELF|BLANK", message = "targetWindow는 SELF 또는 BLANK여야 합니다.") String targetWindow,
         Integer sortOrder,
         OffsetDateTime exposeFrom,
         OffsetDateTime exposeTo,

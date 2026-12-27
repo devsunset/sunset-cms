@@ -39,6 +39,12 @@
         WHERE id = #{id}
     </update>
 
+    <select id="countGroupById" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_post_group
+        WHERE id = #{groupId}
+    </select>
+
     <select id="countPostsByGroupId" resultType="long">
         SELECT COUNT(*)
         FROM cms_post
