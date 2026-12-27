@@ -2,6 +2,27 @@
 
 Docker는 사용하지 않습니다. 로컬 개발은 Podman Compose 하나로 전체 스택을 띄웁니다.
 
+## 원클릭 풀셋업 (권장)
+
+저장소 루트에서 스크립트 하나를 실행하면 Podman 설치 확인/설치, 비밀값 자동
+생성(`deploy/compose/.env`), 이미지 빌드, 전체 스택 기동, DB 마이그레이션·
+최초 관리자 확인, 헬스체크까지 자동으로 수행됩니다.
+
+```bash
+git clone https://github.com/devsunset/sunset-cms.git
+cd sunset-cms
+./full-setup.sh        # Linux (apt/dnf/yum/pacman/zypper 감지)
+```
+
+```bat
+full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
+```
+
+- 공개 사이트 http://localhost:3000, 관리자 포털 http://localhost:3001
+  (최초 관리자 `admin`, 비밀번호는 최초 1회 표시 + `deploy/compose/initial-admin.txt` 저장)
+- 멱등: 재실행해도 기존 `.env`와 데이터는 유지됩니다. `--dry-run`(Windows `-DryRun`)으로 단계만 확인 가능.
+- 아래 수동 절차는 스크립트가 내부에서 수행하는 것과 동일합니다.
+
 ## 사전 요구사항
 
 - Podman 4 이상 (Windows는 Podman Desktop, macOS는 `podman machine init && podman machine start`)

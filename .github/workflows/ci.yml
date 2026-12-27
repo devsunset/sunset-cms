@@ -449,3 +449,33 @@ jobs:
           else
             echo "quadlet generator not on runner; static check only"
           fi
+
+  setup-scripts:
+    name: Full-setup script syntax (bash, PowerShell, batch)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Bash syntax and ShellCheck
+        run: |
+          bash -n full-setup.sh
+          shellcheck full-setup.sh
+
+      - name: Full-setup dry-run smoke test
+        run: ./full-setup.sh --dry-run
+
+      - name: PowerShell parse check
+        shell: pwsh
+        run: |
+          $tokens = $null; $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path 'scripts/full-setup.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
+          Write-Host 'full-setup.ps1 parse ok'
+
+      - name: Batch launcher sanity check
+        run: |
+          test -f full-setup.bat
+          grep -q 'scripts\\full-setup.ps1' full-setup.bat
+          echo 'full-setup.bat ok'

@@ -160,6 +160,35 @@ DB 스키마는 author 백엔드 기동 시 Flyway 마이그레이션(`backend/c
 
 ## 시작하기
 
+### 원클릭 풀셋업 (권장)
+
+git에서 소스를 클론하고 스크립트 하나만 실행하면 Podman 설치부터 비밀값 생성,
+이미지 빌드, 전체 스택(author/publish/worker + PostgreSQL·Redis·Elasticsearch·Silo)
+기동, DB 마이그레이션·최초 관리자 생성 확인, 헬스체크까지 한 번에 셋팅됩니다.
+
+```bash
+git clone https://github.com/devsunset/sunset-cms.git
+cd sunset-cms
+./full-setup.sh        # Linux
+```
+
+```bat
+git clone https://github.com/devsunset/sunset-cms.git
+cd sunset-cms
+full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
+```
+
+- 완료되면 공개 사이트 http://localhost:3000, 관리자 포털 http://localhost:3001
+  로 접속합니다. 최초 관리자 아이디는 `admin`, 비밀번호는 최초 실행 시 한 번만
+  화면에 표시되고 `deploy/compose/initial-admin.txt`(커밋 금지)에 저장됩니다.
+  첫 로그인 시 비밀번호 변경이 강제됩니다.
+- 이미 설치·실행 중이면 건너뛰고 기존 `deploy/compose/.env` 값은 유지하므로
+  몇 번을 다시 실행해도 안전합니다(멱등).
+- 실제 설치 없이 단계만 확인하려면 `./full-setup.sh --dry-run`
+  (Windows: `full-setup.bat -DryRun`).
+- 종료: `podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env down`
+- 수동 설치·운영(단일 서버 Quadlet, Kubernetes Helm)은 `docs/install/`을 보세요.
+
 ### 사전 요구사항
 
 | 항목 | 비고 |
