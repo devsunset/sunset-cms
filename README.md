@@ -1,4 +1,4 @@
-# Sunset CMS
+# SUNSET CMS
 
 > GEO(Generative Engine Optimization) 플랫폼 — ChatGPT, Perplexity, Gemini, Claude 등 AI 검색엔진에 콘텐츠가 자동 인용되도록 콘텐츠를 생성, 관리, 최적화하는 범용 CMS 및 모니터링 시스템 구축 솔루션입니다.
 
