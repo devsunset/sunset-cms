@@ -72,6 +72,20 @@ main `a558705` CI: core E2E failures=0, qa-api pass=914/fail=42/known=6. 기대�
 
 CI 재실행 전이므로 위 수정 후 qa-api 통과 여부는 미검증이다.
 
+## CI 잔여 실패(7건) 분석·수정
+
+main `04e81c2` CI: core E2E failures=0, qa-api pass=964/fail=7/known=6. 기대값을 완화한 항목은
+없으며, 아래는 페이로드 정정 1건과 실제 결함 코드 수정 3종이다. 서버·PostgreSQL 로그로 원인을 확정했다.
+
+| 실패 | 원인(근거) | 처리 |
+|---|---|---|
+| 자산 메타데이터 필드 생성 400 | `tabKey` 허용값은 `BASIC/ADVANCED/TAGS`인데 스크립트가 `"qa"` 전송 | 스크립트: `tabKey:"BASIC"`으로 정정 |
+| 알림 템플릿 생성 500 + 조회/삭제 404 연쇄 | 매퍼가 `ON CONFLICT (template_code)` 업서트인데 V1 스키마에 `template_code` 유니크 제약이 없어 PostgreSQL이 "no unique or exclusion constraint matching the ON CONFLICT specification"으로 거부(컬럼 주석은 '유일'이라 설계 의도와 스키마 불일치) | 코드: Flyway `V5`에서 중복 행 정리(미삭제·최근 수정 우선) 후 유니크 인덱스 추가. 소프트 삭제 후 같은 코드 재생성 시 업서트가 `deleted_at/deleted_by`를 비워 되살리도록 매퍼도 수정 |
+| 깨진 JSON 거부 401 (`POST /api/public/account-requests`, `POST /api/content/contents/hits`) | 두 엔드포인트 모두 공개가 맞다(`SecurityConfig` permitAll / publish `allow-public-content-read=true`, 빈 본문 `{}`는 400 통과). 깨진 JSON만 `JsonBodyXssFilter`가 `sendError(400)`을 호출해 ERROR 디스패치가 `/error`에서 `anyRequest().authenticated()`에 걸려 원래 400이 401(AUTH-001)로 가려졌다 | 코드: `SecurityConfig`에 `dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()` 추가(CRLF/SQLi 필터의 `sendError`도 같은 가림 방지) + `JsonBodyXssFilter`가 표준 `ApiResponse`(COM-002) 본문으로 직접 400 반환. 기대값 400 유지 |
+| 태그 병합 500 | 병합이 출발 태그를 하드 삭제한 뒤 `cms_tag_merge_history`에 이력을 넣는데, 이력 FK가 `ON DELETE RESTRICT`라 FK 위반. 순서를 바꿔도 출발 태그 삭제가 막히고, 대상 태그도 이력 때문에 삭제할 수 없는 구조였다 | 코드: Flyway `V5`에서 이력에 출발/대상 키워드 스냅샷 컬럼 추가·백필, FK를 `ON DELETE SET NULL`(ID nullable)로 변경. 서비스는 이력(스냅샷 포함)을 먼저 남기고 출발 태그를 삭제한다. 감사 기록은 키워드로 유지되고 태그 삭제가 이력에 막히지 않는다 |
+
+CI 재실행 전이므로 위 수정 후 qa-api 통과 여부는 미검증이다(로컬에 Java가 없어 컴파일도 CI 확인 필요).
+
 ## 엔드포인트 전수 목록
 
 | 앱 | 메서드 | 경로 | 인증 | 권한(@PreAuthorize) | 핸들러 |

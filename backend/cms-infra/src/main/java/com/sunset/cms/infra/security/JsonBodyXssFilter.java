@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.sunset.cms.common.dto.response.ApiResponse;
+import com.sunset.cms.common.exception.ErrorCode;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,6 +21,7 @@ import org.owasp.encoder.Encode;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
 /**
@@ -68,7 +71,13 @@ public class JsonBodyXssFilter extends OncePerRequestFilter {
             filterChain.doFilter(wrapped, response);
         } catch (IOException | RuntimeException e) {
             log.warn("[XSS] JSON body sanitize failed: {}", e.getMessage());
-            response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Invalid request body");
+            // sendError는 ERROR 디스패치를 유발해 공개 엔드포인트에서 401로 가려질 수
+            // 있으므로 표준 ApiResponse 본문으로 직접 400을 반환한다.
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            response.setContentType("application/json");
+            objectMapper.writeValue(response.getWriter(),
+                    ApiResponse.error(ErrorCode.INVALID_INPUT.getCode(), "요청 본문이 올바른 JSON이 아닙니다."));
         }
     }
 

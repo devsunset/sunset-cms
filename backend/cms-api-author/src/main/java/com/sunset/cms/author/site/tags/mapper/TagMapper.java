@@ -43,5 +43,7 @@ public interface TagMapper {
 
     int deletePostTagByTagId(@Param("tagId") long tagId);
 
-    int insertMergeHistory(@Param("sourceTagId") long sourceTagId, @Param("targetTagId") long targetTagId, @Param("userId") String userId);
+    int insertMergeHistory(@Param("sourceTagId") long sourceTagId, @Param("targetTagId") long targetTagId,
+            @Param("sourceKeyword") String sourceKeyword, @Param("targetKeyword") String targetKeyword,
+            @Param("userId") String userId);
 }

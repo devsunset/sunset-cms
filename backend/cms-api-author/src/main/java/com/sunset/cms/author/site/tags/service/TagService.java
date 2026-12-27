@@ -84,8 +84,11 @@ public class TagService {
         }
         tagMapper.remapPostTag(body.sourceTagId(), body.targetTagId());
         tagMapper.deletePostTagByTagId(body.sourceTagId());
+        // 이력을 먼저 남긴다. 출발 태그를 지우면 FK(ON DELETE SET NULL)로
+        // source_tag_id는 비워지고, 키워드 스냅샷이 감사 기록으로 남는다(V5).
+        tagMapper.insertMergeHistory(body.sourceTagId(), body.targetTagId(),
+                source.keyword(), target.keyword(), requireUserId(authentication));
         tagMapper.deleteTag(body.sourceTagId());
-        tagMapper.insertMergeHistory(body.sourceTagId(), body.targetTagId(), requireUserId(authentication));
         return true;
     }
 

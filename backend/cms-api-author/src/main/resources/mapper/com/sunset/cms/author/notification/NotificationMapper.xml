@@ -98,7 +98,9 @@
             email_title_tpl = EXCLUDED.email_title_tpl,
             email_body_tpl = EXCLUDED.email_body_tpl,
             updated_by = EXCLUDED.updated_by,
-            updated_at = NOW()
+            updated_at = NOW(),
+            deleted_at = NULL,
+            deleted_by = NULL
     </insert>
 
     <update id="softDeleteTemplateByCode">

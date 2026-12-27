@@ -56,7 +56,7 @@
         DELETE FROM cms_post_tag_map WHERE tag_id = #{tagId}
     </delete>
     <insert id="insertMergeHistory">
-        INSERT INTO cms_tag_merge_history (source_tag_id, target_tag_id, merged_by)
-        VALUES (#{sourceTagId}, #{targetTagId}, #{userId})
+        INSERT INTO cms_tag_merge_history (source_tag_id, target_tag_id, source_keyword, target_keyword, merged_by)
+        VALUES (#{sourceTagId}, #{targetTagId}, #{sourceKeyword}, #{targetKeyword}, #{userId})
     </insert>
 </mapper>

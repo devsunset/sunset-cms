@@ -244,7 +244,7 @@ req POST "$AUTHOR/api/assets/metadata-schemas" "$AJAR" \
   "$(jq -n --arg k "qa-api-$SUF" '{schemaKey:$k,title:"QA API 스키마",enabled:true,version:1}')"
 expect "자산 메타데이터 스키마 생성" "200 201"; MS_ID=$(data_id)
 req POST "$AUTHOR/api/assets/metadata-schemas/$MS_ID/fields" "$AJAR" \
-  "$(jq -n '{tabKey:"qa",fieldKey:"qaField",label:"QA 필드",fieldType:"TEXT",required:false,readOnly:false,sortOrder:1}')"
+  "$(jq -n '{tabKey:"BASIC",fieldKey:"qaField",label:"QA 필드",fieldType:"TEXT",required:false,readOnly:false,sortOrder:1}')"
 expect "자산 메타데이터 필드 생성" "200 201"; MF_ID=$(data_id)
 req GET "$AUTHOR/api/assets/metadata-schemas/$MS_ID" "$AJAR" -
 expect "자산 메타데이터 스키마 조회" "200"
