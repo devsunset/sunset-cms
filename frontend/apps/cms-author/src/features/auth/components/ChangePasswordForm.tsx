@@ -103,10 +103,10 @@ export function ChangePasswordForm() {
                 autoComplete="current-password"
                 placeholder="현재 비밀번호(임시)"
                 className="h-10 rounded-none border-slate-300/70 bg-black/35 text-white placeholder:text-slate-400"
-                {...register('currentPassword')}
+                aria-required="true" aria-invalid={!!errors.currentPassword} {...register('currentPassword')}
               />
               {errors.currentPassword && (
-                <p className="mt-1 text-xs text-red-300">{errors.currentPassword.message}</p>
+                <p role="alert" className="mt-1 text-xs text-red-300">{errors.currentPassword.message}</p>
               )}
             </div>
             <div>
@@ -116,9 +116,9 @@ export function ChangePasswordForm() {
                 autoComplete="new-password"
                 placeholder="새 비밀번호"
                 className="h-10 rounded-none border-slate-300/70 bg-black/35 text-white placeholder:text-slate-400"
-                {...register('newPassword')}
+                aria-required="true" aria-invalid={!!errors.newPassword} {...register('newPassword')}
               />
-              {errors.newPassword && <p className="mt-1 text-xs text-red-300">{errors.newPassword.message}</p>}
+              {errors.newPassword && <p role="alert" className="mt-1 text-xs text-red-300">{errors.newPassword.message}</p>}
             </div>
             <div>
               <Input
@@ -127,10 +127,10 @@ export function ChangePasswordForm() {
                 autoComplete="new-password"
                 placeholder="새 비밀번호 확인"
                 className="h-10 rounded-none border-slate-300/70 bg-black/35 text-white placeholder:text-slate-400"
-                {...register('confirmPassword')}
+                aria-required="true" aria-invalid={!!errors.confirmPassword} {...register('confirmPassword')}
               />
               {errors.confirmPassword && (
-                <p className="mt-1 text-xs text-red-300">{errors.confirmPassword.message}</p>
+                <p role="alert" className="mt-1 text-xs text-red-300">{errors.confirmPassword.message}</p>
               )}
             </div>
             <div className="mt-2 flex justify-center">

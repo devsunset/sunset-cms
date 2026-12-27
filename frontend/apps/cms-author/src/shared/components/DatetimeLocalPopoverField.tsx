@@ -254,7 +254,7 @@ export function DatetimeLocalField({
                 months: 'p-1.5',
                 month: 'space-y-2',
                 month_caption:
-                  'relative flex items-center justify-center gap-2 py-1 text-sm font-semibold text-slate-900',
+                  'pointer-events-none relative flex items-center justify-center gap-2 py-1 text-sm font-semibold text-slate-900',
                 caption_label: 'text-sm font-semibold text-slate-900',
                 dropdowns: 'flex items-center justify-center gap-1.5',
                 months_dropdown:

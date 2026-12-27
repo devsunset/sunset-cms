@@ -15,8 +15,21 @@ function canShowClearButton(type: string): boolean {
   return type === 'text' || type === 'search' || type === 'url' || type === 'tel' || type === 'email';
 }
 
+/** QA(button-input-audit): 과도한 길이 입력이 그대로 제출되지 않도록 타입별 기본 상한. 명시 maxLength가 우선. */
+function defaultMaxLength(type: string): number | undefined {
+  switch (type) {
+    case 'email': return 254;
+    case 'tel': return 30;
+    case 'url': return 2048;
+    case 'password': return 128;
+    case 'text': return 1000;
+    case 'search': return 500;
+    default: return undefined;
+  }
+}
+
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type = 'text', clearable = true, clearAriaLabel, onClear, onChange, value, disabled, readOnly, ...props }, ref) => {
+  ({ className, type = 'text', clearable = true, clearAriaLabel, onClear, onChange, value, disabled, readOnly, maxLength, ...props }, ref) => {
     const innerRef = React.useRef<HTMLInputElement | null>(null);
     const isControlled = value != null;
     const [uncontrolledValue, setUncontrolledValue] = React.useState('');
@@ -81,6 +94,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <div className="relative">
         <input
           type={type}
+          maxLength={maxLength ?? defaultMaxLength(type)}
           className={cn(
             'border-input bg-card shadow-[inset_0_1px_2px_hsl(var(--sunset-shadow)/0.06)] ring-offset-background file:text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-base file:border-0 file:bg-transparent file:text-sm file:font-medium transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
             showClear ? 'pr-9' : null,

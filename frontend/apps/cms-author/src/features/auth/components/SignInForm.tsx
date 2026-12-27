@@ -295,9 +295,9 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                     autoComplete="username"
                     placeholder="아이디를 입력하세요"
                     className="h-11 w-full rounded-lg border-white/25 bg-white/10 px-3 py-2 shadow-inner text-sm text-white placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-amber-400"
-                    {...register('userId')}
+                    aria-required="true" aria-invalid={!!errors.userId} {...register('userId')}
                   />
-                  {errors.userId && <p className="mt-1 text-xs text-red-300">{errors.userId.message}</p>}
+                  {errors.userId && <p role="alert" className="mt-1 text-xs text-red-300">{errors.userId.message}</p>}
                 </div>
                 <div>
                   <label htmlFor="password" className="mb-1 block text-left text-xs font-medium text-slate-200">
@@ -309,9 +309,9 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                     autoComplete="current-password"
                     placeholder="비밀번호를 입력하세요"
                     className="h-11 w-full rounded-lg border-white/25 bg-white/10 px-3 py-2 shadow-inner text-sm text-white placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-amber-400"
-                    {...register('password')}
+                    aria-required="true" aria-invalid={!!errors.password} {...register('password')}
                   />
-                  {errors.password && <p className="mt-1 text-xs text-red-300">{errors.password.message}</p>}
+                  {errors.password && <p role="alert" className="mt-1 text-xs text-red-300">{errors.password.message}</p>}
                 </div>
                 <div className="flex shrink-0 justify-center pt-1.5">
                   <Button type="submit" className="h-11 min-w-[9rem] rounded-lg bg-primary px-5 text-sm font-bold text-primary-foreground shadow-md hover:brightness-110" disabled={loading}>
