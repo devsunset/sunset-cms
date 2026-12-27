@@ -64,9 +64,6 @@ metadata_json() {
     ]
   }'
 }
-    ]
-  }'
-}
 
 create_content() { # <jar> <slug> -> $CONTENT_ID
   local payload
