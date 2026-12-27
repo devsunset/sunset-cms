@@ -271,14 +271,20 @@ public class PublishService {
 
     private <T> T readThrough(String key, TypeReference<T> typeRef, Supplier<T> dbLoader) {
         StringRedisTemplate template = stringRedisTemplateProvider.getIfAvailable();
-        T cachedValue = readFromCache(template, key, typeRef);
-        if (cachedValue != null) {
-            return cachedValue;
+        CacheRead<T> cached = readFromCache(template, key, typeRef);
+        if (cached.value() != null) {
+            return cached.value();
         }
         T loaded = dbLoader.get();
-        writeToCache(template, key, loaded);
+        // Redis 중단이 확인된 요청에서는 쓰기까지 시도해 타임아웃을 한 번 더 기다리지 않는다.
+        if (!cached.redisFailed()) {
+            writeToCache(template, key, loaded);
+        }
         return loaded;
     }
+
+    /** 캐시 읽기 결과. {@code redisFailed}면 값 없음이 미스가 아니라 Redis 장애이므로 DB 폴백 후 쓰기를 생략한다. */
+    private record CacheRead<T>(T value, boolean redisFailed) {}
 
     private long resolveTtlSeconds(String key) {
         if (key.startsWith(KEY_LIST_PATH_PREFIX)) {
@@ -290,19 +296,28 @@ public class PublishService {
         return Math.max(60L, contentCacheTtlMinutes * 60L);
     }
 
-    private <T> T readFromCache(StringRedisTemplate template, String key, TypeReference<T> typeRef) {
+    private <T> CacheRead<T> readFromCache(StringRedisTemplate template, String key, TypeReference<T> typeRef) {
         if (template == null) {
-            return null;
+            return new CacheRead<>(null, false);
         }
-        String cached = template.opsForValue().get(key);
+        String cached;
+        try {
+            cached = template.opsForValue().get(key);
+        } catch (RuntimeException e) {
+            // 수동 StringRedisTemplate 경로는 CacheErrorHandler(Spring Cache 추상화 전용)가
+            // 적용되지 않으므로 여기서 직접 격리한다. Redis 중단 시 예외를 전파하지 않고
+            // 캐시 미스로 처리해 DB 조회로 폴백한다(공개 조회 지속).
+            log.warn("[PUBLISH-CACHE] redis get failed, falling back to DB key={} cause={}", key, String.valueOf(e));
+            return new CacheRead<>(null, true);
+        }
         if (cached == null || cached.isBlank()) {
-            return null;
+            return new CacheRead<>(null, false);
         }
         try {
-            return objectMapper.readValue(cached, typeRef);
+            return new CacheRead<>(objectMapper.readValue(cached, typeRef), false);
         } catch (JsonProcessingException e) {
             log.warn("[PUBLISH-CACHE] cached payload parse failed key={}", key, e);
-            return null;
+            return new CacheRead<>(null, false);
         }
     }
 

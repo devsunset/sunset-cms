@@ -1,0 +1,66 @@
+package com.sunset.cms.publish.content.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sunset.cms.common.dto.response.ContentResponse;
+import com.sunset.cms.publish.content.mapper.PublishMapper;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.data.redis.RedisConnectionFailureException;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+
+/**
+ * Redis 중단 시 공개 조회가 캐시 예외로 실패하지 않고 DB로 폴백하는지 고정한다.
+ * (CI redis-recovery: 공개 조회가 60초 매달리던 장애의 회귀 방지. 실제 중단/복구는 CI에서 검증.)
+ */
+class PublishServiceRedisFailureTest {
+
+    private final PublishMapper publishMapper = mock(PublishMapper.class);
+    private final StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
+    @SuppressWarnings("unchecked")
+    private final ValueOperations<String, String> valueOps = mock(ValueOperations.class);
+    @SuppressWarnings("unchecked")
+    private final ObjectProvider<StringRedisTemplate> provider = mock(ObjectProvider.class);
+    private final PublishService service = new PublishService(publishMapper, provider, new ObjectMapper());
+
+    private final ContentResponse dbContent = new ContentResponse(
+            1L, "제목", "hello", Map.of(), "PUBLISHED", null, null, "admin",
+            null, null, 1, null, null, null, "", null, null, null);
+
+    @BeforeEach
+    void setUp() {
+        when(provider.getIfAvailable()).thenReturn(redisTemplate);
+        when(redisTemplate.opsForValue()).thenReturn(valueOps);
+        when(publishMapper.findPublishedBySlug("hello")).thenReturn(dbContent);
+    }
+
+    @Test
+    void cacheGetFailureFallsBackToDbAndSkipsCacheWrite() {
+        when(valueOps.get(anyString()))
+                .thenThrow(new RedisConnectionFailureException("redis down"));
+
+        assertThat(service.findPublishedBySlug("hello")).isEqualTo(dbContent);
+        verify(valueOps, never()).set(anyString(), anyString(), anyLong(), any(TimeUnit.class));
+    }
+
+    @Test
+    void cacheWriteFailureStillReturnsDbContent() {
+        when(valueOps.get(anyString())).thenReturn(null);
+        org.mockito.Mockito.doThrow(new RedisConnectionFailureException("redis down"))
+                .when(valueOps).set(anyString(), anyString(), anyLong(), any(TimeUnit.class));
+
+        assertThat(service.findPublishedBySlug("hello")).isEqualTo(dbContent);
+    }
+}

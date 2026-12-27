@@ -22,17 +22,46 @@
 
 ## 2. Redis 중단
 
-- 코드 근거(정적):
+- 실측 실패(main `d3d2968` CI integration, redis-recovery): liveness UP·로그인 실패 격리·복구 후
+  정상화는 PASS였으나, 공개 조회(by-slug)가 60초 타임아웃(HTTP 000)으로 매달려 FAIL이었다.
+- 원인(코드 근거):
+  - publish 공개 조회는 Spring Cache 추상화(`@Cacheable`)가 아니라 수동 `StringRedisTemplate`
+    read-through다(`PublishService.readThrough`, SEO 파일은 `SeoPublicFileService`). 따라서
+    `RedisCacheConfig.CacheErrorHandler`(Cache 추상화 전용)는 이 경로에 적용되지 않는데,
+    기존 문서는 적용되는 것처럼 적혀 있었다(정정).
+  - `PublishService.readFromCache`의 GET과 `SeoPublicFileService`의 GET/SET에는 예외 격리가
+    없었다(쓰기 쪽 `writeToCache`에만 있었음). 즉 타임아웃이 지나도 DB 폴백이 아니라 500이었다.
+  - 전 프로필에 `spring.data.redis.timeout`/`connect-timeout` 설정이 없어 Lettuce 기본 명령
+    타임아웃 60초가 적용됐고, 연결 끊김 중 명령은 기본 동작(ACCEPT_COMMANDS)으로 큐에 쌓여
+    그 60초를 다 기다렸다. QA 스크립트 curl `--max-time 60`과 겹쳐 HTTP 000으로 보였다.
+- 수정(publish 전용, author 세션 경로는 무변경이라 로그인 실패 격리 동작 유지):
+  - `PublishService.readFromCache`/`SeoPublicFileService`: Redis GET 예외를 격리해 캐시 미스로
+    처리하고 DB(없으면 기본값)로 폴백한다. GET 실패가 확인된 요청은 SET을 생략해 타임아웃을
+    한 번 더 기다리지 않는다. 회귀 테스트: `PublishServiceRedisFailureTest`,
+    `SeoPublicFileServiceRedisFailureTest`(GET 실패→DB 폴백·쓰기 생략, SET 실패→DB 결과 유지).
+  - publish `application.yml`(전 프로필 공통): `spring.data.redis.timeout: 2s`,
+    `connect-timeout: 2s`(환경 변수 `SPRING_DATA_REDIS_TIMEOUT`/
+    `SPRING_DATA_REDIS_CONNECT_TIMEOUT`로 조정 가능). 근거: 캐시 GET은 동일 네트워크에서
+    통상 수 ms라 2초면 충분한 여유이고, 연결은 됐으나 응답이 없는 장애에서도 공개 조회가
+    GET 최대 2초 + DB 조회로 끝나 60초 매달림이 재발하지 않는다.
+  - `PublishRedisClientConfiguration`: Lettuce `disconnectedBehavior=REJECT_COMMANDS`.
+    연결이 끊긴 상태에서는 명령을 큐에 쌓지 않고 즉시 거부해 DB 폴백이 바로 동작한다.
+    자동 재연결은 기본값 유지라 Redis 복구 후 별도 조치 없이 캐시가 다시 쓰인다.
+    publish에서 Redis는 세션이 아닌 선택적 캐시/스트림이라 이 의미가 맞고,
+    author(세션 저장소)에는 적용하지 않았다.
+  - 히트 수집(`ContentHitService.publishToStream`)은 기존부터 예외를 흡수했고, 위 타임아웃/
+    즉시 거부로 대기 시간도 함께 bounded 된다. Redis 중단 중 히트 유실 가능성은 기존과 같다.
+- 코드 근거(정적, 기존 유지):
   - author 세션은 Spring Session(Redis) 저장소다. Redis 중단 시 신규 로그인은 세션 저장 실패로 격리되고,
     기존 세션도 조회 불가하다. `CmsRedisOptionalEnvironmentPostProcessor`(Redis 비활성 시에만 JDBC 세션 전환).
-  - 캐시 오류는 `CacheErrorHandler`가 삼켜 캐시 미스로 처리한다(애플리케이션 로직 우선).
-    `backend/cms-infra/.../config/RedisCacheConfig.java`.
   - 히트 수집은 Redis Streams 적재 → 워커 소비 구조라, Redis 중단 중 히트는 유실될 수 있다(통계 정확도 영향).
     `ContentHitPublicController`, `worker/processing/contenthit/ContentHitProcessor.java`(소비 오류는 로그 후 다음 주기 재시도).
 - CI 실행 검증: `qa-e2e.sh redis-recovery`가 서비스 컨테이너를 실제로 중단/재기동해
   ① author/publish liveness UP ② 공개 조회 지속 ③ 신규 로그인 실패 격리 ④ 복구 후 로그인 정상화를 확인한다.
   컨테이너를 찾지 못하면 SKIP으로 남기며 그 경우 미검증이다.
-- 미검증: Redis 중단 중 히트 유실량, 세션 만료 후 재로그인 UX.
+- 미검증: 위 수정은 단위 테스트와 정적 근거까지만 확인했고, CI 재실행(redis-recovery) 전까지
+  실제 Redis 중단 시 공개 조회 200·응답 시간, 복구 후 캐시 재사용은 미검증이다.
+  그 밖에 Redis 중단 중 히트 유실량, 세션 만료 후 재로그인 UX도 미검증이다.
 
 ## 3. Quartz 잡 실패 / 워커 중단
 

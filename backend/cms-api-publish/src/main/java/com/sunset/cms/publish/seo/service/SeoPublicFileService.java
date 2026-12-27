@@ -10,12 +10,14 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 /**
  * SeoPublicFileService 클래스.
@@ -109,16 +111,29 @@ public class SeoPublicFileService {
 
     private ArtifactContent getArtifactContent(String artifactType, String artifactKey, String fallback) {
         StringRedisTemplate template = stringRedisTemplateProvider.getIfAvailable();
+        boolean redisFailed = false;
         if (template != null) {
-            String cached = template.opsForValue().get(redisKey(artifactType, artifactKey));
-            if (cached != null && !cached.isBlank()) {
-                return new ArtifactContent(cached, true, "REDIS");
+            try {
+                String cached = template.opsForValue().get(redisKey(artifactType, artifactKey));
+                if (cached != null && !cached.isBlank()) {
+                    return new ArtifactContent(cached, true, "REDIS");
+                }
+            } catch (RuntimeException e) {
+                // Redis 중단 시 sitemap/robots 등 공개 파일 조회가 실패하지 않도록 DB로 폴백한다.
+                redisFailed = true;
+                log.warn("[SEO-CACHE] redis get failed, falling back to DB type={} key={} cause={}",
+                        artifactType, artifactKey, String.valueOf(e));
             }
         }
         SeoArtifactRow row = seoArtifactPublishMapper.findBySiteKeyTypeAndKey(SITE_KEY, artifactType, artifactKey);
         if (row != null && row.contentText() != null && !row.contentText().isBlank()) {
-            if (template != null) {
-                template.opsForValue().set(redisKey(artifactType, artifactKey), row.contentText());
+            if (template != null && !redisFailed) {
+                try {
+                    template.opsForValue().set(redisKey(artifactType, artifactKey), row.contentText());
+                } catch (RuntimeException e) {
+                    log.warn("[SEO-CACHE] redis set failed type={} key={} cause={}",
+                            artifactType, artifactKey, String.valueOf(e));
+                }
             }
             return new ArtifactContent(row.contentText(), false, "DB");
         }

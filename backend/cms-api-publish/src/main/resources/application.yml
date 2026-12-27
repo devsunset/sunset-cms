@@ -3,10 +3,17 @@
 # - local: config/application-local.yml
 # - dev:   config/application-dev.yml
 # - prod:  config/application-prod.yml
-# 주의: 이 파일에는 서비스 식별자(name)와 전 프로필 공통인 Flyway 설정만 두고 환경별 값은 분리 유지한다.
+# 주의: 이 파일에는 서비스 식별자(name)와 전 프로필 공통인 Flyway·Redis 타임아웃 설정만 두고 환경별 값은 분리 유지한다.
 spring:
   application:
     name: cms-publish
+  data:
+    redis:
+      # publish에서 Redis는 세션이 아닌 선택적 캐시/스트림이다. 중단 시 공개 조회가
+      # Lettuce 기본 명령 타임아웃(60초)까지 매달리지 않도록 짧게 실패시켜 DB로 폴백한다.
+      # 근거·검증 상태: docs/qa/failure-recovery.md 2절.
+      timeout: ${SPRING_DATA_REDIS_TIMEOUT:2s}
+      connect-timeout: ${SPRING_DATA_REDIS_CONNECT_TIMEOUT:2s}
   # publish는 마이그레이션을 실행하지 않는다. cms.flyway.mode=validate로
   # FlywayValidateOnlyConfiguration이 migrate 대신 validate만 수행하게 한다.
   # 스키마가 뒤처지면 기동이 실패하므로 배포 순서는 author → publish를 지킨다.
