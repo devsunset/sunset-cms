@@ -6,12 +6,12 @@ import jakarta.validation.ConstraintValidatorContext;
 import java.util.regex.Pattern;
 
 /**
- * FinancialPasswordValidator 클래스.
+ * StrongPasswordValidator 클래스.
  *
  * 백엔드 모듈에서 핵심 책임을 수행하는 구성 요소이다.
  * 도메인 규칙과 기술 정책 사이의 경계를 명확히 유지하도록 설계되었다.
  */
-public class FinancialPasswordValidator implements ConstraintValidator<FinancialPassword, String> {
+public class StrongPasswordValidator implements ConstraintValidator<StrongPassword, String> {
 
     private static final int MIN_LENGTH = 10;
     private static final int MAX_LENGTH = 20;

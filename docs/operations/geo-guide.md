@@ -1,6 +1,6 @@
 # GEO 운영 가이드 (5단계)
 
-금융 콘텐츠 GEO(생성형 엔진 최적화) 백엔드의 운영 규칙이다.
+범용 CMS의 GEO(생성형 엔진 최적화) 백엔드 운영 규칙이다.
 API 베이스는 `/api/admin/geo`, 스키마는 Flyway `V4__geo_core.sql`
 (author가 실행, publish는 validate 전용, worker는 미실행).
 
@@ -28,7 +28,7 @@ API 베이스는 `/api/admin/geo`, 스키마는 Flyway `V4__geo_core.sql`
 - 공개 URL은 `page.seo.canonicalUrl` 우선, 없으면 SEO/GEO 설정(DEFAULT)의
   `siteBaseUrl` + `/contents/{slug}`. 발행자명은 설정의
   `publisherName`/`organizationName`/`siteName` 순으로 읽는다.
-- 금융 출처 URL이 있으면 `isBasedOn`/`citation`으로 연결한다.
+- 인용 출처 URL(`page.source.url`)이 있으면 `isBasedOn`/`citation`으로 연결한다.
 
 ## 3. GEO 점수 규칙 (100점)
 
@@ -40,66 +40,44 @@ API 베이스는 `/api/admin/geo`, 스키마는 Flyway `V4__geo_core.sql`
 | 항목 | 배점 | 만점 조건 | 부분 점수 |
 | --- | --- | --- | --- |
 | TITLE 제목 | 10 | 제목 10~60자 | 10자 미만 5, 60자 초과 7, 없음 0 |
-| SUMMARY 요약 | 15 | AI 요약(`page.geo.aiSummary`) 80자 이상 | 30자 이상 10, 있음 5, SEO 설명만 50자 이상 8 / 있음 4 |
-| SOURCE 출처 | 15 | 출처명+출처 URL 모두 | 출처명만 10, URL만 8 |
+| SUMMARY 요약 | 20 | AI 요약(`page.geo.aiSummary`) 80자 이상 | 30자 이상 14, 있음 7, SEO 설명만 50자 이상 11 / 있음 5 |
+| SOURCE 출처 | 15 | 인용 출처명+출처 URL(`page.source.name`/`url`) 모두 | 출처명만 10, URL만 8 |
 | STRUCTURED_DATA 구조화 데이터 | 15 | JSON-LD 유효 + 경고 0건 | 경고 1~2건 11, 3건 이상 8, 무효 0 |
 | FAQ | 10 | 완성된 질문/답변 쌍 3개 이상 | 1~2개 6, 미완성만 2 |
-| FRESHNESS 최신성 | 10 | 기준일 90일 이내 | 180일 7, 365일 4, 초과 1, 미래 기준일 0. 기준일 없으면 수정일 기준(90일 이내여도 7) |
-| CITABILITY 인용 가능성 | 15 | 핵심 포인트 3개+(5) + 엔터티 1개+(3) + 소제목 2개+(3) + 본문 1,000자+(4) | 각 요소 부분 점수 |
-| DISCLAIMER 면책 | 10 | 면책 문구 명시 20자 이상 | 명시 짧음 6, 본문 면책성 문구만 5 |
+| FRESHNESS 최신성 | 10 | 수정일(없으면 발행일) 90일 이내 | 180일 7, 365일 4, 초과 1, 미래 날짜 0 |
+| CITABILITY 인용 가능성 | 20 | 핵심 포인트 3개+(7) + 엔터티 1개+(4) + 소제목 2개+(4) + 본문 1,000자+(5) | 각 요소 부분 점수 |
 
 각 항목은 `evidence`(실측 근거: 글자 수·개수·경과일 등)와
 `guidance`(개선 가이드)를 함께 반환한다.
 
-## 4. 금융 콘텐츠 규칙과 배포 게이트
+## 4. 인용 출처와 배포 전 검사
 
-금융 필드 정식 위치는 **`page.financial`** 이다.
+인용 출처 필드 정식 위치는 **`page.source`** 다. GEO 출처 채점과
+JSON-LD `isBasedOn`/`citation` 연결에 쓴다.
 
 ```json
 {
   "page": {
-    "financial": {
-      "applicable": true,
-      "source": "한국은행",
-      "sourceUrl": "https://www.bok.or.kr",
-      "asOfDate": "2026-12-20",
-      "disclaimer": "본 콘텐츠는 투자 권유가 아니며 …",
-      "reviewStatus": "APPROVED",
-      "reviewedBy": "reviewer1"
+    "source": {
+      "name": "공식 문서",
+      "url": "https://example.com/docs"
     }
   }
 }
 ```
 
 주의: 콘텐츠 폼 저장 시 `page.geo`는 폼 값으로 통째로 교체되지만
-`page`의 미지정 키는 보존된다. 그래서 금융 필드를 `page.geo` 하위에
-두면 다음 폼 저장에서 사라진다. 백엔드는 하위 호환으로
-`page.geo.financial`, `metadata.financial`도 폴백으로 읽는다.
-프론트에 금융 필드 입력 UI가 생기면 `page.financial`에 저장해야 한다.
+`page`의 미지정 키는 보존된다. 그래서 출처 필드를 `page.geo` 하위에
+두면 다음 폼 저장에서 사라진다.
 
-- `GET /contents/{id}/publish-readiness` → `{contentId, ready, mode, issues}`.
-  이슈 코드: `MISSING_SOURCE`, `MISSING_SOURCE_URL`, `MISSING_AS_OF_DATE`,
-  `INVALID_AS_OF_DATE`, `FUTURE_AS_OF_DATE`, `MISSING_DISCLAIMER`,
-  `REVIEW_NOT_APPROVED`.
-- 검수 판정: `reviewStatus`가 APPROVED/REVIEWED/검수완료 계열이거나,
-  활성 리비전이 MERGED이거나, 이미 PUBLISHED인 콘텐츠는 검수 완료로 본다.
-- 면책은 전용 필드가 없어도 본문에 면책성 문구(면책, 또는 투자+책임/유의/손실)가
-  있으면 충족으로 본다. 점수에서는 전용 필드 명시가 더 높은 점수를 받는다.
-- 금융 콘텐츠가 아니면 `applicable: false`로 명시하면 검사를 건너뛴다.
-- 모드: 환경 변수 `CMS_GEO_PUBLISH_GATE_MODE` = `WARN`(기본) | `BLOCK`.
-  기본값이 WARN인 이유: 금융 필드가 신규 도입이라 기존 콘텐츠 대부분이
-  미입력 상태이며, 처음부터 BLOCK이면 정상 배포까지 막힌다. 필드 입력이
-  자리 잡은 뒤 운영에서 BLOCK으로 전환한다.
-  - WARN: 이슈 severity=WARN, `ready=true`, 배포 검사 WARN 기록, 배포 진행.
-  - BLOCK: 이슈 severity=ERROR, `ready=false`, 배포 검사 FAIL,
-    배포 신청 생성 자체를 거부한다(발행 취소 신청은 막지 않는다).
-
-배포 검사(`checkMetadata`/배포 신청)는 무조건 PASS가 아니라 실제 판정을
-기록한다. 코드 8종: `SEO_TITLE`, `SEO_DESCRIPTION`, `KEYWORDS`,
-`GEO_TARGET`(WARN까지만), `FINANCIAL_SOURCE`, `FINANCIAL_AS_OF_DATE`,
-`FINANCIAL_DISCLAIMER`, `FINANCIAL_REVIEW`(BLOCK 모드에서 FAIL).
-콘텐츠 여러 건이면 코드별 최악 상태로 합쳐 `cms_deploy_request_check`에
-기록하고 메시지에 콘텐츠 ID를 남긴다.
+- `GET /contents/{id}/publish-readiness` → `{contentId, ready, issues}`.
+  `ready`는 항상 true다. 배포를 차단하는 게이트는 없으며, `issues`는
+  배포 전에 보완하면 좋은 SEO/GEO 경고(severity=WARN) 목록이다.
+- 배포 검사(`checkMetadata`/배포 신청)는 무조건 PASS가 아니라 실제 판정을
+  기록한다. 코드 4종: `SEO_TITLE`, `SEO_DESCRIPTION`, `KEYWORDS`,
+  `GEO_TARGET`. 모두 WARN까지만 내고 배포 신청을 막지 않는다.
+  콘텐츠 여러 건이면 코드별 최악 상태로 합쳐 `cms_deploy_request_check`에
+  기록하고 메시지에 콘텐츠 ID를 남긴다.
 
 ## 5. AI 인용 추적 운영
 
@@ -160,8 +138,8 @@ API 베이스는 `/api/admin/geo`, 스키마는 Flyway `V4__geo_core.sql`
   월 사용량은 `/ai/status`와 `cms_geo_ai_generation` 합계로 확인한다.
 - 감사: 컨트롤러 감사 Aspect(`cms.audit.enabled=true`)가 생성/승인/반려
   요청을 감사 로그에 남긴다. API 키는 로그·예외·DB에 남기지 않는다.
-- 시스템 프롬프트는 출처 없는 수치 생성을 금지하고, DRAFT에는
-  투자 유의·면책 문구 포함을 지시한다. 그래도 최종 검수는 사람이 한다.
+- 시스템 프롬프트는 출처 없는 수치 생성을 금지한다.
+  그래도 최종 검토는 사람이 한다.
 
 ## 7. 권한
 
@@ -182,7 +160,6 @@ RBAC 매트릭스 저장 시 권한이 메뉴 기준으로 재구성되므로 �
 
 | 변수 | 기본값 | 설명 |
 | --- | --- | --- |
-| `CMS_GEO_PUBLISH_GATE_MODE` | `WARN` | 금융 배포 게이트 WARN/BLOCK |
 | `CMS_AI_BASE_URL` | (없음) | OpenAI 호환 베이스 URL. 예: `https://api.openai.com/v1` |
 | `CMS_AI_API_KEY` | (없음) | AI 제공자 API 키. 비밀값, 환경 변수로만 주입 |
 | `CMS_AI_MODEL` | (없음) | 모델명 |

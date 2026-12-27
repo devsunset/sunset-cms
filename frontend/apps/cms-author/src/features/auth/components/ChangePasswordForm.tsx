@@ -92,7 +92,7 @@ export function ChangePasswordForm() {
         <div className="w-full border border-white/10 bg-black/40 p-8 shadow-2xl">
           <h1 className="text-xl font-light text-slate-100">비밀번호 변경</h1>
           <p className="mt-2 text-sm text-slate-400">
-            임시 비밀번호로 로그인했습니다. 금융권 복잡도 규칙(10~20자, 대·소문자·숫자·특수문자 등)을 만족하는 새 비밀번호를
+            임시 비밀번호로 로그인했습니다. 비밀번호 복잡도 규칙(10~20자, 대·소문자·숫자·특수문자 등)을 만족하는 새 비밀번호를
             설정하세요.
           </p>
           <form method="post" onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-3">

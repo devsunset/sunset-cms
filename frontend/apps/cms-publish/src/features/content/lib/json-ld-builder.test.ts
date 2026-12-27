@@ -9,8 +9,8 @@ import {
 } from './json-ld-builder';
 
 const BASE = {
-  title: '주택담보대출 가이드',
-  url: 'https://example.com/contents/loan-guide',
+  title: '제품 설치 가이드',
+  url: 'https://example.com/contents/product-guide',
 };
 
 describe('selectSchemaType', () => {
@@ -168,8 +168,8 @@ describe('buildContentJsonLd', () => {
   it('유효한 저장 structuredData가 생성 노드보다 우선한다', () => {
     const stored = {
       '@context': 'https://schema.org',
-      '@type': 'FinancialProduct',
-      name: '대출',
+      '@type': 'Product',
+      name: '제품',
     };
     const result = buildContentJsonLd({ ...BASE, structuredData: stored });
     expect(result.schemaType).toBe('Stored');

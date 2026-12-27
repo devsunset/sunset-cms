@@ -99,11 +99,7 @@ class DeployServiceCreateScheduleTest {
                 new GeoCheckResult("SEO_TITLE", "PASS", null),
                 new GeoCheckResult("SEO_DESCRIPTION", "PASS", null),
                 new GeoCheckResult("KEYWORDS", "PASS", null),
-                new GeoCheckResult("GEO_TARGET", "PASS", null),
-                new GeoCheckResult("FINANCIAL_SOURCE", "PASS", null),
-                new GeoCheckResult("FINANCIAL_AS_OF_DATE", "PASS", null),
-                new GeoCheckResult("FINANCIAL_DISCLAIMER", "PASS", null),
-                new GeoCheckResult("FINANCIAL_REVIEW", "PASS", null)));
+                new GeoCheckResult("GEO_TARGET", "PASS", null)));
         when(deployMapper.selectDeployDetailHeader(NEW_REQUEST_ID)).thenReturn(null);
         when(deployMapper.selectDeployDetailItems(NEW_REQUEST_ID)).thenReturn(List.of());
     }
@@ -122,8 +118,8 @@ class DeployServiceCreateScheduleTest {
         assertThat(response.contentIds()).containsExactly(1L, 2L);
 
         verify(deployMapper, times(2)).insertDeployRequestItem(eq(NEW_REQUEST_ID), anyLong(), isNull(), any());
-        // 검사 코드 8종(SEO/GEO 4종 + 금융 4종)이 코드별 최악 상태로 합쳐져 적재된다.
-        verify(deployMapper, times(8)).insertCheckResult(eq(NEW_REQUEST_ID), anyString(), eq("PASS"), isNull());
+        // 검사 코드 4종(SEO/GEO)이 코드별 최악 상태로 합쳐져 적재된다.
+        verify(deployMapper, times(4)).insertCheckResult(eq(NEW_REQUEST_ID), anyString(), eq("PASS"), isNull());
         verify(deployMapper).insertStageAndReturnId(eq(NEW_REQUEST_ID), eq(1), eq("ANY"), anyMap());
         verify(deployMapper).insertStageAndReturnId(eq(NEW_REQUEST_ID), eq(2), eq("ALL"), anyMap());
         verify(deployMapper, times(3)).insertStageApprover(anyLong(), anyString(), anyInt());

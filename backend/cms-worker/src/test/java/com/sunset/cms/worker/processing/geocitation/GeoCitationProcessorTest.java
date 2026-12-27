@@ -29,8 +29,8 @@ class GeoCitationProcessorTest {
     @Test
     void manualModeWritesNoRecords() {
         when(mapper.selectActiveQueries()).thenReturn(List.of(
-                new ActiveQueryRow(1L, "CHATGPT", "기준금리 전망", 10L),
-                new ActiveQueryRow(2L, "GEMINI", "환율 전망", null)));
+                new ActiveQueryRow(1L, "CHATGPT", "제품 설치 방법", 10L),
+                new ActiveQueryRow(2L, "GEMINI", "제품 가격 안내", null)));
         when(provider.isConfigured(any())).thenReturn(false);
         when(provider.supportsAutoCheck(any())).thenReturn(false);
 
@@ -46,10 +46,10 @@ class GeoCitationProcessorTest {
     @Test
     void autoCheckProviderRecordsResult() {
         when(mapper.selectActiveQueries()).thenReturn(List.of(
-                new ActiveQueryRow(1L, "CHATGPT", "기준금리 전망", 10L)));
+                new ActiveQueryRow(1L, "CHATGPT", "제품 설치 방법", 10L)));
         when(provider.isConfigured("CHATGPT")).thenReturn(true);
         when(provider.supportsAutoCheck("CHATGPT")).thenReturn(true);
-        when(provider.check("CHATGPT", "기준금리 전망", 10L)).thenReturn(
+        when(provider.check("CHATGPT", "제품 설치 방법", 10L)).thenReturn(
                 new GeoCitationCheckProvider.CitationCheckResult(
                         true, "https://example.com/a", OffsetDateTime.now(), null));
 
@@ -58,7 +58,7 @@ class GeoCitationProcessorTest {
         verify(mapper).insertCitationRecord(
                 org.mockito.ArgumentMatchers.eq(1L),
                 org.mockito.ArgumentMatchers.eq("CHATGPT"),
-                org.mockito.ArgumentMatchers.eq("기준금리 전망"),
+                org.mockito.ArgumentMatchers.eq("제품 설치 방법"),
                 org.mockito.ArgumentMatchers.eq(10L),
                 org.mockito.ArgumentMatchers.eq(true),
                 org.mockito.ArgumentMatchers.eq("https://example.com/a"),

@@ -52,7 +52,7 @@ describe('formatRate / tokenUsagePercent', () => {
 const SCORES: GeoScoreSummary[] = [
   {
     contentId: 1,
-    title: '주택담보대출 가이드',
+    title: '제품 설치 가이드',
     totalScore: 90,
     maxScore: 100,
     grade: 'A',
@@ -60,7 +60,7 @@ const SCORES: GeoScoreSummary[] = [
   },
   {
     contentId: 2,
-    title: '예금 금리 비교',
+    title: '제품 기능 비교',
     totalScore: 40,
     maxScore: 100,
     grade: 'D',
@@ -68,7 +68,7 @@ const SCORES: GeoScoreSummary[] = [
   },
   {
     contentId: 3,
-    title: '대출 한도 계산',
+    title: '설치 비용 계산',
     totalScore: 70,
     maxScore: 100,
     grade: 'B',
@@ -79,7 +79,7 @@ const SCORES: GeoScoreSummary[] = [
 describe('filterScores / distinctGrades', () => {
   it('제목·ID 검색과 등급 필터를 적용한다', () => {
     expect(
-      filterScores(SCORES, '대출', '', 'score-desc').map((s) => s.contentId),
+      filterScores(SCORES, '설치', '', 'score-desc').map((s) => s.contentId),
     ).toEqual([1, 3]);
     expect(
       filterScores(SCORES, '2', '', 'score-desc').map((s) => s.contentId),
@@ -106,20 +106,20 @@ describe('filterScores / distinctGrades', () => {
 describe('parseCsvPreview', () => {
   it('헤더와 데이터 행을 파싱한다', () => {
     const preview = parseCsvPreview(
-      'engine,queryText,cited\nCHATGPT,대출 금리,true\nGEMINI,예금 비교,false\n',
+      'engine,queryText,cited\nCHATGPT,제품 설치,true\nGEMINI,기능 비교,false\n',
     );
     expect(preview.headers).toEqual(['engine', 'queryText', 'cited']);
     expect(preview.totalRows).toBe(2);
-    expect(preview.rows[0]).toEqual(['CHATGPT', '대출 금리', 'true']);
+    expect(preview.rows[0]).toEqual(['CHATGPT', '제품 설치', 'true']);
     expect(preview.errors).toEqual([]);
   });
 
   it('따옴표 안 쉼표·이스케이프·CRLF·BOM을 처리한다', () => {
     const preview = parseCsvPreview(
-      '\uFEFFengine,queryText\r\nCHATGPT,"금리, 한도 ""비교"""\r\n',
+      '\uFEFFengine,queryText\r\nCHATGPT,"설치, 비용 ""비교"""\r\n',
     );
     expect(preview.totalRows).toBe(1);
-    expect(preview.rows[0]).toEqual(['CHATGPT', '금리, 한도 "비교"']);
+    expect(preview.rows[0]).toEqual(['CHATGPT', '설치, 비용 "비교"']);
   });
 
   it('빈 CSV와 열 수 불일치를 오류로 알린다', () => {

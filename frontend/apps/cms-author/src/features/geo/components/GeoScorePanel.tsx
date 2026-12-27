@@ -519,7 +519,7 @@ export function GeoScorePanel() {
 
                 <div className="rounded-lg border border-slate-200 p-3">
                   <h4 className="mb-2 text-sm font-semibold text-slate-800">
-                    배포 준비 상태 (금융 규칙)
+                    배포 준비 상태
                   </h4>
                   {detail.readiness == null ? (
                     <p className="py-4 text-center text-xs text-slate-400">
@@ -538,15 +538,10 @@ export function GeoScorePanel() {
                         >
                           {detail.readiness.ready ? '배포 가능' : '배포 불가'}
                         </span>
-                        {detail.readiness.mode ? (
-                          <span className="text-xs text-slate-500">
-                            모드: {detail.readiness.mode}
-                          </span>
-                        ) : null}
                       </div>
                       {detail.readiness.issues.length === 0 ? (
                         <p className="text-sm text-slate-600">
-                          위반 이슈가 없습니다.
+                          경고가 없습니다.
                         </p>
                       ) : (
                         <ul className="space-y-1.5">

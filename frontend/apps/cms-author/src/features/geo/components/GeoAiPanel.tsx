@@ -438,7 +438,7 @@ export function GeoAiPanel() {
             value={prompt}
             disabled={!configured}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="예: 금리·한도·상환 조건을 근거 수치와 함께 3줄로 요약해 주세요."
+            placeholder="예: 핵심 조건과 절차를 근거 수치와 함께 3줄로 요약해 주세요."
           />
         </label>
         <label className="mt-3 flex flex-col gap-0.5 text-xs">
@@ -454,7 +454,7 @@ export function GeoAiPanel() {
         <div className="mt-3 flex items-center justify-between gap-2">
           <p className="text-xs text-slate-400">
             {configured
-              ? '금융 수치·조건은 원문 근거를 유지하도록 지시문에 명시하세요.'
+              ? '수치·조건은 원문 근거를 유지하도록 지시문에 명시하세요.'
               : 'AI 설정 후 생성할 수 있습니다.'}
           </p>
           <GeoButton

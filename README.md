@@ -1,6 +1,6 @@
 # Sunset CMS
 
-> GEO(Generative Engine Optimization) 플랫폼 — ChatGPT, Perplexity, Gemini, Claude 등 AI 검색엔진에 금융 콘텐츠가 자동 인용되도록 콘텐츠를 생성, 관리, 최적화하는 CMS 및 모니터링 시스템 구축 솔루션입니다.
+> GEO(Generative Engine Optimization) 플랫폼 — ChatGPT, Perplexity, Gemini, Claude 등 AI 검색엔진에 콘텐츠가 자동 인용되도록 콘텐츠를 생성, 관리, 최적화하는 범용 CMS 및 모니터링 시스템 구축 솔루션입니다.
 
 ---
 
@@ -27,9 +27,9 @@
 - **왜 이 프로젝트가 필요한가?**
   ChatGPT, Perplexity, Gemini, Claude 등 AI 검색엔진 이용자가 급증하면서 사용자들이 링크를 클릭하지 않고 AI의 요약/인용 답변을 그대로 소비하는 패러다임으로 전환되었습니다. 기존 SEO 중심의 콘텐츠 전략만으로는 AI 검색 환경에서 노출 자체가 불가능해졌습니다.
 - **어떤 문제를 해결하는가?**
-  금융 기관의 콘텐츠가 AI 검색엔진에 인용되지 않는 구조적 문제를 해결합니다. JSON-LD 스키마 부재, SSR 미적용, 비체계적 콘텐츠 운영 프로세스(작성 > 검토 > 승인 > 발행) 등을 개선하여 AI 인용률을 높이는 것을 목표로 합니다.
+  조직의 콘텐츠가 AI 검색엔진에 인용되지 않는 구조적 문제를 해결합니다. JSON-LD 스키마 부재, SSR 미적용, 비체계적 콘텐츠 운영 프로세스(작성 > 검토 > 승인 > 발행) 등을 개선하여 AI 인용률을 높이는 것을 목표로 합니다.
 - **누가 사용하는가?**
-  금융 기관 내부 콘텐츠 운영팀(작성자, 편집자, 컴플라이언스, 발행자, 분석가, 관리자) 및 AI 검색엔진을 통해 금융 정보를 탐색하는 일반 소비자.
+  콘텐츠 운영팀(작성자, 편집자, 검토자, 발행자, 분석가, 관리자) 및 AI 검색엔진을 통해 정보를 탐색하는 일반 소비자.
 
 ---
 
@@ -249,7 +249,7 @@ sunset-cms/
 │   │   └── src/main/java/.../common/
 │   │       ├── dto/                       # ApiResponse, SearchResult
 │   │       ├── exception/                 # BusinessException, ErrorCode
-│   │       ├── validation/                # 커스텀 검증 (@FinancialPassword 등)
+│   │       ├── validation/                # 커스텀 검증 (@StrongPassword 등)
 │   │       └── util/                      # ContentSlug, AuthUtil, CommonUtil
 │   ├── cms-infra/                         # 인프라 설정
 │   │   └── src/main/java/.../infra/

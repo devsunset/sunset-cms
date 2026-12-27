@@ -75,7 +75,7 @@ public class GeoContentController {
         return ResponseEntity.ok(ApiResponse.ok(geoContentService.latestScores(limit)));
     }
 
-    @Operation(summary = "배포 준비 상태", description = "금융 출처·기준일·면책·검수 누락 여부와 경고/차단 모드")
+    @Operation(summary = "배포 준비 상태", description = "SEO/GEO 메타데이터 경고 목록. 배포를 차단하지 않는다")
     @GetMapping("/contents/{id}/publish-readiness")
     @PreAuthorize("@perm.has('GEO_SCORE','READ')")
     public ResponseEntity<ApiResponse<PublishReadinessResponse>> publishReadiness(

@@ -221,7 +221,7 @@ export function ContentFormPropertiesModalBody({
                 render={({ field }) => (
                   <Input
                     id="slug"
-                    placeholder="예: housing-loan-guide"
+                    placeholder="예: product-guide"
                     autoComplete="off"
                     aria-invalid={slugInvalid}
                     value={field.value ?? ''}
@@ -421,7 +421,7 @@ export function ContentFormPropertiesModalBody({
               </FieldLabel>
               <Input
                 id="seoKeywords"
-                placeholder="쉼표로 구분 (예: 주택담보대출, 금리)"
+                placeholder="쉼표로 구분 (예: 제품 설치, 사용법)"
                 {...register('seoKeywords')}
               />
             </div>
@@ -833,13 +833,13 @@ export function ContentFormPropertiesModalBody({
           <FieldBlock>
             <div className="space-y-2">
               <FieldLabel className="text-xs">관련 콘텐츠 slug (쉼표)</FieldLabel>
-              <Input placeholder="housing-loan-guide, savings-tips" {...register('discoveryRelatedSlugs')} />
+              <Input placeholder="product-guide, usage-tips" {...register('discoveryRelatedSlugs')} />
             </div>
           </FieldBlock>
           <FieldBlock>
             <div className="space-y-2">
               <FieldLabel className="text-xs">추천 콘텐츠 slug (쉼표)</FieldLabel>
-              <Input placeholder="mortgage-basics, interest-rates" {...register('discoveryRecommendedSlugs')} />
+              <Input placeholder="getting-started, faq" {...register('discoveryRecommendedSlugs')} />
             </div>
           </FieldBlock>
           <FieldBlock>

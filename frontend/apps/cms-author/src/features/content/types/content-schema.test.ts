@@ -4,7 +4,7 @@ import { contentSchema } from './Content';
 
 describe('contentSchema (콘텐츠 폼 검증)', () => {
   it('제목만 있는 최소 입력은 통과한다', () => {
-    expect(contentSchema.safeParse({ title: '주택담보대출 가이드' }).success).toBe(true);
+    expect(contentSchema.safeParse({ title: '제품 설치 가이드' }).success).toBe(true);
   });
 
   it('빈 제목은 거부한다', () => {
@@ -21,7 +21,7 @@ describe('contentSchema (콘텐츠 폼 검증)', () => {
   });
 
   it('소문자·숫자·하이픈 슬러그는 통과하고 그 외는 거부한다', () => {
-    expect(contentSchema.safeParse({ title: '제목', slug: 'housing-loan-guide-2' }).success).toBe(true);
+    expect(contentSchema.safeParse({ title: '제목', slug: 'product-guide-2' }).success).toBe(true);
     expect(contentSchema.safeParse({ title: '제목', slug: '' }).success).toBe(true);
     expect(contentSchema.safeParse({ title: '제목', slug: 'Housing Guide' }).success).toBe(false);
     expect(contentSchema.safeParse({ title: '제목', slug: '-leading-hyphen' }).success).toBe(false);

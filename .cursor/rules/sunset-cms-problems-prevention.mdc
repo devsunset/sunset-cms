@@ -48,7 +48,7 @@ alwaysApply: true
 ### 예외·인자
 - **오버라이드 메서드 인자**: `@NonNull` 등 null 허용 여부를 명시 (필터/서블릿 인자 등).
 - **예외 재throw**: `catch (IOException e) { throw new BusinessException(message, e); }` 처럼 **원인(cause)** 포함.
-- **`catch (Exception)` 금지 (필수)**: 포괄 예외는 금융권 코드 인스펙션 이슈가 되므로 사용하지 않는다.
+- **`catch (Exception)` 금지 (필수)**: 포괄 예외는 코드 인스펙션 이슈가 되므로 사용하지 않는다.
 - **구체 예외 우선**: `JsonProcessingException`, `IOException`, `ServletException`, `IllegalArgumentException` 등 **해당 블록에서 실제 발생 가능한 의미 있는 타입**으로 분기한다.
 - **도메인 예외 처리 기준**: 비즈니스 실패를 의미하는 경로는 `BusinessException`을 명시적으로 잡거나 `throw new BusinessException(ErrorCode, cause)`로 변환한다.
 - **폴백 catch 기준**: 구체 예외로 모두 커버되지 않는 경우 마지막 폴백은 `RuntimeException`으로 제한한다. `Throwable`/`Exception`은 금지.

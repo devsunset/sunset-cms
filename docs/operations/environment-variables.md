@@ -50,7 +50,6 @@
 
 | 변수 | 필수 | 설명 |
 |------|------|------|
-| `CMS_GEO_PUBLISH_GATE_MODE` | 아니오 | 금융 배포 게이트 `WARN`(기본)/`BLOCK` |
 | `CMS_AI_BASE_URL` | AI 사용 시 필수 | OpenAI 호환 베이스 URL |
 | `CMS_AI_API_KEY` | AI 사용 시 필수 | AI 제공자 API 키. 비밀값 |
 | `CMS_AI_MODEL` | AI 사용 시 필수 | 모델명. 세 값이 모두 있어야 AI가 설정된 것으로 본다 |

@@ -19,7 +19,7 @@ import com.sunset.cms.common.dto.response.SearchResult;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
-import com.sunset.cms.common.validation.FinancialPassword;
+import com.sunset.cms.common.validation.StrongPassword;
 import com.sunset.cms.infra.security.UserPrincipal;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -533,7 +533,7 @@ public class AdminUserService {
     private record CreatePasswordPlan(String passwordHash, boolean mustChangePassword, String plainTemporaryForEmail) {}
 
     private static final class AssignedPasswordProbe {
-        @FinancialPassword
+        @StrongPassword
         private final String password;
 
         private AssignedPasswordProbe(String password) {

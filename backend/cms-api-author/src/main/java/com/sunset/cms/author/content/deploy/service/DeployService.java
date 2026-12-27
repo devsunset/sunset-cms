@@ -115,9 +115,8 @@ public class DeployService {
     );
 
     /**
-     * 배포 전 검사. SEO/GEO 메타데이터와 금융 규칙(출처·기준일·면책·검수)을
-     * 실제 콘텐츠 기준으로 판정한다(무조건 PASS 아님).
-     * 금융 게이트 모드는 CMS_GEO_PUBLISH_GATE_MODE(WARN 기본/BLOCK).
+     * 배포 전 검사. SEO/GEO 메타데이터를 실제 콘텐츠 기준으로 판정한다
+     * (무조건 PASS 아님). 검사는 경고까지만 내며 배포를 차단하지 않는다.
      */
     @Transactional(readOnly = true)
     public List<DeployCheckResponse> checkMetadata(DeployCheckRequest req) {
@@ -146,15 +145,9 @@ public class DeployService {
         validateRequestTypeSchedule(requestType, scheduleAt);
         validateCancelTargetsIfNeeded(requestType, ids);
 
-        // 배포 검사(SEO/GEO + 금융 규칙)를 신청 생성 전에 평가한다.
-        // BLOCK 모드에서 금융 규칙 FAIL이면 신청 자체를 만들지 않는다.
-        // 발행 취소(CANCEL/SCHEDULE_CANCEL)는 게이트로 막지 않는다.
+        // 배포 검사(SEO/GEO 경고)를 신청 생성 전에 평가해 결과로 기록한다.
+        // 경고가 있어도 배포 신청은 막지 않는다.
         Map<Long, List<GeoCheckResult>> checksByContentId = evaluateDeployChecks(ids);
-        boolean deployType = !"CANCEL".equals(requestType)
-                && !REQUEST_TYPE_SCHEDULE_CANCEL.equals(requestType);
-        if (deployType) {
-            assertNoBlockingDeployFailure(ids, checksByContentId);
-        }
 
         ResolvedApprovalLine line = resolveUserDefaultApprovalLine(actorUserId);
 
@@ -231,24 +224,6 @@ public class DeployService {
             byContentId.put(id, geoPublishReadinessService.deployChecks(id));
         }
         return byContentId;
-    }
-
-    private void assertNoBlockingDeployFailure(
-            List<Long> ids, Map<Long, List<GeoCheckResult>> checksByContentId) {
-        List<String> failures = new ArrayList<>();
-        for (Long id : ids) {
-            for (GeoCheckResult check : checksByContentId.getOrDefault(id, List.of())) {
-                if ("FAIL".equals(check.status())) {
-                    failures.add("콘텐츠 " + id + " " + check.checkCode()
-                            + (check.message() == null ? "" : ": " + check.message()));
-                }
-            }
-        }
-        if (!failures.isEmpty()) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT,
-                    "금융 콘텐츠 배포 규칙을 충족하지 못해 배포 신청을 만들 수 없습니다. "
-                            + String.join(" / ", failures));
-        }
     }
 
     /**

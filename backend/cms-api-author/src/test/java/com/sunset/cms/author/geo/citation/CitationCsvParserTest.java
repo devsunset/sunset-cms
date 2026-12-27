@@ -11,13 +11,13 @@ class CitationCsvParserTest {
     void parsesQuotedCellsAndFlexibleHeaderOrder() {
         String csv = """
                 queryText,engine,cited,contentId,citedUrl,checkedAt,note
-                "기준금리, 예금 금리 비교",CHATGPT,true,10,https://example.com/a,2026-12-20,메모
-                환율 전망,PERPLEXITY,false,,,,미인용
+                "제품 설치, 사용법 비교",CHATGPT,true,10,https://example.com/a,2026-12-20,메모
+                제품 가격 안내,PERPLEXITY,false,,,,미인용
                 """;
         var result = CitationCsvParser.parse(csv);
         assertThat(result.errors()).isEmpty();
         assertThat(result.rows()).hasSize(2);
-        assertThat(result.rows().get(0).queryText()).isEqualTo("기준금리, 예금 금리 비교");
+        assertThat(result.rows().get(0).queryText()).isEqualTo("제품 설치, 사용법 비교");
         assertThat(result.rows().get(0).cited()).isTrue();
         assertThat(result.rows().get(0).contentId()).isEqualTo(10L);
         assertThat(result.rows().get(1).cited()).isFalse();

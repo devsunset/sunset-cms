@@ -147,11 +147,10 @@ public final class GeoResponses {
             OffsetDateTime updatedAt) {
     }
 
-    /** GET /contents/{id}/publish-readiness */
+    /** GET /contents/{id}/publish-readiness. ready는 항상 true(차단 게이트 없음), issues는 SEO/GEO 경고. */
     public record PublishReadinessResponse(
             long contentId,
             boolean ready,
-            String mode,
             List<Issue> issues,
             String source) {
     }

@@ -656,7 +656,7 @@ export function GeoCitationPanel() {
                 onChange={(v) =>
                   setQueryForm((prev) => ({ ...prev, queryText: v }))
                 }
-                placeholder="예: 주택담보대출 금리 비교 방법"
+                placeholder="예: 제품 설치 방법 비교"
                 required
               />
             </div>

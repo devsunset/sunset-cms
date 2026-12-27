@@ -2,12 +2,11 @@ package com.sunset.cms.author.geo.service;
 
 import com.sunset.cms.author.geo.dto.response.GeoResponses.ScoreItem;
 import com.sunset.cms.author.geo.service.GeoMetadataReader.Faq;
-import com.sunset.cms.author.geo.service.GeoMetadataReader.Financial;
+import com.sunset.cms.author.geo.service.GeoMetadataReader.Source;
 import com.sunset.cms.author.geo.service.GeoMetadataReader.View;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,13 +17,12 @@ import java.util.List;
  *
  * <ul>
  *   <li>TITLE 10: 제목 존재와 길이(10~60자 만점)</li>
- *   <li>SUMMARY 15: AI 요약 길이(80자 이상 만점), SEO 설명은 부분 점수</li>
- *   <li>SOURCE 15: 금융 출처명+출처 URL</li>
+ *   <li>SUMMARY 20: AI 요약 길이(80자 이상 만점), SEO 설명은 부분 점수</li>
+ *   <li>SOURCE 15: 인용 출처명+출처 URL(page.source)</li>
  *   <li>STRUCTURED_DATA 15: JSON-LD 유효성과 경고 수</li>
  *   <li>FAQ 10: 완성된 FAQ 쌍 수(3개 이상 만점)</li>
- *   <li>FRESHNESS 10: 기준일(없으면 수정일) 경과일(90일 이내 만점)</li>
- *   <li>CITABILITY 15: 핵심 포인트·엔터티·소제목 구조·본문 분량</li>
- *   <li>DISCLAIMER 10: 면책 문구 명시 여부</li>
+ *   <li>FRESHNESS 10: 수정일(없으면 발행일) 경과일(90일 이내 만점)</li>
+ *   <li>CITABILITY 20: 핵심 포인트·엔터티·소제목 구조·본문 분량</li>
  * </ul>
  * 등급: A 85+, B 70+, C 55+, D 40+, F 그 미만.
  */
@@ -46,12 +44,11 @@ public final class GeoScoreEvaluator {
         List<ScoreItem> items = new ArrayList<>();
         items.add(titleItem(snapshot, v));
         items.add(summaryItem(v));
-        items.add(sourceItem(v.financial()));
+        items.add(sourceItem(v.source()));
         items.add(structuredDataItem(jsonLd));
         items.add(faqItem(v));
-        items.add(freshnessItem(snapshot, v, now));
+        items.add(freshnessItem(snapshot, now));
         items.add(citabilityItem(v));
-        items.add(disclaimerItem(v));
         int total = items.stream().mapToInt(ScoreItem::score).sum();
         return new Result(total, MAX_SCORE, grade(total), items);
     }
@@ -101,23 +98,23 @@ public final class GeoScoreEvaluator {
         String evidence;
         String guidance;
         if (aiLen >= 80) {
-            score = 15;
+            score = 20;
             evidence = "AI 요약 " + aiLen + "자";
             guidance = "현재 수준을 유지하세요.";
         } else if (aiLen >= 30) {
-            score = 10;
+            score = 14;
             evidence = "AI 요약 " + aiLen + "자";
             guidance = "AI 요약을 80자 이상으로 늘려 핵심 수치·결론을 포함하세요.";
         } else if (aiLen > 0) {
-            score = 5;
+            score = 7;
             evidence = "AI 요약 " + aiLen + "자";
             guidance = "AI 요약이 너무 짧습니다. 80자 이상으로 작성하세요.";
         } else if (seoLen >= 50) {
-            score = 8;
+            score = 11;
             evidence = "AI 요약 없음, SEO 설명 " + seoLen + "자";
             guidance = "SEO 설명과 별도로 AI 인용용 요약(aiSummary)을 작성하세요.";
         } else if (seoLen > 0) {
-            score = 4;
+            score = 5;
             evidence = "AI 요약 없음, SEO 설명 " + seoLen + "자";
             guidance = "AI 요약(aiSummary)을 80자 이상으로 작성하세요.";
         } else {
@@ -125,18 +122,18 @@ public final class GeoScoreEvaluator {
             evidence = "AI 요약·SEO 설명 없음";
             guidance = "AI 요약(aiSummary)을 80자 이상으로 작성하세요.";
         }
-        return new ScoreItem("SUMMARY", "요약", score, 15, evidence, guidance);
+        return new ScoreItem("SUMMARY", "요약", score, 20, evidence, guidance);
     }
 
-    private static ScoreItem sourceItem(Financial f) {
-        boolean hasSource = !f.source().isBlank();
-        boolean hasUrl = !f.sourceUrl().isBlank();
+    private static ScoreItem sourceItem(Source source) {
+        boolean hasSource = !source.name().isBlank();
+        boolean hasUrl = !source.url().isBlank();
         int score = hasSource && hasUrl ? 15 : hasSource ? 10 : hasUrl ? 8 : 0;
         String evidence = "출처명 " + (hasSource ? "있음" : "없음")
                 + ", 출처 URL " + (hasUrl ? "있음" : "없음");
         String guidance = score == 15
                 ? "현재 수준을 유지하세요."
-                : "금융 수치의 출처명과 출처 URL(page.financial.source/sourceUrl)을 모두 입력하세요.";
+                : "인용 출처명과 출처 URL(page.source.name/url)을 모두 입력하세요.";
         return new ScoreItem("SOURCE", "출처", score, 15, evidence, guidance);
     }
 
@@ -162,42 +159,33 @@ public final class GeoScoreEvaluator {
         return new ScoreItem("FAQ", "FAQ", score, 10, evidence, guidance);
     }
 
-    private static ScoreItem freshnessItem(GeoContentSnapshot snapshot, View v, OffsetDateTime now) {
-        LocalDate asOf = parseDate(v.financial().asOfDate());
-        LocalDate base;
-        String baseLabel;
-        if (asOf != null) {
-            base = asOf;
-            baseLabel = "기준일 " + asOf;
-        } else if (snapshot.updatedAt() != null) {
-            base = snapshot.updatedAt().atZoneSameInstant(SEOUL).toLocalDate();
-            baseLabel = "기준일 없음, 수정일 " + base;
-        } else {
+    private static ScoreItem freshnessItem(GeoContentSnapshot snapshot, OffsetDateTime now) {
+        OffsetDateTime baseAt = snapshot.updatedAt() != null
+                ? snapshot.updatedAt() : snapshot.publishedAt();
+        if (baseAt == null) {
             return new ScoreItem("FRESHNESS", "최신성", 0, 10,
-                    "기준일·수정일 없음", "금융 기준일(page.financial.asOfDate)을 입력하세요.");
+                    "수정일·발행일 없음", "콘텐츠를 수정·발행하면 최신성이 측정됩니다.");
         }
+        LocalDate base = baseAt.atZoneSameInstant(SEOUL).toLocalDate();
+        String baseLabel = (snapshot.updatedAt() != null ? "수정일 " : "발행일 ") + base;
         long days = ChronoUnit.DAYS.between(base, now.atZoneSameInstant(SEOUL).toLocalDate());
         int score;
         String guidance;
         if (days < 0) {
             score = 0;
-            guidance = "기준일이 미래입니다. 실제 데이터 기준일로 고치세요.";
+            guidance = "수정일이 미래입니다. 날짜를 확인하세요.";
         } else if (days <= 90) {
             score = 10;
-            guidance = asOf != null ? "현재 수준을 유지하세요."
-                    : "수정일 기준입니다. 금융 기준일(page.financial.asOfDate)을 명시하세요.";
-            if (asOf == null) {
-                score = 7;
-            }
+            guidance = "현재 수준을 유지하세요.";
         } else if (days <= 180) {
             score = 7;
-            guidance = "데이터를 최신 기준으로 갱신하고 기준일을 업데이트하세요.";
+            guidance = "내용을 최신 상태로 갱신하세요.";
         } else if (days <= 365) {
             score = 4;
-            guidance = "1년 가까이 지난 데이터입니다. 갱신하거나 최신성 안내를 추가하세요.";
+            guidance = "1년 가까이 지난 콘텐츠입니다. 갱신하거나 최신성 안내를 추가하세요.";
         } else {
             score = 1;
-            guidance = "오래된 데이터입니다. 최신 수치로 교체하세요.";
+            guidance = "오래된 콘텐츠입니다. 최신 내용으로 교체하세요.";
         }
         return new ScoreItem("FRESHNESS", "최신성", score, 10,
                 baseLabel + ", " + days + "일 경과", guidance);
@@ -209,65 +197,16 @@ public final class GeoScoreEvaluator {
         int headings = v.headings().size();
         int bodyLen = v.bodyText().length();
         int score = 0;
-        score += keyPoints >= 3 ? 5 : keyPoints >= 1 ? 3 : 0;
-        score += entities >= 1 ? 3 : 0;
-        score += headings >= 2 ? 3 : headings == 1 ? 1 : 0;
-        score += bodyLen >= 1000 ? 4 : bodyLen >= 400 ? 2 : bodyLen > 0 ? 1 : 0;
+        score += keyPoints >= 3 ? 7 : keyPoints >= 1 ? 4 : 0;
+        score += entities >= 1 ? 4 : 0;
+        score += headings >= 2 ? 4 : headings == 1 ? 2 : 0;
+        score += bodyLen >= 1000 ? 5 : bodyLen >= 400 ? 3 : bodyLen > 0 ? 1 : 0;
         String evidence = "핵심 포인트 " + keyPoints + "개, 엔터티 " + entities
                 + "개, 소제목 " + headings + "개, 본문 " + bodyLen + "자";
-        String guidance = score == 15
+        String guidance = score == 20
                 ? "현재 수준을 유지하세요."
                 : "핵심 포인트 3개 이상, 엔터티, 소제목 2개 이상, 본문 1,000자 이상을 갖추면 인용 가능성이 높아집니다.";
-        return new ScoreItem("CITABILITY", "인용 가능성", score, 15, evidence, guidance);
-    }
-
-    private static ScoreItem disclaimerItem(View v) {
-        String disclaimer = v.financial().disclaimer();
-        boolean bodyHas = hasDisclaimerPattern(v.bodyText());
-        int score;
-        String evidence;
-        String guidance;
-        if (disclaimer.length() >= 20) {
-            score = 10;
-            evidence = "면책 문구 명시 " + disclaimer.length() + "자";
-            guidance = "현재 수준을 유지하세요.";
-        } else if (!disclaimer.isBlank()) {
-            score = 6;
-            evidence = "면책 문구 명시 " + disclaimer.length() + "자(짧음)";
-            guidance = "면책 문구를 20자 이상으로 구체화하세요.";
-        } else if (bodyHas) {
-            score = 5;
-            evidence = "본문에 면책성 문구 있음, 전용 필드 없음";
-            guidance = "면책 문구를 page.financial.disclaimer에도 명시하세요.";
-        } else {
-            score = 0;
-            evidence = "면책 문구 없음";
-            guidance = "투자 유의·면책 문구(page.financial.disclaimer)를 입력하세요.";
-        }
-        return new ScoreItem("DISCLAIMER", "면책", score, 10, evidence, guidance);
-    }
-
-    /** 본문 면책성 문구 패턴(전용 필드가 없을 때의 보조 판정). */
-    public static boolean hasDisclaimerPattern(String bodyText) {
-        if (bodyText == null || bodyText.isBlank()) {
-            return false;
-        }
-        return bodyText.contains("면책")
-                || (bodyText.contains("투자") && (bodyText.contains("책임")
-                        || bodyText.contains("유의") || bodyText.contains("손실")));
-    }
-
-    /** yyyy-MM-dd 또는 ISO 일시 문자열을 날짜로 읽는다. 실패 시 null. */
-    public static LocalDate parseDate(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        String s = raw.trim();
-        try {
-            return LocalDate.parse(s.substring(0, Math.min(10, s.length())));
-        } catch (DateTimeParseException | IndexOutOfBoundsException e) {
-            return null;
-        }
+        return new ScoreItem("CITABILITY", "인용 가능성", score, 20, evidence, guidance);
     }
 
     private static String nullToEmpty(String s) {

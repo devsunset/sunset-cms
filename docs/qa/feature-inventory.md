@@ -21,7 +21,7 @@
 | 블록 에디터 | 동작 | `frontend/packages/cms-blocks`, author studio 페이지 | 실행(로컬) 단위테스트(블록 렌더/파싱/새니타이즈) |
 | 콘텐츠 타입/분류/사이트 트리 | 동작 | `ContentTypesController`, `TaxonomyAdminController`(14), `SiteNodeController` | 정적 |
 | 결재 라인·배포 신청/승인/반려/취소/예약 | 동작 | `ApprovalLineController`, `DeployController`(8), `DeployService` | 실행(CI) 라인 설정→신청→승인, 단위테스트(`DeployService*Test`) |
-| 배포 전 검사(SEO/GEO/금융 게이트) | 동작 | `GeoPublishReadinessService`, 게이트 `CMS_GEO_PUBLISH_GATE_MODE` WARN 기본/BLOCK | 실행(CI) `/deploy/check`, 단위테스트(`GeoDeployGateTest` 등) |
+| 배포 전 검사(SEO/GEO 경고) | 동작 | `GeoPublishReadinessService`, 경고만 기록하고 배포 차단 없음 | 실행(CI) `/deploy/check`, 단위테스트(`GeoDeployCheckTest` 등) |
 | 워커 발행 파이프라인(Quartz 5초) | 동작 | `worker/schedule/ContentDeployDaemon.java`, `ContentDeployProcessor` | 실행(CI) 승인→공개, 워커 중단/복구 시나리오 |
 | 자산 DAM(업로드/버전/휴지통/렌디션) | 동작 | `AssetController`(40), `StorageController` | 정적 + 단위테스트(`RenditionEnginePolicyTest`). 실스토리지 업로드는 미검증 |
 | 사용자/권한/메뉴 RBAC 관리 | 동작 | `AdminUserController`, `RbacAdminController`, `RbacSessionController` | 실행(CI) VIEWER 거부, 단위테스트(`PermBeanTest`, `RbacPermissionServiceTest`) |

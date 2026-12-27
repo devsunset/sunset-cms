@@ -47,24 +47,23 @@ login() { # <jar> <userId> <password>
 }
 
 metadata_json() {
-  local asof
-  asof=$(date -d 'yesterday' +%F 2>/dev/null || date +%F)
-  jq -n --arg asof "$asof" '{
+  jq -n '{
     schemaVersion: 1,
     page: {
-      meta: {contentType:"ARTICLE", category:"금리", tags:["기준금리","예금"], language:"ko-KR"},
-      seo: {title:"CI E2E 기준금리 가이드", description:"CI 핵심 흐름 검증용 콘텐츠입니다. 기준금리와 예금 금리를 정리했습니다.",
-            keywords:["기준금리","예금금리"]},
-      geo: {aiSummary:"기준금리는 동결됐고 예금 금리는 구간별로 다릅니다. 우대 조건을 확인하세요.",
-            faqSchema:[{question:"기준금리는 얼마인가요?", answer:"동결 상태입니다."}],
-            llm:{aiKeyPoints:["기준금리 동결","예금 금리 비교"], aiEntities:["한국은행"]}},
-      financial: {source:"한국은행", sourceUrl:"https://www.bok.or.kr", asOfDate:$asof,
-                  disclaimer:"본 콘텐츠는 투자 권유가 아니며 투자 판단과 손실의 책임은 본인에게 있습니다.",
-                  reviewStatus:"APPROVED"}
+      meta: {contentType:"ARTICLE", category:"가이드", tags:["설치","사용법"], language:"ko-KR"},
+      seo: {title:"CI E2E 제품 설치 가이드", description:"CI 핵심 흐름 검증용 콘텐츠입니다. 제품 설치와 사용법을 정리했습니다.",
+            keywords:["설치","사용법"]},
+      geo: {aiSummary:"제품 설치 절차와 기본 사용법을 단계별로 안내합니다. 요구 사항을 먼저 확인하세요.",
+            faqSchema:[{question:"설치 요구 사항은 무엇인가요?", answer:"지원 운영체제와 최소 사양을 확인하세요."}],
+            llm:{aiKeyPoints:["설치 절차","기본 사용법"], aiEntities:["Sunset CMS"]}},
+      source: {name:"Sunset CMS 공식 문서", url:"https://example.com/docs"}
     },
     blocks: [
-      {id:"b1", type:"HEADING", data:{text:"기준금리 동향"}},
-      {id:"b2", type:"RICH_TEXT", data:{text:"본문입니다. 금리 동향과 예금 상품을 비교합니다."}}
+      {id:"b1", type:"HEADING", data:{text:"제품 설치 안내"}},
+      {id:"b2", type:"RICH_TEXT", data:{text:"본문입니다. 설치 절차와 사용법을 비교합니다."}}
+    ]
+  }'
+}
     ]
   }'
 }
@@ -137,7 +136,7 @@ core() {
   [ -n "$content_id" ] || { fail "콘텐츠 ID 없음"; return; }
   echo "$content_id" > /tmp/qa-e2e-content-id
 
-  # 4) 배포 전 검사(실제 GEO/금융 판정) -> 신청 -> 승인 -> 워커 발행 -> 공개
+  # 4) 배포 전 검사(실제 SEO/GEO 판정) -> 신청 -> 승인 -> 워커 발행 -> 공개
   req POST "$AUTHOR/api/admin/content/deploy/check" "$jar" \
     "$(jq -n --argjson id "$content_id" '{contentIds:[$id]}')"
   expect_code "배포 전 검사" "200"
@@ -160,7 +159,7 @@ core() {
   expect_code "히트 수집" "200 201 202 204"
 
   # 7) ES 중단 상태: 검색은 명시적 오류, 공개 조회는 지속 (장애 격리)
-  req GET "$PUBLISH/api/search?q=기준금리" - -
+  req GET "$PUBLISH/api/search?q=설치" - -
   if [ "$CODE" != "200" ]; then
     pass "ES 중단 시 검색 명시적 실패 (HTTP $CODE)"
   else

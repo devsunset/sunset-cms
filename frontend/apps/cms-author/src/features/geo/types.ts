@@ -149,6 +149,5 @@ export type PublishReadinessIssue = Readonly<{
 export type PublishReadiness = Readonly<{
   contentId: number;
   ready: boolean;
-  mode?: string | null;
   issues: readonly PublishReadinessIssue[];
 }>;

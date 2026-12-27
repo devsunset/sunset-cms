@@ -2,7 +2,7 @@ package com.sunset.cms.author.auth.service;
 
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
-import com.sunset.cms.common.validation.FinancialPassword;
+import com.sunset.cms.common.validation.StrongPassword;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.security.SecureRandom;
@@ -10,7 +10,7 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
- * 금융권 복잡도 규칙({@link FinancialPassword})을 만족하는 임시 평문 비밀번호를 생성한다.
+ * 비밀번호 복잡도 규칙({@link StrongPassword})을 만족하는 임시 평문 비밀번호를 생성한다.
  * <p>관리자 임시 발급·이메일 기반 신규 계정 등에서 공통 사용한다.</p>
  */
 @Component
@@ -52,5 +52,5 @@ public class CompliantTemporaryPasswordGenerator {
         return sb.toString();
     }
 
-    private record PasswordProbe(@FinancialPassword String password) {}
+    private record PasswordProbe(@StrongPassword String password) {}
 }

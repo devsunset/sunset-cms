@@ -805,9 +805,9 @@ function AssetComplianceWorkflowSection({
         isDedicatedTab ? '' : 'mb-4'
       }`}
     >
-      <p className="text-sm font-semibold text-slate-900">준법·심의</p>
+      <p className="text-sm font-semibold text-slate-900">자산 검토</p>
       <p className="mt-1 text-[11px] text-slate-500">
-        상신/취소는 편집 권한, 승인·반려는 심의 권한입니다. 슈퍼 관리자는 고급 탭에서 긴급 보정할 수 있습니다.
+        상신/취소는 편집 권한, 승인·반려는 검토 권한입니다. 슈퍼 관리자는 고급 탭에서 긴급 보정할 수 있습니다.
       </p>
 
       {isSuperAdmin ? (

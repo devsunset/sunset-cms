@@ -30,7 +30,10 @@ class GeoScoreAndJsonLdTest {
         assertThat(score.maxScore()).isEqualTo(100);
         assertThat(score.totalScore()).isEqualTo(100);
         assertThat(score.grade()).isEqualTo("A");
-        assertThat(score.items()).hasSize(8);
+        assertThat(score.items()).hasSize(7);
+        assertThat(score.items()).extracting(i -> i.key()).containsExactly(
+                "TITLE", "SUMMARY", "SOURCE", "STRUCTURED_DATA", "FAQ", "FRESHNESS", "CITABILITY");
+        assertThat(score.items().stream().mapToInt(i -> i.maxScore()).sum()).isEqualTo(100);
         assertThat(score.items()).allSatisfy(item -> {
             assertThat(item.evidence()).isNotBlank();
             assertThat(item.guidance()).isNotBlank();

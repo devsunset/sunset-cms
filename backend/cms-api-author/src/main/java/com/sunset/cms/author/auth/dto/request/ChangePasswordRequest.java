@@ -1,6 +1,6 @@
 package com.sunset.cms.author.auth.dto.request;
 
-import com.sunset.cms.common.validation.FinancialPassword;
+import com.sunset.cms.common.validation.StrongPassword;
 import jakarta.validation.constraints.NotBlank;
 
 /**
@@ -11,4 +11,4 @@ import jakarta.validation.constraints.NotBlank;
  */
 public record ChangePasswordRequest(
         @NotBlank(message = "현재 비밀번호를 입력하세요.") String currentPassword,
-        @NotBlank(message = "새 비밀번호를 입력하세요.") @FinancialPassword String newPassword) {}
+        @NotBlank(message = "새 비밀번호를 입력하세요.") @StrongPassword String newPassword) {}

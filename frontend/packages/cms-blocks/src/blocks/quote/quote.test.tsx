@@ -33,9 +33,9 @@ describe('quoteBlockDefinition.parseData', () => {
 describe('QuoteBlockView', () => {
   it('인용문과 출처를 렌더링한다', () => {
     render(
-      <QuoteBlockView blockId="q1" data={{ quote: '금융은 신뢰다', cite: 'Sunset', align: 'left', variant: 'default' }} />,
+      <QuoteBlockView blockId="q1" data={{ quote: '콘텐츠는 신뢰다', cite: 'Sunset', align: 'left', variant: 'default' }} />,
     );
-    expect(screen.getByText(/금융은 신뢰다/)).toBeInTheDocument();
+    expect(screen.getByText(/콘텐츠는 신뢰다/)).toBeInTheDocument();
     expect(screen.getByText(/Sunset/)).toBeInTheDocument();
   });
 

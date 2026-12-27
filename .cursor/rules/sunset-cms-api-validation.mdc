@@ -16,7 +16,7 @@ alwaysApply: false
 
 ## 검증
 - 컨트롤러: `@Validated` 클래스 레벨, `@Valid @RequestBody`, `@RequestParam @NotBlank`, `@PathVariable @Positive`
-- DTO: `@NotBlank`, `@Size(max=...)`. 비밀번호는 `@FinancialPassword`, `@PasswordNotContainUsername` 등 커스텀 검증 사용 가능.
+- DTO: `@NotBlank`, `@Size(max=...)`. 비밀번호는 `@StrongPassword`, `@PasswordNotContainUsername` 등 커스텀 검증 사용 가능.
 
 ## MyBatis
 - Mapper XML은 `src/main/resources/mapper/` 아래 패키지 경로와 동일 (예: `mapper/com/sunset/cms/author/.../ContentMapper.xml`).

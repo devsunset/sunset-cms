@@ -10,11 +10,10 @@ import java.util.Map;
  * <p>메타데이터 구조(프론트 content-metadata-skeleton/content-form 기준):
  * {@code {schemaVersion, page:{meta,seo,social,geo:{aiSummary,faqSchema,llm},
  * i18n,discovery,structuredData}, entities, contentAnalysis, analytics, blocks}}.
- * 금융 규칙 필드는 {@code page.financial}을 정식 위치로 한다. 폼 저장 시
- * {@code page}의 미지정 키는 보존되지만 {@code page.geo}는 폼 값으로
- * 통째로 교체되므로, geo 하위에 두면 다음 폼 저장에서 사라진다.
- * 하위 호환을 위해 {@code page.geo.financial}, {@code metadata.financial}도
- * 폴백으로 읽는다.</p>
+ * 인용 출처 필드는 {@code page.source}({@code name}/{@code url})를 정식
+ * 위치로 한다. 폼 저장 시 {@code page}의 미지정 키는 보존되지만
+ * {@code page.geo}는 폼 값으로 통째로 교체되므로, geo 하위에 두면 다음
+ * 폼 저장에서 사라진다.</p>
  */
 public final class GeoMetadataReader {
 
@@ -28,15 +27,8 @@ public final class GeoMetadataReader {
         }
     }
 
-    /** 금융 콘텐츠 규칙 필드(page.financial). */
-    public record Financial(
-            boolean applicable,
-            String source,
-            String sourceUrl,
-            String asOfDate,
-            String disclaimer,
-            String reviewStatus,
-            String reviewedBy) {
+    /** 인용 출처 필드(page.source). GEO 출처 채점과 JSON-LD citation에 쓴다. */
+    public record Source(String name, String url) {
     }
 
     /** GEO 평가용 메타데이터 뷰. 없는 값은 빈 문자열/빈 목록으로 정규화한다. */
@@ -58,7 +50,7 @@ public final class GeoMetadataReader {
             List<String> tags,
             String language,
             boolean structuredDataPresent,
-            Financial financial,
+            Source source,
             String bodyText,
             List<String> headings,
             int blockCount) {
@@ -97,31 +89,17 @@ public final class GeoMetadataReader {
                 strList(meta.get("tags")),
                 str(meta.get("language")),
                 hasStructuredData(structured),
-                readFinancial(root, page, geo),
+                readSource(page),
                 body.text(),
                 body.headings(),
                 body.blockCount());
     }
 
-    private static Financial readFinancial(
-            Map<String, Object> root, Map<String, Object> page, Map<String, Object> geo) {
-        Map<String, Object> fin = asMap(page.get("financial"));
-        if (fin.isEmpty()) {
-            fin = asMap(geo.get("financial"));
-        }
-        if (fin.isEmpty()) {
-            fin = asMap(root.get("financial"));
-        }
-        Object applicable = fin.get("applicable");
-        boolean isApplicable = !(applicable instanceof Boolean b) || b;
-        return new Financial(
-                isApplicable,
-                firstNonBlank(str(fin.get("source")), str(fin.get("sourceName"))),
-                firstNonBlank(str(fin.get("sourceUrl")), str(fin.get("sourceURL"))),
-                firstNonBlank(str(fin.get("asOfDate")), str(fin.get("baseDate"))),
-                str(fin.get("disclaimer")),
-                str(fin.get("reviewStatus")),
-                str(fin.get("reviewedBy")));
+    private static Source readSource(Map<String, Object> page) {
+        Map<String, Object> source = asMap(page.get("source"));
+        return new Source(
+                firstNonBlank(str(source.get("name")), str(source.get("sourceName"))),
+                firstNonBlank(str(source.get("url")), str(source.get("sourceUrl"))));
     }
 
     private static List<Faq> readFaq(Object raw) {

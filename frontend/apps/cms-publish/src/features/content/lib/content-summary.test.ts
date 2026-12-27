@@ -15,10 +15,10 @@ describe('contentSummary', () => {
     const metadata = {
       blocks: [
         { type: 'HEADING', data: { text: '' } },
-        { type: 'RICH_TEXT', data: { html: '<p>금리 <strong>안내</strong>입니다</p>' } },
+        { type: 'RICH_TEXT', data: { html: '<p>설치 <strong>안내</strong>입니다</p>' } },
       ],
     };
-    expect(contentSummary(metadata)).toBe('금리 안내 입니다');
+    expect(contentSummary(metadata)).toBe('설치 안내 입니다');
   });
 
   it('메타데이터가 없으면 빈 문자열', () => {

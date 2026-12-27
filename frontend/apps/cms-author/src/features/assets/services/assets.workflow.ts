@@ -2,7 +2,7 @@ import type { AssetResponse } from '@/features/assets/types/Asset';
 
 import { apiFetchJson } from '@sunset/api-common';
 
-/** 자산 심의(준법) 이력 한 건 — Author `AssetApprovalLogResponse`와 동일 필드 */
+/** 자산 검토(심의) 이력 한 건 — Author `AssetApprovalLogResponse`와 동일 필드 */
 export type AssetApprovalLogResponse = Readonly<{
   id: number;
   action: string;

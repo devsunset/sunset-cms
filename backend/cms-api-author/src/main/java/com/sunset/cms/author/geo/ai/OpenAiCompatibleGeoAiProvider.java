@@ -154,11 +154,10 @@ public class OpenAiCompatibleGeoAiProvider implements GeoAiProvider {
     }
 
     static String systemPrompt(String task) {
-        String common = "당신은 금융 콘텐츠 편집 보조입니다. 출처가 확인되지 않은 수치·날짜를 "
+        String common = "당신은 콘텐츠 편집 보조입니다. 출처가 확인되지 않은 수치·날짜를 "
                 + "지어내지 말고, 원문에 없는 사실은 추가하지 마세요. 한국어로 작성하세요. ";
         return common + switch (task) {
-            case "DRAFT" -> "주어진 주제와 원문으로 기사 초안을 소제목 구조로 작성하세요. "
-                    + "마지막에 투자 유의·면책 문구를 포함하세요.";
+            case "DRAFT" -> "주어진 주제와 원문으로 기사 초안을 소제목 구조로 작성하세요.";
             case "SUMMARY" -> "원문을 AI 인용에 적합한 80~200자 요약으로 작성하세요. 요약문만 출력하세요.";
             case "TITLE" -> "원문에 맞는 제목 후보를 한 줄로 하나만 출력하세요. 따옴표 없이 출력하세요.";
             case "FAQ" -> "원문 기반 FAQ를 JSON 배열로만 출력하세요. "

@@ -134,9 +134,9 @@ public final class GeoJsonLdBuilder {
         }
         putIfPresent(m, "inLanguage", v.language());
         putIfPresent(m, "articleSection", v.category());
-        // 금융 출처는 인용 근거로 연결한다(출처 URL이 있을 때만).
-        putIfPresent(m, "isBasedOn", v.financial().sourceUrl());
-        putIfPresent(m, "citation", v.financial().sourceUrl());
+        // 인용 출처는 근거로 연결한다(출처 URL이 있을 때만).
+        putIfPresent(m, "isBasedOn", v.source().url());
+        putIfPresent(m, "citation", v.source().url());
         return m;
     }
 
