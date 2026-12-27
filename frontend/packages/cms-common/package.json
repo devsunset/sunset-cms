@@ -1,6 +1,7 @@
 {
   "name": "@sunset/cms-common",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "private": true,
   "description": "CMS 공용 UI·레이아웃 조각(404 등) — 앱에서 import 해서 사용.",
   "type": "module",

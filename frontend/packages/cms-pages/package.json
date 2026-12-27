@@ -1,6 +1,7 @@
 {
   "name": "@sunset/cms-pages",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "private": true,
   "description": "Site-specific screen modules for cms-publish binding (registry, page screens).",
   "type": "module",

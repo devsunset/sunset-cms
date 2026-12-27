@@ -1,6 +1,7 @@
 {
   "name": "@sunset/cms-theme",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "private": true,
   "description": "퍼블리시/오쏘 공용 경로→테마 해석 및 data-theme용 CSS(구역별 분리).",
   "type": "module",

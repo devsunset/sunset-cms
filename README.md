@@ -447,9 +447,10 @@ SEO 공개 파일 4종(`sitemap.xml`, `robots.txt`, `llm.txt`, `ai.txt`)과 별�
 
 ## 라이선스
 
-제품 라이선스는 아직 결정되지 않았고, 루트에 `LICENSE` 파일이 없습니다.
-권리자의 서면 허락 없이 이 코드를 사용·복제·수정·재배포할 수 없습니다.
-선택지와 권고안은 [docs/commercial/license-options.md](docs/commercial/license-options.md),
+이 프로젝트는 [Apache License 2.0](LICENSE)을 따릅니다.
+
+단, Redis·Elasticsearch·Silo 등 별도 구성요소는 각자의 라이선스를
+따르며, Apache License 2.0 적용으로 그 의무가 사라지지 않습니다.
 동봉 오픈소스의 의무는 [docs/commercial/open-source-licenses.md](docs/commercial/open-source-licenses.md)를 보세요.
 
 

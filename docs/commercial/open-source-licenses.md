@@ -11,10 +11,9 @@
 
 ## 0. 결론 요약
 
-1. **제품 코드 자체의 라이선스는 아직 없다.** 루트에 `LICENSE` 파일이 없고
-   GitHub도 라이선스를 인식하지 못한다(2026-12-27 조회). 공개 저장소라는
-   사실만으로 제3자에게 사용·복제·재배포 권한이 생기지 않는다.
-   선택지는 `license-options.md`를 보라.
+1. **제품 코드 자체는 Apache License 2.0이다** (2026-12-28 결정,
+   루트 `LICENSE` 파일). 단, Redis·Elasticsearch·Silo 등 별도
+   구성요소는 각자의 라이선스를 따르며 아래 의무는 그대로 남는다.
 2. 백엔드·프론트엔드 **직접 의존성은 대부분 허용형(permissive)** 이라
    상용 판매 자체를 막지 않는다. 의무의 핵심은 저작권·라이선스 고지
    (NOTICE) 동봉이다. 현재 저장소·이미지에는 제3자 고지 파일이 없으므로
@@ -163,8 +162,8 @@ Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 
 ## 5. 판매 전 필수 조치 체크리스트
 
-- [ ] 제품 라이선스 결정 (`license-options.md`) 후 루트 `LICENSE`와
-      README 표기 일치시키기. 현재 README의 "MIT" 표기는 사실과 다르다.
+- [x] 제품 라이선스 결정: Apache License 2.0 (2026-12-28), 루트
+      `LICENSE`와 README 표기 일치 완료.
 - [ ] 릴리스 빌드에서 백엔드·프론트·이미지 SBOM(CycloneDX/SPDX) 자동
       생성하고, `THIRD-PARTY-NOTICES`를 이미지와 납품 패키지에 동봉.
 - [ ] Gradle 의존성 잠금(lockfile) 도입으로 전이 의존성 버전 고정.
