@@ -9,7 +9,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@atlaskit/pragmatic-drag-and-drop": "^1.7.7",
+    "@atlaskit/pragmatic-drag-and-drop": "^4.0.2",
     "@floating-ui/react": "^0.27.16",
     "@lexical/code": "^0.33.0",
     "@lexical/html": "^0.33.0",
