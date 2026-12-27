@@ -5,7 +5,7 @@
 
     <resultMap id="geoContentRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$GeoContentRow">
         <constructor>
-            <arg column="content_id" javaType="long"/>
+            <arg column="content_id" javaType="java.lang.Long"/>
             <arg column="title" javaType="java.lang.String"/>
             <arg column="slug" javaType="java.lang.String"/>
             <arg column="service_status" javaType="java.lang.String"/>
@@ -78,9 +78,9 @@
 
     <resultMap id="scoreHistoryRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$ScoreHistoryRow">
         <constructor>
-            <arg column="content_id" javaType="long"/>
-            <arg column="total_score" javaType="int"/>
-            <arg column="max_score" javaType="int"/>
+            <arg column="content_id" javaType="java.lang.Long"/>
+            <arg column="total_score" javaType="java.lang.Integer"/>
+            <arg column="max_score" javaType="java.lang.Integer"/>
             <arg column="grade" javaType="java.lang.String"/>
             <arg column="items" javaType="java.util.Map"
                  typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
@@ -98,10 +98,10 @@
 
     <resultMap id="scoreSummaryRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$ScoreSummaryRow">
         <constructor>
-            <arg column="content_id" javaType="long"/>
+            <arg column="content_id" javaType="java.lang.Long"/>
             <arg column="title" javaType="java.lang.String"/>
-            <arg column="total_score" javaType="int"/>
-            <arg column="max_score" javaType="int"/>
+            <arg column="total_score" javaType="java.lang.Integer"/>
+            <arg column="max_score" javaType="java.lang.Integer"/>
             <arg column="grade" javaType="java.lang.String"/>
             <arg column="evaluated_at" javaType="java.time.OffsetDateTime"/>
         </constructor>
@@ -123,11 +123,11 @@
     <!-- 인용 질의 세트 -->
     <resultMap id="citationQueryRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$CitationQueryRow">
         <constructor>
-            <arg column="id" javaType="long"/>
+            <arg column="id" javaType="java.lang.Long"/>
             <arg column="engine" javaType="java.lang.String"/>
             <arg column="query_text" javaType="java.lang.String"/>
             <arg column="content_id" javaType="java.lang.Long"/>
-            <arg column="active" javaType="boolean"/>
+            <arg column="active" javaType="java.lang.Boolean"/>
             <arg column="created_at" javaType="java.time.OffsetDateTime"/>
             <arg column="updated_at" javaType="java.time.OffsetDateTime"/>
         </constructor>
@@ -170,12 +170,12 @@
     <!-- 인용 기록 -->
     <resultMap id="citationRecordRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$CitationRecordRow">
         <constructor>
-            <arg column="id" javaType="long"/>
+            <arg column="id" javaType="java.lang.Long"/>
             <arg column="query_id" javaType="java.lang.Long"/>
             <arg column="engine" javaType="java.lang.String"/>
             <arg column="query_text" javaType="java.lang.String"/>
             <arg column="content_id" javaType="java.lang.Long"/>
-            <arg column="cited" javaType="boolean"/>
+            <arg column="cited" javaType="java.lang.Boolean"/>
             <arg column="cited_url" javaType="java.lang.String"/>
             <arg column="checked_at" javaType="java.time.OffsetDateTime"/>
             <arg column="note" javaType="java.lang.String"/>
@@ -220,8 +220,8 @@
     <resultMap id="citationEngineStatRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$CitationEngineStatRow">
         <constructor>
             <arg column="engine" javaType="java.lang.String"/>
-            <arg column="checks" javaType="long"/>
-            <arg column="citations" javaType="long"/>
+            <arg column="checks" javaType="java.lang.Long"/>
+            <arg column="citations" javaType="java.lang.Long"/>
         </constructor>
     </resultMap>
 
@@ -238,8 +238,8 @@
     <resultMap id="citationDayStatRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$CitationDayStatRow">
         <constructor>
             <arg column="stat_date" javaType="java.lang.String"/>
-            <arg column="checks" javaType="long"/>
-            <arg column="citations" javaType="long"/>
+            <arg column="checks" javaType="java.lang.Long"/>
+            <arg column="citations" javaType="java.lang.Long"/>
         </constructor>
     </resultMap>
 
@@ -265,7 +265,7 @@
 
     <resultMap id="aiGenerationRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$AiGenerationRow">
         <constructor>
-            <arg column="id" javaType="long"/>
+            <arg column="id" javaType="java.lang.Long"/>
             <arg column="content_id" javaType="java.lang.Long"/>
             <arg column="task" javaType="java.lang.String"/>
             <arg column="status" javaType="java.lang.String"/>
@@ -274,7 +274,7 @@
             <arg column="output" javaType="java.lang.String"/>
             <arg column="provider" javaType="java.lang.String"/>
             <arg column="model" javaType="java.lang.String"/>
-            <arg column="tokens_used" javaType="int"/>
+            <arg column="tokens_used" javaType="java.lang.Integer"/>
             <arg column="requested_by" javaType="java.lang.String"/>
             <arg column="approved_by" javaType="java.lang.String"/>
             <arg column="approved_at" javaType="java.time.OffsetDateTime"/>

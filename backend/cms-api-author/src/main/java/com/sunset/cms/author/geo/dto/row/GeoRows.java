@@ -17,7 +17,7 @@ public final class GeoRows {
      * 평가 대상 스냅샷은 활성 리비전이 있으면 리비전, 없으면 마스터다.
      */
     public record GeoContentRow(
-            long contentId,
+            Long contentId,
             String title,
             String slug,
             String serviceStatus,
@@ -45,9 +45,9 @@ public final class GeoRows {
      * {@code {"items":[...]}} 객체 형태로 저장한다.
      */
     public record ScoreHistoryRow(
-            long contentId,
-            int totalScore,
-            int maxScore,
+            Long contentId,
+            Integer totalScore,
+            Integer maxScore,
             String grade,
             Map<String, Object> items,
             OffsetDateTime evaluatedAt) {
@@ -55,33 +55,33 @@ public final class GeoRows {
 
     /** 콘텐츠별 최신 점수 행. */
     public record ScoreSummaryRow(
-            long contentId,
+            Long contentId,
             String title,
-            int totalScore,
-            int maxScore,
+            Integer totalScore,
+            Integer maxScore,
             String grade,
             OffsetDateTime evaluatedAt) {
     }
 
     /** 인용 질의 행. */
     public record CitationQueryRow(
-            long id,
+            Long id,
             String engine,
             String queryText,
             Long contentId,
-            boolean active,
+            Boolean active,
             OffsetDateTime createdAt,
             OffsetDateTime updatedAt) {
     }
 
     /** 인용 기록 행. */
     public record CitationRecordRow(
-            long id,
+            Long id,
             Long queryId,
             String engine,
             String queryText,
             Long contentId,
-            boolean cited,
+            Boolean cited,
             String citedUrl,
             OffsetDateTime checkedAt,
             String note,
@@ -90,16 +90,16 @@ public final class GeoRows {
     }
 
     /** 대시보드 엔진별 집계 행. */
-    public record CitationEngineStatRow(String engine, long checks, long citations) {
+    public record CitationEngineStatRow(String engine, Long checks, Long citations) {
     }
 
     /** 대시보드 일자별 집계 행(date는 yyyy-MM-dd, Asia/Seoul 기준). */
-    public record CitationDayStatRow(String date, long checks, long citations) {
+    public record CitationDayStatRow(String date, Long checks, Long citations) {
     }
 
     /** AI 생성 이력 행. */
     public record AiGenerationRow(
-            long id,
+            Long id,
             Long contentId,
             String task,
             String status,
@@ -108,7 +108,7 @@ public final class GeoRows {
             String output,
             String provider,
             String model,
-            int tokensUsed,
+            Integer tokensUsed,
             String requestedBy,
             String approvedBy,
             OffsetDateTime approvedAt,
