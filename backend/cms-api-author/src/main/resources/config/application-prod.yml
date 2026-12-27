@@ -76,10 +76,10 @@ server:
   ssl:
     enabled: true
     key-store: classpath:certs/server-keystore.p12
-    key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD}
+    key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD:}
     key-store-type: PKCS12
     trust-store: classpath:certs/truststore.p12
-    trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD}
+    trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD:}
     trust-store-type: PKCS12
     client-auth: need
 

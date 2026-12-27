@@ -9,6 +9,8 @@ Image=localhost/sunset-cms-worker:latest
 Network=sunset.network
 Environment=SPRING_PROFILES_ACTIVE=prod
 Environment=SERVER_SSL_ENABLED=false
+# 운영 도메인으로 교체하세요 (쉼표 구분)
+Environment=CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3001
 Environment=SPRING_DATASOURCE_URL=jdbc:postgresql://sunset-postgres:5432/sunset-cms
 Environment=SPRING_DATASOURCE_USERNAME=cms_user
 Environment=SPRING_DATA_REDIS_HOST=sunset-redis

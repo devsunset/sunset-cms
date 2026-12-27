@@ -52,7 +52,7 @@ public class DeployController {
 
     private final DeployService deployService;
 
-    @Operation(summary = "발행 신청 전 메타데이터 체크(초기 PASS)", description = "초기 구현은 체크 항목을 모두 PASS로 반환한다. 추후 실제 검증 로직으로 교체.")
+    @Operation(summary = "발행 신청 전 메타데이터 체크", description = "SEO/GEO 메타데이터와 금융 규칙(출처·기준일·면책·검수)을 실제 콘텐츠 기준으로 판정한다. 금융 게이트는 CMS_GEO_PUBLISH_GATE_MODE(WARN 기본/BLOCK)를 따른다.")
     @PostMapping("/check")
     @PreAuthorize("@perm.has('CONTENT','UPDATE')")
     public ResponseEntity<ApiResponse<List<DeployCheckResponse>>> check(

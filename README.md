@@ -61,7 +61,7 @@
 | 배포 관리 | 즉시/예약 배포, 배포 이벤트 큐(Quartz 5초 폴링), Elasticsearch 인덱싱, 캐시 갱신 | 구현 완료 |
 | 통합 자산 관리 (DAM) | 업로드, 메타데이터, 버전 관리, WebP 변환, 휴지통, 카테고리 관리 | 구현 완료 |
 | 사용자 및 권한 관리 | 계정 생성/승인, RBAC 매트릭스(SUPER_ADMIN > EDITOR > REVIEWER > AUTHOR > VIEWER), 메뉴별 권한 제어 | 구현 완료 |
-| 그룹 관리 | 사용자 그룹 관리 | 구현 완료 |
+| 그룹(테넌트) 소속 | 공통 코드 TENANT_GROUP + 사용자 생성/수정 시 그룹 매핑, 자산 접근 그룹 판별. 전용 그룹 관리 화면은 없음 | 부분 구현 |
 | 계정 요청 관리 | 계정 신청 및 승인 워크플로우 | 구현 완료 |
 | 감사 로그 | HTTP 요청/응답 스냅샷 감사, PII 마스킹, XLSX 내보내기 | 구현 완료 |
 | 알림 센터 | 인박스 알림, 알림 템플릿 관리 | 구현 완료 |
@@ -112,7 +112,7 @@
 | `cms-infra` | Security, MyBatis, Redis, Elasticsearch, 감사, 스토리지 설정 |
 | `cms-api-author` | 관리자 API (39개 컨트롤러) - 콘텐츠 CRUD, 인증, 자산, 사용자, RBAC, 감사, 배포 등 |
 | `cms-api-publish` | 공개 API (읽기 전용) - 콘텐츠 조회, 검색, 자산 다운로드, 히트 수집 |
-| `cms-api-interface` | 외부 연동 API - B2B, 웹훅, 서드파티 |
+| `cms-api-interface` | 외부 연동 계약 전용 모듈(현재 엔드포인트 없음, 인증 방식 결정 전 추가 금지) |
 | `cms-worker` | 백그라운드 작업 - 배포 파이프라인(Quartz), 히트 집계(Redis Streams), 히트 롤업, 메일 |
 
 ### Frontend (`frontend/` - npm workspaces 모노레포)

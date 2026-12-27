@@ -252,10 +252,26 @@ jobs:
           echo "sample endpoint status: $CODE"
           test "$CODE" = "404" -o "$CODE" = "401" -o "$CODE" = "403"
 
+      # 8단계 QA: 로그인→작성→결재→배포→공개→통계→GEO 핵심 흐름과 RBAC,
+      # ES 부재(중단) 시 검색 실패·공개 조회 지속을 실행 검증한다.
+      - name: Core flow E2E and RBAC (QA)
+        run: bash .github/scripts/qa-e2e.sh core
+
+      # Quartz 워커 중단 시 발행 지연, 재기동 후 자동 발행 복구를 검증한다.
+      - name: Worker outage and recovery (QA)
+        env:
+          LOG_FILE: /tmp/cms-worker2.log
+          LOG_SQL_FILE: /tmp/cms-worker2-sql.log
+        run: bash .github/scripts/qa-e2e.sh worker-recovery
+
+      # Redis 중단 시 liveness·공개 조회 지속과 로그인 격리, 복구 후 정상화를 검증한다.
+      - name: Redis outage and recovery (QA)
+        run: bash .github/scripts/qa-e2e.sh redis-recovery
+
       - name: Dump logs on failure
         if: failure()
         run: |
-          for f in /tmp/author.log /tmp/publish.log /tmp/worker.log; do
+          for f in /tmp/author.log /tmp/publish.log /tmp/worker.log /tmp/worker2.log; do
             echo "===== $f ====="; tail -n 200 "$f" 2>/dev/null || true
           done
 
