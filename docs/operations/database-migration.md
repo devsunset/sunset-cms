@@ -11,6 +11,7 @@ Flyway 마이그레이션으로 전환했다. 이 문서는 설계 결정과 환
 | V1 | `V1__baseline_domain_schema.sql` — 구 00-init.sql(도메인 스키마·시드). 감사 로그는 LOGGED로 전환해 반영 |
 | V2 | `V2__quartz_schema.sql` — 구 01-quartz-schema.sql(Quartz JDBC JobStore, `CMS_QRTZ_*`) |
 | V3 | `V3__audit_log_logged.sql` — 기존 DB의 감사 로그 UNLOGGED→LOGGED 전환(신규 DB에서는 no-op) |
+| V4 | `V4__geo_core.sql` — GEO 점수 이력·인용 추적·AI 생성 이력 테이블과 GEO 권한/메뉴 시드 |
 | 의존성 | `cms-infra`에 `org.flywaydb:flyway-core` + `flyway-database-postgresql`. 버전은 Spring Boot BOM(3.5.14)이 관리한다(Flyway 11.7.x). Boot 3.5에는 `spring-boot-starter-flyway`가 없으므로(Boot 4에서 도입) 선언하지 않는다 |
 | 이력 테이블 | `flyway_schema_history`(기본 스키마) |
 
@@ -45,15 +46,17 @@ Flyway 마이그레이션으로 전환했다. 이 문서는 설계 결정과 환
 **배포 순서: DB → author(마이그레이션 완료·헬스 확인) → publish/worker.**
 publish/worker가 먼저 뜨면 validate 실패 또는 테이블 부재로 기동이 실패한다.
 Pod/Kubernetes의 재시작 정책에서는 author 마이그레이션 후 자동으로 회복되지만,
-순서를 지키는 배포 파이프라인(또는 init job)을 권장한다. 전용 마이그레이션 job
-(author 이미지로 migrate만 실행하고 종료)은 7단계 Pod 전환에서 검토한다.
+순서를 지키는 배포 파이프라인(또는 init job)을 권장한다. Kubernetes에서는 Helm pre-install/pre-upgrade 훅 Job이 author 이미지로
+마이그레이션만 실행하고 종료한다(`deploy/helm/sunset-cms/templates/migration-job.yaml`,
+`--cms.migration.only=true`). author Pod도 기동 시 migrate를 수행하므로
+훅 Job 이후에는 적용할 것이 없는 상태로 통과한다.
 
 ## 환경별 적용 절차
 
 ### 빈 DB (신규 설치)
 
 1. 빈 PostgreSQL 데이터베이스를 준비한다(스키마 수동 적용 금지).
-2. author를 기동한다. Flyway가 V1→V2→V3를 순서대로 적용한다.
+2. author를 기동한다. Flyway가 V1→V2→V3→V4를 순서대로 적용한다.
    `baseline-on-migrate`는 빈 스키마에서는 동작하지 않는다.
 3. `cms_user`가 비어 있으면 부트스트랩 관리자 생성이 필요하다.
    `CMS_BOOTSTRAP_ADMIN_PASSWORD`(12자 이상)를 주입해 author를 기동하고,
@@ -127,7 +130,7 @@ Pod/Kubernetes의 재시작 정책에서는 author 마이그레이션 후 자동
 
 ## 확인이 필요한 사항 (CI·통합 검증)
 
-- 빈 PostgreSQL 17에서 author 기동 시 V1~V3 적용과 부트스트랩 관리자 생성.
+- 빈 PostgreSQL 17에서 author 기동 시 V1~V4 적용과 부트스트랩 관리자 생성.
 - 구 init 적용 DB에서 베이스라인+V3 적용, 감사 로그 파티션 persistence가
   전부 `p`(permanent)로 바뀌는지(`pg_class.relpersistence`).
 - publish가 스키마 미적용 DB에서 validate 실패로 기동 중단되는지,

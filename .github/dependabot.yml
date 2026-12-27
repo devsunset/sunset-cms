@@ -3,9 +3,40 @@ updates:
   - package-ecosystem: gradle
     directory: /backend
     schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    # Major upgrades below need code changes; handle as planned work,
+    # not as automatic PRs (see docs/operations/dependency-updates.md).
+    ignore:
+      # springdoc 3.x targets Spring Boot 4; current stack is Boot 3.5.
+      - dependency-name: "org.springdoc:springdoc-openapi-starter-webmvc-ui"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "org.apache.poi:poi-ooxml"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      # Lexical packages must move together; a single-package bump
+      # breaks typechecking against the rest of the set.
+      lexical:
+        patterns:
+          - "@lexical/*"
+          - "lexical"
+    ignore:
+      # react/react-dom 19 and zod 4 are planned migrations.
+      # The react major update also fails the updater run itself
+      # (unknown_error), which marks the whole npm update as failed.
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "zod"
+        update-types: ["version-update:semver-major"]
+      # Keep @types/node aligned with the Node 22 runtime.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    open-pull-requests-limit: 5

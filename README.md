@@ -16,7 +16,7 @@
 - [SEO 공개 파일 엔드포인트](#seo-공개-파일-엔드포인트)
 - [공개 콘텐츠 캐시 운영 (2026-04)](#공개-콘텐츠-캐시-운영-2026-04)
 - [검색 인덱스 운영 (2026-04)](#검색-인덱스-운영-2026-04)
-- [담당자](#담당자)
+- [라이선스](#라이선스)
 
 ---
 
@@ -41,7 +41,7 @@
 | PostgreSQL DB | 콘텐츠, 워크플로우, RBAC, 감사 데이터 저장 | 직접 연결 |
 | Redis | 세션 관리, 캐싱, 히트 수집 (Redis Streams) | 직접 연결 |
 | Elasticsearch | 콘텐츠 전문 검색 및 인덱싱 | REST API |
-| MinIO / S3 | S3 호환 자산 저장소 | S3 API |
+| Silo (MinIO 호환 포크) / S3 | S3 호환 자산 저장소 | S3 API |
 | 이메일/알림 서버 | 워크플로우 단계별 담당자 알림 발송 | SMTP |
 
 ---
@@ -52,7 +52,7 @@
 |------|------|------|
 | 로그인/인증 | Spring Session(Redis) + NextAuth Credentials, RBAC 역할 기반 접근제어, 계정 잠금, 비밀번호 변경 강제 | 구현 완료 |
 | 대시보드 | 콘텐츠 현황, 처리 대기 현황 모니터링 | 구현 완료 |
-| 블록 기반 에디터 | Lexical + BlockNote 기반 커스텀 블록 편집기 (heading, image, rich-text, quote, layout, promo-banner, qa, ai-summary) | 구현 완료 |
+| 블록 기반 에디터 | Lexical 기반 커스텀 블록 편집기 (heading, image, rich-text, quote, layout, promo-banner, qa, ai-summary) | 구현 완료 |
 | 콘텐츠 관리 (CRUD) | 콘텐츠 작성/수정/삭제/조회, 리비전 관리, 슬러그 검증 | 구현 완료 |
 | 콘텐츠 타입 관리 | 콘텐츠 타입 스키마 정의 (JSONB 메타데이터 필드) | 구현 완료 |
 | 콘텐츠 분류 (Taxonomy) | 카테고리/태그 분류 체계 관리 | 구현 완료 |
@@ -74,10 +74,10 @@
 | 콘텐츠 검색 (Publish) | Elasticsearch 전문 검색, 슬러그/경로 기반 조회 | 구현 완료 |
 | 엑셀 내보내기 | 감사 로그, 사용자, 알림, 계정 요청 XLSX 내보내기 (Apache POI) | 구현 완료 |
 | API 문서화 (Swagger) | 백엔드 Controller(Author/Publish/Interface) 전체 OpenAPI 어노테이션 정비 | 구현 완료 |
-| 스키마 자동 생성 | JSON-LD(FAQPage, Article 등) 자동 적용 | 예정 |
-| GEO 점수 | 콘텐츠 AI 최적화 수준 100점 척도 실시간 산출 | 예정 |
-| AI 인용률 추적 | AI 플랫폼별 인용 현황 및 KPI 분석 | 예정 |
-| AI 글쓰기 보조 | GEO 최적화 문장 자동 제안 | 예정 |
+| 스키마 자동 생성 | JSON-LD(FAQPage, Article 등) 자동 생성 API | 구현 완료 |
+| GEO 점수 | 콘텐츠 AI 최적화 수준 100점 척도 산출·이력 | 구현 완료 |
+| AI 인용률 추적 | 질의 세트·수동/CSV 기록·대시보드 (엔진 자동 확인은 미연동) | 부분 구현 |
+| AI 글쓰기 보조 | OpenAI 호환 제공자 연동, 승인 후 반영, 월 토큰 한도 | 구현 완료 (키 설정 시) |
 
 ---
 
@@ -119,11 +119,11 @@
 
 | 구분 | 기술 |
 |------|------|
-| **런타임** | **Next.js 15.5.15** (App Router), **React 18.3.1**, TypeScript **5.6.3** (strict) |
-| **상태 관리** | **TanStack React Query 5.59** (서버 상태), **Zustand 5.0** (클라이언트 상태) |
-| **인증** | **NextAuth v5 beta.25** (Credentials, JWT + Spring Session Cookie 전달) |
+| **런타임** | **Next.js 15.5.15** (App Router), **React 18.3.1**, TypeScript **5.9.3** (잠금 파일 기준, strict) |
+| **상태 관리** | **TanStack React Query 5.99** (잠금 파일 기준) (서버 상태), **Zustand 5.0** (클라이언트 상태) |
+| **인증** | **NextAuth v5 beta.32** (Credentials, JWT + Spring Session Cookie 전달) |
 | **폼** | **react-hook-form 7.53** + **Zod 3.23** |
-| **에디터** | **Lexical 0.33**, **BlockNote 0.29** |
+| **에디터** | **Lexical 0.33** |
 | **테이블** | **TanStack React Table 8.20** |
 | **UI 컴포넌트** | Radix UI + CVA (class-variance-authority), Lucide React 아이콘 |
 | **스타일** | **Tailwind CSS 3.4** + CSS Variables (HSL), PostCSS, Autoprefixer |
@@ -131,7 +131,7 @@
 | **차트** | ECharts 5.6 |
 | **날짜** | date-fns 4.1, react-day-picker 9.14 |
 | **품질** | ESLint 9 (Flat Config), Prettier 3.8 + Tailwind 정렬, Husky / lint-staged |
-| **E2E 테스트** | Playwright 1.50.1 |
+| **E2E 테스트** | Playwright 1.66.1 |
 
 **앱 구성:**
 
@@ -153,7 +153,7 @@
 
 ### 로컬 인프라 (Podman Compose)
 
-**PostgreSQL 17**, **Redis 7**, **Elasticsearch 8.17.x**, **MinIO** (S3 호환).
+**PostgreSQL 17**, **Redis 7.4** (`redis:7-alpine`), **Elasticsearch 8.17.2**, **Silo** (`pgsty/silo`, MinIO 호환 S3 스토리지). 각 이미지의 라이선스는 `docs/commercial/open-source-licenses.md`를 보세요.
 DB 스키마는 author 백엔드 기동 시 Flyway 마이그레이션(`backend/cms-infra/src/main/resources/db/migration/`)으로 자동 적용됩니다. 절차는 `docs/operations/database-migration.md`를 참고하세요.
 
 ---
@@ -166,7 +166,7 @@ DB 스키마는 author 백엔드 기동 시 Flyway 마이그레이션(`backend/c
 |------|------|
 | **Java** | 21 (`java -version`) |
 | **Gradle** | Wrapper 권장: `backend/gradlew` (Windows: `gradlew.bat`) |
-| **Node.js / npm** | 18+ / 9+ (npm workspaces 사용) |
+| **Node.js / npm** | Node 22 (CI·컨테이너 이미지 기준) / npm workspaces 사용 |
 | **Podman** | 로컬 PostgreSQL, Redis, Elasticsearch, MinIO 및 전체 스택 실행 |
 | **비밀값** | 환경 변수/Secret으로 주입. 기본값 없음, 미설정 시 기동 실패 (`docs/operations/environment-variables.md`) |
 
@@ -204,22 +204,22 @@ cd backend
 
 # 4. 프론트엔드 실행
 cd ../frontend
-npm install
+npm ci
 npm run dev:author     # 관리자 UI -> http://localhost:3001
 npm run dev:publish    # 공개 UI   -> http://localhost:3000
 ```
 
 ### 환경 변수
 
-**백엔드:** `backend/.env.example`을 `backend/.env`로 복사해 값을 채운다. DB/Redis/ES/스토리지 접속 정보와 애플리케이션 비밀은 환경 변수로만 주입한다.
+**백엔드:** `backend/.env.example`을 `backend/.env`로 복사해 값을 채운다. DB/Redis/ES/스토리지 접속 정보와 애플리케이션 비밀은 환경 변수로만 주입한다. 단, Spring Boot는 `backend/.env`를 자동으로 읽지 않으므로 호스트에서 직접 실행할 때는 셸에 먼저 로드해야 한다(예: `set -a; . backend/.env; set +a`). Windows에서는 `local_exec.bat`가 대신 로드한다.
 
 **프론트엔드:** 각 앱의 `.env.example`을 `.env.local`로 복사해 값을 채운다.
 
 ```env
 # cms-author/.env.local
 AUTHOR_API_URL=http://localhost:8081
-NEXTAUTH_URL=http://localhost:3001
-AUTH_SECRET=<32자 이상 무작위 값>
+AUTH_URL=http://localhost:3001
+AUTH_SECRET=...  # 32자 이상 무작위 값 이상 무작위 값>
 ```
 
 > 서버 전용 URL은 브라우저에 노출되지 않으며, 관리자 API 호출은 `/api/admin/*` BFF를 경유합니다.
@@ -245,7 +245,6 @@ sunset-cms/
 │   ├── build.gradle                       # 루트 빌드 (공통 의존성)
 │   ├── settings.gradle                    # 모듈 포함 설정
 │   ├── gradle.properties                  # Spring Boot 버전 등
-│   ├── sql/                               # DDL (00-init, 01-quartz)
 │   ├── cms-common/                        # 공유 DTO, 예외, 유틸리티
 │   │   └── src/main/java/.../common/
 │   │       ├── dto/                       # ApiResponse, SearchResult
@@ -320,18 +319,18 @@ sunset-cms/
 │       ├── cms-pages/                     # @sunset/cms-pages
 │       ├── cms-theme/                     # @sunset/cms-theme
 │       └── ui/                            # @sunset/ui
+├── deploy/                                # Podman Compose / Quadlet / Helm / Containerfile
 ├── docs/
-│   ├── PRD.md                             # 제품 요구사항 정의
+│   ├── install/                           # 설치 문서 (개발/단일 서버/Kubernetes)
+│   ├── operations/                        # 운영 문서 (백업/업그레이드/환경 변수 등)
+│   ├── commercial/                        # 라이선스·상용 준비 문서
 │   ├── dev/                               # 개발 문서
 │   │   ├── architecture.md                # 시스템 아키텍처
 │   │   ├── backend-guide.md               # 백엔드 개발 가이드
 │   │   └── frontend-guide.md              # 프론트엔드 개발 가이드
-│   ├── plans/                             # 기능/인프라 계획
 │   └── infra/                             # 인프라 문서
 ├── local_exec.bat                         # Windows 로컬 실행 스크립트
-├── CHANGELOG.md
-├── CONTRIBUTING.md
-├── LICENSE
+├── SECURITY.md
 └── README.md
 ```
 
@@ -340,10 +339,9 @@ sunset-cms/
 ## API 문서
 
 - **Swagger UI (로컬, 프로필에서 활성화 시)**
-  - Author: http://localhost:8081/swagger-ui/index.html
-  - Publish: http://localhost:8082/swagger-ui/index.html
-  - 운영(prod)에서는 `cms.security.swagger-enabled=false`로 비활성화
-- **팀 가이드**: [CONTRIBUTING.md](CONTRIBUTING.md)
+  - Author: http://localhost:8081/swagger-ui.html
+  - Publish: http://localhost:8082/swagger-ui.html
+  - 운영(prod) 프로필에서는 Swagger UI가 비활성화됨
 - **아키텍처 상세**: [docs/dev/architecture.md](docs/dev/architecture.md)
 - **백엔드 개발 가이드**: [docs/dev/backend-guide.md](docs/dev/backend-guide.md)
 - **프론트엔드 개발 가이드**: [docs/dev/frontend-guide.md](docs/dev/frontend-guide.md)
@@ -420,7 +418,10 @@ SEO 공개 파일 4종(`sitemap.xml`, `robots.txt`, `llm.txt`, `ai.txt`)과 별�
 
 ## 라이선스
 
-이 프로젝트는 [MIT 라이선스](LICENSE)를 따릅니다.
+제품 라이선스는 아직 결정되지 않았고, 루트에 `LICENSE` 파일이 없습니다.
+권리자의 서면 허락 없이 이 코드를 사용·복제·수정·재배포할 수 없습니다.
+선택지와 권고안은 [docs/commercial/license-options.md](docs/commercial/license-options.md),
+동봉 오픈소스의 의무는 [docs/commercial/open-source-licenses.md](docs/commercial/open-source-licenses.md)를 보세요.
 
 
 

@@ -8,7 +8,7 @@
 
 | 환경 | 방법 |
 |------|------|
-| 로컬 개발 | `backend/.env`, 앱별 `.env.local` (전부 커밋 금지) |
+| 로컬 개발 | `backend/.env` (Spring Boot가 자동으로 읽지 않으므로 셸에 로드 필요: `set -a; . backend/.env; set +a`. Windows는 `local_exec.bat`가 로드), 앱별 `.env.local` (Next.js가 자동 로드, 전부 커밋 금지) |
 | Podman 단일 서버 | `podman secret` + Quadlet `Secret=` 또는 systemd credential |
 | Kubernetes | Kubernetes Secret(외부 생성), 권고는 External Secrets Operator 동기화 |
 
@@ -37,8 +37,41 @@
 | `STORAGE_CLOUD_BUCKET` | 아니오 | 기본 `cms-files` |
 | `STORAGE_CLOUD_PRESIGNED_URL_EXPIRY` | 아니오 | presigned URL 만료(초), 기본 3600 |
 | `CORS_ALLOWED_ORIGINS` | prod 필수 | 허용 origin 목록. local/dev는 `*` |
-| `SERVER_SSL_KEY_STORE_PASSWORD` | prod 필수 | TLS 키스토어 비밀번호 |
-| `SERVER_SSL_TRUST_STORE_PASSWORD` | prod 필수 | TLS 트러스트스토어 비밀번호 |
+| `SERVER_SSL_KEY_STORE_PASSWORD` | prod 필수 | TLS 키스토어 비밀번호. `SERVER_SSL_ENABLED=false`여도 prod 프로필이 기본값 없이 요구하므로 주입 필요(플레이스홀더 해석 실패 가능, 미확인) |
+| `SERVER_SSL_TRUST_STORE_PASSWORD` | prod 필수 | TLS 트러스트스토어 비밀번호. 위와 동일 |
+| `SERVER_SSL_ENABLED` | 아니오 | 백엔드 자체 TLS 사용 여부. Quadlet/Helm 기본값은 `false`(프록시/Ingress에서 TLS 종단) |
+| `CMS_STORAGE_PUBLIC_BASE_URL` | 아니오 | 자산 공개 URL 베이스. 비우면 상대 경로 사용 |
+| `CMS_STORAGE_SERVER_BUCKET` | 아니오 | `CMS_STORAGE_TYPE=server`일 때 로컬 저장 경로. 기본 `/sunset-cms/data/cms-storage` |
+
+## GEO·AI (author, 일부 worker)
+
+상세 운영 규칙은 `geo-guide.md`를 본다. Quadlet 유닛과 Helm 차트에는
+아래 변수가 기본으로 없어서, 추가하지 않으면 해당 기능이 비활성 상태로 뜬다.
+
+| 변수 | 필수 | 설명 |
+|------|------|------|
+| `CMS_GEO_PUBLISH_GATE_MODE` | 아니오 | 금융 배포 게이트 `WARN`(기본)/`BLOCK` |
+| `CMS_AI_BASE_URL` | AI 사용 시 필수 | OpenAI 호환 베이스 URL |
+| `CMS_AI_API_KEY` | AI 사용 시 필수 | AI 제공자 API 키. 비밀값 |
+| `CMS_AI_MODEL` | AI 사용 시 필수 | 모델명. 세 값이 모두 있어야 AI가 설정된 것으로 본다 |
+| `CMS_AI_PROVIDER` | 아니오 | 제공자 표시명, 기본 `openai-compatible` |
+| `CMS_AI_MONTHLY_TOKEN_LIMIT` | 아니오 | 월 토큰 한도, 기본 1000000 |
+| `CMS_AI_TIMEOUT_SECONDS` | 아니오 | AI 호출 타임아웃, 기본 60 |
+| `CMS_GEO_CITATION_CHATGPT_API_KEY` 외 3종 | 아니오 | 인용 자동 확인용. 현재 수동 모드라 넣어도 기록을 만들지 않는다 |
+| `CMS_GEO_CITATION_CRON` | 아니오 | worker 인용 추적 잡 주기(Quartz cron), 기본 매일 06:00 |
+
+## 자산 렌디션 (author)
+
+| 변수 | 필수 | 설명 |
+|------|------|------|
+| `CMS_ASSETS_RENDITION_ENGINE` | 아니오 | 렌디션 엔진, 기본 `java` |
+| `CMS_ASSETS_RENDITION_WEBP_ENGINE` | 아니오 | WebP 엔진 지정(레거시 값 주의) |
+| `CMS_ASSETS_RENDITION_INTERNAL_WEBP_TOOL` | 아니오 | 외부 도구 `cwebp`(기본)/`ffmpeg`. ffmpeg를 납품물에 동봉하지 말 것(라이선스) |
+| `CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH` 외 OS별 3종 | 아니오 | cwebp 바이너리 경로. 비우면 PATH에서 찾는다 |
+| `CMS_ASSETS_RENDITION_INTERNAL_WEBP_QUALITY` | 아니오 | WebP 품질, 기본 80 |
+| `CMS_ASSETS_RENDITION_INTERNAL_MAX_CONCURRENCY` | 아니오 | 동시 실행 수, 기본 2 |
+| `CMS_ASSETS_RENDITION_INTERNAL_TIMEOUT_SECONDS` | 아니오 | 도구 실행 타임아웃, 기본 30 |
+| `CMS_ASSETS_RENDITION_INTERNAL_TEMP_DIR` | 아니오 | 임시 디렉터리. 비우면 시스템 기본값 |
 
 ## 백엔드 author 전용
 
@@ -57,8 +90,11 @@
 | `POSTGRES_PASSWORD` | 필수 | PostgreSQL 비밀번호 (`SPRING_DATASOURCE_PASSWORD`와 동일 값 주입) |
 | `REDIS_PASSWORD` | 필수 | Redis 비밀번호 (`SPRING_DATA_REDIS_PASSWORD`와 동일) |
 | `ES_PASSWORD` | 필수 | Elasticsearch 비밀번호 (`ELASTICSEARCH_PASSWORD`와 동일) |
-| `MINIO_ROOT_USER` | 필수 | MinIO 루트 사용자 |
-| `MINIO_ROOT_PASSWORD` | 필수 | MinIO 루트 비밀번호 |
+| `MINIO_ROOT_USER` | 필수 | Silo(MinIO 호환) 루트 사용자. 변수명은 호환을 위해 `MINIO_*` 유지 |
+| `MINIO_ROOT_PASSWORD` | 필수 | Silo 루트 비밀번호 |
+| `IMAGE_TAG` | 아니오 | compose 앱 이미지 태그, 기본 `latest`. 운영에서는 버전 태그 사용 |
+| `AUTH_URL` | 아니오 | compose fe-author 공개 origin, 기본 `http://localhost:3001` |
+| `POSTGRES_PORT`/`REDIS_PORT`/`ES_PORT`/`MINIO_PORT`/`MINIO_CONSOLE_PORT`/`API_AUTHOR_PORT`/`API_PUBLISH_PORT`/`FE_AUTHOR_PORT`/`FE_PUBLISH_PORT` | 아니오 | compose 호스트 포트 재정의. 기본값은 각 서비스 표준 포트 |
 
 ## 프론트엔드 author
 
@@ -69,6 +105,8 @@
 | `AUTH_URL` | 필수 | Author 앱 공개 origin |
 | `NEXT_PUBLIC_CMS_SHELL` | 아니오 | `author` 고정(빌드 시 인라인) |
 | `NEXT_PUBLIC_PATH_SUFFIX` | 아니오 | 공개 URL 접미사, 기본 `.html` |
+| `NEXT_PUBLIC_PUBLISH_SITE_URL` | 아니오 | 공개(Publish) 프론트 origin |
+| `CSP_MODE`/`CSP_REPORT_TO` | 아니오 | 보안 헤더 CSP 모드/보고 대상 |
 
 ## 프론트엔드 publish
 
@@ -76,9 +114,21 @@
 |------|------|------|
 | `PUBLISH_API_URL` | 필수 | Publish 백엔드 주소(서버 전용) |
 | `NEXT_PUBLIC_PATH_SUFFIX` | 아니오 | 공개 URL 접미사, 기본 `.html` |
+| `NEXT_PUBLIC_PUBLISH_API_URL` | 아니오 | 브라우저 직접 요청용. 비우면 동출처 프록시 사용 |
+| `NEXT_PUBLIC_SITE_URL`/`PUBLISH_SITE_URL` | 아니오 | 공개 사이트 origin |
+| `NEXT_PUBLIC_THEME_PATH_STRIP_PREFIXES` | 아니오 | 테마 경로 접두사 제거 목록 |
+| `CSP_MODE`/`CSP_REPORT_TO` | 아니오 | 보안 헤더 CSP 모드/보고 대상 |
 
 ## 주의
 
 - `NEXT_PUBLIC_*`는 빌드 시점에 번들에 인라인되므로 비밀값을 넣지 않는다.
 - 환경마다 다른 값을 사용한다. 로컬 값을 운영에 재사용하지 않는다.
 - 교체 절차는 [SECURITY.md](../../SECURITY.md)를 참조한다.
+
+## 배포 형태별 주입 누락 주의
+
+- Quadlet 유닛에는 `CORS_ALLOWED_ORIGINS`, `SERVER_SSL_*_PASSWORD`,
+  `CMS_AI_*`/`CMS_GEO_*`가 기본으로 없다. 설치 문서
+  (`docs/install/single-server-podman.md`)의 보완 절차를 따른다.
+- Helm 차트에는 `CMS_AI_*`/`CMS_GEO_*`와 백엔드 TLS 키스토어 주입이 없다.
+  `config.corsAllowedOrigins`를 비우면 CORS가 깨지므로 반드시 채운다.

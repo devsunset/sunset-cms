@@ -10,6 +10,9 @@
 - 리버스 프록시(Caddy/nginx 등)에서 TLS 종단. 백엔드는 프록시 뒤에서
   평문 HTTP로 동작합니다(`SERVER_SSL_ENABLED=false`가 유닛에 설정됨).
   백엔드 자체 TLS가 필요하면 키스토어를 마운트하고 유닛의 환경 변수를 바꾸세요.
+- 도메인 2개(공개 사이트, 관리자 포털)와 DNS, 방화벽에서 80/443만 개방.
+  프론트 포트(3000/3001)는 유닛 기본값이 전체 인터페이스 공개이므로,
+  프록시 뒤에 둘 경우 `PublishPort=127.0.0.1:3000:3000` 형태로 좁히세요.
 
 ## 1. 이미지 빌드
 
@@ -64,3 +67,41 @@ systemctl --user restart sunset-api-author sunset-api-publish sunset-worker suns
 - 서비스가 반복 재시작하면 `journalctl --user -u <유닛> -n 200`으로 원인 확인.
 - 헬스체크 실패는 `podman healthcheck run <컨테이너>`로 재현.
 - 백업/복원은 `docs/operations/backup-restore.md`를 보세요.
+
+## 설치 전에 유닛에서 반드시 바꿀 값 (현재 기본값의 한계)
+
+아래는 `deploy/quadlet/*.container` 기본값 그대로는 운영 도메인에서
+동작하지 않거나 기동이 실패할 수 있는 항목이다. 설치 스크립트로 유닛을
+복사한 뒤 `~/.config/containers/systemd/`의 사본을 수정하고
+`systemctl --user daemon-reload`를 실행한다.
+
+1. `sunset-fe-author.container`의 `AUTH_URL=http://localhost:3001`을
+   관리자 포털의 실제 공개 origin(예: `https://author.example.com`)으로 바꾼다.
+   바꾸지 않으면 로그인 쿠키·리다이렉트가 깨진다.
+2. 백엔드 3개 유닛(author/publish/worker)에 `CORS_ALLOWED_ORIGINS`가 없다.
+   prod 프로필은 기본값 없이 이 변수를 요구하므로, 각 유닛에
+   `Environment=CORS_ALLOWED_ORIGINS=https://www.example.com,https://author.example.com`
+   형태로 허용 origin을 추가한다.
+3. prod 프로필은 `SERVER_SSL_KEY_STORE_PASSWORD`와
+   `SERVER_SSL_TRUST_STORE_PASSWORD`도 기본값 없이 요구한다.
+   `SERVER_SSL_ENABLED=false`인 상태에서도 플레이스홀더 해석이 실패할 수
+   있으므로(미확인), 두 값을 `podman secret`으로 등록해 유닛에
+   `Secret=...,type=env,target=SERVER_SSL_KEY_STORE_PASSWORD` 형태로
+   주입하거나, 실제 키스토어를 마운트해 TLS를 켠다.
+4. GEO AI 글쓰기·인용 추적을 쓰려면 `CMS_AI_*`, `CMS_GEO_*` 환경 변수를
+   author/worker 유닛에 추가해야 한다(`docs/operations/geo-guide.md`).
+   기본 유닛에는 없어서 해당 기능은 비활성 상태로 뜬다.
+5. 최초 관리자 ID를 바꾸려면 author 유닛에
+   `Environment=CMS_BOOTSTRAP_ADMIN_USERID=<id>`를 추가한다(기본 `admin`).
+
+## 최초 기동 후 확인 순서
+
+1. `systemctl --user status 'sunset-*'`로 9개 컨테이너가 모두 active인지 확인.
+2. `curl -s http://127.0.0.1:8081/actuator/health/liveness`와
+   `curl -s http://127.0.0.1:3000/api/health` 응답 확인.
+3. 관리자 포털 로그인 → 비밀번호 강제 변경 → 콘텐츠 1건 작성·발행 →
+   공개 사이트에서 조회되는지 확인. 여기까지가 설치 완료 기준이다.
+4. `CMS_BOOTSTRAP_ADMIN_PASSWORD` 비밀 제거:
+   `podman secret rm sunset-bootstrap-admin-password` 후 author 유닛에서
+   해당 `Secret=` 줄을 지우고 재시작한다. 줄을 지우지 않고 비밀만 지우면
+   기동이 실패한다.
