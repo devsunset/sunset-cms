@@ -1,0 +1,43 @@
+/**
+ * 관리자·퍼블리시 공통: 기본 스크롤바를 연한 슬레이트 톤으로 통일.
+ * `.scrollbar-none` 등은 각 앱 utilities에서 더 높은 특이도로 덮어씀.
+ */
+:root {
+  --cms-scrollbar-thumb: rgba(148, 163, 184, 0.38);
+  --cms-scrollbar-thumb-hover: rgba(148, 163, 184, 0.58);
+  --cms-scrollbar-track: transparent;
+}
+
+.dark {
+  --cms-scrollbar-thumb: rgba(148, 163, 184, 0.32);
+  --cms-scrollbar-thumb-hover: rgba(148, 163, 184, 0.48);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cms-scrollbar-thumb) var(--cms-scrollbar-track);
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--cms-scrollbar-track);
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: var(--cms-scrollbar-thumb);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--cms-scrollbar-thumb-hover);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}

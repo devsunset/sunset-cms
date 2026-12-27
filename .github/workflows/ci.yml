@@ -1,0 +1,430 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'revamp/**'
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend compile and test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Compile and test
+        run: ./gradlew --no-daemon compileJava compileTestJava test
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: backend/**/build/reports/tests/
+          if-no-files-found: ignore
+
+  frontend:
+    name: Frontend typecheck, lint and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate block manifests
+        run: npm run codegen
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint author
+        run: npm run lint:author
+
+      - name: Lint publish
+        run: npm run lint:publish
+
+      - name: Unit tests (Vitest)
+        run: npm test
+
+      - name: Generate CI-only auth secret
+        run: echo "AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
+      - name: Build author
+        run: npm run build:author
+        env:
+          AUTHOR_API_URL: http://localhost:8081
+          AUTH_URL: http://localhost:3001
+          NEXT_PUBLIC_CMS_SHELL: author
+          NEXT_PUBLIC_PATH_SUFFIX: .html
+
+      - name: Build publish
+        run: npm run build:publish
+        env:
+          PUBLISH_API_URL: http://localhost:8082
+          NEXT_PUBLIC_PATH_SUFFIX: .html
+
+  secret-scan:
+    name: Secret scan (working tree)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install gitleaks
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks version
+
+      - name: Scan working tree for secrets
+        run: /tmp/gitleaks detect --source . --no-git --redact --config .gitleaks.toml --verbose
+
+  integration:
+    name: Runtime integration (Flyway, bootstrap, boot)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          # CI 전용 더미 값 (실제 비밀 아님)
+          POSTGRES_DB: sunset-cms
+          POSTGRES_USER: cms_user
+          POSTGRES_PASSWORD: ci-only-dummy-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cms_user -d sunset-cms"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # 아래 값은 전부 CI 전용 더미다. 실제 비밀값을 넣지 말 것.
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/sunset-cms
+      SPRING_DATASOURCE_USERNAME: cms_user
+      SPRING_DATASOURCE_PASSWORD: ci-only-dummy-password
+      SPRING_DATA_REDIS_HOST: localhost
+      SPRING_DATA_REDIS_PORT: '6379'
+      SPRING_DATA_REDIS_PASSWORD: ''
+      CMS_AUTH_PASSWORD_PEPPER: ci-only-dummy-pepper
+      CMS_STORAGE_TYPE: server
+      CMS_STORAGE_SERVER_BUCKET: /tmp/cms-storage
+      CMS_STORAGE_SIGNED_URL_SECRET: ci-only-dummy-signed-url-secret
+      STORAGE_CLOUD_ENDPOINT: http://localhost:9000
+      STORAGE_CLOUD_ACCESS_KEY: ci-only-dummy
+      STORAGE_CLOUD_SECRET_KEY: ci-only-dummy
+      ELASTICSEARCH_HOST: localhost
+      ELASTICSEARCH_USERNAME: ci-only-dummy
+      ELASTICSEARCH_PASSWORD: ci-only-dummy
+      CMS_BOOTSTRAP_ADMIN_USERID: admin
+      CMS_BOOTSTRAP_ADMIN_PASSWORD: ci-only-bootstrap-password
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Build boot jars
+        working-directory: backend
+        run: ./gradlew --no-daemon :cms-api-author:bootJar :cms-api-publish:bootJar :cms-worker:bootJar
+
+      - name: Boot author (Flyway migrate + bootstrap admin)
+        env:
+          LOG_FILE: /tmp/cms-author.log
+          LOG_SQL_FILE: /tmp/cms-author-sql.log
+        run: |
+          mkdir -p /tmp/cms-storage
+          nohup java -Dfile.encoding=UTF-8 -jar backend/cms-api-author/build/libs/*.jar > /tmp/author.log 2>&1 &
+          echo $! > /tmp/author.pid
+          for i in $(seq 1 60); do
+            if ! kill -0 $(cat /tmp/author.pid) 2>/dev/null; then
+              echo "author process died"; tail -n 200 /tmp/author.log; exit 1
+            fi
+            if curl -sf http://localhost:8081/actuator/health/liveness | grep -q UP; then
+              echo "author liveness UP"; exit 0
+            fi
+            sleep 5
+          done
+          echo "author failed to boot"; tail -n 200 /tmp/author.log; exit 1
+
+      - name: Verify Flyway history and bootstrap admin
+        env:
+          PGPASSWORD: ci-only-dummy-password
+        run: |
+          psql -h localhost -U cms_user -d sunset-cms -v ON_ERROR_STOP=1 -c \
+            "SELECT version, description, success FROM flyway_schema_history ORDER BY installed_rank;"
+          FAILED=$(psql -h localhost -U cms_user -d sunset-cms -tAc \
+            "SELECT COUNT(*) FROM flyway_schema_history WHERE success = false;")
+          test "$FAILED" = "0"
+          ADMINS=$(psql -h localhost -U cms_user -d sunset-cms -tAc \
+            "SELECT COUNT(*) FROM cms_user WHERE userid = 'admin' AND role_id = 'SUPER_ADMIN' AND must_change_password = true;")
+          test "$ADMINS" = "1"
+          LOGGED=$(psql -h localhost -U cms_user -d sunset-cms -tAc \
+            "SELECT COUNT(*) FROM pg_class WHERE relname LIKE 'cms_audit_log%' AND relpersistence = 'u';")
+          test "$LOGGED" = "0"
+          echo "flyway + bootstrap + audit-logged checks passed"
+
+      - name: Boot publish (Flyway validate only)
+        env:
+          LOG_FILE: /tmp/cms-publish.log
+          LOG_SQL_FILE: /tmp/cms-publish-sql.log
+        run: |
+          nohup java -Dfile.encoding=UTF-8 -jar backend/cms-api-publish/build/libs/*.jar > /tmp/publish.log 2>&1 &
+          echo $! > /tmp/publish.pid
+          for i in $(seq 1 60); do
+            if ! kill -0 $(cat /tmp/publish.pid) 2>/dev/null; then
+              echo "publish process died"; tail -n 200 /tmp/publish.log; exit 1
+            fi
+            if curl -sf http://localhost:8082/actuator/health/liveness | grep -q UP; then
+              echo "publish liveness UP"; exit 0
+            fi
+            sleep 5
+          done
+          echo "publish failed to boot"; tail -n 200 /tmp/publish.log; exit 1
+
+      - name: Boot worker (Quartz)
+        env:
+          LOG_FILE: /tmp/cms-worker.log
+          LOG_SQL_FILE: /tmp/cms-worker-sql.log
+        run: |
+          nohup java -Dfile.encoding=UTF-8 -jar backend/cms-worker/build/libs/*.jar > /tmp/worker.log 2>&1 &
+          echo $! > /tmp/worker.pid
+          for i in $(seq 1 60); do
+            if ! kill -0 $(cat /tmp/worker.pid) 2>/dev/null; then
+              echo "worker process died"; tail -n 200 /tmp/worker.log; exit 1
+            fi
+            if curl -sf http://localhost:8093/actuator/health/liveness | grep -q UP; then
+              echo "worker liveness UP"; exit 0
+            fi
+            sleep 5
+          done
+          echo "worker failed to boot"; tail -n 200 /tmp/worker.log; exit 1
+
+      - name: Sample endpoint must be gone
+        run: |
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8081/api/api-interface/sample/now || true)
+          echo "sample endpoint status: $CODE"
+          test "$CODE" = "404" -o "$CODE" = "401" -o "$CODE" = "403"
+
+      - name: Dump logs on failure
+        if: failure()
+        run: |
+          for f in /tmp/author.log /tmp/publish.log /tmp/worker.log; do
+            echo "===== $f ====="; tail -n 200 "$f" 2>/dev/null || true
+          done
+
+  e2e:
+    name: Frontend E2E (Playwright)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate block manifests
+        run: npm run codegen
+
+      - name: Install Playwright chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E
+        run: npm run test:e2e
+
+  deploy:
+    name: Pod deploy verification (Podman build, compose, Helm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # CI 전용 더미 값. 실제 비밀 아님.
+      POSTGRES_PASSWORD: ci-only-dummy-postgres
+      REDIS_PASSWORD: ci-only-dummy-redis
+      ES_PASSWORD: ci-only-dummy-es-password
+      MINIO_ROOT_USER: ci-only-dummy
+      MINIO_ROOT_PASSWORD: ci-only-dummy-minio
+      CMS_AUTH_PASSWORD_PEPPER: ci-only-dummy-pepper
+      CMS_STORAGE_SIGNED_URL_SECRET: ci-only-dummy-signed-url
+      AUTH_SECRET: ci-only-dummy-auth-secret-0123456789abcdef
+      CMS_BOOTSTRAP_ADMIN_PASSWORD: ci-only-dummy-admin-password
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Podman version
+        run: podman --version && podman compose version || true
+
+      - name: Build backend images (Podman)
+        run: |
+          podman build -f deploy/container/Containerfile.backend \
+            --build-arg MODULE=cms-api-author --build-arg PORT=8081 \
+            -t localhost/sunset-cms-api-author:latest .
+          podman build -f deploy/container/Containerfile.backend \
+            --build-arg MODULE=cms-api-publish --build-arg PORT=8082 \
+            -t localhost/sunset-cms-api-publish:latest .
+          podman build -f deploy/container/Containerfile.backend \
+            --build-arg MODULE=cms-worker --build-arg PORT=8093 \
+            -t localhost/sunset-cms-worker:latest .
+
+      - name: Build frontend images (Podman)
+        run: |
+          podman build -f deploy/container/Containerfile.frontend \
+            --build-arg APP=cms-author --build-arg PORT=3001 \
+            -t localhost/sunset-cms-fe-author:latest .
+          podman build -f deploy/container/Containerfile.frontend \
+            --build-arg APP=cms-publish --build-arg PORT=3000 \
+            -t localhost/sunset-cms-fe-publish:latest .
+
+      - name: Verify non-root users and image sizes
+        run: |
+          for img in api-author api-publish worker fe-author fe-publish; do
+            user=$(podman image inspect "localhost/sunset-cms-$img:latest" --format '{{.Config.User}}')
+            size=$(podman image inspect "localhost/sunset-cms-$img:latest" --format '{{.Size}}')
+            echo "$img user=$user size=$size"
+            test "$user" = "10001"
+          done
+
+      - name: Compose config validation
+        run: |
+          cat > /tmp/ci.env <<ENVEOF
+          POSTGRES_PASSWORD=$POSTGRES_PASSWORD
+          REDIS_PASSWORD=$REDIS_PASSWORD
+          ES_PASSWORD=$ES_PASSWORD
+          MINIO_ROOT_USER=$MINIO_ROOT_USER
+          MINIO_ROOT_PASSWORD=$MINIO_ROOT_PASSWORD
+          CMS_AUTH_PASSWORD_PEPPER=$CMS_AUTH_PASSWORD_PEPPER
+          CMS_STORAGE_SIGNED_URL_SECRET=$CMS_STORAGE_SIGNED_URL_SECRET
+          AUTH_SECRET=$AUTH_SECRET
+          CMS_BOOTSTRAP_ADMIN_PASSWORD=$CMS_BOOTSTRAP_ADMIN_PASSWORD
+          ENVEOF
+          podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env config -q
+          echo "compose config ok"
+
+      - name: Compose stack boot and health checks
+        run: |
+          sudo sysctl -w vm.max_map_count=262144 || true
+          mkdir -p /tmp/podman-run
+          nohup podman system service --time=0 unix:///tmp/podman-run/podman.sock > /tmp/podman-service.log 2>&1 &
+          for i in $(seq 1 30); do [ -S /tmp/podman-run/podman.sock ] && break; sleep 1; done
+          export DOCKER_HOST=unix:///tmp/podman-run/podman.sock
+          echo "DOCKER_HOST=$DOCKER_HOST" >> "$GITHUB_ENV"
+          podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env up -d --no-build
+          for url in http://127.0.0.1:8081/actuator/health/liveness \
+                     http://127.0.0.1:8082/actuator/health/liveness \
+                     http://localhost:3001/api/health \
+                     http://localhost:3000/api/health; do
+            ok=""
+            for i in $(seq 1 60); do
+              if curl -sf "$url" > /dev/null; then ok=1; break; fi
+              sleep 5
+            done
+            echo "$url ok=$ok"
+            test -n "$ok"
+          done
+          podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env ps
+
+      - name: Backup and restore drill
+        run: |
+          PG=$(podman ps --format '{{.Names}}' | grep postgres | head -1)
+          echo "postgres container: $PG"
+          podman exec "$PG" pg_dump -U cms_user -Fc sunset-cms > /tmp/db.dump
+          podman exec "$PG" psql -U cms_user -d postgres -c "CREATE DATABASE restore_drill;"
+          podman exec -i "$PG" pg_restore -U cms_user -d restore_drill --no-owner < /tmp/db.dump
+          TABLES=$(podman exec "$PG" psql -U cms_user -d restore_drill -tAc \
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='public';")
+          echo "restored tables: $TABLES"
+          test "$TABLES" -gt 10
+          podman exec "$PG" psql -U cms_user -d postgres -c "DROP DATABASE restore_drill;"
+
+      - name: Compose down and logs on failure
+        if: always()
+        run: |
+          podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env logs --tail 50 || true
+          podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env down -v || true
+
+      - name: Install Helm and kubeconform
+        run: |
+          curl -sSfL https://get.helm.sh/helm-v3.16.3-linux-amd64.tar.gz -o /tmp/helm.tgz
+          tar -xzf /tmp/helm.tgz -C /tmp linux-amd64/helm
+          sudo mv /tmp/linux-amd64/helm /usr/local/bin/helm
+          curl -sSfL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz -o /tmp/kubeconform.tgz
+          tar -xzf /tmp/kubeconform.tgz -C /tmp kubeconform
+          sudo mv /tmp/kubeconform /usr/local/bin/kubeconform
+          helm version && kubeconform -v
+
+      - name: Helm lint, template and kubeconform
+        run: |
+          helm lint deploy/helm/sunset-cms
+          helm template sunset deploy/helm/sunset-cms > /tmp/rendered.yaml
+          kubeconform -strict -summary -ignore-missing-schemas /tmp/rendered.yaml
+          grep -c "kind: Deployment" /tmp/rendered.yaml
+          grep -q "cms.migration.only=true" /tmp/rendered.yaml
+          echo "helm render ok"
+
+      - name: Quadlet unit static check
+        run: |
+          ls deploy/quadlet/
+          test "$(ls deploy/quadlet/*.container | wc -l)" = "9"
+          test "$(ls deploy/quadlet/*.volume | wc -l)" = "4"
+          test "$(ls deploy/quadlet/*.network | wc -l)" = "1"
+          if command -v quadlet >/dev/null; then
+            quadlet -dryrun deploy/quadlet/ || true
+          else
+            echo "quadlet generator not on runner; static check only"
+          fi

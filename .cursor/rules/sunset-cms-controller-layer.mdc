@@ -1,0 +1,48 @@
+---
+description: Spring REST Controller는 얇게 — 서비스에 비즈니스·조립·보정 위임 (Sunset CMS)
+globs: "backend/**/controller/**/*.java"
+alwaysApply: false
+---
+
+# Sunset CMS – Controller 계층 규칙
+
+## 역할 (Controller가 할 일)
+
+- **HTTP 매핑** (`@GetMapping` 등), **입력 바인딩** (`@RequestParam` / `@PathVariable` / `@RequestBody`).
+- **선언적 검증·권한**: `@Valid`, `@PreAuthorize`, `@AuthenticationPrincipal`(타입 주입만).
+- **응답 래핑**: `ApiResponse.ok(...)` / `ResponseEntity` 상태 코드.
+- **서비스 단일 호출**: 한 유스케이스는 가급적 **메서드 하나**로 위임한다.
+
+## 금지·이관 (Controller에 두지 말 것 → Service)
+
+- **비즈니스 분기·도메인 규칙** (if/else로 상태·권한·정책 판단).
+- **목록/필터 DTO 수동 조립** (`new XxxListParams(...)`, `new XxxListQuery` 등).  
+  → 서비스에 `list(필터들…)` 또는 `search(…)` 형태로 두고, **서비스 내부**에서 record/DTO 생성.
+- **페이징·파라미터 보정** (`CommonUtil.normalizePage`, `normalizePageSize`, `size` 상한 등).  
+  → **Service**에서 통일 (Publish/Author 동일 원칙).
+- **Mapper 직접 호출** (`XxxMapper` 주입 및 조회/변경).
+- **`AuthUtil.requirePrincipal` / `CommonUtil.blankToNull` 등으로 이어지는 업무 처리**  
+  → 인증 주체가 필요하면 서비스 메서드에 `Authentication` 또는 `UserPrincipal`만 넘기고, **추출·검증은 서비스**에서.
+
+## Service 쪽 패턴
+
+- 트랜잭션 경계(`@Transactional`), Mapper 호출, DTO↔엔티티 조립, `BusinessException` 발생.
+- 목록 API는 **서비스 시그니처**를 `컨트롤러 파라미터 나열`과 맞추거나, **단일 Command/Params record**를 서비스가 받아 처리.
+
+## 예외적으로 Controller에 두어도 되는 경우 (드묾)
+
+- **Spring Security와 강하게 결합된 엔드포인트** (세션 저장·`AuthenticationManager`·로그인/로그아웃 전용 흐름) — 다만 가능하면 **Auth 전용 서비스**로 옮기고 컨트롤러는 위임만 유지.
+- 팀이 명시적으로 합의한 **레거시/도메인 예외**는 코드 주석과 이 규칙에 한 줄로 사유를 남긴다.
+
+## 모듈별 참고
+
+- **엑셀/대용량 내보내기** 진입점은 `…author.export.controller` 등 **export 패키지**로 모은다 (도메인 패키지에 Export 전용 Controller만 남기지 않는다).
+- **자산(assets)** 등 기존에 컨트롤러에 페이징·검증이 있는 코드는 **신규 기능에서는 이 규칙을 따르고**, 레거시는 점진 이관 대상으로 본다.
+
+## 신규 API 체크리스트
+
+1. Controller에 `if`/`for`/`new …Params( a, b, c… )` 가 보이면 → Service로 이동 검토.
+2. 동일 조립이 두 Controller에서 반복되면 → Service 공통 메서드로 추출.
+3. `compileJava`로 모듈 검증.
+
+관련: [sunset-cms-conventions.mdc](sunset-cms-conventions.mdc) (DTO 패키지·`*Query` 금지 등).

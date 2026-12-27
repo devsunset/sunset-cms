@@ -1,0 +1,188 @@
+# [cms-api-author local profile]
+# 목적: 개발자 로컬 실행(bootRun/local_exec) 기본 설정.
+# 특징: Swagger 활성, SQL/디버그 로그 가시성 높음, 보안/메일/감사 기능은 로컬 친화 기본값 사용.
+# 주의: 환경 변수 값은 환경 변수로 복호화되므로 키명/형식 변경 금지.
+server:
+  port: 8081
+  tomcat:
+    uri-encoding: UTF-8
+    # 서명 URL로 원본 바이트 PUT 등과 동일 상한(10MB) — spring.servlet.multipart max-request-size와 맞춤
+    max-http-form-post-size: 10485760
+    max-swallow-size: 10485760
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+      force-request: true
+      force-response: true
+  ssl:
+    enabled: false
+    key-store: ""
+    key-store-password: ""
+    key-store-type: PKCS12
+    trust-store: ""
+    trust-store-password: ""
+    trust-store-type: PKCS12
+    client-auth: none
+
+spring:
+  application:
+    name: cms-author
+  config:
+    activate:
+      on-profile: local
+  threads:
+    virtual:
+      enabled: true
+  session:
+    timeout: 30m
+    redis:
+      namespace: cms:author:session
+    jdbc:
+      initialize-schema: never
+      # Flyway V1의 CMS_SPRING_SESSION / CMS_SPRING_SESSION_ATTRIBUTES 와 일치(속성 테이블명은 프레임워크가 {table-name}_ATTRIBUTES 로 고정)
+      table-name: CMS_SPRING_SESSION
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/sunset-cms}
+    username: ${SPRING_DATASOURCE_USERNAME:cms_user}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 10
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      password: ${SPRING_DATA_REDIS_PASSWORD}
+
+openapi:
+  title: Sunset CMS Author API
+  description: Sunset CMS Author
+  version: v1.0.0
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+
+cache:
+  content-ttl-minutes: 10
+
+mybatis:
+  # classpath*: 모든 모듈 JAR(cms-infra 등)의 mapper XML 포함. classpath: 단독은 author 모듈만 검색되어 감사 매퍼 누락 가능
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+auth:
+  # 부트스트랩 관리자 해시와 같은 pepper여야 한다. 값은 환경 변수로 주입한다.
+  password-pepper: ${CMS_AUTH_PASSWORD_PEPPER}
+
+cms:
+  redis:
+    enabled: true
+  security:
+    swagger-enabled: true
+  auth:
+    max-failed-password-attempts-before-lock: 5
+    password-reset:
+      log-plain-temp-password: true
+    duplicate-login-prevention:
+      enabled: false
+  mail:
+    enabled: false
+    from: ""
+  audit:
+    enabled: true
+    snapshot:
+      request-enabled: true
+      response-enabled: true
+      max-request-chars: 8000
+      max-response-chars: 8000
+  export:
+    row-threshold: 5000
+    max-rows: 100000
+  assets:
+    rendition:
+      engine: ${CMS_ASSETS_RENDITION_ENGINE:java}
+      cwebp:
+        tool: ${CMS_ASSETS_RENDITION_INTERNAL_WEBP_TOOL:cwebp}
+        quality: ${CMS_ASSETS_RENDITION_INTERNAL_WEBP_QUALITY:80}
+        binary-path: ${CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH:}
+        binary-path-windows: ${CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH_WINDOWS:}
+        binary-path-linux: ${CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH_LINUX:}
+        binary-path-macos: ${CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH_MACOS:}
+      webp:
+        engine: ${CMS_ASSETS_RENDITION_WEBP_ENGINE:}
+      timeout-seconds: ${CMS_ASSETS_RENDITION_INTERNAL_TIMEOUT_SECONDS:30}
+      max-concurrency: ${CMS_ASSETS_RENDITION_INTERNAL_MAX_CONCURRENCY:2}
+      temp-dir: ${CMS_ASSETS_RENDITION_INTERNAL_TEMP_DIR:}
+
+# storage.type: 전 앱·전 프로필 cloud(MinIO/S3) 기본. 로컬 디스크만 쓰려면
+# CMS_STORAGE_TYPE=server를 author·publish·worker 전부에 동일하게 설정할 것(한쪽만 바꾸면 자산 경로가 어긋난다).
+storage:
+  type: ${CMS_STORAGE_TYPE:cloud}
+  public-base-url: ${CMS_STORAGE_PUBLIC_BASE_URL:}
+  signed-upload-ttl-seconds: 3600
+  signed-download-ttl-seconds: 3600
+  # server 타입 시 업로드/다운로드 서명 URL(HMAC) 필수. 미설정 시 빈 값이 되어 UI에서 오류 발생 — 로컬 기본값 허용.
+  signed-url-secret: ${CMS_STORAGE_SIGNED_URL_SECRET}
+  cloud:
+    endpoint: ${STORAGE_CLOUD_ENDPOINT:http://localhost:9000}
+    access-key: ${STORAGE_CLOUD_ACCESS_KEY}
+    secret-key: ${STORAGE_CLOUD_SECRET_KEY}
+    bucket: ${STORAGE_CLOUD_BUCKET:cms-files}
+    presigned-url-expiry: ${STORAGE_CLOUD_PRESIGNED_URL_EXPIRY:3600}
+  server:
+    # server 타입 저장 루트(절대경로 권장). 기본값은 소스 외부 경로로 고정.
+    bucket: ${CMS_STORAGE_SERVER_BUCKET:/sunset-cms/data/cms-storage}
+
+cors:
+  allowed-origins: "*"
+  allowed-methods: "GET,POST,PUT,DELETE,PATCH,OPTIONS"
+  allowed-headers: "Authorization,Content-Type,X-Trace-Id,Cookie,X-Client-User-Agent"
+  max-age: 3600
+
+elasticsearch:
+  content-index: cms_content
+  host: ${ELASTICSEARCH_HOST:localhost}
+  port: ${ELASTICSEARCH_PORT:9200}
+  scheme: ${ELASTICSEARCH_SCHEME:http}
+  username: ${ELASTICSEARCH_USERNAME:elastic}
+  password: ${ELASTICSEARCH_PASSWORD}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# Logging path is managed in logback-spring.xml(LOG_FILE); only levels are set here.
+logging:
+  level:
+    com.sunset.cms: INFO
+    org.mybatis: WARN
+    SQL_BIND: INFO
+
+security:
+  sql-injection-filter:
+    block: true
+
+
+# 렌디션 cwebp: Linux 컨테이너 등은 CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH_LINUX=/usr/bin/cwebp
+# ARM 이미지 등 번들 linux/cwebp(x86)와 맞지 않으면 반드시 binary-path-linux 로 절대 경로 지정
+# 단일 경로: CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH=...

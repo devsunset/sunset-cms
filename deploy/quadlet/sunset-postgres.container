@@ -1,0 +1,25 @@
+[Unit]
+Description=Sunset CMS PostgreSQL
+After=sunset-network.service
+Requires=sunset-network.service
+
+[Container]
+ContainerName=sunset-postgres
+Image=docker.io/library/postgres:17-alpine
+Network=sunset.network
+PublishPort=127.0.0.1:5432:5432
+Environment=POSTGRES_DB=sunset-cms
+Environment=POSTGRES_USER=cms_user
+Secret=sunset-postgres-password,type=env,target=POSTGRES_PASSWORD
+Volume=sunset-postgres-data.volume:/var/lib/postgresql/data
+HealthCmd=pg_isready -U cms_user -d sunset-cms
+HealthInterval=10s
+HealthRetries=12
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

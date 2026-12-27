@@ -1,0 +1,5 @@
+[Unit]
+Description=Sunset CMS minio-data
+
+[Volume]
+VolumeName=sunset-minio-data

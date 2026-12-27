@@ -1,0 +1,389 @@
+{
+  "properties": [
+    {
+      "name": "openapi.title",
+      "type": "java.lang.String",
+      "description": "OpenAPI title for SpringDoc."
+    },
+    {
+      "name": "openapi.description",
+      "type": "java.lang.String",
+      "description": "OpenAPI description for SpringDoc."
+    },
+    {
+      "name": "openapi.version",
+      "type": "java.lang.String",
+      "description": "OpenAPI version string."
+    },
+    {
+      "name": "auth.password-pepper",
+      "type": "java.lang.String",
+      "description": "BCrypt pepper for server-side password hashing."
+    },
+    {
+      "name": "cache.content-ttl-minutes",
+      "type": "java.lang.Integer",
+      "description": "TTL minutes for content cache."
+    },
+    {
+      "name": "elasticsearch.content-index",
+      "type": "java.lang.String",
+      "description": "Elasticsearch index name for contents."
+    },
+    {
+      "name": "cors.allowed-origins",
+      "type": "java.lang.String",
+      "description": "Allowed origins for CORS."
+    },
+    {
+      "name": "cors.allowed-methods",
+      "type": "java.lang.String",
+      "description": "Allowed HTTP methods for CORS."
+    },
+    {
+      "name": "cors.allowed-headers",
+      "type": "java.lang.String",
+      "description": "Allowed headers for CORS."
+    },
+    {
+      "name": "cors.max-age",
+      "type": "java.lang.Long",
+      "description": "CORS preflight max-age seconds."
+    },
+    {
+      "name": "cms.audit.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable audit logging."
+    },
+    {
+      "name": "cms.audit.snapshot.request-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Persist masked request snapshot on audit log (excludes multipart files)."
+    },
+    {
+      "name": "cms.audit.snapshot.response-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Persist masked response snapshot on audit log (excludes binary/streaming bodies)."
+    },
+    {
+      "name": "cms.audit.snapshot.max-request-chars",
+      "type": "java.lang.Integer",
+      "description": "Max length of request snapshot JSON string stored on audit log."
+    },
+    {
+      "name": "cms.audit.snapshot.max-response-chars",
+      "type": "java.lang.Integer",
+      "description": "Max length of response snapshot JSON string stored on audit log."
+    },
+    {
+      "name": "cms.export.row-threshold",
+      "type": "java.lang.Integer",
+      "description": "Row count at or above this value uses CSV; below uses XLSX."
+    },
+    {
+      "name": "cms.export.max-rows",
+      "type": "java.lang.Integer",
+      "description": "Maximum rows per export; exceeded requests are rejected."
+    },
+    {
+      "name": "cms.security.swagger-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable swagger endpoints in author module."
+    },
+    {
+      "name": "security.sql-injection-filter.block",
+      "type": "java.lang.Boolean",
+      "description": "Block requests detected as SQL injection attempts."
+    },
+    {
+      "name": "spring.data.redis.port",
+      "type": "java.lang.String",
+      "description": "Redis port. Injected via environment variable"
+    },
+    {
+      "name": "spring.session.timeout",
+      "type": "java.time.Duration",
+      "description": "HTTP session timeout (Spring Session Redis for Author API)."
+    },
+    {
+      "name": "spring.session.redis.namespace",
+      "type": "java.lang.String",
+      "description": "Redis key namespace for Spring Session."
+    },
+    {
+      "name": "storage.type",
+      "type": "java.lang.String",
+      "description": "server (local disk under storage.server.bucket) or cloud (S3-compatible under storage.cloud.*). Legacy: storage.backend local/s3 if storage.type omitted."
+    },
+    {
+      "name": "storage.public-base-url",
+      "type": "java.lang.String",
+      "description": "Optional public base URL for server-type signed storage URLs. Env CMS_STORAGE_PUBLIC_BASE_URL. Legacy: cms.storage.public-base-url."
+    },
+    {
+      "name": "storage.content-path",
+      "type": "java.lang.String",
+      "description": "Path for server-type signed URLs (default /api/storage/content). Legacy: cms.storage.content-path."
+    },
+    {
+      "name": "storage.signed-upload-ttl-seconds",
+      "type": "java.lang.Long",
+      "description": "TTL seconds for server-type signed upload tokens. Legacy: cms.storage.signed-upload-ttl-seconds."
+    },
+    {
+      "name": "storage.signed-download-ttl-seconds",
+      "type": "java.lang.Long",
+      "description": "TTL seconds for server-type signed download tokens. Legacy: cms.storage.signed-download-ttl-seconds."
+    },
+    {
+      "name": "storage.server.bucket",
+      "type": "java.lang.String",
+      "description": "Local filesystem root directory when storage.type=server. Legacy: storage.local-root."
+    },
+    {
+      "name": "storage.cloud.endpoint",
+      "type": "java.lang.String",
+      "description": "S3/MinIO endpoint when storage.type=cloud. Legacy: storage.endpoint."
+    },
+    {
+      "name": "storage.cloud.access-key",
+      "type": "java.lang.String",
+      "description": "S3 access key when storage.type=cloud. Legacy: storage.access-key."
+    },
+    {
+      "name": "storage.cloud.secret-key",
+      "type": "java.lang.String",
+      "description": "S3 secret key when storage.type=cloud. Legacy: storage.secret-key."
+    },
+    {
+      "name": "storage.cloud.region",
+      "type": "java.lang.String",
+      "description": "AWS region when storage.type=cloud (default us-east-1). Legacy: storage.region."
+    },
+    {
+      "name": "storage.cloud.bucket",
+      "type": "java.lang.String",
+      "description": "Bucket name when storage.type=cloud. Legacy: storage.bucket."
+    },
+    {
+      "name": "storage.cloud.presigned-url-expiry",
+      "type": "java.lang.String",
+      "description": "Presigned URL TTL seconds when storage.type=cloud. Legacy: storage.presigned-url-expiry."
+    },
+    {
+      "name": "storage.backend",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.type. local maps to server, s3 to cloud."
+    },
+    {
+      "name": "storage.local-root",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.server.bucket."
+    },
+    {
+      "name": "storage.endpoint",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.cloud.endpoint (fallback when cloud block omitted)."
+    },
+    {
+      "name": "storage.access-key",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.cloud.access-key."
+    },
+    {
+      "name": "storage.secret-key",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.cloud.secret-key."
+    },
+    {
+      "name": "storage.bucket",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.cloud.bucket."
+    },
+    {
+      "name": "storage.presigned-url-expiry",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.cloud.presigned-url-expiry."
+    },
+    {
+      "name": "storage.signed-url-secret",
+      "type": "java.lang.String",
+      "description": "HMAC secret for server-type signed URLs (PUT/GET /api/storage/content). Env CMS_STORAGE_SIGNED_URL_SECRET."
+    },
+    {
+      "name": "cms.storage.public-base-url",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.public-base-url."
+    },
+    {
+      "name": "cms.storage.content-path",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.content-path."
+    },
+    {
+      "name": "cms.storage.signed-upload-ttl-seconds",
+      "type": "java.lang.Long",
+      "description": "Deprecated: use storage.signed-upload-ttl-seconds."
+    },
+    {
+      "name": "cms.storage.signed-download-ttl-seconds",
+      "type": "java.lang.Long",
+      "description": "Deprecated: use storage.signed-download-ttl-seconds."
+    },
+    {
+      "name": "cms.auth.max-failed-password-attempts-before-lock",
+      "type": "java.lang.Integer",
+      "description": "For ACTIVE cms_user rows: failed password attempts accumulated in DB; at or above this value account_status becomes LOCKED."
+    },
+    {
+      "name": "cms.auth.password-reset.log-plain-temp-password",
+      "type": "java.lang.Boolean",
+      "description": "When true, logs generated temporary password at WARN after admin reset (dev only; never enable in prod)."
+    },
+    {
+      "name": "cms.auth.duplicate-login-prevention.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable duplicate login prevention for same account. When enabled, login/probe returns 409 SESSION_ALREADY_ACTIVE if active sessions exist; force=true invalidates them."
+    },
+    {
+      "name": "cms.mail.enabled",
+      "type": "java.lang.Boolean",
+      "description": "When true and JavaMailSender is available (spring.mail.host set), send outbound email via SMTP; otherwise log-only stub."
+    },
+    {
+      "name": "cms.mail.from",
+      "type": "java.lang.String",
+      "description": "Default From address for outbound mail. If empty, uses spring.mail.username."
+    },
+    {
+      "name": "cms.redis.enabled",
+      "type": "java.lang.Boolean",
+      "description": "When true (default), use Redis for Spring Session (Author) and content cache. When false, exclude Redis auto-config; Author uses Spring Session JDBC (CMS_SPRING_SESSION* tables); content cache uses NoOpCacheManager."
+    },
+    {
+      "name": "spring.session.jdbc.initialize-schema",
+      "type": "java.lang.String",
+      "description": "Spring Session JDBC schema init (embedded|always|never). Use never when init.sql already defines CMS_SPRING_SESSION tables."
+    },
+    {
+      "name": "spring.session.jdbc.table-name",
+      "type": "java.lang.String",
+      "description": "Spring Session JDBC primary table name. Attributes table is {table-name}_ATTRIBUTES (init.sql CMS_SPRING_SESSION / CMS_SPRING_SESSION_ATTRIBUTES)."
+    },
+    {
+      "name": "cms.security.allow-public-asset-read",
+      "type": "java.lang.Boolean",
+      "description": "Allow anonymous GET /api/asset/** (Publish module)."
+    },
+    {
+      "name": "elasticsearch.host",
+      "type": "java.lang.String",
+      "description": "Elasticsearch host. Injected via environment variable"
+    },
+    {
+      "name": "elasticsearch.port",
+      "type": "java.lang.String",
+      "description": "Elasticsearch port. Injected via environment variable"
+    },
+    {
+      "name": "elasticsearch.scheme",
+      "type": "java.lang.String",
+      "description": "Elasticsearch scheme (http/https). Injected via environment variable"
+    },
+    {
+      "name": "elasticsearch.username",
+      "type": "java.lang.String",
+      "description": "Elasticsearch username. Injected via environment variable"
+    },
+    {
+      "name": "elasticsearch.password",
+      "type": "java.lang.String",
+      "description": "Elasticsearch password. Injected via environment variable"
+    },
+    {
+      "name": "cms.assets.rendition.engine",
+      "type": "java.lang.String",
+      "description": "Primary WebP encoder: java (webp4j JNI, default) or cwebp (external process). On failure, the other engine is tried. Env: CMS_ASSETS_RENDITION_ENGINE."
+    },
+    {
+      "name": "cms.assets.rendition.cwebp.tool",
+      "type": "java.lang.String",
+      "description": "CLI name for process-based WebP encoding (cwebp or ffmpeg). Env: CMS_ASSETS_RENDITION_INTERNAL_WEBP_TOOL."
+    },
+    {
+      "name": "cms.assets.rendition.cwebp.quality",
+      "type": "java.lang.Integer",
+      "description": "WebP quality 1-100 (webp4j lossy and cwebp -q / ffmpeg -q:v). Env: CMS_ASSETS_RENDITION_INTERNAL_WEBP_QUALITY."
+    },
+    {
+      "name": "cms.assets.rendition.cwebp.binary-path",
+      "type": "java.lang.String",
+      "description": "Absolute path to cwebp/ffmpeg (highest priority). If empty, OS-specific binary-path-* then bundled rendition-bin then PATH. Env: CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH."
+    },
+    {
+      "name": "cms.assets.rendition.cwebp.binary-path-windows",
+      "type": "java.lang.String",
+      "description": "Windows: cwebp.exe absolute path when binary-path is empty. Env: CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH_WINDOWS."
+    },
+    {
+      "name": "cms.assets.rendition.cwebp.binary-path-linux",
+      "type": "java.lang.String",
+      "description": "Linux: cwebp absolute path when binary-path is empty (e.g. arm64). Env: CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH_LINUX."
+    },
+    {
+      "name": "cms.assets.rendition.cwebp.binary-path-macos",
+      "type": "java.lang.String",
+      "description": "macOS: cwebp absolute path when binary-path is empty. Env: CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH_MACOS."
+    },
+    {
+      "name": "cms.assets.rendition.webp.tool",
+      "type": "java.lang.String",
+      "description": "Deprecated: use cms.assets.rendition.cwebp.tool. Fallback when cwebp.* not set."
+    },
+    {
+      "name": "cms.assets.rendition.webp.engine",
+      "type": "java.lang.String",
+      "description": "Deprecated: use cms.assets.rendition.engine. If rendition.engine is empty, libwebp|twelvemonkeys maps to cwebp process; java allowed. Env: CMS_ASSETS_RENDITION_WEBP_ENGINE."
+    },
+    {
+      "name": "cms.assets.rendition.webp.quality",
+      "type": "java.lang.Integer",
+      "description": "Deprecated: use cms.assets.rendition.cwebp.quality. Fallback when cwebp.quality not set."
+    },
+    {
+      "name": "cms.assets.rendition.webp.binary-path",
+      "type": "java.lang.String",
+      "description": "Deprecated: use cms.assets.rendition.cwebp.binary-path."
+    },
+    {
+      "name": "cms.assets.rendition.webp.binary-path-windows",
+      "type": "java.lang.String",
+      "description": "Deprecated: use cms.assets.rendition.cwebp.binary-path-windows."
+    },
+    {
+      "name": "cms.assets.rendition.webp.binary-path-linux",
+      "type": "java.lang.String",
+      "description": "Deprecated: use cms.assets.rendition.cwebp.binary-path-linux."
+    },
+    {
+      "name": "cms.assets.rendition.webp.binary-path-macos",
+      "type": "java.lang.String",
+      "description": "Deprecated: use cms.assets.rendition.cwebp.binary-path-macos."
+    },
+    {
+      "name": "cms.assets.rendition.timeout-seconds",
+      "type": "java.lang.Long",
+      "description": "Per-rendition process timeout. Env: CMS_ASSETS_RENDITION_INTERNAL_TIMEOUT_SECONDS."
+    },
+    {
+      "name": "cms.assets.rendition.max-concurrency",
+      "type": "java.lang.Integer",
+      "description": "Max parallel internal rendition jobs. Env: CMS_ASSETS_RENDITION_INTERNAL_MAX_CONCURRENCY."
+    },
+    {
+      "name": "cms.assets.rendition.temp-dir",
+      "type": "java.lang.String",
+      "description": "Temp directory for rendition files. Env: CMS_ASSETS_RENDITION_INTERNAL_TEMP_DIR."
+    }
+  ]
+}

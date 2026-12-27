@@ -1,0 +1,44 @@
+{
+    // 저장 인코딩: UTF-8 무BOM 통일 (Cursor/VS Code 기본 utf8 = BOM 없음; utf8bom 사용 금지)
+    "files.encoding": "utf8",
+    "files.autoGuessEncoding": false,
+    // SonarLint가 Markdown을 분석해 Problems에 경고가 쌓이는 것을 방지 (standalone 모드)
+    "sonarlint.analysisExcludesStandalone": "**/*.md",
+    // VS Code 내장 Markdown 링크/스키마 검증 진단을 Problems에서 제외
+    "markdown.validate.enabled": false,
+    // markdownlint 확장 진단을 Problems에서 제외
+    "markdownlint.enable": false,
+    "markdownlint.run": "never",
+    "markdownlint.config": {
+        "default": false
+    },
+    // YAML(REDHAT) 진단을 Problems에서 제외
+    "yaml.validate": false,
+    // SonarLint가 application-*.yml (ENC 등)로 불필요 경고를 띄우는 것을 제외
+    "sonarlint.analysisExcludesStandalone": "**/config/application-*.yml",
+    // Spring Boot Tools unknown property 진단 무시 (yml/properties 공통)
+    "spring-boot.ls.problem.application-properties.PROP_UNKNOWN_PROPERTY": "ignore",
+    "spring-boot.ls.problem.application-yaml.PROP_UNKNOWN_PROPERTY": "ignore",
+    // Spring Boot Tools: YAML map key 특수문자(점 포함) 권고 진단 무시
+    "spring-boot.ls.problem.application-yaml.MAP_KEY_SPECIAL_CHARS": "ignore",
+    // Spring Boot Tools: 새 패치버전 가용성 권고 진단 무시
+    "spring-boot.ls.problem.BOOT_VERSION_VALIDATION_CODE": "ignore",
+    "spring-boot.ls.problem.java.BOOT_VERSION_VALIDATION_CODE": "ignore",
+    // SonarLint YAML 하드코딩 시크릿 경고는 유지(보안), 아래는 예외가 필요할 때만 추가
+    "sonarlint.rules": {
+        "typescript:S3776": {
+            "level": "on",
+            "parameters": {
+                "threshold": "30"
+            }
+        }
+    },
+    "java.compile.nullAnalysis.mode": "automatic",
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "java.import.gradle.root": "backend",
+    // Java/Gradle import JDK 고정(IDE 캐시 경로 꼬임으로 인한 phased build action 오류 예방)
+    "java.jdt.ls.java.home": "C:\\devspace\\Java\\jdk-21",
+    "java.import.gradle.java.home": "C:\\devspace\\Java\\jdk-21",
+    // Language Server가 Lombok(@RequiredArgsConstructor 등)을 인식하도록 — Problems 가짜 구문 오류 방지
+    "java.jdt.ls.lombokSupport.enabled": true
+}

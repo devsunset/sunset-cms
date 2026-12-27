@@ -1,0 +1,60 @@
+plugins {
+    id 'org.springframework.boot'
+}
+
+// 실행용 bootJar만 생성. -plain.jar(라이브러리용) 미생성
+jar {
+    enabled = false
+}
+
+dependencies {
+    implementation project(':cms-common')
+    implementation project(':cms-infra')
+    implementation project(':cms-api-interface')
+
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+    // Spring Session — Redis 또는 JDBC( cms.redis.enabled 로 선택, JDBC 시 PostgreSQL CMS_SPRING_SESSION* )
+    implementation 'org.springframework.session:spring-session-data-redis'
+    implementation 'org.springframework.session:spring-session-jdbc'
+
+    // MyBatis
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter'
+
+    // PostgreSQL
+    runtimeOnly 'org.postgresql:postgresql'
+
+    // SMTP (회사 메일 서버 등) — 미설정 시 OutboundEmailPort는 로그 스텁만 사용
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
+
+    // SpringDoc OpenAPI
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui'
+
+    // 목록 내보내기(XLSX)
+    implementation 'org.apache.poi:poi-ooxml:5.2.5'
+
+    // WebP 디코드(ImageIO SPI). 인코딩: webp4j(JNI, 기본) + 폴백 cwebp/ffmpeg 프로세스.
+    implementation 'com.twelvemonkeys.imageio:imageio-webp:3.12.0'
+    implementation 'dev.matrixlab.webp4j:webp4j-core:2.1.1'
+
+    // 구조화 로깅 (prod JSON)
+    implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
+
+    // Test
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+}
+
+// 비밀번호 해시 생성 테스트용 pepper는 -Pauth.password-pepper로 주입한다.
+test {
+    systemProperty 'auth.password-pepper', project.findProperty('auth.password-pepper') ?: ''
+}
+
+// 비밀값은 환경 변수로 주입한다 (docs/operations/environment-variables.md)
+// file.encoding=UTF-8: 로그 한글(감사/예외 메시지) 깨짐 방지 (CMD는 chcp 65001 권장)
+bootRun {
+    jvmArgs = ['-Dfile.encoding=UTF-8']
+}
+

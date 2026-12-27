@@ -1,0 +1,9 @@
+/**
+ * 퍼블리시·미리보기 공용: 구역별 토큰 덮어쓰기.
+ * 새 서브메뉴 테마는 `./themes/<themeId>.css` 추가 후 아래에 `@import`.
+ */
+@import './themes/menu1.css';
+@import './themes/menu2.css';
+@import './themes/menu3.css';
+@import './themes/menu4.css';
+@import './themes/menu5.css';

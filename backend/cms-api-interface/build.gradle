@@ -1,0 +1,10 @@
+plugins {
+    id 'java-library'
+}
+
+// 계약 전용 모듈: 현재 엔드포인트·구현이 없다(무인증 샘플은 4단계에서 제거).
+// 실기능 추가 시 호스트 앱·인증 방식(API 키/HMAC/mTLS)을 먼저 결정한다.
+// 근거: com.sunset.cms.apiblock.package-info, docs/architecture/module-boundaries.md
+dependencies {
+    api project(':cms-common')
+}

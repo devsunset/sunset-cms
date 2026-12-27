@@ -1,0 +1,48 @@
+---
+description: MyBatis INSERT / generated PK — useGeneratedKeys, idHolder, RETURNING (Sunset CMS)
+globs: "backend/**/mapper/**/*.xml,backend/**/*Mapper.java,backend/**/*Mapper.xml"
+alwaysApply: false
+---
+
+# Sunset CMS – MyBatis generated keys after INSERT
+
+## Why this exists
+
+- In PostgreSQL, `INSERT … RETURNING id` does **not** make MyBatis populate a mapper method return value or arbitrary parameters by itself.
+- If the service needs the new primary key (e.g. for a child row / FK), you **must** wire the key explicitly using one of the patterns below.
+- **Forbidden:** `useGeneratedKeys="false"` + `RETURNING id` + expecting `Long insert…()` to return the new id. That yields wrong/null-like ids and FK errors at runtime.
+
+## Pattern A (default for BIGSERIAL single-column `id`): `Map` idHolder + JDBC generated keys
+
+- In the mapper XML `<insert>`: `useGeneratedKeys="true"`, `keyColumn="id"`, `keyProperty="idHolder.id"`.
+- Use a normal `INSERT … VALUES` statement. **`RETURNING id` is not required** when the JDBC driver fills `getGeneratedKeys` (typical for `BIGSERIAL`).
+- Mapper interface: `void insert…(@Param(...) …, @Param("idHolder") Map<String, Object> idHolder)`.
+- Service: `Map<String, Object> idHolder = new HashMap<>();`, call mapper, then read `idHolder.get("id")`, assert `instanceof Number` and `longValue() > 0`, use as `long`.
+- Examples in this repo: `ContentTypesMapper.insertType`, `ApprovalLineMapper.insertStageAndReturnId`, `DeployMapper.insertDeployRequestAndReturnId`.
+
+## Pattern B: single parameter entity/DTO with an `id` field
+
+- `<insert … useGeneratedKeys="true" keyProperty="id">` on a **single** parameter object (e.g. `NotificationEntity`).
+- After insert, read the id from the same object.
+
+## Pattern C: need the full inserted row (many columns from `RETURNING`)
+
+- Prefer **`<select id="insertAndReturn">`** wrapping `INSERT … RETURNING …` and map with `resultType` / `resultMap` (not a bare `<insert>` hoping for magic).
+- Example: `SiteNodeMapper.insertAndReturn`.
+
+## Service-layer checks
+
+- Never use a “generated” id for FK inserts until it passes: non-null, `Number`, `longValue() > 0`.
+- On failure, throw `BusinessException` with `ErrorCode.INTERNAL_ERROR` (or a dedicated code if you add one).
+
+## Review checklist
+
+- Does a follow-up statement need the new PK? → Apply A, B, or C.
+- Is there `RETURNING` without `useGeneratedKeys` / `keyProperty` / `<select>` mapping? → Fix.
+- Does the mapper expose only `Long insert…()` for this case? → Switch to A/B/C.
+
+## 한글 요약
+
+- `RETURNING id`만으로는 MyBatis가 자바 측에 생성 PK를 채워 주지 않음. 위 패턴 A/B/C 중 하나로 통일.
+- 필요시 **패턴 A(Map idHolder + useGeneratedKeys)**, **패턴 B(엔티티 keyProperty)**, **패턴 C(select + RETURNING 전체 매핑)**을 사용.
+- `useGeneratedKeys="false"`인데 `Long insert()` 반환만 기대하지 않음.

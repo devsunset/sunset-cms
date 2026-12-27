@@ -1,0 +1,40 @@
+{
+  "name": "@sunset/cms-blocks",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Content studio block definitions and renderer.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@atlaskit/pragmatic-drag-and-drop": "^1.7.7",
+    "@floating-ui/react": "^0.27.16",
+    "@lexical/code": "^0.33.0",
+    "@lexical/html": "^0.33.0",
+    "@lexical/link": "^0.33.0",
+    "@lexical/list": "^0.33.0",
+    "@lexical/react": "^0.33.0",
+    "@lexical/rich-text": "^0.33.0",
+    "@lexical/selection": "^0.33.0",
+    "@lexical/table": "^0.33.0",
+    "@lexical/utils": "^0.33.0",
+    "@sunset/ui": "*",
+    "sanitize-html": "^2.17.2",
+    "lexical": "^0.33.0",
+    "lucide-react": "^0.454.0",
+    "react-colorful": "^5.6.1"
+  },
+  "devDependencies": {
+    "@types/sanitize-html": "^2.16.1"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "scripts": {
+    "codegen": "tsx ./scripts/codegen.ts",
+    "lint": "echo \"lint via app\""
+  }
+}

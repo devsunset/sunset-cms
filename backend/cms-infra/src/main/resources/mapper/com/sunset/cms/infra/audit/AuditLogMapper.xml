@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.infra.audit.AuditLogMapper">
+
+    <resultMap id="auditLogResult" type="com.sunset.cms.infra.audit.AuditLog">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="cmsUsername" column="cms_username"/>
+        <result property="role" column="role"/>
+        <result property="roleDisplayLabel" column="role_display_label"/>
+        <result property="actionType" column="action_type"/>
+        <result property="resourceType" column="resource_type"/>
+        <result property="resourceId" column="resource_id"/>
+        <result property="resourceSlug" column="resource_slug"/>
+        <result property="requestUri" column="request_uri"/>
+        <result property="httpMethod" column="http_method"/>
+        <result property="clientIp" column="client_ip"/>
+        <result property="userAgent" column="user_agent"/>
+        <result property="success" column="success"/>
+        <result property="responseStatus" column="response_status"/>
+        <result property="errorCode" column="error_code"/>
+        <result property="errorMessage" column="error_message"/>
+        <result property="stackTrace" column="stack_trace"/>
+        <result property="traceId" column="trace_id"/>
+        <result property="elapsedMs" column="elapsed_ms"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="requestSnapshot" column="request_snapshot"/>
+        <result property="responseSnapshot" column="response_snapshot"/>
+        <result property="accessEventType" column="access_event_type"/>
+        <result property="loginForced" column="login_forced"/>
+        <result property="listNo" column="list_no"/>
+    </resultMap>
+
+    <insert id="insert">
+        INSERT INTO cms_audit_log (
+          user_id, username, role,
+          action_type, resource_type, resource_id, resource_slug,
+          request_uri, http_method, client_ip, user_agent,
+          success, response_status, error_code, error_message, stack_trace, trace_id, elapsed_ms,
+          created_at, updated_at, created_by, updated_by,
+          request_snapshot, response_snapshot
+        )
+        VALUES (
+          #{userId}, #{username}, #{role},
+          #{actionType}, #{resourceType}, #{resourceId}, #{resourceSlug},
+          #{requestUri}, #{httpMethod}, #{clientIp}, #{userAgent},
+          #{success}, #{responseStatus}, #{errorCode}, #{errorMessage}, #{stackTrace}, #{traceId}, #{elapsedMs},
+          #{createdAt}, #{updatedAt}, #{username}, #{username},
+          #{requestSnapshot}, #{responseSnapshot}
+        )
+    </insert>
+
+    <sql id="filterWhere">
+        <where>
+            <if test="id != null">
+                AND al.id = #{id}
+            </if>
+            <if test="userId != null">
+                AND al.user_id = #{userId}
+            </if>
+            <if test="accessType != null and accessType == 'LOGOUT'">
+                AND al.action_type = 'AuthController#logout'
+            </if>
+            <if test="accessType != null and accessType == 'LOGIN'">
+                AND al.action_type = 'AuthController#login'
+                AND NOT (
+                    al.request_snapshot IS NOT NULL
+                    AND (al.request_snapshot::jsonb #>> '{body,force}') = 'true'
+                )
+            </if>
+            <if test="accessType != null and accessType == 'FORCED_LOGIN'">
+                AND al.action_type = 'AuthController#login'
+                AND al.request_snapshot IS NOT NULL
+                AND (al.request_snapshot::jsonb #>> '{body,force}') = 'true'
+            </if>
+            <if test="usernameContains != null and usernameContains != ''">
+                AND al.username ILIKE ('%' || #{usernameContains} || '%')
+            </if>
+            <if test="cmsUsernameContains != null and cmsUsernameContains != ''">
+                AND COALESCE(NULLIF(TRIM(u.username), ''), u.userid, al.username) ILIKE ('%' || #{cmsUsernameContains} || '%')
+            </if>
+            <if test="role != null and role != ''">
+                AND al.role = #{role}
+            </if>
+            <if test="actionType != null and actionType != ''">
+                AND al.action_type = #{actionType}
+            </if>
+            <if test="resourceType != null and resourceType != ''">
+                AND al.resource_type = #{resourceType}
+            </if>
+            <if test="resourceId != null">
+                AND al.resource_id = #{resourceId}
+            </if>
+            <if test="resourceSlugContains != null and resourceSlugContains != ''">
+                AND al.resource_slug ILIKE ('%' || #{resourceSlugContains} || '%')
+            </if>
+            <if test="requestUriContains != null and requestUriContains != ''">
+                AND al.request_uri ILIKE ('%' || #{requestUriContains} || '%')
+            </if>
+            <if test="httpMethod != null and httpMethod != ''">
+                AND al.http_method = #{httpMethod}
+            </if>
+            <if test="clientIpContains != null and clientIpContains != ''">
+                AND al.client_ip ILIKE ('%' || #{clientIpContains} || '%')
+            </if>
+            <if test="userAgentContains != null and userAgentContains != ''">
+                AND al.user_agent ILIKE ('%' || #{userAgentContains} || '%')
+            </if>
+            <if test="success != null">
+                AND al.success = #{success}
+            </if>
+            <if test="responseStatus != null">
+                AND al.response_status = #{responseStatus}
+            </if>
+            <if test="traceIdContains != null and traceIdContains != ''">
+                AND al.trace_id ILIKE ('%' || #{traceIdContains} || '%')
+            </if>
+            <if test="errorCodeContains != null and errorCodeContains != ''">
+                AND al.error_code ILIKE ('%' || #{errorCodeContains} || '%')
+            </if>
+            <if test="errorMessageContains != null and errorMessageContains != ''">
+                AND al.error_message ILIKE ('%' || #{errorMessageContains} || '%')
+            </if>
+            <if test="createdFrom != null">
+                <![CDATA[ AND al.created_at >= #{createdFrom} ]]>
+            </if>
+            <if test="createdTo != null">
+                <![CDATA[ AND al.created_at <= #{createdTo} ]]>
+            </if>
+            <!-- AuditAspect action_type: AuthController#login, AuthController#logout — 메서드명 변경 시 동기화 -->
+            <if test="auditScope != null and auditScope == 'ACCESS'">
+                AND al.action_type IN ('AuthController#login', 'AuthController#logout')
+            </if>
+            <if test="auditScope != null and auditScope == 'WORK'">
+                AND al.action_type NOT IN ('AuthController#login', 'AuthController#logout')
+            </if>
+        </where>
+    </sql>
+
+    <sql id="auditListOrderByForWindow">
+        <choose>
+            <when test="sortBy == 'id'">al.id</when>
+            <when test="sortBy == 'userId'">al.user_id</when>
+            <when test="sortBy == 'username'">al.username</when>
+            <when test="sortBy == 'cmsUsername'">COALESCE(NULLIF(TRIM(u.username), ''), u.userid, al.username)</when>
+            <when test="sortBy == 'role'">al.role</when>
+            <when test="sortBy == 'actionType'">al.action_type</when>
+            <when test="sortBy == 'resourceType'">al.resource_type</when>
+            <when test="sortBy == 'resourceId'">al.resource_id</when>
+            <when test="sortBy == 'resourceSlug'">al.resource_slug</when>
+            <when test="sortBy == 'requestUri'">al.request_uri</when>
+            <when test="sortBy == 'httpMethod'">al.http_method</when>
+            <when test="sortBy == 'clientIp'">al.client_ip</when>
+            <when test="sortBy == 'userAgent'">al.user_agent</when>
+            <when test="sortBy == 'success'">al.success</when>
+            <when test="sortBy == 'responseStatus'">al.response_status</when>
+            <when test="sortBy == 'errorCode'">al.error_code</when>
+            <when test="sortBy == 'errorMessage'">al.error_message</when>
+            <when test="sortBy == 'traceId'">al.trace_id</when>
+            <when test="sortBy == 'elapsedMs'">al.elapsed_ms</when>
+            <when test="sortBy == 'createdAt'">al.created_at</when>
+            <when test="sortBy == 'updatedAt'">al.updated_at</when>
+            <otherwise>al.created_at</otherwise>
+        </choose>
+        <choose>
+            <when test="sortDir == 'asc' or sortDir == 'ASC'">ASC</when>
+            <otherwise>DESC</otherwise>
+        </choose>
+        , al.id DESC
+    </sql>
+
+    <!-- 역할 코드 → 표시명(추후 cms_common_code 조인으로 대체 가능). -->
+    <sql id="auditRoleDisplayLabel">
+        CASE al.role
+            WHEN 'ROLE_SUPER_ADMIN' THEN '최고 관리자'
+            WHEN 'ROLE_EDITOR' THEN '편집자'
+            WHEN 'ROLE_REVIEWER' THEN '검토자'
+            WHEN 'ROLE_AUTHOR' THEN '작성자'
+            WHEN 'ROLE_VIEWER' THEN '열람자'
+            ELSE COALESCE(al.role, '')
+        END
+    </sql>
+
+    <select id="selectList" resultMap="auditLogResult">
+        <!--
+          성능 최적화:
+          - 기존 ROW_NUMBER/COUNT OVER 기반 페이징은 필터 결과 전체를 정렬·윈도우 계산하므로 대량 데이터에서 급격히 느려진다.
+          - 목록은 LIMIT/OFFSET로 가져오고, total은 별도 countByFilter로 계산한다.
+          - list_no는 컨트롤러/엑셀 서비스에서 계산한다.
+        -->
+        SELECT
+            al.id, al.user_id, al.username, al.role, al.action_type, al.resource_type, al.resource_id,
+            al.resource_slug, al.request_uri, al.http_method, al.client_ip, al.user_agent, al.success,
+            al.response_status, al.error_code, al.error_message, al.stack_trace, al.trace_id, al.elapsed_ms,
+            al.created_at, al.updated_at,
+            COALESCE(NULLIF(TRIM(u.username), ''), u.userid, al.username) AS cms_username,
+            CASE
+              WHEN al.action_type = 'AuthController#login' THEN 'LOGIN'
+              WHEN al.action_type = 'AuthController#logout' THEN 'LOGOUT'
+              ELSE NULL
+            END AS access_event_type,
+            CASE
+              WHEN al.action_type = 'AuthController#login'
+                AND al.request_snapshot IS NOT NULL
+                AND (al.request_snapshot::jsonb #>> '{body,force}') = 'true'
+              THEN TRUE
+              ELSE FALSE
+            END AS login_forced,
+            (<include refid="auditRoleDisplayLabel"/>) AS role_display_label,
+            NULL::bigint AS list_no
+        FROM cms_audit_log al
+        LEFT JOIN cms_user u ON u.userid = al.user_id
+        <include refid="filterWhere"/>
+        ORDER BY
+          <include refid="auditListOrderByForWindow"/>
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countByFilter" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_audit_log al
+        LEFT JOIN cms_user u ON u.userid = al.user_id
+        <include refid="filterWhere"/>
+    </select>
+
+    <select id="findById" resultMap="auditLogResult">
+        SELECT al.id, al.user_id, al.username, al.role, al.action_type, al.resource_type, al.resource_id, al.resource_slug,
+               al.request_uri, al.http_method, al.client_ip, al.user_agent, al.success, al.response_status,
+               al.error_code, al.error_message, al.stack_trace, al.trace_id, al.elapsed_ms, al.created_at, al.updated_at,
+               al.request_snapshot, al.response_snapshot,
+               COALESCE(NULLIF(TRIM(u.username), ''), u.userid, al.username) AS cms_username,
+               (<include refid="auditRoleDisplayLabel"/>) AS role_display_label
+        FROM cms_audit_log al
+        LEFT JOIN cms_user u ON u.userid = al.user_id
+        WHERE al.id = #{id}
+    </select>
+
+</mapper>
+

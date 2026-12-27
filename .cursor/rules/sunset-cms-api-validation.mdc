@@ -1,0 +1,25 @@
+---
+description: API 응답·예외·검증·MyBatis 패턴
+globs: "**/*.java"
+alwaysApply: false
+---
+
+# API·검증·MyBatis
+
+## API 응답
+- 성공: `ResponseEntity.ok(ApiResponse.ok(data))` 또는 `ApiResponse.ok(data, message)`
+- 실패: `throw new BusinessException(ErrorCode.XXX)` 또는 `BusinessException(ErrorCode.XXX, "메시지")`
+- GlobalExceptionHandler가 ErrorCode의 HttpStatus + `ApiResponse.error(code, message)`로 변환. 검증 실패 시 `data`에 필드별 메시지 맵.
+
+## ErrorCode
+- 신규 에러는 `ErrorCode` enum에 (HttpStatus, "XXX-001" 형식 코드, 한글 메시지) 추가 후 BusinessException에서 사용.
+
+## 검증
+- 컨트롤러: `@Validated` 클래스 레벨, `@Valid @RequestBody`, `@RequestParam @NotBlank`, `@PathVariable @Positive`
+- DTO: `@NotBlank`, `@Size(max=...)`. 비밀번호는 `@FinancialPassword`, `@PasswordNotContainUsername` 등 커스텀 검증 사용 가능.
+
+## MyBatis
+- Mapper XML은 `src/main/resources/mapper/` 아래 패키지 경로와 동일 (예: `mapper/com/sunset/cms/author/.../ContentMapper.xml`).
+- MyBatis 파라미터 바인딩(`#{}`) 및 `${}` 금지 원칙은 [sunset-cms-secure-coding.mdc](sunset-cms-secure-coding.mdc) 참고.
+- namespace는 Mapper 인터페이스 FQCN과 일치.
+- 코드값 표시 라벨·`<sql>` 재사용·CDATA 등은 [sunset-cms-sql-display-labels.mdc](sunset-cms-sql-display-labels.mdc) 참고 (본 파일과 중복 서술하지 않음).

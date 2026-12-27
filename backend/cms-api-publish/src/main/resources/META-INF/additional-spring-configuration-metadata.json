@@ -1,0 +1,189 @@
+{
+  "properties": [
+    {
+      "name": "openapi.title",
+      "type": "java.lang.String",
+      "description": "OpenAPI title for SpringDoc."
+    },
+    {
+      "name": "openapi.description",
+      "type": "java.lang.String",
+      "description": "OpenAPI description for SpringDoc."
+    },
+    {
+      "name": "openapi.version",
+      "type": "java.lang.String",
+      "description": "OpenAPI version string."
+    },
+    {
+      "name": "cms.security.allow-public-content-read",
+      "type": "java.lang.Boolean",
+      "description": "Allow anonymous access to published content read APIs."
+    },
+    {
+      "name": "cms.security.allow-public-asset-read",
+      "type": "java.lang.Boolean",
+      "description": "Allow anonymous GET /api/asset/** for published asset bytes."
+    },
+    {
+      "name": "cms.publish.asset-require-approval",
+      "type": "java.lang.Boolean",
+      "description": "When true, public asset GET only serves bytes if cms_asset.approval_status is APPROVED."
+    },
+    {
+      "name": "cms.security.swagger-enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable swagger endpoints in publish module."
+    },
+    {
+      "name": "cms.audit.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable audit logging."
+    },
+    {
+      "name": "cache.content-ttl-minutes",
+      "type": "java.lang.Integer",
+      "description": "TTL minutes for content cache."
+    },
+    {
+      "name": "elasticsearch.content-index",
+      "type": "java.lang.String",
+      "description": "Elasticsearch index name for contents."
+    },
+    {
+      "name": "cors.allowed-origins",
+      "type": "java.lang.String",
+      "description": "Allowed origins for CORS."
+    },
+    {
+      "name": "cors.allowed-methods",
+      "type": "java.lang.String",
+      "description": "Allowed HTTP methods for CORS."
+    },
+    {
+      "name": "cors.allowed-headers",
+      "type": "java.lang.String",
+      "description": "Allowed headers for CORS."
+    },
+    {
+      "name": "cors.max-age",
+      "type": "java.lang.Long",
+      "description": "CORS preflight max-age seconds."
+    },
+    {
+      "name": "security.sql-injection-filter.block",
+      "type": "java.lang.Boolean",
+      "description": "Block requests detected as SQL injection attempts."
+    },
+    {
+      "name": "spring.data.redis.port",
+      "type": "java.lang.String",
+      "description": "Redis port. Injected via environment variable"
+    },
+    {
+      "name": "storage.type",
+      "type": "java.lang.String",
+      "description": "server (local disk) or cloud (S3-compatible). Align with Author for /api/asset bytes."
+    },
+    {
+      "name": "storage.server.bucket",
+      "type": "java.lang.String",
+      "description": "Local filesystem root when storage.type=server."
+    },
+    {
+      "name": "storage.cloud.endpoint",
+      "type": "java.lang.String",
+      "description": "S3/MinIO endpoint when storage.type=cloud."
+    },
+    {
+      "name": "storage.cloud.access-key",
+      "type": "java.lang.String",
+      "description": "S3 access key when storage.type=cloud."
+    },
+    {
+      "name": "storage.cloud.secret-key",
+      "type": "java.lang.String",
+      "description": "S3 secret key when storage.type=cloud."
+    },
+    {
+      "name": "storage.cloud.region",
+      "type": "java.lang.String",
+      "description": "AWS region when storage.type=cloud."
+    },
+    {
+      "name": "storage.cloud.bucket",
+      "type": "java.lang.String",
+      "description": "Bucket when storage.type=cloud."
+    },
+    {
+      "name": "storage.cloud.presigned-url-expiry",
+      "type": "java.lang.String",
+      "description": "Presigned URL TTL seconds when storage.type=cloud."
+    },
+    {
+      "name": "storage.backend",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.type."
+    },
+    {
+      "name": "storage.local-root",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.server.bucket."
+    },
+    {
+      "name": "storage.endpoint",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.cloud.endpoint."
+    },
+    {
+      "name": "storage.access-key",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.cloud.access-key."
+    },
+    {
+      "name": "storage.secret-key",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.cloud.secret-key."
+    },
+    {
+      "name": "storage.bucket",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.cloud.bucket."
+    },
+    {
+      "name": "storage.presigned-url-expiry",
+      "type": "java.lang.String",
+      "description": "Deprecated: use storage.cloud.presigned-url-expiry."
+    },
+    {
+      "name": "cms.auth.duplicate-login-prevention.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable duplicate login prevention toggle (primarily used by Author login APIs). Kept for profile config consistency."
+    },
+    {
+      "name": "elasticsearch.host",
+      "type": "java.lang.String",
+      "description": "Elasticsearch host. Injected via environment variable"
+    },
+    {
+      "name": "elasticsearch.port",
+      "type": "java.lang.String",
+      "description": "Elasticsearch port. Injected via environment variable"
+    },
+    {
+      "name": "elasticsearch.scheme",
+      "type": "java.lang.String",
+      "description": "Elasticsearch scheme (http/https). Injected via environment variable"
+    },
+    {
+      "name": "elasticsearch.username",
+      "type": "java.lang.String",
+      "description": "Elasticsearch username. Injected via environment variable"
+    },
+    {
+      "name": "elasticsearch.password",
+      "type": "java.lang.String",
+      "description": "Elasticsearch password. Injected via environment variable"
+    }
+  ]
+}

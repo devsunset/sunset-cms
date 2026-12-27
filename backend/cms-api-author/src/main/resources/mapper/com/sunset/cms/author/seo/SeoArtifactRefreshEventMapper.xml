@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.site.seo.mapper.SeoArtifactRefreshEventMapper">
+
+    <insert id="insertRefreshEvent">
+        INSERT INTO cms_seo_artifact_refresh_event (
+            site_key,
+            reason,
+            created_by
+        )
+        VALUES (
+            #{siteKey},
+            #{reason},
+            #{createdBy}
+        )
+    </insert>
+
+</mapper>
+

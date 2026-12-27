@@ -1,0 +1,143 @@
+package com.sunset.cms.author.system.code.controller;
+
+import com.sunset.cms.author.system.code.dto.request.CommonCodeGroupCreateRequest;
+import com.sunset.cms.author.system.code.dto.request.CommonCodeGroupPatchRequest;
+import com.sunset.cms.author.system.code.dto.request.CommonCodeIdReorderRequest;
+import com.sunset.cms.author.system.code.dto.request.CommonCodeItemCreateRequest;
+import com.sunset.cms.author.system.code.dto.request.CommonCodeItemPatchRequest;
+import com.sunset.cms.author.system.code.dto.row.CommonCodeGroupRow;
+import com.sunset.cms.author.system.code.dto.row.CommonCodeItemRow;
+import com.sunset.cms.author.system.code.dto.row.CommonCodeTreeRow;
+import com.sunset.cms.author.system.code.service.CommonCodeService;
+import com.sunset.cms.common.dto.response.ApiResponse;
+import com.sunset.cms.common.dto.response.SearchResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+/**
+ * CommonCodeController 클래스.
+ *
+ * HTTP 요청을 받아 입력값을 확인하고 서비스 계층으로 위임하는 API 진입점이다.
+ * 권한 정책(@PreAuthorize)과 응답 규약(ApiResponse) 적용 여부를 이 계층에서 명확히 드러낸다.
+ */
+
+@Tag(name = "Common code admin", description = "공통코드(그룹/코드) 관리 API")
+@RestController
+@RequestMapping("/api/admin/system/code")
+@RequiredArgsConstructor
+public class CommonCodeController {
+
+    private final CommonCodeService service;
+
+    @Operation(summary = "공통코드 그룹 목록")
+    @GetMapping("/groups")
+    @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
+    public ResponseEntity<ApiResponse<SearchResult<CommonCodeGroupRow>>> listGroups(
+            @RequestParam(required = false) Boolean enabled,
+            @RequestParam(required = false) String searchText,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(service.searchGroups(enabled, searchText, page, size)));
+    }
+
+    @Operation(summary = "공통코드 그룹 단건")
+    @GetMapping("/groups/{id}")
+    @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
+    public ResponseEntity<ApiResponse<CommonCodeGroupRow>> getGroup(@PathVariable long id) {
+        return ResponseEntity.ok(ApiResponse.ok(service.getGroup(id)));
+    }
+
+    @Operation(summary = "공통코드 그룹 단건(groupKey)")
+    @GetMapping("/groups/by-key/{groupKey}")
+    @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
+    public ResponseEntity<ApiResponse<CommonCodeGroupRow>> getGroupByKey(@PathVariable String groupKey) {
+        return ResponseEntity.ok(ApiResponse.ok(service.getGroupByKey(groupKey)));
+    }
+
+    @Operation(summary = "공통코드 그룹 생성")
+    @PostMapping("/groups")
+    @PreAuthorize("@perm.has('GROUP_COMPANY','CREATE')")
+    public ResponseEntity<ApiResponse<CommonCodeGroupRow>> createGroup(@Valid @RequestBody CommonCodeGroupCreateRequest body) {
+        return ResponseEntity.ok(ApiResponse.ok(service.createGroup(body)));
+    }
+
+    @Operation(summary = "공통코드 그룹 수정")
+    @PatchMapping("/groups/{id}")
+    @PreAuthorize("@perm.has('GROUP_COMPANY','UPDATE')")
+    public ResponseEntity<ApiResponse<CommonCodeGroupRow>> patchGroup(@PathVariable long id, @Valid @RequestBody CommonCodeGroupPatchRequest body) {
+        return ResponseEntity.ok(ApiResponse.ok(service.patchGroup(id, body)));
+    }
+
+    @Operation(summary = "공통코드 그룹 정렬 순서 일괄 반영")
+    @PostMapping("/groups/reorder")
+    @PreAuthorize("@perm.has('GROUP_COMPANY','UPDATE')")
+    public ResponseEntity<ApiResponse<Void>> reorderGroups(@Valid @RequestBody CommonCodeIdReorderRequest body) {
+        service.reorderGroups(body);
+        return ResponseEntity.ok(ApiResponse.ok());
+    }
+
+    @Operation(summary = "공통코드 children 조회(parentId 기준)")
+    @GetMapping("/groups/{groupId}/items")
+    @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
+    public ResponseEntity<ApiResponse<List<CommonCodeItemRow>>> listChildren(
+            @PathVariable long groupId,
+            @RequestParam(required = false) Long parentId,
+            @RequestParam(required = false) Boolean enabled
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(service.listChildren(groupId, parentId, enabled)));
+    }
+
+    @Operation(summary = "공통코드 단건")
+    @GetMapping("/items/{id}")
+    @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
+    public ResponseEntity<ApiResponse<CommonCodeItemRow>> getItem(@PathVariable long id) {
+        return ResponseEntity.ok(ApiResponse.ok(service.getItem(id)));
+    }
+
+    @Operation(summary = "공통코드 생성")
+    @PostMapping("/items")
+    @PreAuthorize("@perm.has('GROUP_COMPANY','CREATE')")
+    public ResponseEntity<ApiResponse<CommonCodeItemRow>> createItem(@Valid @RequestBody CommonCodeItemCreateRequest body) {
+        return ResponseEntity.ok(ApiResponse.ok(service.createItem(body)));
+    }
+
+    @Operation(summary = "공통코드 수정")
+    @PatchMapping("/items/{id}")
+    @PreAuthorize("@perm.has('GROUP_COMPANY','UPDATE')")
+    public ResponseEntity<ApiResponse<CommonCodeItemRow>> patchItem(@PathVariable long id, @Valid @RequestBody CommonCodeItemPatchRequest body) {
+        return ResponseEntity.ok(ApiResponse.ok(service.patchItem(id, body)));
+    }
+
+    @Operation(summary = "공통코드 정렬 순서 일괄 반영(동일 parent 레벨)")
+    @PostMapping("/groups/{groupId}/items/reorder")
+    @PreAuthorize("@perm.has('GROUP_COMPANY','UPDATE')")
+    public ResponseEntity<ApiResponse<Void>> reorderItems(
+            @PathVariable long groupId,
+            @RequestParam(required = false) Long parentId,
+            @Valid @RequestBody CommonCodeIdReorderRequest body
+    ) {
+        service.reorderItems(groupId, parentId, body);
+        return ResponseEntity.ok(ApiResponse.ok());
+    }
+
+    @Operation(summary = "공통코드 트리 조회(관리 UI용)")
+    @GetMapping("/groups/{groupId}/tree")
+    @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
+    public ResponseEntity<ApiResponse<List<CommonCodeTreeRow>>> tree(@PathVariable long groupId) {
+        return ResponseEntity.ok(ApiResponse.ok(service.tree(groupId)));
+    }
+}
+

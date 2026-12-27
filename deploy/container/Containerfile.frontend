@@ -1,0 +1,45 @@
+# Sunset CMS frontend image (one Next.js app per container, standalone output).
+# Build: podman build -f deploy/container/Containerfile.frontend \
+#          --build-arg APP=cms-author --build-arg PORT=3001 \
+#          -t sunset-cms-fe-author:latest .
+ARG APP=cms-author
+ARG PORT=3001
+
+FROM docker.io/library/node:22-alpine AS build
+ARG APP
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+COPY frontend/apps ./apps
+COPY frontend/packages ./packages
+COPY frontend/scripts ./scripts
+COPY frontend/eslint.config.mjs frontend/tsconfig.test.json frontend/vitest.config.ts frontend/vitest.setup.ts ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+# Build-time public values only. Never pass secrets as build args.
+ARG NEXT_PUBLIC_PATH_SUFFIX=.html
+ENV NEXT_PUBLIC_PATH_SUFFIX=${NEXT_PUBLIC_PATH_SUFFIX} \
+    NEXT_TELEMETRY_DISABLED=1 \
+    AUTHOR_API_URL=http://api-author:8081 \
+    PUBLISH_API_URL=http://api-publish:8082 \
+    AUTH_URL=http://localhost:3001 \
+    AUTH_SECRET=build-only-placeholder-not-a-real-secret-0123456789
+RUN npm run codegen && npm run build -w apps/${APP}
+
+FROM docker.io/library/node:22-alpine
+ARG APP
+ARG PORT
+RUN addgroup -S -g 10001 cms && adduser -S -u 10001 -G cms cms
+WORKDIR /app
+# Standalone output mirrors the workspace layout (apps/<app>/server.js).
+COPY --from=build --chown=10001:10001 /src/frontend/apps/${APP}/.next/standalone ./
+COPY --from=build --chown=10001:10001 /src/frontend/apps/${APP}/.next/static ./apps/${APP}/.next/static
+COPY --from=build --chown=10001:10001 /src/frontend/apps/${APP}/public ./apps/${APP}/public
+USER 10001
+ENV APP=${APP} \
+    NODE_ENV=production \
+    PORT=${PORT} \
+    HOSTNAME=0.0.0.0 \
+    NEXT_TELEMETRY_DISABLED=1
+EXPOSE ${PORT}
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
+  CMD wget -qO- "http://127.0.0.1:${PORT}/api/health" | grep -q ok || exit 1
+ENTRYPOINT ["sh","-c","exec node apps/${APP}/server.js"]

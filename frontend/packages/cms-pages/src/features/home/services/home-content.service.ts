@@ -1,0 +1,84 @@
+import type { HomeContentItem } from '../types/home.types';
+
+function getPublishApiOrigin() {
+  const url = process.env.PUBLISH_API_URL;
+  if (!url) {
+    throw new Error('설정 오류: PUBLISH_API_URL 없음');
+  }
+  return url.replace(/\/$/, '');
+}
+
+type RawHomeContentItem = Omit<HomeContentItem, 'summary'> &
+  Readonly<{ metadata?: Record<string, unknown> | null }>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value != null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function trimmedString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/** SEO 설명 → GEO AI 요약 → 본문 첫 블록 텍스트 순. URL 경로는 요약으로 쓰지 않는다. */
+function extractSummary(metadata: Record<string, unknown> | null | undefined): string {
+  if (!isRecord(metadata)) return '';
+  const page = isRecord(metadata.page) ? metadata.page : undefined;
+  const seo = page && isRecord(page.seo) ? page.seo : undefined;
+  const geo = page && isRecord(page.geo) ? page.geo : undefined;
+  let picked =
+    trimmedString(seo?.description) ||
+    trimmedString(seo?.ogDescription) ||
+    trimmedString(geo?.aiSummary);
+  if (!picked && Array.isArray(metadata.blocks)) {
+    for (const block of metadata.blocks) {
+      if (!isRecord(block) || !isRecord(block.data)) continue;
+      picked =
+        trimmedString(block.data.text) ||
+        trimmedString(block.data.html) ||
+        trimmedString(block.data.caption);
+      if (picked) break;
+    }
+  }
+  const plain = picked
+    .replaceAll(/<[^>]*>/g, ' ')
+    .replaceAll(/\s+/g, ' ')
+    .trim();
+  return plain.length > 120 ? `${plain.slice(0, 120).trimEnd()}…` : plain;
+}
+
+export async function getLatestContents(
+  size = 6,
+): Promise<{ contents: HomeContentItem[]; error?: string }> {
+  try {
+    const res = await fetch(
+      `${getPublishApiOrigin()}/api/content/contents?page=0&size=${size}`,
+      { cache: 'no-store' },
+    );
+    const json = (await res.json()) as {
+      success?: boolean;
+      message?: string;
+      data?: { items?: RawHomeContentItem[] } | RawHomeContentItem[];
+    };
+
+    if (!res.ok) {
+      return {
+        contents: [],
+        error: json.message ?? `연결 실패 (${res.status})`,
+      };
+    }
+
+    const data = json.data;
+    const items = Array.isArray(data) ? data : (data?.items ?? []);
+    return {
+      contents: json.success
+        ? items.map(({ metadata, ...item }) => ({ ...item, summary: extractSummary(metadata) }))
+        : [],
+      error: json.success ? undefined : (json.message ?? '목록을 불러올 수 없습니다.'),
+    };
+  } catch (e) {
+    return {
+      contents: [],
+      error: e instanceof Error ? e.message : '서버에 연결할 수 없습니다.',
+    };
+  }
+}

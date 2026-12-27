@@ -1,0 +1,82 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot'
+    id 'io.spring.dependency-management'
+}
+
+group = 'com.sunset'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.boot:spring-boot-dependencies:${springBootVersion}"
+    }
+    dependencies {
+        dependency 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.4'
+        dependency 'net.logstash.logback:logstash-logback-encoder:7.4'
+        dependency 'co.elastic.clients:elasticsearch-java:8.17.2'
+    }
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter'
+    // HTTP: Actuator/헬스 등 운영 점검용. 노출 범위는 인프라(방화벽·내부망)와 맞출 것 — DEV_GUIDE_BACKEND.md cms-worker 절 참고.
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'org.springframework.boot:spring-boot-starter-cache'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'io.micrometer:micrometer-registry-prometheus'
+
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter'
+
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+
+    implementation 'co.elastic.clients:elasticsearch-java'
+    implementation 'org.elasticsearch.client:elasticsearch-rest-client'
+
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+
+
+    // SMTP — 미설정 시 OutboundEmailPort 는 로그 스텁만 사용 (결재·알림 메일 연계용)
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
+
+    implementation 'org.springframework.boot:spring-boot-starter-quartz'
+
+    implementation 'net.logstash.logback:logstash-logback-encoder'
+
+    implementation 'org.postgresql:postgresql'
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    testCompileOnly 'org.projectlombok:lombok'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-parameters')
+}
+
+jar {
+    enabled = false
+}
+
+bootRun {
+    jvmArgs = ['-Dfile.encoding=UTF-8']
+}

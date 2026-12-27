@@ -1,0 +1,435 @@
+'use client';
+
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+
+import { PopupUpsertModal } from '@/features/site/popups/components/PopupUpsertModal';
+import { usePopups } from '@/features/site/popups/hooks/usePopups';
+import type { PopupWriteRequest } from '@/features/site/popups/types';
+import { useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import { FILTER_CONTROL_CLASS, TextField } from '@/shared/components/FilterControls';
+import { PageSizeSearchRow, PaginationNumberBar, SystemGridToolbar } from '@/shared/components/ListPaging';
+import { SystemDataTable } from '@/shared/components/SystemDataTable';
+import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
+import { useToast } from '@/shared/components/toast/ToastProvider';
+import { IconPlus } from '@/shared/components/ui-icons';
+import { confirmAction } from '@/shared/lib/confirm-action';
+import { GRID_ROW_LINK_BUTTON_CLASS } from '@/shared/lib/grid-row-link-class';
+import { normalizeApiResponse } from '@/shared/lib/normalize-api-response';
+import type { CrudField } from '@/shared/types/crud-field';
+
+import { Button, Select } from '@sunset/ui';
+import type { ColumnDef } from '@tanstack/react-table';
+
+type Row = Record<string, unknown>;
+
+function toDisplayText(value: unknown): string {
+  if (value == null) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') return String(value);
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return '[unserializable]';
+  }
+}
+
+function toPopupGridText(fieldKey: string, value: unknown): string {
+  if (fieldKey === 'active') {
+    return value === true || value === 'true' ? '사용' : '미사용';
+  }
+  return toDisplayText(value);
+}
+
+function clearFieldValue(field: CrudField): string {
+  if (field.type === 'checkbox') return 'false';
+  if (field.type === 'select') return field.options?.[0]?.value ?? '';
+  return '';
+}
+
+function hasInputValue(v: string): boolean {
+  return v.trim().length > 0;
+}
+
+const popupColumnSizeByKey: Readonly<Record<string, number>> = {
+  title: 260,
+  channel: 130,
+  targetPath: 220,
+  contentType: 130,
+  imageUrl: 210,
+  linkUrl: 210,
+  dismissPolicy: 150,
+  dismissDays: 110,
+  priority: 110,
+  active: 95,
+};
+
+/** 목록 그리드에는 긴 HTML 본문을 노출하지 않음 */
+const POPUP_GRID_EXCLUDED_KEYS = new Set(['bodyHtml', 'imageUrl', 'linkUrl']);
+const POPUP_FILTER_EXCLUDED_KEYS = new Set(['bodyHtml', 'imageUrl', 'linkUrl']);
+
+const popupCenteredColumnKeys = new Set(['active', 'dismissDays', 'priority']);
+
+function parsePopupDismissPolicy(raw: string): PopupWriteRequest['dismissPolicy'] {
+  switch (raw) {
+    case 'NONE':
+    case 'ONE_DAY':
+    case 'DAYS':
+    case 'UNTIL_END':
+      return raw;
+    default:
+      return 'NONE';
+  }
+}
+
+function parseOptionalIntString(raw: string): number | null {
+  const t = raw.trim();
+  if (t.length === 0) {
+    return null;
+  }
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+function buildPopupWriteRequest(form: Record<string, string>): PopupWriteRequest {
+  return {
+    title: (form.title ?? '').trim(),
+    channel: (form.channel ?? '').trim(),
+    contentType: (form.contentType ?? '').trim(),
+    dismissPolicy: parsePopupDismissPolicy(form.dismissPolicy ?? 'NONE'),
+    active: form.active === 'true',
+    targetPath: hasInputValue(form.targetPath ?? '') ? (form.targetPath ?? '').trim() : null,
+    bodyHtml: hasInputValue(form.bodyHtml ?? '') ? (form.bodyHtml ?? '').trim() : null,
+    imageUrl: hasInputValue(form.imageUrl ?? '') ? (form.imageUrl ?? '').trim() : null,
+    linkUrl: hasInputValue(form.linkUrl ?? '') ? (form.linkUrl ?? '').trim() : null,
+    priority: parseOptionalIntString(form.priority ?? ''),
+    dismissDays: parseOptionalIntString(form.dismissDays ?? ''),
+  };
+}
+
+function PopupDataTableFieldCell(
+  props: Readonly<{
+    fieldKey: string;
+    isFirst: boolean;
+    row: Row;
+    onOpenRow: (row: Row) => void;
+    canManage: boolean;
+  }>,
+): ReactNode {
+  const text = toPopupGridText(props.fieldKey, props.row[props.fieldKey]);
+  if (!props.isFirst || !props.canManage) {
+    return text;
+  }
+  return (
+    <button
+      type="button"
+      className={GRID_ROW_LINK_BUTTON_CLASS}
+      onClick={() => props.onOpenRow(props.row)}
+    >
+      {text}
+    </button>
+  );
+}
+
+function createPopupDataFieldColumn(
+  field: CrudField,
+  fieldIndex: number,
+  onOpenRow: (row: Row) => void,
+  canManage: boolean,
+  size: number,
+  meta: ColumnDef<Row, unknown>['meta'],
+): ColumnDef<Row, unknown> {
+  return {
+    id: field.key,
+    header: field.label,
+    size,
+    meta,
+    accessorFn: (r) => r[field.key],
+    cell: (info) => (
+      <PopupDataTableFieldCell
+        fieldKey={field.key}
+        isFirst={fieldIndex === 0}
+        row={info.row.original}
+        onOpenRow={onOpenRow}
+        canManage={canManage}
+      />
+    ),
+  };
+}
+
+function renderPopupFilterField(
+  field: CrudField,
+  value: string,
+  onChange: (value: string) => void,
+) {
+  if (field.type === 'select') {
+    return (
+      <label key={field.key} className="space-y-1">
+        <span className="mb-1 block text-xs font-semibold text-slate-600">{field.label}</span>
+        <Select
+          className={FILTER_CONTROL_CLASS}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          <option value="">전체</option>
+          {(field.options ?? []).map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
+      </label>
+    );
+  }
+  if (field.type === 'checkbox') {
+    return (
+      <label key={field.key} className="space-y-1">
+        <span className="mb-1 block text-xs font-semibold text-slate-600">{field.label}</span>
+        <Select
+          className={FILTER_CONTROL_CLASS}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          <option value="">전체</option>
+          <option value="true">사용</option>
+          <option value="false">미사용</option>
+        </Select>
+      </label>
+    );
+  }
+  return (
+    <TextField
+      key={field.key}
+      label={field.label}
+      value={value}
+      onChange={onChange}
+      placeholder={`${field.label} 검색`}
+    />
+  );
+}
+
+export default function PopupsManagementPage() {
+  const { session: rbacSession } = useRbacSession();
+  const canManage = rbacSession?.superAdmin === true;
+  const { fields, api } = usePopups();
+  const { push: toast } = useToast();
+  const [rows, setRows] = useState<readonly Row[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formModalOpen, setFormModalOpen] = useState(false);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(10);
+  const [form, setForm] = useState<Record<string, string>>(
+    fields.reduce<Record<string, string>>((acc, field) => {
+      acc[field.key] = clearFieldValue(field);
+      return acc;
+    }, {}),
+  );
+  const [filterDraft, setFilterDraft] = useState<Record<string, string>>(
+    fields.reduce<Record<string, string>>((acc, field) => {
+      acc[field.key] = '';
+      return acc;
+    }, {}),
+  );
+  const [filters, setFilters] = useState<Record<string, string>>(
+    fields.reduce<Record<string, string>>((acc, field) => {
+      acc[field.key] = '';
+      return acc;
+    }, {}),
+  );
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = normalizeApiResponse<readonly Row[]>(await api.list(filters));
+      if (!res.success || res.data == null) {
+        toast({ title: '팝업 목록 조회 실패', description: res.message ?? '요청 실패', variant: 'destructive' });
+        return;
+      }
+      setRows(res.data);
+    } finally {
+      setLoading(false);
+    }
+  }, [api, filters, toast]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const reset = () => {
+    setEditingId(null);
+    setForm(
+      fields.reduce<Record<string, string>>((acc, field) => {
+        acc[field.key] = clearFieldValue(field);
+        return acc;
+      }, {}),
+    );
+  };
+
+  const submit = async () => {
+    if (!canManage) return;
+    const ok = await confirmAction('팝업 데이터를 저장하시겠습니까?');
+    if (!ok) {
+      return;
+    }
+    const title = (form.title ?? '').trim();
+    const channel = (form.channel ?? '').trim();
+    const contentType = (form.contentType ?? '').trim();
+    if (!hasInputValue(title) || !hasInputValue(channel) || !hasInputValue(contentType)) {
+      toast({ title: '팝업 저장 실패', description: '제목, 노출 채널, 팝업 본문 형태는 필수입니다.', variant: 'destructive' });
+      return;
+    }
+    if (contentType === 'IMAGE' && !hasInputValue(form.imageUrl ?? '')) {
+      toast({
+        title: '팝업 저장 실패',
+        description: '본문 형태가 이미지형일 때는 이미지 URL(자산에서 선택)이 필요합니다.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    const payload = buildPopupWriteRequest(form);
+    const res =
+      editingId == null
+        ? normalizeApiResponse<boolean>(await api.create(payload))
+        : normalizeApiResponse<boolean>(await api.update(editingId, payload));
+    if (!res.success) {
+      toast({ title: '팝업 저장 실패', description: res.message ?? '요청 실패', variant: 'destructive' });
+      return;
+    }
+    toast({ title: '팝업 저장 완료', variant: 'success' });
+    setFormModalOpen(false);
+    reset();
+    await load();
+  };
+
+  const remove = async (id: string) => {
+    if (!canManage) return;
+    const ok = await confirmAction(`팝업 데이터를 삭제하시겠습니까?\n대상 ID: ${id}`);
+    if (!ok) return;
+    const res = normalizeApiResponse<boolean>(await api.remove(id));
+    if (!res.success) {
+      toast({ title: '팝업 삭제 실패', description: res.message ?? '요청 실패', variant: 'destructive' });
+      return;
+    }
+    toast({ title: '팝업 삭제 완료', variant: 'success' });
+    if (editingId === id) reset();
+    await load();
+  };
+
+  const openEditModal = useCallback(
+    (row: Row) => {
+      if (!canManage) return;
+      const rowId = toDisplayText(row.id);
+      setEditingId(rowId);
+      setForm(
+        fields.reduce<Record<string, string>>((acc, field) => {
+          acc[field.key] = toDisplayText(row[field.key] ?? clearFieldValue(field));
+          return acc;
+        }, {}),
+      );
+      setFormModalOpen(true);
+    },
+    [canManage, fields],
+  );
+
+  const updateFilterDraft = useCallback((key: string, value: string) => {
+    setFilterDraft((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  const searchedRows = rows;
+  const filterFields = useMemo(
+    () => fields.filter((field) => !POPUP_FILTER_EXCLUDED_KEYS.has(field.key)),
+    [fields],
+  );
+
+  const total = searchedRows.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const safePage = Math.min(page, totalPages - 1);
+  const pageRows = searchedRows.slice(safePage * pageSize, safePage * pageSize + pageSize);
+
+  useEffect(() => {
+    setPage(0);
+  }, [filters, pageSize]);
+
+  const gridFields = useMemo(
+    () => fields.filter((field) => !POPUP_GRID_EXCLUDED_KEYS.has(field.key)),
+    [fields],
+  );
+
+  const columns = useMemo<ColumnDef<Row, unknown>[]>(
+    () => [
+      { id: 'no', header: 'No', size: 72, cell: ({ row }) => total - (safePage * pageSize + row.index), meta: { align: 'center' } }, // NOSONAR
+      ...gridFields.map<ColumnDef<Row, unknown>>((field, fieldIndex) =>
+        createPopupDataFieldColumn(
+          field,
+          fieldIndex,
+          openEditModal,
+          canManage,
+          popupColumnSizeByKey[field.key] ?? 160,
+          popupCenteredColumnKeys.has(field.key) ? { align: 'center' as const } : undefined,
+        ),
+      ),
+    ],
+    [canManage, gridFields, openEditModal, pageSize, safePage, total],
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
+        <SystemFilterPanel onEnterSearch={() => setFilters(filterDraft)}>
+          <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-6">
+            {filterFields.map((field) =>
+              renderPopupFilterField(field, filterDraft[field.key] ?? '', (value) => updateFilterDraft(field.key, value)),
+            )}
+            <PageSizeSearchRow
+              variant="system"
+              inline
+              className="md:col-span-6 md:col-start-1"
+              onReset={() => {
+                const resetFilters = filterFields.reduce<Record<string, string>>((acc, field) => {
+                  acc[field.key] = '';
+                  return acc;
+                }, {});
+                setFilterDraft(resetFilters);
+                setFilters(resetFilters);
+              }}
+            />
+          </div>
+        </SystemFilterPanel>
+        <div className="mt-3">
+          <SystemGridToolbar
+            page={safePage}
+            totalPages={totalPages}
+            total={total}
+            pageSize={pageSize}
+            onPageSizeChange={setPageSize}
+            rightSlot={canManage ? (
+              <Button
+                type="button"
+                onClick={() => {
+                  reset();
+                  setFormModalOpen(true);
+                }}
+              >
+                <IconPlus className="mr-1" />
+                등록
+              </Button>
+            ) : null}
+          />
+          <SystemDataTable data={pageRows} columns={columns} emptyLabel="팝업 데이터가 없습니다." />
+          <PaginationNumberBar page={safePage} totalPages={totalPages} total={total} onPageChange={setPage} />
+        </div>
+      </div>
+      <PopupUpsertModal
+        open={formModalOpen}
+        onClose={() => setFormModalOpen(false)}
+        editingId={editingId}
+        form={form}
+        setForm={setForm}
+        loading={loading}
+        onReset={reset}
+        onSubmit={canManage ? () => void submit() : () => {}}
+        onRemove={canManage && editingId != null ? () => void remove(editingId) : null}
+      />
+    </div>
+  );
+}

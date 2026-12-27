@@ -1,0 +1,15 @@
+pluginManagement {
+    plugins {
+        id 'org.springframework.boot' version "${springBootVersion}"
+        id 'io.spring.dependency-management' version "${springDependencyManagementVersion}"
+    }
+}
+
+rootProject.name = 'sunset-cms'
+
+include 'cms-common'
+include 'cms-infra'
+include 'cms-api-interface'
+include 'cms-api-author'
+include 'cms-api-publish'
+include 'cms-worker'

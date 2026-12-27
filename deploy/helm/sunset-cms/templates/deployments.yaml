@@ -1,0 +1,92 @@
+{{- $root := . -}}
+{{- $services := dict
+  "api-author" (dict "svc" .Values.services.apiAuthor "kind" "backend" "health" "/actuator/health/liveness" "ready" "/actuator/health/readiness")
+  "api-publish" (dict "svc" .Values.services.apiPublish "kind" "backend" "health" "/actuator/health/liveness" "ready" "/actuator/health/readiness")
+  "worker" (dict "svc" .Values.services.worker "kind" "backend" "health" "/actuator/health/liveness" "ready" "/actuator/health/readiness")
+  "fe-author" (dict "svc" .Values.services.feAuthor "kind" "frontend" "health" "/api/health" "ready" "/api/health")
+  "fe-publish" (dict "svc" .Values.services.fePublish "kind" "frontend" "health" "/api/health" "ready" "/api/health")
+-}}
+{{- range $name, $def := $services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "sunset.fullname" $root }}-{{ $name }}
+  labels:
+    {{- include "sunset.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  replicas: {{ $def.svc.replicas }}
+  {{- if eq $name "worker" }}
+  strategy:
+    type: Recreate
+  {{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $root.Release.Name }}
+      app.kubernetes.io/component: {{ $name }}
+  template:
+    metadata:
+      labels:
+        {{- include "sunset.labels" $root | nindent 8 }}
+        app.kubernetes.io/component: {{ $name }}
+    spec:
+      serviceAccountName: {{ $root.Values.serviceAccount.name | default (include "sunset.fullname" $root) }}
+      automountServiceAccountToken: false
+      {{- with $root.Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- include "sunset.podSecurity" $root | nindent 6 }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "sunset.image" (list $root $def.svc) }}
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $def.svc.port }}
+          env:
+            - name: SERVER_PORT
+              value: {{ $def.svc.port | quote }}
+            {{- if eq $def.kind "backend" }}
+            {{- include "sunset.backendEnv" $root | nindent 12 }}
+            {{- if eq $name "api-author" }}
+            - name: CMS_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $root.Values.existingSecret }}
+                  key: CMS_BOOTSTRAP_ADMIN_PASSWORD
+                  optional: true
+            {{- end }}
+            {{- else if eq $name "fe-author" }}
+            - name: AUTHOR_API_URL
+              value: http://{{ include "sunset.fullname" $root }}-api-author:8081
+            - name: AUTH_URL
+              valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" $root }}-config, key: AUTH_URL } }
+            - name: AUTH_SECRET
+              valueFrom: { secretKeyRef: { name: {{ $root.Values.existingSecret }}, key: AUTH_SECRET } }
+            {{- else }}
+            - name: PUBLISH_API_URL
+              value: http://{{ include "sunset.fullname" $root }}-api-publish:8082
+            {{- end }}
+          startupProbe:
+            httpGet: { path: {{ $def.health }}, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: {{ $def.ready }}, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: {{ $def.health }}, port: http }
+            periodSeconds: 20
+          resources:
+            {{- toYaml $def.svc.resources | nindent 12 }}
+          {{- include "sunset.containerSecurity" $root | nindent 10 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi
+{{- end }}

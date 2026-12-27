@@ -1,0 +1,108 @@
+---
+description: Sunset CMS 프로젝트 구조·모듈·패키지·명명 규칙
+globs: "backend/**/*,frontend/**/*,docs/**/*"
+alwaysApply: false
+---
+
+# Sunset CMS – 프로젝트 규칙
+
+## 모듈 구조
+
+- **cms-common**: 공통 DTO, 예외, 검증. 다른 모듈에 의존하지 않음.
+- **cms-infra**: 인프라(보안, MyBatis, ES, Storage, Redis, Jasypt, OWASP Encoder). cms-common 의존.
+- **cms-api-author** (포트 8081): 작성/관리 API. 내부망·관리자용. **인증(세션·Spring Session+Redis) 필수.**
+- **cms-api-publish** (포트 8082): **인터넷 공개용**. 발행된 콘텐츠 조회·검색. **조회 계열 API는 사용자 인증 없이 접근 가능**해야 함.
+
+## 패키지·클래스 명명
+
+- 패키지: `com.sunset.cms.{common|infra|author|publish}.*`
+- Controller: `*Controller`, Service: `*Service`, Mapper: `*Mapper`
+- **Controller는 얇게 유지**한다(바인딩·권한·서비스 호출). 비즈니스 로직·DTO 조립·페이징 보정은 Service에 둔다. 상세는 [sunset-cms-controller-layer.mdc](sunset-cms-controller-layer.mdc)를 따른다.
+- Request DTO: `*Request` (예: ContentCreateRequest, LoginRequest), Response: `*Response` / ApiResponse
+- Filter: `*Filter` (CrlfFilter, XssParameterFilter, JsonBodyXssFilter, SqlInjectionRequestFilter)
+- Config: `*Config` (SecurityConfig, MyBatisConfig, CorsConfig)
+- 예외: `BusinessException`, `ErrorCode` enum, `GlobalExceptionHandler`(@RestControllerAdvice)
+
+## Backend DTO 패키지 규칙 (필수)
+
+- Backend(Java)에서 request/response/row/params 타입은 **반드시 `dto` 하위 패키지**로 배치한다.
+  - 예: `...content.dto.request.*`, `...content.dto.response.*`, `...content.dto.row.*`
+  - 예: `...audit.dto.params.*` (목록 조건·페이징 등은 `*ListParams` 등으로 `dto.params`에 둔다)
+- `request/response/row/params`를 `dto` 없이 직접 두지 않는다.
+  - 금지 예: `...content.request.*`, `...system.rbac.row.*`
+- **팀 규칙**: Java **클래스명·패키지 세그먼트에 `Query`를 쓰지 않는다** (`*Query`, `dto.query` 금지). DB/MyBatis “쿼리”를 말하는 것과 혼동·중복 명명을 피한다.
+- 클래스 네이밍은 역할 접미사를 유지한다.
+  - `*Request`, `*Response`, `*Row`, `*Params` (목록 필터·페이징 묶음은 `*ListParams` 등)
+- MyBatis XML의 `resultType`, `resultMap type`, constructor `javaType`은 위 패키지 규칙과 **항상 동일한 FQCN**을 사용한다.
+- 리팩토링으로 패키지 변경 시, Java import와 Mapper XML 타입 경로를 함께 수정하고 `./gradlew :cms-common:compileJava :cms-infra:compileJava :cms-api-author:compileJava :cms-api-publish:compileJava`로 검증한다.
+
+## 패키지/매퍼/라우트 구조 (리팩터링 후, 필수)
+
+- **`system` 패키지**: Author/Publish에서는 **`com.sunset.cms.author.system.*`**, **`com.sunset.cms.publish.system.*`** 를 쓰지 않는다. 기능은 도메인별 상위 패키지로 둔다. 예: `com.sunset.cms.author.assets.*`, `...publish.asset.*`
+  - **예외 (`cms-worker`만)**: 기반 구성은 **`com.sunset.cms.system.*`** (`config`, `common`, `mybatis` 등). 업무 기능은 **`com.sunset.cms.worker.*`** (`deploy`, `job`, `schedule`, `elasticsearch` 등)만 둔다.
+- **도메인 내부 역할 디렉터리**: `controller/`, `service/`, `mapper/`, `dto/{request|response|row|params}` 구조를 유지한다.
+  - 역할이 애매한 컴포넌트(예: Spring Security `AuthenticationProvider`)는 `provider/` 또는 `security/` 등 명시적 하위 패키지로 분리한다.
+- **콘텐츠 발행 후처리 큐 매퍼**: Author는 `cms_content_deploy_event` 적재를 **`content` 도메인 매퍼**에 둔다 (`com.sunset.cms.author.content.mapper.AuthorContentDeployEventMapper` 등). 폴링·완료 처리는 **`cms-worker`**의 `com.sunset.cms.worker.processing.contentdeploy.*`에서 담당한다. (worker 전용 공통 DTO·설정은 `com.sunset.cms.system.*`.)
+
+## MyBatis Mapper XML 경로 규칙 (필수)
+
+- 서비스에서 INSERT 직후 생성 PK가 필요하면(후속 FK 등) **sunset-cms-mybatis-generated-keys** 규칙을 따른다. SQL의 `RETURNING`만으로는 MyBatis에 자동 주입되지 않는다.
+
+- XML 루트는 `src/main/resources/mapper/`이고, 하위는 Java 패키지 경로를 미러링한다.
+- 경로에 `mapper`를 **중복 사용하지 않는다**.
+  - ✅ `.../resources/mapper/com/sunset/cms/author/assets/AssetMapper.xml`
+  - ❌ `.../resources/mapper/com/sunset/cms/author/assets/mapper/AssetMapper.xml`
+- `namespace`는 Mapper 인터페이스의 FQCN과 일치해야 한다.
+- `resultType`/`parameterType`/`resultMap type` 등 FQCN은 실제 Java 타입 패키지와 일치해야 한다.
+
+## DB 스키마
+
+- **단일 디렉터리**: DB 스키마·데이터 변경 시 별도 마이그레이션 SQL 파일을 생성하지 않음. 도메인은 `backend/sql/00-init.sql`, Quartz 메타는 `01-quartz-schema.sql`에 반영하고, 적용 순서는 파일명(00→01)로 맞춘다(로컬·컨테이너 동일).
+- **금지**: `migration-*.sql`, `alter-*.sql` 등 **기존 DB용 ALTER/마이그레이션 전용 파일을 새로 만들지 않음**. 팀은 **항상 신규 설치(위 두 SQL 파일 기준)** 를 전제로 하며, 스키마 반영은 `CREATE`/시드만으로 통일한다.
+
+## CUD(생성/수정/삭제) 사전 확인 규칙 (Frontend / cms-author)
+- `create/update/delete` 등 서버에 변경을 유발하는 모든 액션은 실행 전에 **사용자 확인 흐름**(예: `confirmAction()` 또는 Modal 기반 confirm)을 반드시 거친다.
+- `window.confirm`(브라우저 기본 confirm)은 금지하고, 반드시 `ModalShell`/레이어(confirm provider) 기반 confirm만 사용한다.
+- 확인 메시지는 최소한 아래 정보를 포함한다.
+  - 어떤 대상(콘텐츠/노드/사용자/메뉴 등)인지
+  - 무엇을 할지(생성/저장/삭제/승인/반려/권한저장/정렬저장 등)
+  - (가능하면) 대상 식별값(ID 또는 제목/이름)
+- "저장 중"이나 optimistic UI처럼 실제 CUD가 일어나기 전에 확정 UI가 필요하다.
+- **DB 코멘트 의무**: `00-init.sql` 등 스키마 SQL에서 테이블/컬럼/인덱스를 추가·수정할 때는 반드시 `COMMENT ON TABLE/COLUMN/INDEX`를 함께 작성한다. (`-- ...` 설명만으로 대체 금지)
+- **일관성 유지**: 동일 파일 내 어떤 객체는 주석이 있고 어떤 객체는 없는 상태를 금지한다. 신규 객체는 생성과 동시에 설명을 남긴다.
+- **도메인 값 명시**: 상태값(enum 성격 문자열), 바인딩 타입, 워크플로우 값은 주석에 허용 값과 의미를 명시한다.
+- **생성 단위 정렬 규칙**: `00-init.sql`은 객체 단위로 `CREATE` 직후 해당 객체의 `COMMENT ON`을 배치하고, 기초데이터가 있으면 같은 단위에서 바로 다음에 `INSERT`를 배치한다.
+- **블록 분산 금지**: 파일 하단에 테이블/컬럼 코멘트 또는 시드 데이터를 한꺼번에 몰아두지 않는다. 각 객체 생성 블록 근처에 함께 둔다.
+- **인덱스 규칙**: 인덱스는 `CREATE INDEX` 직후 같은 위치에서 `COMMENT ON INDEX`를 바로 작성한다.
+
+## 전채 소스(백엔드/프론트/시드) 동일 패턴 유지
+- 새 기능/수정은 시작 전에 **가장 가까운 기존 구현(유사 화면/DTO/서비스/mapper/시드/메타 API)** 을 먼저 읽고, 그 패턴(타입/검증/응답 포맷/URL/문구/정렬 기준)을 그대로 따라야 한다.
+- 특히 문구/경로/정렬/컬럼/매핑 타입 등은 **의도 추정이 아니라 실제 소스(`backend/sql/*.sql`, mapper XML, UI 컴포넌트, DTO)** 에서 확인한 값만 변경한다.
+- 변경은 가능하면 **최소 변경(minimal patch)** 으로 제한하고, 필요한 연쇄 수정(DTO-매퍼-서비스-프론트)은 “한 세트”로 함께 반영한다.
+
+## 쿼리(SQL)
+
+- **ANSI 호환 우선**: SQL 쿼리(MyBatis mapper XML, 스키마 SQL, 네이티브 쿼리 등)는 **ANSI SQL에 맞춰 작성**하고, 이식성·호환성을 우선함.
+- **벤더 문법은 필요한 경우만**: 인덱스(예: GIN, partial index), 동시성 제어(예: `FOR UPDATE SKIP LOCKED`), 반환값(예: `RETURNING`), 타입/함수(예: `JSONB`, `TIMESTAMPTZ`, `NOW()`) 등 **기능상 필요한 부분만** PostgreSQL 등 벤더 문법을 의도적으로 사용. 나머지 DML/조인/조건은 ANSI에 가깝게 유지.
+- **코드값 → 표시 라벨(한글 등)**: 가능하면 **MyBatis SELECT의 `CASE`/조인**에서 처리하고, Service·Export Writer에 동일 매핑을 반복하지 않는다. 반복 `<sql>` 조각·CDATA·공통 유틸 배치는 [sunset-cms-sql-display-labels.mdc](sunset-cms-sql-display-labels.mdc)를 따른다.
+
+## 문서(Markdown) 수정 시
+
+- **docs/TO-DO 제외**: md 파일 현행화·수정 요청 시 **`docs/TO-DO` 경로 안의 md 파일은 수정하지 않음**. TO-DO는 원본 보존용이므로 제외하고, 그 외 docs(PRD, BUILD 등) 또는 루트 README 등만 수정 대상에 포함.
+
+## 신규 기능 추가 시
+
+- API 모듈(author/publish)에 controller → service → mapper 순으로 추가. DTO는 해당 모듈 또는 cms-common.
+- 인프라(보안·DB·캐시 등)는 cms-infra에 추가 후 API 모듈에서 의존.
+- 응답은 반드시 `ApiResponse<T>`로 감싸고, 실패 시 `BusinessException(ErrorCode)` 또는 검증 어노테이션 사용.
+- **Publish 모듈**에 조회·검색 등 **공개 API** 추가 시: 인증 없이 동작하도록 SecurityConfig 허용 목록 및 `@PreAuthorize("isAnonymous() or ...")` 적용. 상세는 `sunset-cms-publish-public.mdc` 참고.
+
+## Frontend 파일명·네이밍 (cms-author / cms-publish)
+
+- 컴포넌트·`features/constants`·카피라이팅·policy 등 **프론트엔드 파일명 규칙**은 `.cursor/rules/sunset-cms-frontend-patterns.mdc`에 둔다 (이 파일과 중복 서술하지 않음).
+- **구역 테마·CSS 변수(`@sunset/cms-theme`, `data-theme`, 토큰 클래스)** 는 `.cursor/rules/sunset-cms-theme-tokens.mdc`를 따른다.
+
+## Frontend Admin URL 구조 (cms-author)
+
+- `/admin/system/*` 경로는 사용하지 않는다.
+  - 공통코드는 `/admin/common-codes`를 사용한다.

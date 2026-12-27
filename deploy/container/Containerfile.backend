@@ -1,0 +1,47 @@
+# Sunset CMS backend image (one process per container).
+# Build: podman build -f deploy/container/Containerfile.backend \
+#          --build-arg MODULE=cms-api-author --build-arg PORT=8081 \
+#          -t sunset-cms-api-author:latest .
+ARG MODULE=cms-api-author
+ARG PORT=8081
+
+FROM docker.io/library/eclipse-temurin:21-jdk-alpine AS build
+ARG MODULE
+WORKDIR /src/backend
+# Dependency layer first for cache reuse.
+COPY backend/gradlew backend/settings.gradle backend/build.gradle backend/gradle.properties ./
+COPY backend/gradle ./gradle
+COPY backend/cms-common/build.gradle ./cms-common/
+COPY backend/cms-infra/build.gradle ./cms-infra/
+COPY backend/cms-api-interface/build.gradle ./cms-api-interface/
+COPY backend/cms-api-author/build.gradle ./cms-api-author/
+COPY backend/cms-api-publish/build.gradle ./cms-api-publish/
+COPY backend/cms-worker/build.gradle ./cms-worker/
+RUN --mount=type=cache,target=/root/.gradle \
+    sed -i 's/\r$//' gradlew && chmod +x gradlew \
+    && ./gradlew --no-daemon -q dependencies > /dev/null 2>&1 || true
+COPY backend/cms-common ./cms-common
+COPY backend/cms-infra ./cms-infra
+COPY backend/cms-api-interface ./cms-api-interface
+COPY backend/cms-api-author ./cms-api-author
+COPY backend/cms-api-publish ./cms-api-publish
+COPY backend/cms-worker ./cms-worker
+RUN --mount=type=cache,target=/root/.gradle \
+    ./gradlew --no-daemon -q :${MODULE}:bootJar -x test \
+    && cp ${MODULE}/build/libs/*.jar /tmp/app.jar
+
+FROM docker.io/library/eclipse-temurin:21-jre-alpine
+ARG PORT
+RUN addgroup -S -g 10001 cms && adduser -S -u 10001 -G cms cms \
+    && mkdir -p /tmp/cms-logs && chown cms:cms /tmp/cms-logs
+WORKDIR /app
+COPY --from=build /tmp/app.jar /app/app.jar
+USER 10001
+ENV PORT=${PORT} \
+    LOG_FILE=/tmp/cms-logs/app.log \
+    LOG_SQL_FILE=/tmp/cms-logs/app-sql.log \
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0"
+EXPOSE ${PORT}
+HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
+  CMD wget -qO- "http://127.0.0.1:${PORT}/actuator/health/liveness" | grep -q UP || exit 1
+ENTRYPOINT ["sh","-c","exec java -Dfile.encoding=UTF-8 -jar /app/app.jar"]

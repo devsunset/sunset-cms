@@ -1,0 +1,388 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.notification.mapper.NotificationMapper">
+
+    <resultMap id="templateResult" type="com.sunset.cms.author.system.templates.dto.entity.NotificationTemplateEntity">
+        <id property="id" column="id"/>
+        <result property="templateCode" column="template_code"/>
+        <result property="templateName" column="template_name"/>
+        <result property="titleTpl" column="title_tpl"/>
+        <result property="bodyTpl" column="body_tpl"/>
+        <result property="emailTitleTpl" column="email_title_tpl"/>
+        <result property="emailBodyTpl" column="email_body_tpl"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="updatedBy" column="updated_by"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="listNo" column="list_no"/>
+    </resultMap>
+
+    <resultMap id="notificationResult" type="com.sunset.cms.author.notification.dto.entity.NotificationEntity">
+        <id property="id" column="id"/>
+        <result property="type" column="type"/>
+        <result property="senderUserId" column="sender_user_id"/>
+        <result property="senderUsername" column="sender_username"/>
+        <result property="templateCode" column="template_code"/>
+        <result property="title" column="title"/>
+        <result property="body" column="body"/>
+        <result property="routeKey" column="route_key"/>
+        <result property="routeParams" column="route_params" jdbcType="OTHER"
+                typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="createdBy" column="created_by"/>
+    </resultMap>
+
+    <resultMap id="inboxRowResult" type="com.sunset.cms.author.notification.dto.row.NotificationInboxRow">
+        <id property="id" column="id"/>
+        <result property="box" column="box"/>
+        <result property="type" column="type"/>
+        <result property="senderUserId" column="sender_user_id"/>
+        <result property="senderUsername" column="sender_username"/>
+        <result property="receiverSummary" column="receiver_summary"/>
+        <result property="title" column="title"/>
+        <result property="body" column="body"/>
+        <result property="routeKey" column="route_key"/>
+        <result property="routeParams" column="route_params" jdbcType="OTHER"
+                typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="deliveredAt" column="delivered_at"/>
+        <result property="readAt" column="read_at"/>
+        <result property="listNo" column="list_no"/>
+        <result property="boxDisplayLabel" column="box_display_label"/>
+        <result property="statusDisplayLabel" column="status_display_label"/>
+    </resultMap>
+
+    <resultMap id="recipientStatusResult" type="com.sunset.cms.author.notification.dto.row.NotificationRecipientStatusRow">
+        <result property="receiverUserId" column="receiver_user_id"/>
+        <result property="readAt" column="read_at"/>
+    </resultMap>
+
+    <select id="findTemplateByCode" resultMap="templateResult">
+        SELECT id, template_code, template_name, title_tpl, body_tpl, email_title_tpl, email_body_tpl,
+               created_by, updated_by, created_at, updated_at
+        FROM cms_notification_template
+        WHERE template_code = #{templateCode}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="selectTemplates" resultMap="templateResult">
+        <!--
+          성능 최적화:
+          - 템플릿 목록은 전체 조회(페이징 없음)이므로 ROW_NUMBER/COUNT OVER가 불필요하다.
+          - list_no는 컨트롤러/엑셀 서비스에서 계산한다.
+        -->
+        SELECT id, template_code, template_name, title_tpl, body_tpl, email_title_tpl, email_body_tpl,
+               created_by, updated_by, created_at, updated_at,
+               NULL::bigint AS list_no
+        FROM cms_notification_template
+        WHERE deleted_at IS NULL
+        ORDER BY template_code ASC
+    </select>
+
+    <insert id="upsertTemplate">
+        INSERT INTO cms_notification_template (
+            template_code, template_name, title_tpl, body_tpl,
+            email_title_tpl, email_body_tpl,
+            created_by, updated_by, created_at, updated_at
+        )
+        VALUES (
+            #{templateCode}, #{templateName}, #{titleTpl}, #{bodyTpl},
+            #{emailTitleTpl, jdbcType=VARCHAR}, #{emailBodyTpl, jdbcType=VARCHAR},
+            #{createdBy}, #{updatedBy}, NOW(), NOW()
+        )
+        ON CONFLICT (template_code) DO UPDATE SET
+            template_name = EXCLUDED.template_name,
+            title_tpl = EXCLUDED.title_tpl,
+            body_tpl = EXCLUDED.body_tpl,
+            email_title_tpl = EXCLUDED.email_title_tpl,
+            email_body_tpl = EXCLUDED.email_body_tpl,
+            updated_by = EXCLUDED.updated_by,
+            updated_at = NOW()
+    </insert>
+
+    <update id="softDeleteTemplateByCode">
+        UPDATE cms_notification_template
+        SET deleted_at = NOW(),
+            deleted_by = #{deletedBy},
+            updated_by = #{updatedBy},
+            updated_at = NOW()
+        WHERE template_code = #{templateCode}
+          AND deleted_at IS NULL
+    </update>
+
+    <insert id="insertNotification" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cms_notification (
+            type, sender_user_id, sender_username,
+            template_code, title, body,
+            route_key, route_params,
+            created_at, created_by
+        )
+        VALUES (
+            #{type}, #{senderUserId}, #{senderUsername},
+            #{templateCode}, #{title}, #{body},
+            #{routeKey},
+            #{routeParams, jdbcType=OTHER, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+            NOW(), #{createdBy}
+        )
+    </insert>
+
+    <insert id="insertRecipients">
+        INSERT INTO cms_notification_recipient (notification_id, receiver_user_id)
+        VALUES
+        <foreach collection="receiverUserIds" item="uid" separator=",">
+            (#{notificationId}, #{uid})
+        </foreach>
+        ON CONFLICT (notification_id, receiver_user_id) DO NOTHING
+    </insert>
+
+    <select id="findNotificationById" resultMap="notificationResult">
+        SELECT id, type, sender_user_id, sender_username, template_code, title, body,
+               route_key, route_params, created_at, created_by
+        FROM cms_notification
+        WHERE id = #{id}
+    </select>
+
+    <sql id="inboxWhere">
+        <where>
+            <if test="receiverUserId != null">
+                AND r.receiver_user_id = #{receiverUserId}
+            </if>
+            <choose>
+                <when test="readStatus != null and readStatus == 'UNREAD'">
+                    AND r.read_at IS NULL
+                </when>
+                <when test="readStatus != null and readStatus == 'READ'">
+                    AND r.read_at IS NOT NULL
+                </when>
+                <when test="unreadOnly != null and unreadOnly">
+                    AND r.read_at IS NULL
+                </when>
+            </choose>
+            <if test="type != null and type != ''">
+                AND n.type = #{type}
+            </if>
+            <if test="templateCode != null and templateCode != ''">
+                AND n.template_code = #{templateCode}
+            </if>
+            <if test="counterpartyName != null and counterpartyName != ''">
+                <![CDATA[ AND COALESCE(n.sender_username,'') ILIKE CONCAT('%', #{counterpartyName}, '%') ]]>
+            </if>
+            <if test="from != null">
+                <![CDATA[ AND r.delivered_at >= #{from} ]]>
+            </if>
+            <if test="to != null">
+                <![CDATA[ AND r.delivered_at <= #{to} ]]>
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectInboxList" resultMap="inboxRowResult">
+        <!--
+          성능 최적화:
+          - ROW_NUMBER/COUNT OVER 기반 페이징 제거. 목록은 LIMIT/OFFSET로 가져오고 total은 countInbox로 계산.
+          - list_no는 컨트롤러/엑셀 서비스에서 계산한다.
+        -->
+        SELECT
+            'RECEIVED' AS box,
+            '수신' AS box_display_label,
+            CASE WHEN r.read_at IS NULL THEN '미확인' ELSE '확인' END AS status_display_label,
+            n.id, n.type, n.sender_user_id, n.sender_username,
+            n.title, n.body, n.route_key, n.route_params, n.created_at,
+            r.delivered_at, r.read_at,
+            COALESCE(ru.username, ru.userid) AS receiver_summary,
+            NULL::bigint AS list_no
+        FROM cms_notification_recipient r
+        JOIN cms_notification n ON n.id = r.notification_id
+        JOIN cms_user ru ON ru.userid = r.receiver_user_id
+        <include refid="inboxWhere"/>
+        ORDER BY n.created_at DESC, n.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countInbox" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_notification_recipient r
+        JOIN cms_notification n ON n.id = r.notification_id
+        <include refid="inboxWhere"/>
+    </select>
+
+    <select id="findInboxById" resultMap="inboxRowResult">
+        SELECT
+            'RECEIVED' AS box,
+            '수신' AS box_display_label,
+            CASE WHEN r.read_at IS NULL THEN '미확인' ELSE '확인' END AS status_display_label,
+            n.id, n.type, n.sender_user_id, n.sender_username,
+            n.title, n.body, n.route_key, n.route_params, n.created_at,
+            r.delivered_at, r.read_at,
+            COALESCE(ru.username, ru.userid) AS receiver_summary
+        FROM cms_notification_recipient r
+        JOIN cms_notification n ON n.id = r.notification_id
+        JOIN cms_user ru ON ru.userid = r.receiver_user_id
+        WHERE r.notification_id = #{notificationId}
+          AND r.receiver_user_id = #{receiverUserId}
+    </select>
+
+    <select id="selectSentBoxList" resultMap="inboxRowResult">
+        <!--
+          성능 최적화:
+          - ROW_NUMBER/COUNT OVER 기반 페이징 제거. 목록은 LIMIT/OFFSET로 가져오고 total은 countSentBox로 계산.
+          - list_no는 컨트롤러/엑셀 서비스에서 계산한다.
+        -->
+        SELECT
+            'SENT' AS box,
+            '발신' AS box_display_label,
+            '발신' AS status_display_label,
+            n.id, n.type, n.sender_user_id, n.sender_username,
+            n.title, n.body, n.route_key, n.route_params, n.created_at,
+            MAX(r.delivered_at) AS delivered_at,
+            NULL AS read_at,
+            (SELECT string_agg(COALESCE(u.username, u.userid), ', '
+                     ORDER BY COALESCE(u.username, u.userid))
+             FROM cms_notification_recipient r2
+             JOIN cms_user u ON u.userid = r2.receiver_user_id
+             WHERE r2.notification_id = n.id
+            ) AS receiver_summary,
+            NULL::bigint AS list_no
+        FROM cms_notification n
+        LEFT JOIN cms_notification_recipient r ON r.notification_id = n.id
+        <where>
+            <if test="senderUserId != null">
+                AND n.sender_user_id = #{senderUserId}
+            </if>
+            <if test="templateCode != null and templateCode != ''">
+                AND n.template_code = #{templateCode}
+            </if>
+            <if test="counterpartyName != null and counterpartyName != ''">
+                AND EXISTS (
+                    SELECT 1
+                    FROM cms_notification_recipient rx
+                    JOIN cms_user ux ON ux.userid = rx.receiver_user_id
+                    WHERE rx.notification_id = n.id
+                      AND COALESCE(ux.username, ux.userid) ILIKE CONCAT('%', #{counterpartyName}, '%')
+                )
+            </if>
+            <if test="from != null">
+                <![CDATA[ AND n.created_at >= #{from} ]]>
+            </if>
+            <if test="to != null">
+                <![CDATA[ AND n.created_at <= #{to} ]]>
+            </if>
+        </where>
+        GROUP BY n.id
+        ORDER BY n.created_at DESC, n.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countSentBox" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_notification n
+        <where>
+            <if test="senderUserId != null">
+                AND n.sender_user_id = #{senderUserId}
+            </if>
+            <if test="templateCode != null and templateCode != ''">
+                AND n.template_code = #{templateCode}
+            </if>
+            <if test="counterpartyName != null and counterpartyName != ''">
+                AND EXISTS (
+                    SELECT 1
+                    FROM cms_notification_recipient rx
+                    JOIN cms_user ux ON ux.userid = rx.receiver_user_id
+                    WHERE rx.notification_id = n.id
+                      AND COALESCE(ux.username, ux.userid) ILIKE CONCAT('%', #{counterpartyName}, '%')
+                )
+            </if>
+            <if test="from != null">
+                <![CDATA[ AND n.created_at >= #{from} ]]>
+            </if>
+            <if test="to != null">
+                <![CDATA[ AND n.created_at <= #{to} ]]>
+            </if>
+        </where>
+    </select>
+
+    <update id="markRead">
+        UPDATE cms_notification_recipient
+        SET read_at = COALESCE(read_at, NOW())
+        WHERE notification_id = #{notificationId}
+          AND receiver_user_id = #{receiverUserId}
+    </update>
+
+    <update id="markAllRead">
+        UPDATE cms_notification_recipient r
+        SET read_at = NOW()
+        FROM cms_notification n
+        WHERE n.id = r.notification_id
+          AND r.receiver_user_id = #{receiverUserId}
+          AND r.read_at IS NULL
+          <if test="type != null and type != ''">
+              AND n.type = #{type}
+          </if>
+          <if test="from != null">
+              <![CDATA[ AND r.delivered_at >= #{from} ]]>
+          </if>
+          <if test="to != null">
+              <![CDATA[ AND r.delivered_at <= #{to} ]]>
+          </if>
+    </update>
+
+    <select id="countUnread" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_notification_recipient
+        WHERE receiver_user_id = #{receiverUserId}
+          AND read_at IS NULL
+    </select>
+
+    <sql id="sentWhere">
+        <where>
+            <if test="senderUserId != null">
+                AND sender_user_id = #{senderUserId}
+            </if>
+            <if test="type != null and type != ''">
+                AND type = #{type}
+            </if>
+            <if test="from != null">
+                <![CDATA[ AND created_at >= #{from} ]]>
+            </if>
+            <if test="to != null">
+                <![CDATA[ AND created_at <= #{to} ]]>
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectSentList" resultMap="notificationResult">
+        SELECT id, type, sender_user_id, sender_username, template_code,
+               title, body, route_key, route_params, created_at, created_by
+        FROM cms_notification
+        <include refid="sentWhere"/>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countSent" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_notification
+        <include refid="sentWhere"/>
+    </select>
+
+    <select id="selectRecipientsStatusForSender" resultMap="recipientStatusResult">
+        SELECT receiver_user_id, read_at
+        FROM cms_notification_recipient r
+        JOIN cms_notification n ON n.id = r.notification_id
+        WHERE r.notification_id = #{notificationId}
+          AND n.sender_user_id = #{senderUserId}
+        ORDER BY receiver_user_id ASC
+    </select>
+
+    <insert id="insertDeliveryLog">
+        INSERT INTO cms_notification_delivery_log (
+            notification_id, channel, status, attempted_at, error_message
+        )
+        VALUES (
+            #{notificationId}, #{channel}, #{status}, NOW(), #{errorMessage}
+        )
+    </insert>
+
+</mapper>
+

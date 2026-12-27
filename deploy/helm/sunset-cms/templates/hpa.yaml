@@ -1,0 +1,25 @@
+{{- if .Values.autoscaling.enabled }}
+{{- $root := . -}}
+{{- range $name, $hpa := dict "api-publish" .Values.autoscaling.apiPublish "fe-publish" .Values.autoscaling.fePublish "fe-author" .Values.autoscaling.feAuthor }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "sunset.fullname" $root }}-{{ $name }}
+  labels: {{- include "sunset.labels" $root | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "sunset.fullname" $root }}-{{ $name }}
+  minReplicas: {{ $hpa.minReplicas }}
+  maxReplicas: {{ $hpa.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $hpa.targetCPU }}
+{{- end }}
+{{- end }}

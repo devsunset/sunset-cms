@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.site.tags.mapper.TagMapper">
+    <select id="selectTags" resultType="com.sunset.cms.author.site.tags.dto.row.TagRow">
+        SELECT id, keyword, display_label AS displayLabel, normalized_keyword AS normalizedKeyword, active, excluded, updated_at AS updatedAt
+        FROM cms_tag
+        <where>
+            <if test="keyword != null and keyword != ''">normalized_keyword LIKE CONCAT('%', LOWER(#{keyword}), '%')</if>
+            <if test="displayLabel != null and displayLabel != ''">AND LOWER(display_label) LIKE CONCAT('%', LOWER(#{displayLabel}), '%')</if>
+            <if test="active != null">AND active = #{active}</if>
+            <if test="excluded != null">AND excluded = #{excluded}</if>
+        </where>
+        ORDER BY active DESC, excluded ASC, normalized_keyword ASC, id ASC
+    </select>
+    <select id="findTag" resultType="com.sunset.cms.author.site.tags.dto.row.TagRow">
+        SELECT id, keyword, display_label AS displayLabel, normalized_keyword AS normalizedKeyword, active, excluded, updated_at AS updatedAt
+        FROM cms_tag
+        WHERE id = #{id}
+    </select>
+    <select id="findTagByNormalizedKeyword" resultType="com.sunset.cms.author.site.tags.dto.row.TagRow">
+        SELECT id, keyword, display_label AS displayLabel, normalized_keyword AS normalizedKeyword, active, excluded, updated_at AS updatedAt
+        FROM cms_tag
+        WHERE normalized_keyword = #{normalizedKeyword}
+    </select>
+    <insert id="insertTag">
+        INSERT INTO cms_tag (
+            keyword, display_label, normalized_keyword, active, excluded, created_by, updated_by
+        ) VALUES (
+            #{body.keyword}, #{displayLabel}, #{normalizedKeyword}, COALESCE(#{body.active}, true), COALESCE(#{body.excluded}, false), #{userId}, #{userId}
+        )
+    </insert>
+    <update id="updateTag">
+        UPDATE cms_tag
+        SET keyword = #{body.keyword},
+            display_label = #{displayLabel},
+            normalized_keyword = #{normalizedKeyword},
+            active = COALESCE(#{body.active}, true),
+            excluded = COALESCE(#{body.excluded}, false),
+            updated_at = NOW(),
+            updated_by = #{userId}
+        WHERE id = #{id}
+    </update>
+    <delete id="deleteTag">
+        DELETE FROM cms_tag WHERE id = #{id}
+    </delete>
+    <update id="remapPostTag">
+        INSERT INTO cms_post_tag_map (post_id, tag_id, created_at, created_by)
+        SELECT post_id, #{targetTagId}, NOW(), NULL
+        FROM cms_post_tag_map
+        WHERE tag_id = #{sourceTagId}
+        ON CONFLICT (post_id, tag_id) DO NOTHING
+    </update>
+    <delete id="deletePostTagByTagId">
+        DELETE FROM cms_post_tag_map WHERE tag_id = #{tagId}
+    </delete>
+    <insert id="insertMergeHistory">
+        INSERT INTO cms_tag_merge_history (source_tag_id, target_tag_id, merged_by)
+        VALUES (#{sourceTagId}, #{targetTagId}, #{userId})
+    </insert>
+</mapper>

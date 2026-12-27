@@ -1,0 +1,12 @@
+root = true
+
+# charset=utf-8 → 에디터·리뷰 도구와 동일하게 UTF-8(바이트 순서 표시 BOM 사용 안 함) 유지
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[{*.bat,*.cmd,*.ps1}]
+end_of_line = crlf
+

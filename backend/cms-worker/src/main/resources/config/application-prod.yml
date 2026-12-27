@@ -1,0 +1,158 @@
+# [cms-worker prod profile]
+# 목적: 운영 배경 작업 처리(큐 소비, 통계 집계, 인덱싱 후처리) 설정.
+# 특징: dev/local과 동일 키 구조를 유지하며 네트워크/보안/로깅 정책만 운영 기준으로 강화.
+# 운영 권장: 크론/배치 크기는 처리량과 DB/Redis 부하를 함께 모니터링하며 조정한다.
+# prod: dev/local과 동일 구조. 포트/SSL/CORS·로깅만 다르고, 민감값은 ENC·환경변수 주입
+openapi:
+  title: Sunset CMS Worker
+  description: Sunset CMS Worker (Quartz / background tasks)
+  version: v1.0.0
+
+cms:
+  worker:
+    daemon:
+      content-deploy:
+        cron: "0/5 * * * * ?"
+        batch-size: 50
+      content-hit-flush:
+        cron: "0/5 * * * * ?"
+        batch-size: 1000
+      content-hit-rollup:
+        enabled: true
+        cron: "15 0/1 * * * ?"
+        lookback-days: 2
+        referrer-enabled: true
+        referrer-top-n: 20
+        user-agent-enabled: true
+        user-agent-top-n: 20
+  # true 필수: false면 조회수 flush(ContentHitDaemon)와 publish 캐시 무효화가 꺼져
+  # publish가 Redis Stream에 쌓은 조회수가 DB에 반영되지 않는다. 접속 정보는 spring.data.redis.
+  redis:
+    enabled: true
+  security:
+    swagger-enabled: false
+    allow-public-content-read: false
+    allow-public-asset-read: false
+  audit:
+    enabled: false
+  mail:
+    enabled: false
+    from: ""
+
+springdoc:
+  api-docs:
+    enabled: false
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: false
+    path: /swagger-ui.html
+
+server:
+  port: 9493
+  tomcat:
+    uri-encoding: UTF-8
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+      force-request: true
+      force-response: true
+  ssl:
+    enabled: true
+    key-store: classpath:certs/server-keystore.p12
+    key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD}
+    key-store-type: PKCS12
+    trust-store: classpath:certs/truststore.p12
+    trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD}
+    trust-store-type: PKCS12
+    client-auth: need
+
+spring:
+  application:
+    name: cms-worker
+  config:
+    activate:
+      on-profile: prod
+  quartz:
+    job-store-type: jdbc
+    jdbc:
+      initialize-schema: never
+    overwrite-existing-jobs: true
+    wait-for-jobs-to-complete-on-shutdown: true
+    properties:
+      org.quartz.scheduler.instanceName: cms-worker
+      org.quartz.scheduler.instanceId: AUTO
+      org.quartz.jobStore.isClustered: true
+      org.quartz.jobStore.driverDelegateClass: org.quartz.impl.jdbcjobstore.PostgreSQLDelegate
+      org.quartz.jobStore.useProperties: false
+      org.quartz.jobStore.tablePrefix: CMS_QRTZ_
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      password: ${SPRING_DATA_REDIS_PASSWORD}
+
+mybatis:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+storage:
+  type: ${CMS_STORAGE_TYPE:cloud}
+  cloud:
+    endpoint: ${STORAGE_CLOUD_ENDPOINT}
+    access-key: ${STORAGE_CLOUD_ACCESS_KEY}
+    secret-key: ${STORAGE_CLOUD_SECRET_KEY}
+    bucket: ${STORAGE_CLOUD_BUCKET:cms-files}
+    presigned-url-expiry: ${STORAGE_CLOUD_PRESIGNED_URL_EXPIRY:3600}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  allowed-methods: "GET,POST,PUT,DELETE,PATCH,OPTIONS"
+  allowed-headers: "Authorization,Content-Type,X-Trace-Id"
+  max-age: 3600
+
+elasticsearch:
+  content-index: cms_content
+  host: ${ELASTICSEARCH_HOST}
+  port: ${ELASTICSEARCH_PORT:9200}
+  scheme: ${ELASTICSEARCH_SCHEME:https}
+  username: ${ELASTICSEARCH_USERNAME}
+  password: ${ELASTICSEARCH_PASSWORD}
+
+# 운영: 메트릭은 내부 수집·방화벽 뒤에서만 필요 시 별도 노출(또는 include 에 prometheus 추가)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+    prometheus:
+      enabled: false
+
+# Logging path is managed in logback-spring.xml(LOG_FILE); only levels are set here.
+logging:
+  level:
+    com.sunset.cms: WARN
+    org.mybatis: WARN
+    org.quartz: WARN
+    SQL_BIND: OFF
+
+security:
+  sql-injection-filter:
+    block: true
+

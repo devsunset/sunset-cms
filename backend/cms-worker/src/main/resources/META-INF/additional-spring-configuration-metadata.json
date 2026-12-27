@@ -1,0 +1,44 @@
+{
+  "properties": [
+    {
+      "name": "spring.quartz.job-store-type",
+      "type": "java.lang.String",
+      "description": "Quartz JobStore: jdbc 권장(클러스터·영속)."
+    },
+    {
+      "name": "spring.quartz.jdbc.initialize-schema",
+      "type": "java.lang.String",
+      "description": "Quartz 테이블 자동 생성. init.sql 사용 시 never."
+    },
+    {
+      "name": "cms.worker.daemon.content-deploy.cron",
+      "type": "java.lang.String",
+      "description": "데몬 튜닝: 발행 후처리 이벤트 큐 Quartz CronTrigger (초 분 시 일 월 요일)."
+    },
+    {
+      "name": "cms.worker.daemon.content-deploy.batch-size",
+      "type": "java.lang.Integer",
+      "description": "데몬 튜닝: 발행 후처리 큐에서 한 runDeployPollingCycle 호출당 처리할 미처리 건수 상한."
+    },
+    {
+      "name": "cms.worker.daemon.content-deploy.due-revision-chunk-size",
+      "type": "java.lang.Integer",
+      "description": "데몬 튜닝: 한 Quartz 실행에서 예약 도래(SCHEDULED) 리비전을 마스터에 반영할 최대 건수."
+    },
+    {
+      "name": "cms.worker.daemon.content-deploy.approved-deploy-request-chunk-size",
+      "type": "java.lang.Integer",
+      "description": "데몬 튜닝: 한 runDeployPollingCycle 에서 FOR UPDATE 로 가져올 승인 완료 cms_deploy_request 상한."
+    },
+    {
+      "name": "cms.mail.enabled",
+      "type": "java.lang.Boolean",
+      "description": "true이고 JavaMailSender·발신 주소가 유효할 때 SMTP 발송. 아니면 로그 스텁."
+    },
+    {
+      "name": "cms.mail.from",
+      "type": "java.lang.String",
+      "description": "기본 From 주소. 비어 있으면 spring.mail.username 사용."
+    }
+  ]
+}

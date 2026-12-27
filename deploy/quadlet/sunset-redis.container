@@ -1,0 +1,23 @@
+[Unit]
+Description=Sunset CMS Redis
+After=sunset-network.service
+Requires=sunset-network.service
+
+[Container]
+ContainerName=sunset-redis
+Image=docker.io/library/redis:7-alpine
+Network=sunset.network
+Secret=sunset-redis-password,type=env,target=REDIS_PASSWORD
+Exec=sh -c 'redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"'
+Volume=sunset-redis-data.volume:/data
+HealthCmd=sh -c 'redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG'
+HealthInterval=10s
+HealthRetries=12
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

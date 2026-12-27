@@ -1,0 +1,44 @@
+---
+description: application.yml·프로필·보안 필터·Jasypt
+globs: "**/*.yml,**/config/**/*.java,**/security/**/*.java"
+alwaysApply: false
+---
+
+# 설정·보안
+
+## application.yml
+- **루트** (`application.yml`): 프로필 공통. server, spring, management, openapi, mybatis, cache, elasticsearch.content-index, cors, security.sql-injection-filter, **jasypt**(password: `${JASYPT_ENCRYPTOR_PASSWORD}`만 환경변수).
+- **프로필** (`config/application-{local|dev|prod}.yml`): DB, Redis, (author) Spring Session·auth.password-pepper(환경 변수 주입), storage, cors, elasticsearch(host/port/scheme/username/password), management, logging. **민감값은 ENC() 저장**, 복호화 키는 환경변수만 사용.
+- local/dev/prod는 **동일 섹션·키 구조** 유지. prod만 CORS·SSL 등 운영값으로 차이.
+- **Author·Publish `storage`**: `storage.type`이 `server`(로컬 디스크, `storage.server.bucket`) 또는 `cloud`(S3 호환, `storage.cloud.*`, 민감값 ENC). 레거시: `storage.backend` local/s3만 있으면 동일 조건으로 매핑. Author·Publish는 **같은 환경에서 같은 `type`·버킷**을 맞출 것. Publish 자산(`/api/asset/**`)도 동일 `ObjectStorage`.
+- 상세 워크플로(한 파일 수정 시 나머지 동시 반영)·체크리스트는 [sunset-cms-config-profiles.mdc](sunset-cms-config-profiles.mdc) 참고.
+
+## 스토리지 (`storage.type`)
+- **`server`**: 서버 디스크(`storage.server.bucket`, 레거시 `storage.local-root`). S3 Presigned 대신 Author 서명 URL — `PUT/GET /api/storage/content?token=...` (`storage.signed-url-secret`, 선택 `storage.public-base-url`).
+- **`cloud`**: S3 API 호환(MinIO·AWS 등). `storage.cloud.endpoint`·`region`·`access-key`·`secret-key`·`bucket`·`presigned-url-expiry`(민감값 ENC). 벤더마다 타입은 `cloud`로 통일하고 엔드포인트만 바꾼다.
+
+### 새 스토리지 백엔드 추가 시 (확장)
+1. `cms-infra`에 `ObjectStorage` 구현체 추가.
+2. `StorageTypeServerCondition` / `StorageTypeCloudCondition` 과 배타적으로 등록하거나 `storage.type` 새 값 + `@Conditional` 확장.
+3. `cloud` 전용 키는 `storage.type=cloud` 일 때만 의미 있음을 메타데이터·문서에 명시.
+4. Presigned 미지원이면 Author `StorageController` 분기(또는 전용 업로드 API)와 정합성 유지.
+5. `./gradlew :cms-infra:compileJava :cms-api-author:compileJava :cms-api-publish:compileJava` 로 검증.
+
+## Jasypt
+- 설정 파일에 평문 비밀번호 금지. 비밀값은 환경 변수/Secret으로 주입한다 (docs/operations/environment-variables.md).
+
+## 보안 필터 순서 (SecurityConfig)
+1. CrlfFilter (400)  
+2. JsonBodyXssFilter (410)  
+3. XssParameterFilter (420)  
+4. SqlInjectionRequestFilter (450)  
+5. (인증) UsernamePasswordAuthenticationFilter — 세션(`SecurityContext`) 기반  
+- 커스텀 필터 추가 시 `registerCustomFilterOrders`에 order 등록 후 `addFilterBefore`로 체인에 삽입.
+
+## CORS
+- allowed-headers는 화이트리스트만 (예: Cookie, Content-Type, X-Trace-Id). prod는 allowed-origins를 구체 도메인(ENC)으로.
+
+## Publish 공개 조회 (비인증)
+- **cms-api-publish**는 인터넷 공개용. 발행된 콘텐츠 조회·검색은 **사용자 인증 없이** 허용.
+- Publish의 `application.yml`: `cms.security.allow-public-content-read: true` 유지.
+- SecurityConfig: 위가 true일 때 GET `/api/contents`, `/api/contents/*` 인증 없이 허용. Publish에 공개 API 경로를 추가할 때도 동일한 방식(공개 허용 설정 + 해당 path)으로 확장.

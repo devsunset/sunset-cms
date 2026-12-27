@@ -1,0 +1,327 @@
+package com.sunset.cms.publish.content.service;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sunset.cms.common.dto.response.ContentResponse;
+import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.exception.BusinessException;
+import com.sunset.cms.common.exception.ErrorCode;
+import com.sunset.cms.common.util.CommonUtil;
+import com.sunset.cms.common.util.ContentSlug;
+import com.sunset.cms.publish.content.mapper.PublishMapper;
+import com.sunset.cms.publish.content.dto.response.ModuleMenuItemResponse;
+import com.sunset.cms.publish.content.dto.response.ResolvedPathResponse;
+import com.sunset.cms.publish.content.dto.row.ModuleMenuRow;
+import com.sunset.cms.publish.content.dto.row.SiteNodeRow;
+import java.util.ArrayList;
+import java.util.concurrent.TimeUnit;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Publish 모듈: 발행된 콘텐츠 조회 전용 서비스.
+ * <p>
+ * 발행/아카이브 등 상태 변경은 Author 모듈에서만 수행한다.
+ * </p>
+ */
+@Service
+@Slf4j
+@RequiredArgsConstructor
+/**
+ * PublishService 클래스.
+ *
+ * 도메인 규칙을 조합하고 트랜잭션 경계를 관리하는 비즈니스 서비스이다.
+ * Mapper/외부 연동을 묶어 유스케이스 단위로 처리 결과와 실패 조건을 통제한다.
+ */
+public class PublishService {
+
+    private static final int MAX_PAGE_SIZE = 100;
+    private static final String PUB_CACHE_PREFIX = "cms:pub:";
+    private static final String KEY_CONTENT_SLUG = PUB_CACHE_PREFIX + "content:slug:";
+    private static final String KEY_CONTENT_PATH = PUB_CACHE_PREFIX + "content:path:";
+    private static final String KEY_LIST_PATH_PREFIX = PUB_CACHE_PREFIX + "list:pathPrefix:";
+    private static final String KEY_MODULES_TOP = PUB_CACHE_PREFIX + "modules:top:DEFAULT";
+    private static final long LIST_CACHE_TTL_SECONDS = 300L;
+    private static final long MODULE_CACHE_TTL_SECONDS = 180L;
+
+    private final PublishMapper publishMapper;
+    private final ObjectProvider<StringRedisTemplate> stringRedisTemplateProvider;
+    private final ObjectMapper objectMapper;
+    @Value("${cache.content-ttl-minutes:10}")
+    private long contentCacheTtlMinutes;
+
+    /**
+     * 슬러그 단건 조회. 조회수(히트) 집계는 {@code POST /api/content/contents/hits} 클라이언트 비콘으로만 수행한다.
+     * 캐시 히트 시 수집 누락을 막기 위해 이 메서드에는 {@code @Cacheable}을 두지 않는다.
+     */
+    @Transactional(readOnly = true)
+    public ContentResponse findPublishedBySlug(String slugParam) {
+        String slug = ContentSlug.normalize(slugParam);
+        if (slug == null || slug.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "슬러그가 필요합니다.");
+        }
+        String key = KEY_CONTENT_SLUG + slug;
+        ContentResponse content = readThrough(
+                key,
+                new TypeReference<>() {},
+                () -> publishMapper.findPublishedBySlug(slug));
+        if (content == null) {
+            throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND);
+        }
+        return content;
+    }
+
+    /**
+     * 발행 목록(페이지). <b>조회수 집계 대상이 아님</b> — 조회 수는 클라이언트 비콘으로만 기록한다.
+     */
+    @Transactional(readOnly = true)
+    public SearchResult<ContentResponse> findAllPublished(int page, int size) {
+        int normalizedPage = CommonUtil.normalizePage(page);
+        int normalizedSize = normalizePageSize(size);
+        String key = KEY_LIST_PATH_PREFIX + "ALL:page:" + normalizedPage + ":size:" + normalizedSize + ":sort:updatedAt-desc";
+        return readThrough(
+                key,
+                new TypeReference<>() {},
+                () -> {
+                    int offset = normalizedPage * normalizedSize;
+                    List<ContentResponse> items = publishMapper.findAllPublished(offset, normalizedSize);
+                    long total = publishMapper.countAllPublished();
+                    if (items == null || items.isEmpty()) {
+                        return SearchResult.of(0L, normalizedPage, normalizedSize, List.of());
+                    }
+                    return SearchResult.of(total, normalizedPage, normalizedSize, items);
+                });
+    }
+
+    /**
+     * 경로 prefix 목록. <b>조회수 집계 대상이 아님</b>.
+     */
+    @Transactional(readOnly = true)
+    public SearchResult<ContentResponse> findPublishedByPathPrefix(String rawPath, int page, int size) {
+        int normalizedPage = CommonUtil.normalizePage(page);
+        int normalizedSize = normalizePageSize(size);
+        String normalized = normalizePath(rawPath);
+        String key = KEY_LIST_PATH_PREFIX + normalized + ":page:" + normalizedPage + ":size:" + normalizedSize + ":sort:updatedAt-desc";
+        return readThrough(
+                key,
+                new TypeReference<>() {},
+                () -> {
+                    int offset = normalizedPage * normalizedSize;
+                    List<ContentResponse> items =
+                            publishMapper.findPublishedByPathPrefix(normalized, offset, normalizedSize);
+                    long total = publishMapper.countPublishedByPathPrefix(normalized);
+                    if (items == null || items.isEmpty()) {
+                        return SearchResult.of(0L, normalizedPage, normalizedSize, List.of());
+                    }
+                    return SearchResult.of(total, normalizedPage, normalizedSize, items);
+                });
+    }
+
+    @Transactional(readOnly = true)
+    public List<ModuleMenuItemResponse> findTopLevelModuleMenus() {
+        return readThrough(
+                KEY_MODULES_TOP,
+                new TypeReference<>() {},
+                () -> {
+                    List<ModuleMenuRow> rows = publishMapper.findTopLevelModuleMenus();
+                    if (rows == null || rows.isEmpty()) {
+                        return List.of();
+                    }
+                    List<ModuleMenuItemResponse> menus = new ArrayList<>(rows.size());
+                    for (ModuleMenuRow row : rows) {
+                        menus.add(new ModuleMenuItemResponse(
+                                row.id(),
+                                row.name(),
+                                row.path(),
+                                row.bindingRef()
+                        ));
+                    }
+                    return menus;
+                });
+    }
+
+    @Transactional(readOnly = true)
+    public ResolvedPathResponse resolveByPath(String rawPath) {
+        String normalized = normalizePath(rawPath);
+        String key = KEY_CONTENT_PATH + normalized;
+        ResolvedPathResponse resolved = readThrough(
+                key,
+                new TypeReference<>() {},
+                () -> {
+                    SiteNodeRow node = publishMapper.findSiteNodeByPath(normalized);
+                    if (node == null) {
+                        return tryResolvePublishedUnderParentPath(normalized);
+                    }
+                    Long siteNodeId = node.id();
+                    String bindingType = node.bindingType();
+                    ContentResponse content = null;
+                    if ("CMS_CONTENT".equals(bindingType) && siteNodeId != null) {
+                        content = publishMapper.findPublishedBySiteNodeId(siteNodeId);
+                    }
+                    return new ResolvedPathResponse(
+                            node.name(),
+                            toDisplayPath(normalized),
+                            node.nodeRole(),
+                            bindingType,
+                            node.bindingRef(),
+                            node.bindingParams() != null ? node.bindingParams() : Map.of(),
+                            content
+                    );
+                });
+        if (resolved == null) {
+            throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND);
+        }
+        return resolved;
+    }
+
+    /**
+     * 사이트 트리에 {@code menu1/test} 같은 LEAF 노드가 없어도, Author는 콘텐츠를 부모 모듈 노드(menu1)에만
+     * 매단다({@code site_node_id} + 마지막 slug). 그 경우 전체 경로로 발행 콘텐츠를 찾는다.
+     */
+    private ResolvedPathResponse tryResolvePublishedUnderParentPath(String fullPath) {
+        int lastSlash = fullPath.lastIndexOf('/');
+        if (lastSlash <= 0) {
+            return null;
+        }
+        String parentPath = fullPath.substring(0, lastSlash);
+        String rawSegment = fullPath.substring(lastSlash + 1);
+        String slug = ContentSlug.normalize(rawSegment);
+        if (slug == null || !ContentSlug.isValidFormat(slug) || ContentSlug.isReservedPath(slug)) {
+            return null;
+        }
+        SiteNodeRow parent = publishMapper.findSiteNodeByPath(parentPath);
+        if (parent == null) {
+            return null;
+        }
+        ContentResponse content = publishMapper.findPublishedBySiteNodeIdAndSlug(parent.id(), slug);
+        if (content == null) {
+            return null;
+        }
+        return new ResolvedPathResponse(
+                content.title(),
+                toDisplayPath(fullPath),
+                "LEAF_CMS",
+                "CMS_CONTENT",
+                Long.toString(content.id()),
+                Map.of(),
+                content
+        );
+    }
+
+    /**
+     * DB(cms_site_node.path)와 동일: 선행 {@code /} 없음, 루트는 빈 문자열.
+     * 요청 URL 경로({@code /}, {@code /saving})를 저장 형식으로 맞춘다.
+     */
+    private static String normalizePath(String rawPath) {
+        if (rawPath == null || rawPath.isBlank()) {
+            return "";
+        }
+        String normalized = rawPath.trim().replace('\\', '/');
+        while (normalized.contains("//")) {
+            normalized = normalized.replace("//", "/");
+        }
+        while (normalized.startsWith("/")) {
+            normalized = normalized.substring(1);
+        }
+        while (normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        normalized = stripPublicPathSuffix(normalized);
+        return normalized;
+    }
+
+    /** 공개 URL 접미사(예: `.html`) — 프론트 `NEXT_PUBLIC_PATH_SUFFIX`와 맞춤. */
+    private static String stripPublicPathSuffix(String path) {
+        if (path == null || path.isEmpty()) {
+            return path;
+        }
+        if (path.endsWith(".html")) {
+            return path.substring(0, path.length() - ".html".length());
+        }
+        return path;
+    }
+
+    /** 컨트롤러와 동일 규칙: 비정상 size는 상한으로 맞춤. */
+    private static int normalizePageSize(int size) {
+        if (size <= 0 || size > MAX_PAGE_SIZE) {
+            return MAX_PAGE_SIZE;
+        }
+        return size;
+    }
+
+    /** API 응답용: 루트는 {@code /}, 그 외는 {@code /} + 세그먼트. */
+    private static String toDisplayPath(String dbPath) {
+        if (dbPath == null || dbPath.isEmpty()) {
+            return "/";
+        }
+        return "/" + dbPath;
+    }
+
+    // total_count 윈도우 계산 대신: list + count를 분리한다.
+
+    private <T> T readThrough(String key, TypeReference<T> typeRef, Supplier<T> dbLoader) {
+        StringRedisTemplate template = stringRedisTemplateProvider.getIfAvailable();
+        T cachedValue = readFromCache(template, key, typeRef);
+        if (cachedValue != null) {
+            return cachedValue;
+        }
+        T loaded = dbLoader.get();
+        writeToCache(template, key, loaded);
+        return loaded;
+    }
+
+    private long resolveTtlSeconds(String key) {
+        if (key.startsWith(KEY_LIST_PATH_PREFIX)) {
+            return LIST_CACHE_TTL_SECONDS;
+        }
+        if (KEY_MODULES_TOP.equals(key)) {
+            return MODULE_CACHE_TTL_SECONDS;
+        }
+        return Math.max(60L, contentCacheTtlMinutes * 60L);
+    }
+
+    private <T> T readFromCache(StringRedisTemplate template, String key, TypeReference<T> typeRef) {
+        if (template == null) {
+            return null;
+        }
+        String cached = template.opsForValue().get(key);
+        if (cached == null || cached.isBlank()) {
+            return null;
+        }
+        try {
+            return objectMapper.readValue(cached, typeRef);
+        } catch (JsonProcessingException e) {
+            log.warn("[PUBLISH-CACHE] cached payload parse failed key={}", key, e);
+            return null;
+        }
+    }
+
+    private <T> void writeToCache(StringRedisTemplate template, String key, T loaded) {
+        if (template == null || loaded == null) {
+            return;
+        }
+        try {
+            template.opsForValue().set(
+                    key,
+                    objectMapper.writeValueAsString(loaded),
+                    resolveTtlSeconds(key),
+                    TimeUnit.SECONDS);
+        } catch (JsonProcessingException e) {
+            log.warn("[PUBLISH-CACHE] serialize for cache failed key={}", key, e);
+        } catch (DataAccessException e) {
+            log.warn("[PUBLISH-CACHE] redis set failed key={}", key, e);
+        } catch (RuntimeException e) {
+            log.warn("[PUBLISH-CACHE] set failed key={}", key, e);
+        }
+    }
+}

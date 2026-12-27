@@ -1,0 +1,464 @@
+package com.sunset.cms.author.system.request.service;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sunset.cms.author.system.request.dto.params.AccountRequestInsertParams;
+import com.sunset.cms.author.system.request.dto.params.AccountRequestListFilters;
+import com.sunset.cms.author.system.request.dto.params.AccountRequestListQuery;
+import com.sunset.cms.author.system.request.dto.request.AccountRequestApproveRequest;
+import com.sunset.cms.author.system.request.dto.request.AccountRequestRejectRequest;
+import com.sunset.cms.author.system.request.dto.request.PublicAccountRequestCreateRequest;
+import com.sunset.cms.author.system.request.dto.response.AccountRequestDetailResponse;
+import com.sunset.cms.author.system.request.dto.response.AccountRequestListItemResponse;
+import com.sunset.cms.author.system.request.dto.response.PublicAccountRequestCreateResponse;
+import com.sunset.cms.author.system.request.dto.response.PublicTenantGroupOptionResponse;
+import com.sunset.cms.author.system.request.mapper.AccountRequestMapper;
+import com.sunset.cms.author.notification.dto.request.NotificationSendRequest;
+import com.sunset.cms.author.notification.service.NotificationFacade;
+import com.sunset.cms.author.system.user.dto.request.AdminUserCreateRequest;
+import com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionResponse;
+import com.sunset.cms.author.system.user.dto.response.AdminUserDetailResponse;
+import com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionResponse;
+import com.sunset.cms.author.system.user.mapper.CmsUserAdminMapper;
+import com.sunset.cms.author.system.user.service.AdminUserService;
+import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.exception.BusinessException;
+import com.sunset.cms.common.exception.ErrorCode;
+import com.sunset.cms.common.util.CommonUtil;
+import com.sunset.cms.infra.security.UserPrincipal;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+/**
+ * AccountRequestService 클래스.
+ *
+ * 도메인 규칙을 조합하고 트랜잭션 경계를 관리하는 비즈니스 서비스이다.
+ * Mapper/외부 연동을 묶어 유스케이스 단위로 처리 결과와 실패 조건을 통제한다.
+ */
+public class AccountRequestService {
+
+    private static final String ROLE_SUPER_ADMIN = "SUPER_ADMIN";
+    private static final String STATUS_PENDING = "PENDING";
+    private static final String ACCOUNT_STATUS_ACTIVE = "ACTIVE";
+    private static final String JSON_KEY_GROUP_IDS = "groupIds";
+    private static final String JSON_KEY_DEFAULT_GROUP_ID = "defaultGroupId";
+
+    private static final OffsetDateTime DEFAULT_VALID_UNTIL = OffsetDateTime.of(9999, 12, 31, 0, 0, 0, 0,
+            ZoneOffset.UTC);
+
+    private static final int MAX_LIST_PAGE_SIZE = 100;
+
+    private static boolean containsDisallowedControlChars(String s) {
+        return s.chars().anyMatch(ch -> ch < 32 && ch != '\n' && ch != '\r' && ch != '\t');
+    }
+
+    private final AccountRequestMapper accountRequestMapper;
+    private final CmsUserAdminMapper cmsUserAdminMapper;
+    private final AdminUserService adminUserService;
+    private final NotificationFacade notificationFacade;
+    private final ObjectMapper objectMapper;
+
+    /** 공개 계정 신청 폼: 최고 관리자 역할 제외 */
+    public List<AdminUserRoleOptionResponse> listPublicRequestRoleOptions() {
+        return adminUserService.listRoleOptions().stream()
+                .filter(r -> r.getName() == null || !ROLE_SUPER_ADMIN.equals(r.getName()))
+                .toList();
+    }
+
+    public List<AdminDepartmentOptionResponse> listPublicRequestDepartmentOptions() {
+        return adminUserService.listDepartmentOptions();
+    }
+
+    /** 관리자 계정 신청 화면 메타: 승인 시 역할·부서 드롭다운(필터 없음) */
+    public List<AdminUserRoleOptionResponse> listAccountRequestMetaRoles() {
+        return adminUserService.listRoleOptions();
+    }
+
+    public List<AdminDepartmentOptionResponse> listAccountRequestMetaDepartments() {
+        return adminUserService.listDepartmentOptions();
+    }
+
+    public List<PublicTenantGroupOptionResponse> listPublicTenantGroupOptions() {
+        List<PublicTenantGroupOptionResponse> rows = accountRequestMapper.selectEnabledTenantGroupItems();
+        return rows != null ? rows : List.of();
+    }
+
+    @Transactional
+    public PublicAccountRequestCreateResponse submit(PublicAccountRequestCreateRequest req) {
+        String requestedUserid = requireNonBlankRequestedUserid(req.getRequestedUserid());
+        String emailNorm = requireEmailNorm(req.getEmail());
+        String emailLower = emailNorm.toLowerCase(Locale.ROOT);
+        assertNoDuplicateSubmit(requestedUserid, emailNorm, emailLower);
+
+        String roleId = requireNonBlankRoleId(req.getRoleId());
+        assertPublicRequestRoleAllowed(roleId);
+
+        Long departmentId = normalizeDepartmentOrThrow(req.getDepartmentId());
+        OffsetDateTime validFrom = req.getValidFrom() != null ? req.getValidFrom() : OffsetDateTime.now();
+        OffsetDateTime validUntil = req.getValidUntil() != null ? req.getValidUntil() : DEFAULT_VALID_UNTIL;
+        assertValidWindow(validFrom, validUntil);
+
+        adminUserService.validateTenantGroupSelection(req.getGroupIds(), req.getDefaultGroupId());
+
+        AccountRequestInsertParams p = buildInsertParams(req, requestedUserid, emailNorm, roleId, departmentId,
+                validFrom, validUntil);
+
+        int n = accountRequestMapper.insert(p);
+        if (n == 0 || p.getId() == null) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "계정 신청 저장에 실패했습니다.");
+        }
+
+        notifySubmitSuccess(requestedUserid, emailNorm, p);
+        return new PublicAccountRequestCreateResponse(p.getId());
+    }
+
+    private static String requireNonBlankRequestedUserid(String raw) {
+        String requestedUserid = raw.trim();
+        if (requestedUserid.isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "는 비울 수 없습니다.");
+        }
+        return requestedUserid;
+    }
+
+    private static String requireEmailNorm(String email) {
+        String emailNorm = CommonUtil.blankToNull(email);
+        if (emailNorm == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "이메일은 필수입니다.");
+        }
+        return emailNorm;
+    }
+
+    private void assertNoDuplicateSubmit(String requestedUserid, String emailNorm, String emailLower) {
+        if (cmsUserAdminMapper.countByUserId(requestedUserid) > 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "이미 등록된 사용자ID입니다.");
+        }
+        if (cmsUserAdminMapper.countByEmail(emailNorm) > 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "이미 등록된 이메일입니다.");
+        }
+        if (accountRequestMapper.countPendingByRequestedUserid(requestedUserid) > 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "동일한 사용자 ID로 진행 중인 신청이 있습니다.");
+        }
+        if (accountRequestMapper.countPendingByEmailLower(emailLower) > 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "동일한 이메일로 진행 중인 신청이 있습니다.");
+        }
+    }
+
+    private static String requireNonBlankRoleId(String raw) {
+        String roleId = raw != null ? raw.trim() : "";
+        if (roleId.isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "역할을 선택하세요.");
+        }
+        return roleId;
+    }
+
+    private void assertPublicRequestRoleAllowed(String roleId) {
+        String roleName = cmsUserAdminMapper.selectRoleNameById(roleId);
+        if (roleName == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "유효하지 않은 역할입니다.");
+        }
+        if (ROLE_SUPER_ADMIN.equals(roleName)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "최고 관리자 역할은 계정 신청으로 선택할 수 없습니다.");
+        }
+    }
+
+    private Long normalizeDepartmentOrThrow(Long departmentId) {
+        if (departmentId != null && departmentId > 0
+                && cmsUserAdminMapper.countEnabledDepartmentById(departmentId) == 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "활성화된 부서만 지정할 수 있습니다.");
+        }
+        if (departmentId != null && departmentId <= 0) {
+            return null;
+        }
+        return departmentId;
+    }
+
+    private static void assertValidWindow(OffsetDateTime validFrom, OffsetDateTime validUntil) {
+        if (validFrom.isAfter(validUntil)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "계정 유효 시작 시각이 종료 시각보다 늦을 수 없습니다.");
+        }
+    }
+
+    private AccountRequestInsertParams buildInsertParams(
+            PublicAccountRequestCreateRequest req,
+            String requestedUserid,
+            String emailNorm,
+            String roleId,
+            Long departmentId,
+            OffsetDateTime validFrom,
+            OffsetDateTime validUntil) {
+        AccountRequestInsertParams p = new AccountRequestInsertParams();
+        p.setStatus(STATUS_PENDING);
+        p.setRequestedUserid(requestedUserid);
+        p.setUsername(CommonUtil.blankToNull(req.getUsername()));
+        p.setEmail(emailNorm);
+        p.setPhone(CommonUtil.blankToNull(req.getPhone()));
+        String reasonRaw = CommonUtil.blankToNull(req.getReason());
+        if (reasonRaw != null && containsDisallowedControlChars(reasonRaw)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "신청 사유에 사용할 수 없는 문자가 포함되어 있습니다.");
+        }
+        p.setReason(reasonRaw);
+        p.setRequestedRoleId(roleId);
+        p.setDepartmentId(departmentId);
+        p.setValidFrom(validFrom);
+        p.setValidUntil(validUntil);
+        p.setRequestedGroupMembershipJson(toMembershipJson(req.getGroupIds(), req.getDefaultGroupId()));
+        return p;
+    }
+
+    private void notifySubmitSuccess(String requestedUserid, String emailNorm, AccountRequestInsertParams p) {
+        List<String> receivers = accountRequestMapper.selectAccountRequestNotifierUserIds();
+        if (receivers.isEmpty()) {
+            log.warn("account request submitted but no notifier users (SUPER_ADMIN or USER_ADMIN READ): requestId={}",
+                    p.getId());
+            return;
+        }
+        NotificationSendRequest ns = new NotificationSendRequest();
+        ns.setType("ACCOUNT_REQUEST_SUBMITTED");
+        ns.setTemplateCode("ACCOUNT_REQUEST_SUBMITTED");
+        Map<String, String> tpl = new HashMap<>();
+        tpl.put("requestedUserid", requestedUserid);
+        tpl.put("username", p.getUsername() != null ? p.getUsername() : "-");
+        tpl.put("email", emailNorm);
+        tpl.put("reason", p.getReason() != null ? p.getReason() : "-");
+        tpl.put("requestId", String.valueOf(p.getId()));
+        ns.setTemplateParams(tpl);
+        ns.setRouteKey("ACCOUNT_REQUEST_DETAIL");
+        ns.setRouteParams(Map.of("id", p.getId()));
+        ns.setReceiverUserIds(receivers);
+        ns.setSenderUserId(null);
+        ns.setSenderUsername(null);
+        ns.setCreatedBy(null);
+        notificationFacade.sendInApp(ns);
+    }
+
+    private String toMembershipJson(List<Long> groupIds, Long defaultGroupId) {
+        try {
+            Map<String, Object> m = new HashMap<>();
+            m.put(JSON_KEY_GROUP_IDS, groupIds != null ? groupIds : List.of());
+            m.put(JSON_KEY_DEFAULT_GROUP_ID, defaultGroupId);
+            return objectMapper.writeValueAsString(m);
+        } catch (JsonProcessingException e) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "그룹 정보를 저장할 수 없습니다.", e);
+        }
+    }
+
+    private GroupMembership readMembership(String json) {
+        if (json == null || json.isBlank()) {
+            return new GroupMembership(List.of(), null);
+        }
+        try {
+            JsonNode n = objectMapper.readTree(json);
+            List<Long> ids = new ArrayList<>();
+            if (n.has(JSON_KEY_GROUP_IDS) && n.get(JSON_KEY_GROUP_IDS).isArray()) {
+                for (JsonNode x : n.get(JSON_KEY_GROUP_IDS)) {
+                    if (x.isNumber()) {
+                        ids.add(x.longValue());
+                    }
+                }
+            }
+            Long def = null;
+            if (n.has(JSON_KEY_DEFAULT_GROUP_ID) && !n.get(JSON_KEY_DEFAULT_GROUP_ID).isNull()) {
+                def = n.get(JSON_KEY_DEFAULT_GROUP_ID).asLong();
+            }
+            return new GroupMembership(ids, def);
+        } catch (JsonProcessingException e) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "저장된 그룹 정보를 읽지 못했습니다.", e);
+        }
+    }
+
+    private record GroupMembership(List<Long> groupIds, Long defaultGroupId) {
+    }
+
+    public SearchResult<AccountRequestListItemResponse> list(AccountRequestListQuery query) {
+        if (query == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "조회 조건이 필요합니다.");
+        }
+        if (query.page() < 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "page는 0 이상이어야 합니다.");
+        }
+        if (query.size() <= 0 || query.size() > MAX_LIST_PAGE_SIZE) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "size는 1~" + MAX_LIST_PAGE_SIZE + " 범위여야 합니다.");
+        }
+        AccountRequestListFilters f = new AccountRequestListFilters();
+        f.setStatus(CommonUtil.blankToNull(query.status()));
+        f.setRequestedUseridContains(CommonUtil.blankToNull(query.requestedUseridContains()));
+        f.setUsernameContains(CommonUtil.blankToNull(query.usernameContains()));
+        f.setEmailContains(CommonUtil.blankToNull(query.emailContains()));
+        f.setPhoneContains(CommonUtil.blankToNull(query.phoneContains()));
+        f.setCreatedFrom(query.createdFrom());
+        f.setCreatedTo(query.createdTo());
+        long total = accountRequestMapper.countList(f);
+        int offset = query.page() * query.size();
+        List<AccountRequestListItemResponse> items = accountRequestMapper.selectList(f, offset, query.size());
+        return SearchResult.of(total, query.page(), query.size(), items);
+    }
+
+    public AccountRequestDetailResponse getById(long id) {
+        if (id <= 0) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+        AccountRequestDetailResponse row = accountRequestMapper.selectDetailById(id);
+        if (row == null) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+        enrichDetail(row);
+        return row;
+    }
+
+    private void enrichDetail(AccountRequestDetailResponse row) {
+        String rawJson = row.getRequestedGroupMembershipJson();
+        row.setRequestedGroupMembershipJson(null);
+        GroupMembership m = readMembership(rawJson);
+        row.setGroupIds(m.groupIds());
+        row.setDefaultGroupId(m.defaultGroupId());
+    }
+
+    @Transactional
+    public void approve(long id, AccountRequestApproveRequest body, UserPrincipal principal) {
+        if (id <= 0) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+        UserPrincipal actor = requireActor(principal);
+        AccountRequestApproveRequest safeBody = body != null ? body : new AccountRequestApproveRequest();
+        AccountRequestDetailResponse reqRow = loadPendingDetailOrThrow(id);
+        enrichDetail(reqRow);
+
+        ApprovalResolved resolved = resolveApprovalFields(safeBody, reqRow);
+        assertRoleExists(resolved.roleId());
+        adminUserService.validateTenantGroupSelection(resolved.groupIds(), resolved.defaultGroupId());
+
+        AdminUserCreateRequest createReq = buildCreateUserRequest(reqRow, resolved);
+        AdminUserDetailResponse created = adminUserService.create(createReq, actor);
+        if (created.getUserId() == null || created.getUserId().isBlank()) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "사용자 생성 결과를 확인할 수 없습니다.");
+        }
+
+        int updated = accountRequestMapper.updateApproved(id, created.getUserId(), actor.userId());
+        if (updated == 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "신청 상태가 변경되어 승인할 수 없습니다.");
+        }
+    }
+
+    private static UserPrincipal requireActor(UserPrincipal principal) {
+        if (principal == null || principal.userId() == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED);
+        }
+        return principal;
+    }
+
+    private AccountRequestDetailResponse loadPendingDetailOrThrow(long id) {
+        AccountRequestDetailResponse reqRow = accountRequestMapper.selectDetailById(id);
+        if (reqRow == null) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+        if (!STATUS_PENDING.equals(reqRow.getStatus())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "처리할 수 없는 신청 상태입니다.");
+        }
+        return reqRow;
+    }
+
+    private void assertRoleExists(String roleId) {
+        String t = roleId != null ? roleId.trim() : "";
+        if (t.isEmpty() || cmsUserAdminMapper.countRoleById(t) == 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "유효하지 않은 역할입니다.");
+        }
+    }
+
+    private record ApprovalResolved(
+            String roleId,
+            Long departmentId,
+            OffsetDateTime validFrom,
+            OffsetDateTime validUntil,
+            List<Long> groupIds,
+            Long defaultGroupId) {
+    }
+
+    private ApprovalResolved resolveApprovalFields(AccountRequestApproveRequest safeBody,
+            AccountRequestDetailResponse reqRow) {
+        String roleId = safeBody.getRoleId() != null ? safeBody.getRoleId() : reqRow.getRequestedRoleId();
+        if (roleId == null || roleId.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "역할을 선택하세요.");
+        }
+
+        Long departmentId = safeBody.getDepartmentId() != null ? safeBody.getDepartmentId() : reqRow.getDepartmentId();
+        if (departmentId != null && departmentId > 0
+                && cmsUserAdminMapper.countEnabledDepartmentById(departmentId) == 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "활성화된 부서만 지정할 수 있습니다.");
+        }
+        if (departmentId != null && departmentId <= 0) {
+            departmentId = null;
+        }
+
+        OffsetDateTime validFrom = safeBody.getValidFrom() != null ? safeBody.getValidFrom() : reqRow.getValidFrom();
+        OffsetDateTime validUntil = safeBody.getValidUntil() != null ? safeBody.getValidUntil()
+                : reqRow.getValidUntil();
+        if (validFrom == null) {
+            validFrom = OffsetDateTime.now();
+        }
+        if (validUntil == null) {
+            validUntil = DEFAULT_VALID_UNTIL;
+        }
+        assertValidWindow(validFrom, validUntil);
+
+        List<Long> groupIds = safeBody.getGroupIds() != null ? safeBody.getGroupIds() : reqRow.getGroupIds();
+        Long defaultGroupId = safeBody.getDefaultGroupId() != null ? safeBody.getDefaultGroupId()
+                : reqRow.getDefaultGroupId();
+        if (groupIds == null) {
+            groupIds = List.of();
+        }
+        return new ApprovalResolved(roleId, departmentId, validFrom, validUntil, groupIds, defaultGroupId);
+    }
+
+    private AdminUserCreateRequest buildCreateUserRequest(AccountRequestDetailResponse reqRow,
+            ApprovalResolved resolved) {
+        AdminUserCreateRequest createReq = new AdminUserCreateRequest();
+        createReq.setUserId(reqRow.getRequestedUserid());
+        createReq.setEmail(reqRow.getEmail());
+        createReq.setAccountStatus(ACCOUNT_STATUS_ACTIVE);
+        createReq.setRoleId(resolved.roleId());
+        createReq.setUsername(reqRow.getUsername());
+        createReq.setDepartmentId(resolved.departmentId());
+        createReq.setPhone(reqRow.getPhone());
+        createReq.setValidFrom(resolved.validFrom());
+        createReq.setValidUntil(resolved.validUntil());
+        createReq.setGroupIds(resolved.groupIds());
+        createReq.setDefaultGroupId(resolved.defaultGroupId());
+        return createReq;
+    }
+
+    @Transactional
+    public void reject(long id, AccountRequestRejectRequest body, UserPrincipal principal) {
+        if (id <= 0) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+        if (principal == null || principal.userId() == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED);
+        }
+        AccountRequestRejectRequest safeBody = body != null ? body : new AccountRequestRejectRequest();
+        AccountRequestDetailResponse reqRow = accountRequestMapper.selectDetailById(id);
+        if (reqRow == null) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+        if (!STATUS_PENDING.equals(reqRow.getStatus())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "처리할 수 없는 신청 상태입니다.");
+        }
+        String reason = CommonUtil.blankToNull(safeBody.getRejectReason());
+        int updated = accountRequestMapper.updateRejected(id, reason, principal.userId());
+        if (updated == 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "신청 상태가 변경되어 거절할 수 없습니다.");
+        }
+    }
+}

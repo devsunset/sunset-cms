@@ -1,0 +1,129 @@
+---
+description: Problems 탭 정리 경험을 바탕으로 한 코딩·설정 규칙 (ESLint/Sonar/Checkstyle/YAML)
+alwaysApply: true
+---
+
+# Sunset CMS – Problems 방지 규칙
+
+지금까지 IDE/Problems 탭에서 해결한 항목을 바탕으로, **앞으로 개발 시 동일한 이슈를 만들지 않기 위한** 규칙입니다.
+
+---
+
+## Frontend (ESLint · TypeScript · React)
+
+### ESLint
+- **Flat Config 사용**: ESLint는 `eslint.config.mjs` 한 곳에서 관리. 앱별 `.eslintrc.json` legacy는 최소화.
+- **보안 플러그인 유지**: `plugin:security/recommended` 는 유지. 규칙 위반은 코드 수정으로 해결.
+
+### TypeScript / React
+- **컴포넌트 props**: `Readonly<...>` 또는 `readonly` 사용 (Sonar S6759 방지).
+- **불필요한 타입 단언 금지**: 이미 타입이 추론되면 `as Type` 사용하지 않기. API 응답 등은 `if (!res.data) throw ...` 후 사용 (Sonar S4325 등).
+- **Union 타입**: `unknown` 을 넣어서 다른 타입을 덮어쓰지 말고, `ContentBody`, `JsonObject` 등 **타입 alias** 로 명시.
+- **문자열 치환**: 전체 치환 시 `replace(/pattern/g, ...)` 대신 **`replaceAll`** 사용 (Sonar S7781).
+- **객체 로깅**: `console.log(obj)` 시 `[object Object]` 가 나오지 않도록, 필요 시 `JSON.stringify(obj)` 또는 명시적 문자열화.
+- **중첩 삼항 연산자 금지**: 가독성 및 Sonar S3358 대응 — 변수 분리 또는 `if/else` 로 작성.
+- **부정 조건 우선 분기 지양 (Sonar S7735)**: 삼항·`if`에서 `!=` / `!==` / `!x` 로 “아닐 때”를 먼저 두지 말고, **긍정 조건(`===` 등) 또는 `if (x === null) return …` 후 본문** 형태로 쓴다. **프론트 ESLint**에 `unicorn/no-negated-condition`을 켜 두었으므로 `npm run lint` / `next build`에서도 동일 방향으로 검출된다.
+- **중첩 삼항 (Sonar S3358)**: `eslint-plugin-sonarjs`의 `sonarjs/no-nested-conditional`을 ESLint에 적용함. 전체 `plugin:sonarjs/recommended`는 기존 코드 대량 위반이 나므로 **선택 규칙만** 사용한다.
+- **React import**: 한 줄로만 import (중복 import 방지).
+
+### 공통 UX 품질 규칙 (필수)
+- **화면별 임시톤 금지**: 버튼/모달/확인창은 화면마다 임시로 다르게 꾸미지 말고, 공통 컴포넌트(`ConfirmProvider`, 공통 버튼/모달 스타일) 기준으로 먼저 맞춘다.
+- **핵심 UX 사전 체크**: 저장/삭제/권한변경 등 핵심 액션은 구현 전에 `확인창(Confirm)`, `필수 입력값 검증`, `정렬/조회 기준`을 먼저 점검하고 누락 시 코드 반영 후 기능 구현을 진행한다.
+- **수정 후 검증 의무**: 변경이 끝나면 반드시 `Problems`(ESLint/Sonar/TS), 빌드(예: `npm run build --workspace cms-author`), 실제 동작(최소 1회 수동 플로우)까지 확인한다.
+
+---
+
+## Backend (Java · Checkstyle · Sonar)
+
+### Import / 스타일
+- **Star import 금지**: `import ...*` 사용하지 않고, 필요한 클래스만 **명시적 import** (Checkstyle).
+
+### 메서드 호출 (Spring)
+- **@Cacheable / @Transactional**: 같은 클래스 내부에서 `this.메서드()` 호출 시 AOP가 적용되지 않음. **self-injection** (`@Lazy MyService self`) 후 `self.메서드()` 호출하거나, 해당 메서드는 별도 빈으로 분리 (Sonar S6809).
+
+### 변수·반환값
+- **제한된 식별자 사용 금지**: 예) 변수명 `record` (Java 예약/제한 맥락) → `deployEventRow` 등으로 변경 (Sonar S6213).
+- **null 대신 빈 컬렉션**: 반환 타입이 컬렉션일 때 null 대신 `Map.of()`, `Collections.emptyList()` 등 **빈 컬렉션 반환** (Sonar S1168).
+
+### 예외·인자
+- **오버라이드 메서드 인자**: `@NonNull` 등 null 허용 여부를 명시 (필터/서블릿 인자 등).
+- **예외 재throw**: `catch (IOException e) { throw new BusinessException(message, e); }` 처럼 **원인(cause)** 포함.
+- **`catch (Exception)` 금지 (필수)**: 포괄 예외는 금융권 코드 인스펙션 이슈가 되므로 사용하지 않는다.
+- **구체 예외 우선**: `JsonProcessingException`, `IOException`, `ServletException`, `IllegalArgumentException` 등 **해당 블록에서 실제 발생 가능한 의미 있는 타입**으로 분기한다.
+- **도메인 예외 처리 기준**: 비즈니스 실패를 의미하는 경로는 `BusinessException`을 명시적으로 잡거나 `throw new BusinessException(ErrorCode, cause)`로 변환한다.
+- **폴백 catch 기준**: 구체 예외로 모두 커버되지 않는 경우 마지막 폴백은 `RuntimeException`으로 제한한다. `Throwable`/`Exception`은 금지.
+- **catch 순서 준수**: `BusinessException` → 구체 체크 예외(`IOException` 등) → `RuntimeException` 순으로 좁은 타입부터 배치한다.
+
+### API·상수
+- **Deprecated API 대체**: 예) `ObjectNode.fields()` → **`properties()`** (Jackson).
+- **매직 문자열 상수화**: HTTP 헤더명·claim·설정 키 등 반복 문자열은 **상수**로 정의 (Sonar S1192).
+- **instanceof 패턴 매칭**: `instanceof Number n` 형태 사용 (Sonar S6201).
+
+### MyBatis + Java Record 매핑 (필수)
+- **Record는 constructor 매핑만 사용**: `record` DTO를 `resultMap`으로 매핑할 때 `property`/setter 방식(`<result property=...>`, `<association property=...>`)을 사용하지 않고 `<constructor>` + `<arg>`를 사용한다.
+- **타입 완전 일치**: `record` 생성자 파라미터와 mapper `javaType`을 동일하게 맞춘다. 특히 `Long` ↔ `long`, `Boolean` ↔ `boolean` 불일치 금지.
+- **COUNT/집계 컬럼 규칙**: `COUNT(*)`, `COUNT(*) OVER()`를 record로 받을 때 DTO가 `Long`이면 mapper도 `java.lang.Long`, DTO가 `long`이면 mapper도 `long`으로 맞춘다.
+- **중첩 record 매핑 규칙**: `ContentPageRow(ContentResponse content, Long totalCount)` 같은 구조는 `<constructor>`에서 첫 번째 인자에 `resultMap`(중첩 DTO), 두 번째 인자에 집계 컬럼을 명시한다.
+- **변경 후 검증 의무**: `record`/mapper 중 하나라도 수정하면 `./gradlew :cms-common:compileJava :cms-api-author:compileJava :cms-api-publish:compileJava`로 즉시 검증한다.
+
+### Spring Security
+- **빈 람다 금지**: `Customizer.withDefaults()` 등으로 대체.
+- **RoleHierarchy**: `RoleHierarchyImpl.fromHierarchy("ROLE_A > ROLE_B")` 사용 (Spring Security 6.3+ 호환).
+
+### 기타
+- **미사용 import 제거**: NoAudit, List 등 사용하지 않는 import 삭제.
+- **복잡도 완화**: 한 메서드 내 중첩·분기 과다 시 `break`/`continue` 또는 메서드 분리로 단순화 (AuditAspect 등).
+- **ResponseEntity**: `HttpStatus.XXX` 사용 시 `.value()` 등 올바른 메서드 사용 (타입 불일치 방지).
+
+### NPE(NullPointerException) 방지 (필수)
+- **외부 입력·파라미터**: `Cookie` 헤더, `request` body, 쿼리 파라미터 등 **null/blank 가능한 인자**는 메서드 진입 시 `if (x == null || x.isBlank()) return null;` 또는 예외/기본값 처리. (예: 세션·필터에서 토큰/쿠키 추출)
+- **예외 객체 필드**: `ex.getErrorCode()`, `be.getErrorCode()` 등 **null 가능**하면 사용 전 검사. null 시 `ErrorCode.INTERNAL_ERROR` 또는 500 등 기본값 사용. (예: GlobalExceptionHandler, AuditAspect.extractHttpStatus)
+- **Mapper/DB 반환값**: `insertAndReturn`, `updateStatusAndReturn`, `findAll*` 등 **반환값이 null일 수 있음**. 사용 전 `if (result == null) throw new BusinessException(...)` 또는 `items != null ? items : List.of()` 로 방어.
+- **컬렉션 반환**: List/Map 반환 시 **null 대신 빈 컬렉션** (`List.of()`, `Map.of()`). SearchResult 등에 넣기 전 `items != null ? items : List.of()` 적용.
+- **인증/Principal**: `UserPrincipal` 등에서 꺼낸 `username` 등이 **null/blank**면 인증 설정하지 않음(early return). `UserPrincipal`에 null username 넘기지 않기.
+- **@Value 주입**: yml에서 null이 올 수 있는 설정값은 사용 전 **기본값 처리**. `Objects.requireNonNullElse(allowedOriginsConfig, "*")` 등.
+- **Invocation/리플렉션**: `invocation.getArgs()` 사용 시 **args == null, length, args[0] == null** 검사 후 스킵 또는 proceed만 수행.
+- **Map/응답 필드**: `response.hits().total()`, `hit.source()` 등 **null 가능**하면 `x != null ? x.value() : 0L`, `source != null ? source : Map.of()` 형태로 사용.
+- **Optional 등**: **null을 반환할 수 있는 메서드**의 결과를 사용하는 쪽에서 null 체크.
+
+---
+
+## YAML / 설정
+
+### 민감 정보 (필수)
+- **비밀번호·시크릿**: DB, Redis, SSL 등 **민감값은 환경 변수로 유지**. IDE 워닝을 없애기 위해 **환경 변수(`${CMS_DB_PASSWORD}` 등)로 바꾸지 않음**.
+- **예외 처리**: YAML 관련 IDE 워닝(unknown property, value type 등)은 **`.vscode/settings.json`** 에서 `IGNORE` 또는 SonarLint 규칙 비활성화로만 처리.
+
+### 인코딩 (필수, 재발 방지)
+- **모든 텍스트 소스는 UTF-8(무BOM)으로 저장**: `*.yml`, `*.yaml`, `*.properties`, `*.xml`, `*.java`, `*.ts`, `*.tsx`, `*.sql`, `*.md`.
+- **금지**: UTF-16, CP949/EUC-KR 등 비 UTF-8 인코딩으로 저장/커밋.
+- **증상 대응**: `yaml.snakeyaml.reader.StreamReader ... unacceptable code point` 발생 시, 먼저 대상 설정 파일 인코딩을 점검하고 UTF-8(무BOM)으로 재저장한 뒤 재기동한다.
+- 루트 `.editorconfig`의 `charset = utf-8` 규칙을 항상 우선 준수한다.
+
+### MyBatis Mapper XML 특수문자 (필수, 재발 방지)
+- SQL 본문에서 XML과 충돌하는 연산자/문자(`<`, `<=`, `>`, `>=`, `<>`, `&`)를 사용할 때는 **반드시** 아래 둘 중 하나를 사용한다.
+  - `<![CDATA[ ... ]]>` 로 해당 SQL 조건 블록 감싸기(권장)
+  - XML 엔티티 escape (`&lt;`, `&gt;`, `&amp;`) 적용
+- **금지**: mapper XML SQL 본문에 raw 특수문자 비교식을 그대로 작성.
+- 매퍼 수정 후에는 XML 파싱 에러(`SAXParseException`, MyBatis builder exception) 여부를 즉시 확인한다.
+
+### Spring Boot 메타데이터
+- **Unknown property 워닝 감소**: `META-INF/additional-spring-configuration-metadata.json` 에 openapi, auth, cache, elasticsearch, cors, cms, security, storage 등 **실제 사용하는 설정 키**를 등록.
+
+---
+
+## 정리
+
+- **Frontend**: Flat Config·보안 플러그인 유지, props는 Readonly, 불필요한 단언 금지, 중첩 삼항·replace 대신 replaceAll·객체 로깅 주의, union에 unknown 덮어쓰기 금지.
+- **Backend**: star import 금지, cacheable/transactional은 self 또는 별도 빈 호출, 제한 식별자·null 반환 금지, 예외 원인 포함, deprecated API·매직 문자열·instanceof 패턴 매칭, Security 설정 정리. **NPE 방지**: 외부 입력·예외 필드·Mapper 반환·@Value·리플렉션·Map/응답 필드 null 체크 또는 기본값/빈 컬렉션 적용.
+- **YAML**: 민감값은 환경 변수 주입 유지, IDE 워닝은 설정으로만 억제, custom property는 메타데이터에 등록.
+
+---
+
+## 임시 테스트/디버깅 산출물 관리 (필수)
+
+재현을 위해 테스트 코드·스크립트·설정(예: Playwright, curl/ps1 디버그 스크립트)을 추가할 수 있으나, **요청 해결이 끝나면 기본값은 “정리(삭제/되돌림)”** 입니다.
+
+- **임시 파일**: `scripts/*.ps1`, `frontend/tests/*`, `playwright.config.*` 등은 **원인 규명/검증 목적이 끝나면 삭제**한다. (유지 필요 시 사용자에게 “유지 목적/사용 방법”을 먼저 합의)
+- **임시 의존성**: 재현을 위해 추가한 패키지는 **기본적으로 제거**하고, `package.json`/lockfile도 원상복구한다. (향후 회귀 테스트 체계로 “정식 채택”하기로 한 경우만 유지)
+- **보안**: 디버그 출력에 토큰/시크릿이 노출되지 않도록, 로그에는 **존재 여부만 출력**하거나 마스킹한다.

@@ -1,0 +1,154 @@
+package com.sunset.cms.author.system.user.controller;
+
+import com.sunset.cms.author.system.user.dto.query.AdminUserListQuery;
+import com.sunset.cms.author.system.user.dto.request.AdminUserCreateRequest;
+import com.sunset.cms.author.system.user.dto.response.AdminUserDetailResponse;
+import com.sunset.cms.author.system.user.dto.request.AdminUserPatchRequest;
+import com.sunset.cms.author.system.user.dto.response.AdminUserListItemResponse;
+import com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionResponse;
+import com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionResponse;
+import com.sunset.cms.author.auth.service.AdminPasswordResetService;
+import com.sunset.cms.author.system.user.service.AdminUserService;
+import com.sunset.cms.common.dto.response.ApiResponse;
+import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.infra.security.UserPrincipal;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+
+/**
+ * AdminUserController 클래스.
+ *
+ * HTTP 요청을 받아 입력값을 확인하고 서비스 계층으로 위임하는 API 진입점이다.
+ * 권한 정책(@PreAuthorize)과 응답 규약(ApiResponse) 적용 여부를 이 계층에서 명확히 드러낸다.
+ */
+@Tag(name = "Admin users", description = "사용자 관리 목록 (SUPER_ADMIN)")
+@RestController
+@RequestMapping("/api/admin/system/users")
+@Validated
+@RequiredArgsConstructor
+public class AdminUserController {
+
+    private final AdminUserService adminUserService;
+    private final AdminPasswordResetService adminPasswordResetService;
+
+    @Operation(summary = "역할 선택 목록", description = "사용자 편집 시 역할 드롭다운 (최고 관리자 전용)")
+    @GetMapping("/meta/roles")
+    @PreAuthorize("@perm.isSuperAdmin()")
+    public ResponseEntity<ApiResponse<List<AdminUserRoleOptionResponse>>> roleOptions() {
+        return ResponseEntity.ok(ApiResponse.ok(adminUserService.listRoleOptions()));
+    }
+
+    @Operation(summary = "부서 선택 목록", description = "사용자 등록/편집 부서 드롭다운 (USER_ADMIN·READ)")
+    @GetMapping("/meta/departments")
+    @PreAuthorize("@perm.has('USER_ADMIN','READ')")
+    public ResponseEntity<ApiResponse<List<AdminDepartmentOptionResponse>>> departmentOptions() {
+        return ResponseEntity.ok(ApiResponse.ok(adminUserService.listDepartmentOptions()));
+    }
+
+    @Operation(
+            summary = "사용자 등록",
+            description = "cms_user 신규 행 추가 (USER_ADMIN·CREATE). 이메일이 있으면 임시 랜덤 비밀번호 발급·"
+                    + "최초 로그인 시 비밀번호 변경 강제, 메일은 미연동 시 로그 스텁만. 이메일 없으면 비밀번호 필수(관리자 직접 지정).")
+    @PostMapping
+    @PreAuthorize("@perm.has('USER_ADMIN','CREATE')")
+    public ResponseEntity<ApiResponse<AdminUserDetailResponse>> create(
+            @Valid @RequestBody AdminUserCreateRequest body, @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.ok(adminUserService.create(body, principal)));
+    }
+
+    @Operation(summary = "사용자 상세", description = "본인 또는 최고 관리자만 조회 가능")
+    @GetMapping("/{userId}")
+    @PreAuthorize("@perm.canAccessUser(#userId)")
+    public ResponseEntity<ApiResponse<AdminUserDetailResponse>> getByUserId(@PathVariable String userId) {
+        return ResponseEntity.ok(ApiResponse.ok(adminUserService.getByUserId(userId)));
+    }
+
+    @Operation(
+            summary = "비밀번호 초기화(임시 발급)",
+            description = "랜덤 임시 비밀번호로 갱신 후 변경 강제 플래그를 켜고 기존 세션을 무효화합니다. 메일 연동 전에는 로그 스텁만.")
+    @PostMapping("/{userId}/password-reset")
+    @PreAuthorize("@perm.isSuperAdmin()")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(
+            @PathVariable String userId, @AuthenticationPrincipal UserPrincipal principal) {
+        adminPasswordResetService.resetPasswordForUser(userId, principal);
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        null,
+                        "임시 비밀번호가 발급되었습니다. 메일이 연동된 경우 대상 사용자 이메일로 발송됩니다. "
+                                + "평문 로그 모드가 켜진 경우 담당자 인박스에도 안내됩니다."));
+    }
+
+    @Operation(summary = "사용자 정보 수정", description = "본인은 프로필 필드만, 최고 관리자는 역할·계정 상태 등 포함")
+    @PatchMapping("/{userId}")
+    @PreAuthorize("@perm.canAccessUser(#userId)")
+    public ResponseEntity<ApiResponse<AdminUserDetailResponse>> patch(
+            @PathVariable String userId,
+            @Valid @RequestBody AdminUserPatchRequest body,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.ok(adminUserService.patch(userId, body, principal)));
+    }
+
+    @Operation(summary = "사용자 목록", description = "cms_user 기준 페이징·필터 조회 (SUPER_ADMIN만)")
+    @GetMapping
+    @PreAuthorize("@perm.has('USER_ADMIN','READ')")
+    public ResponseEntity<ApiResponse<SearchResult<AdminUserListItemResponse>>> list(
+            @RequestParam(required = false) String userIdExact,
+            @RequestParam(required = false) String userId,
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String accountStatus,
+            @RequestParam(required = false) String roleName,
+            @RequestParam(required = false) String username,
+            @RequestParam(required = false) Long departmentId,
+            @RequestParam(required = false) String phone,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime createdFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime createdTo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime lastLoginFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime lastLoginTo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime validPeriodFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime validPeriodTo,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDir,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(
+                        adminUserService.search(
+                                new AdminUserListQuery(
+                                        userIdExact,
+                                        userId,
+                                        email,
+                                        accountStatus,
+                                        roleName,
+                                        username,
+                                        departmentId,
+                                        phone,
+                                        createdFrom,
+                                        createdTo,
+                                        lastLoginFrom,
+                                        lastLoginTo,
+                                        validPeriodFrom,
+                                        validPeriodTo,
+                                        sortBy,
+                                        sortDir,
+                                        page,
+                                        size))));
+    }
+}

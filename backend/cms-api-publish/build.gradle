@@ -1,0 +1,40 @@
+plugins {
+    id 'org.springframework.boot'
+}
+
+// 실행용 bootJar만 생성. -plain.jar(라이브러리용) 미생성
+jar {
+    enabled = false
+}
+
+dependencies {
+    implementation project(':cms-common')
+    implementation project(':cms-infra')
+    implementation project(':cms-api-interface')
+
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+    // MyBatis
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter'
+
+    // PostgreSQL
+    runtimeOnly 'org.postgresql:postgresql'
+
+    // SpringDoc OpenAPI
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui'
+
+    // 구조화 로깅 (prod JSON)
+    implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
+
+    // Test
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+}
+
+// 비밀값은 환경 변수로 주입한다 (docs/operations/environment-variables.md)
+// file.encoding=UTF-8: 로그 한글(감사/예외 메시지) 깨짐 방지 (CMD는 chcp 65001 권장)
+bootRun {
+    jvmArgs = ['-Dfile.encoding=UTF-8']
+}

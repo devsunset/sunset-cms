@@ -1,0 +1,8 @@
+Sunset CMS installed as {{ .Release.Name }}.
+
+Before first use:
+1. Ensure Secret "{{ .Values.existingSecret }}" exists with the keys listed in
+   docs/install/kubernetes-helm.md (or enable External Secrets).
+2. Point DNS for {{ .Values.ingress.publish.host }} and {{ .Values.ingress.author.host }}
+   at your ingress controller and configure TLS.
+3. Sign in to the author frontend and change the bootstrap admin password.

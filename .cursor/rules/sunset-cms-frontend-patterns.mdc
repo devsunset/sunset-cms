@@ -1,0 +1,140 @@
+---
+description: Sunset CMS Frontend(Next.js) 모노레포·보안·구현 패턴 (Author/Publish 분리)
+globs: "frontend/**/*.{ts,tsx,js,jsx,json,md}"
+alwaysApply: false
+---
+
+# Sunset CMS – Frontend 구현 규칙 (Author/Publish)
+
+## 모노레포 구조 (고정)
+- `frontend/apps/cms-author`: **내부망** 관리자(Author) 앱. 인증 필수.
+- `frontend/apps/cms-publish`: **DMZ/공개**(Publish) 앱. 공개 조회 중심.
+- `frontend/packages/ui`: 공통 UI(shadcn 스타일) 컴포넌트.
+- `frontend/packages/api`: 공통 타입/클라이언트.
+- `frontend/packages/cms-theme`: **공개 구역 테마**(경로→`themeId`, `data-theme`, CSS 변수). 상세·토큰 사용 규칙은 `sunset-cms-theme-tokens.mdc`.
+
+## 네트워크 분리 원칙 (필수)
+- Author 앱은 **Author API만** 호출한다. (8081)
+- Publish 앱은 **Publish API만** 호출한다. (8082)
+- 두 앱을 “라우트로 숨기는 방식”으로 합치지 말고, **물리적으로 분리된 앱 유지**가 원칙.
+
+## 환경변수/설정 (하드코딩 금지)
+- **URL/호스트/포트** 등 환경별 값은 소스에 기본값을 두지 않는다.
+  - ❌ `process.env.PUBLISH_API_URL ?? 'http://localhost:8082'`
+  - ✅ `if (!process.env.PUBLISH_API_URL) throw new Error('Missing PUBLISH_API_URL')`
+- Author: `AUTHOR_API_URL` / Publish: `PUBLISH_API_URL`
+- `NEXT_PUBLIC_*`는 브라우저에 노출된다. **민감값은 절대 사용 금지**.
+- env 파일은 Next.js 자동 로딩 규칙을 따른다:
+  - `.env.local` (개인, 커밋 금지)
+  - `.env.development`, `.env.production` (공용 기본값)
+  - `.env.example` (샘플)
+
+## 보안 헤더/CSP (기본 탑재)
+- `next.config.ts`의 `headers()`로 최소 보안 헤더를 유지한다:
+  - `X-Content-Type-Options: nosniff`
+  - `X-Frame-Options: DENY` + CSP `frame-ancestors 'none'`
+  - `Permissions-Policy`, `Referrer-Policy`, `COOP/CORP`
+  - CSP는 기본 **Report-Only**로 시작 후 운영에서 Enforce로 전환한다.
+
+## 인증/세션 (Author 전용)
+- Author 앱만 NextAuth(Auth.js v5) Credentials Provider를 사용한다.
+- 세션 토큰/리프레시는 **브라우저에 노출되는 저장소(localStorage 등) 금지**.
+- `/dashboard/**`, `/api/author/**`는 middleware로 보호한다.
+
+## 데이터 모델: 콘텐츠 본문(body)은 JSONB(HTML 저장 금지)
+- `ContentResponse.body`는 **BlockNote document(JSON)**를 저장/전달하는 것을 기본으로 한다.
+- Publish에서 렌더링이 필요하면:
+  - JSON → 안전한 렌더러(화이트리스트)로 변환
+  - `dangerouslySetInnerHTML` 사용 금지(불가피 시 sanitizer + CSP 강화 필수)
+
+## 서버 액션/프록시 패턴
+- Author의 변경(생성/수정/삭제)은 **Server Actions**를 우선 사용한다.
+- 백엔드 호출 시:
+  - NextAuth 세션의 `authorSessionCookie`를 가져와 Author API 호출 시 **`Cookie` 헤더**로만 붙인다(서버 전용).
+
+## SSR 호환성(필수): DOM 의존 라이브러리 분리
+
+Next.js(App Router)는 **서버에서 모듈을 import/평가**할 수 있으므로, `document`/`window`를 사용하는 라이브러리는 그대로 import하면 런타임에 `ReferenceError: document is not defined`가 발생할 수 있다.
+
+- **Author(관리자) UI 원칙**: 에디터/드래그&드랍/리치 UI 등 **DOM 의존 컴포넌트는 SSR에서 제외**한다.
+  - ✅ `dynamic(() => import('...').then(m => m.Component), { ssr: false })`
+  - ✅ 클라이언트에서만 생성/마운트되는 훅/코드로 감싼다.
+  - ❌ 서버 컴포넌트/SSR 경로에서 `@blocknote/react` 등 DOM 의존 패키지를 정적 import
+- **Publish(대외 공개) 원칙**: SEO/첫 화면 품질이 중요한 페이지는 SSR/SSG/ISR 중 요구사항에 맞게 선택한다.
+  - 단, Publish도 “리치 에디터 UI” 자체를 SSR로 렌더링할 필요는 없으며(대개 불리/불안정),
+    **발행 콘텐츠 렌더링(본문 출력)**은 SSR/SSG/ISR로 제공할 수 있다.
+
+## 코드 품질 자동화(기본)
+- Prettier + Tailwind 플러그인, ESLint(import sort, unused-imports, a11y) 규칙을 유지한다.
+- 신규 파일 추가 시 import 정렬/미사용 제거 규칙을 깨지 않도록 작성한다.
+
+## 시스템 관리(Admin) 화면 UI 문구·그리드 디자인 통일 (필수, cms-author)
+
+- **표시 라벨은 한글 우선**: Admin 화면의 **그리드 컬럼 헤더/폼 필드 라벨/섹션 타이틀**은 내부 필드명(`templateCode`, `enabled` 등)이 아니라 **사용자에게 의미 있는 한글**로 표기한다.
+  - ✅ `템플릿 코드`, `사용`, `수정 시각`
+  - ❌ `templateCode`, `enabled`, `updatedAt`
+- **그리드(목록) 디자인은 `SystemDataTable`로 통일**: 시스템 관리 영역에서 “목록/그리드” UI는 `src/shared/components/SystemDataTable.tsx`를 사용한다.
+  - ✅ `SystemDataTable` + `TableCellText`/`TruncateExpandCell` 등 공통 셀 컴포넌트 사용
+  - ❌ 화면마다 임의 `<table>` 스타일을 직접 구현(헤더 색/행 스트라이프/리사이즈/고정 헤더 불일치 발생)
+  - 예외가 필요하면(특수 레이아웃) 먼저 공통 컴포넌트 확장/옵션 추가를 검토한다.
+
+## Author `features/` 폴더 규칙 (cms-author)
+
+- 각 **feature** 디렉터리 아래 기본 골격: `components/`, `hooks/`, `services/`, `types/` (필요 시만 사용).
+- **`services/`**: 기능(feature)당 **단일 진입 파일**을 둔다. 파일명은 **kebab-case**로 **`{feature-name}.ts`** 와 동일한 이름을 쓴다.
+  - 예: `features/audit-logs/services/audit-logs.ts`, `features/users/services/users.ts`, `features/rbac/services/rbac.ts`, `features/block-composer/services/block-composer.ts`.
+  - 해당 기능의 API 페이로드 빌더·필터 상수·(클라이언트) 헬퍼 등을 **한 파일에** export 한다. 역할만 다른 이유로 `*-export-body.ts` / `*-filter-options.ts` 등으로 쪼개지 않는다.
+- **예외 (`content`)**: 최상단 `'use server'` 모듈(`content.ts`)과 클라이언트 폼 헬퍼를 분리해야 하므로 기본은 **`services/content.ts`**(서버 액션·API) + **`services/content-form.ts`**(메타데이터/폼 변환, 클라이언트 안전) 조합을 사용한다. 단, 동일 화면(콘텐츠 작성)에서 함께 쓰는 사이트 노드 API는 **`services/site-node.ts`**를 같은 feature 하위에 함께 둘 수 있다.
+- **`auth`**: NextAuth 설정은 **`config/`** 에 둔다(`services/`와 혼동하지 않음). 로그인 API 연동 등은 **`services/auth.ts`** 한 파일로 둔다.
+
+### Author `features/` — `components/`·`constants/` 파일명 (cms-author)
+
+- **`components/`**
+  - React 컴포넌트 파일명은 **PascalCase** `.tsx`.
+  - **주 export가 단일 컴포넌트**이면 파일명을 그 이름과 맞추는 것을 권장 (예: `features/assets/components/DocumentTypeIcon.tsx`).
+  - 기능 묶음 하위 폴더명은 **kebab-case** (예: `asset-upload/AssetUploadWizard.tsx`).
+
+- **`constants/`** (feature 내 비컴포넌트 상수 모듈)
+  - 파일명은 **kebab-case** `.ts` (`services/`·`shared`의 비컴포넌트 규칙과 정합).
+  - **화면 문구(카피라이팅)**: 파일 `*-copywriting.ts`, export는 `*_COPYWRITING` 등 역할이 드러나는 **UPPER_SNAKE**. 영어 `copy`만 쓰면 「복사」와 혼동될 수 있어 **copywriting** 용어를 선호한다.
+  - **허용 MIME·용량·검증 규칙** 등 도메인 **정책**: `*-policy.ts` — 단순 환경변수가 아니라 허용/한도 규칙을 담을 때 (예: `features/assets/constants/asset-upload-policy.ts`).
+  - **`asset-*` vs `assets-*`**: 관용적 구(예: 자산 업로드 vs 자산 목록)에 따라 접두가 달라질 수 있다. **동일 feature**에서 새 상수 파일을 추가할 때는 기존 패턴과 맞춘다.
+
+- **Import**: 리네임·신규 추가 후 **simple-import-sort**/ESLint import 순서를 준수한다 (`npm run lint:author`로 검증).
+
+## 앱 `src/shared/` (cms-author / cms-publish)
+
+앱별로 **여러 feature에서 재사용**하는 코드를 둔다. `features/`와 달리 **도메인 단위가 아니라 기술·역할**로 나눈다.
+
+- **`api/`**: 브라우저·클라이언트에서 쓰는 JSON fetch 래퍼(`api-fetch-json.ts`)·공통 응답 타입(`api-response.ts`) 등.
+- **`components/`**: 여러 feature에서 쓰는 UI(페이지·토스트 등). React 컴포넌트 파일명은 **PascalCase** (`FilterControls.tsx`, `toast/ToastProvider.tsx`).
+- **`lib/`**: 컴포넌트·라우트가 아닌 **순수 헬퍼**(날짜·페이지네이션·다운로드 유틸 등). 파일명은 **`kebab-case.ts`** (`date-time.ts`, `pagination.ts`, `export-download.ts`).
+- **`server/`**: `cookies`/세션 등 **서버 전용** 코드(Author API 프록시 등). 파일명은 **`kebab-case.ts`** (`proxy-author-get.ts`, `proxy-author-post-raw.ts`). export 이름(`proxyAuthorGet` 등)은 기존 camelCase 유지 가능.
+
+**파일명 규칙**: `shared` 아래 **TypeScript 모듈(비컴포넌트)** 은 **`kebab-case.ts`** 로 통일한다. `features/`의 `services` 규칙과 맞춘다.
+
+## 목록 조회·검색 (TanStack Query, cms-author)
+
+- 필터·검색 UI는 **입력 중 초안(`draft`)**과 **API 조회에 쓰는 적용값(`applied`)**을 분리한다. **검색** 버튼(또는 동일 확정 액션)에서만 `setApplied(draft)` 한다.
+- `useQuery`의 **`queryKey`**에 페이지·페이지 크기·쿼리스트링(필터 직렬화) 등을 넣는다. 키가 동일하면 React Query는 **캐시된 결과를 쓰고 네트워크를 다시 보내지 않는다** (조건 문자열이 같으면 검색을 여러 번 눌러도 요청이 한 번만 나갈 수 있음).
+- **동일 검색 조건이라도 서버 데이터가 변했을 수 있으니, 검색 클릭마다 항상 서버를 다시 조회**해야 하는 화면(감사 로그·사용자 목록·다운로드 이력 등)에는, 검색·초기화 시마다 1씩 올리는 **`searchSeq`**(또는 동일 역할 카운터)를 `queryKey`에 포함한다. 예: `['author-audit-logs', searchSeq, page, size, qs]` — `onSearch` / `onReset`에서 `setSearchSeq((n) => n + 1)`.
+- **페이지 번호·페이지 크기만** 바꿀 때는 `searchSeq`를 올리지 않는다(키에 `page`/`size`가 이미 들어가므로).
+
+## 에러·실패 피드백 (cms-author, 필수)
+
+- **API·네트워크·권한·조회/변경 실패** 등 사용자에게 알려야 하는 오류는 **`ToastProvider`의 `useToast().push`**(또는 `useToastQueryError` / 필요 시 `useToastMutationError`)로 표시한다.
+- 페이지 본문에 **`text-red-*` / `text-destructive` 블록**으로만 오류를 띄우지 않는다. 동일 내용은 토스트로 알리고, 본문에는 중립 문구(예: `text-muted-foreground`, `text-slate-600`) 또는 로딩만 둔다.
+- **예외(인라인 유지 허용)**:
+  - **폼 필드 단위 검증**(react-hook-form / zod 등): 해당 필드 아래 작은 글씨로 표시하는 것은 허용한다.
+  - **의미 표시용 색**(필수 `*` 표시, 매트릭스 O/X, 상태 배지 등)은 오류 메시지가 아니면 기존대로 둔다.
+
+### Toast variant 의미 규칙 (필수)
+- `variant: 'destructive'` 는 **서버 오류/네트워크 실패/예상치 못한 시스템 실패**에만 사용한다.
+- `variant: 'success'` 는 **CUD(생성/수정/삭제/승인/반려/저장) 완료**에 사용한다.
+- `variant: 'warning'` 는 **검증 실패/입력 확인/권한 부족 안내/주의 메시지**에 사용한다.
+- 입력값 누락, 포맷 불일치, 발행 조건 미충족 같은 사용자 보정 가능 케이스는 `destructive`가 아니라 `warning`으로 처리한다.
+
+## 버튼 아이콘 규칙 (필수)
+- `<Button>`(또는 `@sunset/ui` Button 래퍼로 보이는 컴포넌트)은 버튼 텍스트/라벨의 **앞에 의미 아이콘**을 함께 렌더링한다.
+- 아이콘은 `@/shared/components/ui-icons`의 `Icon*`를 우선 사용하고, 없으면 동일 스타일의 inline SVG로 대체한다.
+- 예: `<Button><IconSave className="mr-1" /> 저장</Button>`

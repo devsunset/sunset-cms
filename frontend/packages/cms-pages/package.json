@@ -1,0 +1,18 @@
+{
+  "name": "@sunset/cms-pages",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Site-specific screen modules for cms-publish binding (registry, page screens).",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "scripts": {
+    "lint": "echo \"lint via app\""
+  }
+}

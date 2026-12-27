@@ -1,0 +1,14 @@
+{
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Spring Boot-PublishApplication<cms-api-publish>",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "mainClass": "com.sunset.cms.publish.PublishApplication",
+      "projectName": "cms-api-publish",
+      "args": "",
+      "envFile": "${workspaceFolder}/.env"
+    }
+  ]
+}

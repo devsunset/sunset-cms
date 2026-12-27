@@ -1,0 +1,25 @@
+[Unit]
+Description=Sunset CMS Author frontend
+After=sunset-api-author.service
+Requires=sunset-api-author.service
+
+[Container]
+ContainerName=sunset-fe-author
+Image=localhost/sunset-cms-fe-author:latest
+Network=sunset.network
+PublishPort=3001:3001
+Environment=AUTHOR_API_URL=http://sunset-api-author:8081
+Environment=AUTH_URL=http://localhost:3001
+Secret=sunset-auth-secret,type=env,target=AUTH_SECRET
+ReadOnly=true
+Tmpfs=/tmp
+DropCapability=ALL
+NoNewPrivileges=true
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

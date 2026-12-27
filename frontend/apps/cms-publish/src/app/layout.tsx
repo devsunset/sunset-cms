@@ -1,0 +1,125 @@
+import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
+import { headers } from 'next/headers';
+import Link from 'next/link';
+
+import { getRootNodeLabel, getTopLevelModuleMenus } from '@/features/content/services/content';
+import BannerSlot from '@/features/site/components/BannerSlot';
+import PopupModal from '@/features/site/components/PopupModal';
+import { BANNER_PLACEMENTS } from '@/features/site/types/Site';
+
+import '../styles/globals.css';
+import { withPublicPathSuffix } from '@sunset/cms-pages';
+
+const inter = Inter({ subsets: ['latin'] });
+
+export const metadata: Metadata = {
+  title: 'Sunset CMS',
+  description: 'Sunset CMS Public Site',
+  icons: {
+    icon: '/icon.svg',
+  },
+};
+
+type RootLayoutProps = Readonly<{
+  children: React.ReactNode;
+}>;
+
+function toMenuHref(path: string): string {
+  const trimmed = path.trim();
+  if (!trimmed) {
+    return withPublicPathSuffix('/');
+  }
+  const raw = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return withPublicPathSuffix(raw);
+}
+
+export default async function RootLayout({ children }: RootLayoutProps) {
+  const [{ menus }, { label: rootLabel }, headerList] = await Promise.all([
+    getTopLevelModuleMenus(),
+    getRootNodeLabel(),
+    headers(),
+  ]);
+  const themeId = headerList.get('x-theme-id')?.trim() ?? '';
+  const themeShellProps = themeId.length > 0 ? { 'data-theme': themeId } : {};
+
+  return (
+    <html lang="ko" suppressHydrationWarning className="h-full">
+      <body className={`${inter.className} h-screen overflow-hidden`}>
+        <div className="flex h-full flex-col">
+          <header className="shrink-0 border-b border-border">
+            <div className="container mx-auto flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:grid sm:h-16 sm:grid-cols-[1fr_auto_1fr] sm:py-0">
+              <Link
+                href="/"
+                className="shrink-0 whitespace-nowrap text-xl font-bold sm:justify-self-start"
+              >
+                Sunset CMS
+              </Link>
+              <nav
+                aria-label="주 메뉴"
+                className="order-3 flex w-full items-center gap-5 overflow-x-auto whitespace-nowrap pb-1 sm:order-none sm:w-auto sm:justify-center sm:gap-6 sm:overflow-visible sm:pb-0"
+              >
+                <Link
+                  href="/"
+                  className="shrink-0 whitespace-nowrap break-keep text-sm font-medium hover:text-primary"
+                >
+                  {rootLabel}
+                </Link>
+                {menus.map((menu) => (
+                  <Link
+                    key={menu.id}
+                    href={toMenuHref(menu.path)}
+                    className="shrink-0 whitespace-nowrap break-keep text-sm font-medium hover:text-primary"
+                  >
+                    {menu.name}
+                  </Link>
+                ))}
+              </nav>
+              <div className="ml-auto shrink-0 sm:ml-0 sm:justify-self-end">
+                <Link
+                  href={withPublicPathSuffix('/search')}
+                  className="inline-flex items-center justify-center text-slate-700 hover:text-primary"
+                  aria-label="검색"
+                  title="검색"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  >
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
+                  </svg>
+                </Link>
+              </div>
+            </div>
+          </header>
+          <div
+            className="subtle-scrollbar min-h-0 flex-1 overflow-y-auto bg-background"
+            {...themeShellProps}
+          >
+            <div className="flex min-h-full flex-col">
+              <main className="flex-1">
+                <div className="container mx-auto px-4 py-8">
+                  <BannerSlot placement={BANNER_PLACEMENTS.commonTop} />
+                  {children}
+                </div>
+              </main>
+              <PopupModal />
+              <footer className="h-16 shrink-0 border-t border-border">
+                <div className="container mx-auto flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
+                  &copy; {new Date().getFullYear()} Sunset. All rights reserved.
+                </div>
+              </footer>
+            </div>
+          </div>
+        </div>
+      </body>
+    </html>
+  );
+}

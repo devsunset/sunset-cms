@@ -1,0 +1,225 @@
+import type { ContentDetail, ContentListItem } from '../types/Content';
+
+import { sanitizeRichTextHtml } from '@sunset/cms-blocks';
+
+const FETCH_CACHE_LIST: RequestInit = { next: { revalidate: 60 } };
+const FETCH_CACHE_DETAIL: RequestInit = { next: { revalidate: 180 } };
+const FETCH_CACHE_RESOLVE: RequestInit = { next: { revalidate: 120 } };
+const FETCH_CACHE_MODULES: RequestInit = { next: { revalidate: 120 } };
+
+async function fetchJson<T>(res: Response): Promise<T> {
+  const json = (await res.json()) as T;
+  return json;
+}
+
+function getPublishApiOrigin() {
+  const url = process.env.PUBLISH_API_URL;
+  if (!url) throw new Error('설정 오류: PUBLISH_API_URL 없음');
+  return url.replace(/\/$/, '');
+}
+
+export function sanitizeTiptapHtml(bodyHtml = ''): string {
+  return sanitizeRichTextHtml(bodyHtml);
+}
+
+export async function getPublishedContents(
+  page = 0,
+  size = 50,
+): Promise<{ contents: ContentListItem[]; error?: string }> {
+  try {
+    const res = await fetch(
+      `${getPublishApiOrigin()}/api/content/contents?page=${page}&size=${size}`,
+      FETCH_CACHE_LIST,
+    );
+    const json = await fetchJson<any>(res);
+
+    if (!res.ok) {
+      return {
+        contents: [],
+        error: json.message ?? `연결 실패 (${res.status})`,
+      };
+    }
+
+    const data = json.data;
+    const items = data?.items ?? (Array.isArray(data) ? data : []);
+    return {
+      contents: json.success ? (items as ContentListItem[]) : [],
+      error: json.success
+        ? undefined
+        : (json.message ?? '목록을 불러올 수 없습니다.'),
+    };
+  } catch (e) {
+    return {
+      contents: [],
+      error: e instanceof Error ? e.message : '서버에 연결할 수 없습니다.',
+    };
+  }
+}
+
+export async function getLatestContents(
+  size = 6,
+): Promise<{ contents: ContentListItem[]; error?: string }> {
+  return getPublishedContents(0, size);
+}
+
+export async function getContentBySlug(
+  slug: string,
+): Promise<{ content: ContentDetail | null; error?: string }> {
+  try {
+    const encoded = encodeURIComponent(slug);
+    const res = await fetch(
+      `${getPublishApiOrigin()}/api/content/contents/by-slug/${encoded}`,
+      FETCH_CACHE_DETAIL,
+    );
+    const json = await fetchJson<{
+      success: boolean;
+      data: unknown;
+      message?: string;
+    }>(res);
+
+    if (!res.ok) {
+      return {
+        content: null,
+        error: (json as any).message ?? `연결 실패 (${res.status})`,
+      };
+    }
+
+    return {
+      content: json.success ? (json.data as ContentDetail) : null,
+      error: json.success
+        ? undefined
+        : ((json as any).message ?? '콘텐츠를 불러올 수 없습니다.'),
+    };
+  } catch (e) {
+    return {
+      content: null,
+      error: e instanceof Error ? e.message : '서버에 연결할 수 없습니다.',
+    };
+  }
+}
+
+export type ResolvedPathResult = Readonly<{
+  nodeName?: string | null;
+  path: string;
+  nodeRole: string | null;
+  bindingType: 'CMS_CONTENT' | 'APP_SCREEN' | 'EXTERNAL_URL' | null;
+  bindingRef: string | null;
+  bindingParams: Record<string, unknown> | null;
+  content: ContentDetail | null;
+}>;
+
+export type ModuleMenuItem = Readonly<{
+  id: number;
+  name: string;
+  path: string;
+  bindingRef?: string | null;
+}>;
+
+export async function resolvePublishedPath(
+  path: string,
+): Promise<{ resolved: ResolvedPathResult | null; error?: string }> {
+  try {
+    const normalized = path.trim().length > 0 ? path : '/';
+    const res = await fetch(
+      `${getPublishApiOrigin()}/api/content/contents/resolve?path=${encodeURIComponent(normalized)}`,
+      FETCH_CACHE_RESOLVE,
+    );
+    const json = await fetchJson<{
+      success: boolean;
+      data: unknown;
+      message?: string;
+    }>(res);
+    if (!res.ok) {
+      return {
+        resolved: null,
+        error: (json as { message?: string }).message ?? `연결 실패 (${res.status})`,
+      };
+    }
+    return {
+      resolved: json.success ? (json.data as ResolvedPathResult) : null,
+      error: json.success ? undefined : ((json as { message?: string }).message ?? '경로를 해석할 수 없습니다.'),
+    };
+  } catch (e) {
+    return {
+      resolved: null,
+      error: e instanceof Error ? e.message : '서버에 연결할 수 없습니다.',
+    };
+  }
+}
+
+export async function getTopLevelModuleMenus(): Promise<{ menus: ModuleMenuItem[]; error?: string }> {
+  try {
+    const res = await fetch(`${getPublishApiOrigin()}/api/content/contents/modules/top-level`, FETCH_CACHE_MODULES);
+    const json = await fetchJson<{
+      success: boolean;
+      data: ModuleMenuItem[];
+      message?: string;
+    }>(res);
+    if (!res.ok) {
+      return {
+        menus: [],
+        error: json.message ?? `연결 실패 (${res.status})`,
+      };
+    }
+    return {
+      menus: json.success ? (json.data ?? []) : [],
+      error: json.success ? undefined : (json.message ?? '상단 메뉴를 불러올 수 없습니다.'),
+    };
+  } catch (e) {
+    return {
+      menus: [],
+      error: e instanceof Error ? e.message : '서버에 연결할 수 없습니다.',
+    };
+  }
+}
+
+export async function getRootNodeLabel(): Promise<{ label: string; error?: string }> {
+  const { resolved, error } = await resolvePublishedPath('/');
+  if (resolved == null) {
+    return {
+      label: '홈',
+      error: error ?? '루트 노드 정보를 불러올 수 없습니다.',
+    };
+  }
+  return {
+    label: resolved.nodeName?.trim() ? resolved.nodeName : '홈',
+  };
+}
+
+export async function getPublishedContentsByPathPrefix(
+  path: string,
+  page = 0,
+  size = 20,
+): Promise<{ contents: ContentListItem[]; total: number; error?: string }> {
+  try {
+    const res = await fetch(
+      `${getPublishApiOrigin()}/api/content/contents/by-path-prefix?path=${encodeURIComponent(path)}&page=${page}&size=${size}`,
+      FETCH_CACHE_LIST,
+    );
+    const json = await fetchJson<{
+      success: boolean;
+      data?: { total?: number; items?: ContentListItem[] };
+      message?: string;
+    }>(res);
+    if (!res.ok) {
+      return {
+        contents: [],
+        total: 0,
+        error: json.message ?? `연결 실패 (${res.status})`,
+      };
+    }
+    const total = json.data?.total ?? 0;
+    const items = json.data?.items ?? [];
+    return {
+      contents: json.success ? items : [],
+      total: json.success ? total : 0,
+      error: json.success ? undefined : (json.message ?? '하위 콘텐츠를 불러올 수 없습니다.'),
+    };
+  } catch (e) {
+    return {
+      contents: [],
+      total: 0,
+      error: e instanceof Error ? e.message : '서버에 연결할 수 없습니다.',
+    };
+  }
+}

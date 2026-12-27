@@ -1,0 +1,183 @@
+package com.sunset.cms.author.system.rbac.service;
+
+import com.sunset.cms.author.system.rbac.dto.response.RbacSessionResponse;
+import com.sunset.cms.author.system.rbac.dto.row.CmsMenuRow;
+import com.sunset.cms.author.system.rbac.dto.params.RolePermissionBulkItemParams;
+import com.sunset.cms.author.system.rbac.dto.response.RbacMenuItemResponse;
+import com.sunset.cms.author.system.rbac.mapper.RbacMapper;
+import com.sunset.cms.common.exception.BusinessException;
+import com.sunset.cms.common.exception.ErrorCode;
+import com.sunset.cms.infra.security.UserPrincipal;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+
+/**
+ * DB 기반 역할·권한 조회.
+ *
+ * <p>역할별 권한 키 집합은 메모리 캐시에 보관한다. 같은 인스턴스에서 매트릭스를 저장하면
+ * {@link #syncRolePermissionsFromMenuMatrix(String)}가 즉시 무효화하고, 다른 인스턴스/직접 DB 변경은
+ * TTL({@code cms.rbac.permission-cache-ttl-seconds}, 기본 60초) 안에 반영된다.
+ * TTL이 없으면 권한 회수가 재기동 전까지 반영되지 않는 보안 문제가 있었다.</p>
+ */
+@Service
+/**
+ * RbacPermissionService 클래스.
+ *
+ * 도메인 규칙을 조합하고 트랜잭션 경계를 관리하는 비즈니스 서비스이다.
+ * Mapper/외부 연동을 묶어 유스케이스 단위로 처리 결과와 실패 조건을 통제한다.
+ */
+public class RbacPermissionService {
+
+    static final Duration DEFAULT_CACHE_TTL = Duration.ofSeconds(60);
+
+    private record CachedPermissions(Set<String> keys, Instant expiresAt) {
+    }
+
+    private final RbacMapper rbacMapper;
+    private final Duration cacheTtl;
+    private final Clock clock;
+    private final ConcurrentHashMap<String, CachedPermissions> permissionCache = new ConcurrentHashMap<>();
+
+    @Autowired
+    public RbacPermissionService(
+            RbacMapper rbacMapper,
+            @Value("${cms.rbac.permission-cache-ttl-seconds:60}") long cacheTtlSeconds) {
+        this(rbacMapper, Duration.ofSeconds(Math.max(1, cacheTtlSeconds)), Clock.systemUTC());
+    }
+
+    public RbacPermissionService(RbacMapper rbacMapper) {
+        this(rbacMapper, DEFAULT_CACHE_TTL, Clock.systemUTC());
+    }
+
+    RbacPermissionService(RbacMapper rbacMapper, Duration cacheTtl, Clock clock) {
+        this.rbacMapper = rbacMapper;
+        this.cacheTtl = cacheTtl;
+        this.clock = clock;
+    }
+
+    private Set<String> permissionKeys(String roleId) {
+        Instant now = clock.instant();
+        CachedPermissions cached = permissionCache.get(roleId);
+        if (cached != null && now.isBefore(cached.expiresAt())) {
+            return cached.keys();
+        }
+        Set<String> loaded = loadPermissionKeys(roleId);
+        permissionCache.put(roleId, new CachedPermissions(loaded, now.plus(cacheTtl)));
+        return loaded;
+    }
+
+    public boolean hasPermission(String roleId, String resourceCode, String action) {
+        if (roleId == null || roleId.isBlank() || resourceCode == null || resourceCode.isBlank() || action == null
+                || action.isBlank()) {
+            return false;
+        }
+        return permissionKeys(roleId).contains(resourceCode + ":" + action);
+    }
+
+    private Set<String> loadPermissionKeys(String roleId) {
+        if (roleId == null || roleId.isBlank()) {
+            return Set.of();
+        }
+        List<String> list = rbacMapper.selectPermissionKeys(roleId);
+        if (list == null || list.isEmpty()) {
+            return Set.of();
+        }
+        return Collections.unmodifiableSet(new HashSet<>(list));
+    }
+
+    /** 권한 변경 후 같은 인스턴스에 즉시 반영하기 위한 무효화. */
+    public void evictCacheForRole(String roleId) {
+        if (roleId != null) {
+            permissionCache.remove(roleId);
+        }
+    }
+
+    /**
+     * cms_role_menu_access / cms_role_menu_action 기준으로 cms_role_permission을 재구성한다.
+     */
+    public void syncRolePermissionsFromMenuMatrix(String roleId) {
+        rbacMapper.deleteRolePermissionsByRole(roleId);
+        List<String> keys = rbacMapper.selectAggregatedPermissionKeysFromMenu(roleId);
+        if (keys == null || keys.isEmpty()) {
+            evictCacheForRole(roleId);
+            return;
+        }
+        List<RolePermissionBulkItemParams> items = keys.stream()
+                .filter(key -> key != null && !key.isBlank())
+                .map(key -> {
+                    int colon = key.indexOf(':');
+                    if (colon <= 0 || colon >= key.length() - 1) {
+                        return null;
+                    }
+                    return new RolePermissionBulkItemParams(key.substring(0, colon), key.substring(colon + 1));
+                })
+                .filter(Objects::nonNull)
+                .toList();
+        if (!items.isEmpty()) {
+            rbacMapper.insertRolePermissionsBulk(roleId, items);
+        }
+        evictCacheForRole(roleId);
+    }
+
+    public List<String> listPermissionKeys(String roleId) {
+        if (roleId == null || roleId.isBlank()) {
+            return List.of();
+        }
+        return permissionKeys(roleId).stream().sorted().toList();
+    }
+
+    /**
+     * 현재 세션 사용자의 RBAC 메뉴·권한 요약(컨트롤러는 위임만).
+     */
+    public RbacSessionResponse resolveSession(Authentication authentication, boolean superAdmin) {
+        if (!(authentication.getPrincipal() instanceof UserPrincipal)) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "인증 정보가 없습니다.");
+        }
+        UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
+        String roleId = principal.roleId();
+        if (roleId == null || roleId.isBlank()) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "역할 정보가 없습니다.");
+        }
+        return new RbacSessionResponse(listMenusForRole(roleId), listPermissionKeys(roleId), superAdmin);
+    }
+
+    public List<RbacMenuItemResponse> listMenusForRole(String roleId) {
+        List<CmsMenuRow> rows = rbacMapper.selectMenusForRoleAccessible(roleId);
+        if (rows == null || rows.isEmpty()) {
+            return List.of();
+        }
+        List<RbacMenuItemResponse> out = new ArrayList<>();
+        for (CmsMenuRow row : rows) {
+            if (!row.enabled()) {
+                continue;
+            }
+            String matchMode = row.matchMode() != null && !row.matchMode().isBlank() ? row.matchMode() : "PREFIX";
+            out.add(new RbacMenuItemResponse(
+                    row.id(),
+                    row.groupLabel(),
+                    row.groupSortOrder(),
+                    row.sortOrder(),
+                    row.label(),
+                    row.href(),
+                    row.iconKey(),
+                    row.description() != null ? row.description() : "",
+                    row.resourceCode(),
+                    row.requiredAction(),
+                    matchMode,
+                    row.supportsExcelExport()));
+        }
+        return Collections.unmodifiableList(out);
+    }
+}

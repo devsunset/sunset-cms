@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.worker.processing.contenthitrollup.mapper.ContentHitRollupMapper">
+
+    <select id="rebuildHourSummaryForDates" resultType="int">
+        WITH target_dates AS (
+            <foreach collection="dates" item="d" separator=" UNION ALL ">
+                SELECT CAST(#{d} AS date) AS stat_date
+            </foreach>
+        ),
+        deleted AS (
+            DELETE FROM cms_content_hit_day_hour_summary h
+            USING target_dates t
+            WHERE h.stat_date = t.stat_date
+            RETURNING 1
+        ),
+        hour_agg AS (
+            SELECT (e.occurred_at AT TIME ZONE 'Asia/Seoul')::date AS stat_date,
+                   e.content_id,
+                   e.hour_of_day,
+                   COUNT(*)::bigint AS view_count
+            FROM cms_content_hit_event e
+                     JOIN target_dates t
+                          ON (e.occurred_at AT TIME ZONE 'Asia/Seoul')::date = t.stat_date
+            GROUP BY (e.occurred_at AT TIME ZONE 'Asia/Seoul')::date, e.content_id, e.hour_of_day
+        ),
+        inserted AS (
+            INSERT INTO cms_content_hit_day_hour_summary (stat_date, content_id, hour_of_day, view_count)
+            SELECT stat_date, content_id, hour_of_day, view_count
+            FROM hour_agg
+            ON CONFLICT (stat_date, content_id, hour_of_day) DO UPDATE SET
+                view_count = EXCLUDED.view_count
+            RETURNING 1
+        )
+        SELECT COUNT(*)::int
+        FROM inserted
+    </select>
+
+    <select id="rebuildReferrerSummaryForDates" resultType="int">
+        WITH target_dates AS (
+            <foreach collection="dates" item="d" separator=" UNION ALL ">
+                SELECT CAST(#{d} AS date) AS stat_date
+            </foreach>
+        ),
+        deleted AS (
+            DELETE FROM cms_content_hit_day_referrer_summary r
+            USING target_dates t
+            WHERE r.stat_date = t.stat_date
+            RETURNING 1
+        ),
+        ref_agg AS (
+            SELECT (e.occurred_at AT TIME ZONE 'Asia/Seoul')::date AS stat_date,
+                   CASE
+                       WHEN e.referrer_normalized IS NULL
+                           OR BTRIM(e.referrer_normalized) = ''
+                           OR LOWER(BTRIM(e.referrer_normalized)) = 'null' THEN 'UNKNOWN'
+                       ELSE COALESCE(
+                               NULLIF(
+                                       LOWER(
+                                               REGEXP_REPLACE(
+                                                       SPLIT_PART(
+                                                               SPLIT_PART(
+                                                                       SPLIT_PART(
+                                                                               SPLIT_PART(
+                                                                                       REGEXP_REPLACE(
+                                                                                               BTRIM(e.referrer_normalized),
+                                                                                               '^[a-zA-Z][a-zA-Z0-9+.-]*://',
+                                                                                               ''),
+                                                                                       '/',
+                                                                                       1),
+                                                                               '?',
+                                                                               1),
+                                                                       '#',
+                                                                       1),
+                                                               ':',
+                                                               1),
+                                                       '^www\\.',
+                                                       '')),
+                                       ''),
+                               'UNKNOWN')
+                   END AS referrer_bucket,
+                   COUNT(*)::bigint AS view_count
+            FROM cms_content_hit_event e
+                     JOIN target_dates t
+                          ON (e.occurred_at AT TIME ZONE 'Asia/Seoul')::date = t.stat_date
+            GROUP BY (e.occurred_at AT TIME ZONE 'Asia/Seoul')::date,
+                     CASE
+                         WHEN e.referrer_normalized IS NULL
+                             OR BTRIM(e.referrer_normalized) = ''
+                             OR LOWER(BTRIM(e.referrer_normalized)) = 'null' THEN 'UNKNOWN'
+                         ELSE COALESCE(
+                                 NULLIF(
+                                         LOWER(
+                                                 REGEXP_REPLACE(
+                                                         SPLIT_PART(
+                                                                 SPLIT_PART(
+                                                                         SPLIT_PART(
+                                                                                 SPLIT_PART(
+                                                                                         REGEXP_REPLACE(
+                                                                                                 BTRIM(e.referrer_normalized),
+                                                                                                 '^[a-zA-Z][a-zA-Z0-9+.-]*://',
+                                                                                                 ''),
+                                                                                         '/',
+                                                                                         1),
+                                                                                 '?',
+                                                                                 1),
+                                                                         '#',
+                                                                         1),
+                                                                 ':',
+                                                                 1),
+                                                         '^www\\.',
+                                                         '')),
+                                         ''),
+                                 'UNKNOWN')
+                     END
+        ),
+        ranked AS (
+            SELECT stat_date,
+                   referrer_bucket,
+                   view_count,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY stat_date
+                       ORDER BY view_count DESC, referrer_bucket ASC
+                       ) AS rn
+            FROM ref_agg
+        ),
+        bucketed AS (
+            SELECT stat_date,
+                   CASE
+                       WHEN referrer_bucket = 'UNKNOWN' THEN 'UNKNOWN'
+                       WHEN rn &lt;= #{topN} THEN referrer_bucket
+                       ELSE 'OTHER'
+                       END AS referrer_normalized,
+                   view_count
+            FROM ranked
+        ),
+        merged AS (
+            SELECT stat_date,
+                   referrer_normalized,
+                   SUM(view_count)::bigint AS view_count
+            FROM bucketed
+            GROUP BY stat_date, referrer_normalized
+        ),
+        inserted AS (
+            INSERT INTO cms_content_hit_day_referrer_summary (stat_date, referrer_normalized, view_count)
+            SELECT stat_date, referrer_normalized, view_count
+            FROM merged
+            ON CONFLICT (stat_date, referrer_normalized) DO UPDATE SET
+                view_count = EXCLUDED.view_count
+            RETURNING 1
+        )
+        SELECT COUNT(*)::int
+        FROM inserted
+    </select>
+
+    <select id="rebuildUserAgentSummaryForDates" resultType="int">
+        WITH target_dates AS (
+            <foreach collection="dates" item="d" separator=" UNION ALL ">
+                SELECT CAST(#{d} AS date) AS stat_date
+            </foreach>
+        ),
+        deleted AS (
+            DELETE FROM cms_content_hit_day_user_agent_summary u
+            USING target_dates t
+            WHERE u.stat_date = t.stat_date
+            RETURNING 1
+        ),
+        ua_agg AS (
+            SELECT (e.occurred_at AT TIME ZONE 'Asia/Seoul')::date AS stat_date,
+                   CASE
+                       WHEN e.user_agent IS NULL
+                           OR BTRIM(e.user_agent) = ''
+                           OR LOWER(BTRIM(e.user_agent)) = 'null' THEN 'UNKNOWN'
+                       ELSE LEFT(BTRIM(e.user_agent), 255)
+                       END AS user_agent_bucket,
+                   COUNT(*)::bigint AS view_count
+            FROM cms_content_hit_event e
+                     JOIN target_dates t
+                          ON (e.occurred_at AT TIME ZONE 'Asia/Seoul')::date = t.stat_date
+            GROUP BY (e.occurred_at AT TIME ZONE 'Asia/Seoul')::date,
+                     CASE
+                         WHEN e.user_agent IS NULL
+                             OR BTRIM(e.user_agent) = ''
+                             OR LOWER(BTRIM(e.user_agent)) = 'null' THEN 'UNKNOWN'
+                         ELSE LEFT(BTRIM(e.user_agent), 255)
+                         END
+        ),
+        ranked AS (
+            SELECT stat_date,
+                   user_agent_bucket,
+                   view_count,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY stat_date
+                       ORDER BY view_count DESC, user_agent_bucket ASC
+                       ) AS rn
+            FROM ua_agg
+        ),
+        bucketed AS (
+            SELECT stat_date,
+                   CASE
+                       WHEN user_agent_bucket = 'UNKNOWN' THEN 'UNKNOWN'
+                       WHEN rn &lt;= #{topN} THEN user_agent_bucket
+                       ELSE 'OTHER'
+                       END AS user_agent_normalized,
+                   view_count
+            FROM ranked
+        ),
+        merged AS (
+            SELECT stat_date,
+                   user_agent_normalized,
+                   SUM(view_count)::bigint AS view_count
+            FROM bucketed
+            GROUP BY stat_date, user_agent_normalized
+        ),
+        inserted AS (
+            INSERT INTO cms_content_hit_day_user_agent_summary (stat_date, user_agent_normalized, view_count)
+            SELECT stat_date, user_agent_normalized, view_count
+            FROM merged
+            ON CONFLICT (stat_date, user_agent_normalized) DO UPDATE SET
+                view_count = EXCLUDED.view_count
+            RETURNING 1
+        )
+        SELECT COUNT(*)::int
+        FROM inserted
+    </select>
+</mapper>

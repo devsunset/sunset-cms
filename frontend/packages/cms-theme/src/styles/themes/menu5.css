@@ -1,0 +1,25 @@
+/**
+ * MENU5 · URL `/menu5` · data-theme="menu5"
+ */
+[data-theme='menu5'] {
+  --background: 200 35% 98%;
+  --foreground: 200 28% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 200 28% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 200 28% 14%;
+  --primary: 200 75% 42%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 198 32% 94%;
+  --secondary-foreground: 200 38% 20%;
+  --muted: 200 28% 95%;
+  --muted-foreground: 200 14% 42%;
+  --accent: 198 40% 94%;
+  --accent-foreground: 200 40% 20%;
+  --destructive: 0 72% 48%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 200 22% 88%;
+  --input: 200 22% 88%;
+  --ring: 200 75% 42%;
+  --radius: 0.5rem;
+}

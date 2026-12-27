@@ -1,0 +1,179 @@
+# [cms-api-author prod profile]
+# 목적: 운영 배포 환경 설정.
+# 특징: local/dev와 동일 키 구조를 유지하고 SSL, CORS, 로깅 정책만 운영 기준으로 강화.
+# 운영 권장: 민감값은 환경 변수 또는 배포 시크릿 주입으로만 관리하고 평문 키 추가 금지.
+# prod: local과 동일 구조. 포트/SSL/CORS 등만 다르고, 환경변수로 값 주입 (기본값은 local 호환)
+cms:
+  redis:
+    enabled: true
+  security:
+    swagger-enabled: false
+  auth:
+    max-failed-password-attempts-before-lock: 5
+    password-reset:
+      log-plain-temp-password: false
+    duplicate-login-prevention:
+      enabled: true
+  mail:
+    enabled: false
+    from: ""
+  audit:
+    enabled: true
+    snapshot:
+      request-enabled: true
+      response-enabled: true
+      max-request-chars: 8000
+      max-response-chars: 8000
+  export:
+    row-threshold: 5000
+    max-rows: 100000
+  assets:
+    rendition:
+      engine: ${CMS_ASSETS_RENDITION_ENGINE:java}
+      cwebp:
+        tool: ${CMS_ASSETS_RENDITION_INTERNAL_WEBP_TOOL:cwebp}
+        quality: ${CMS_ASSETS_RENDITION_INTERNAL_WEBP_QUALITY:80}
+        binary-path: ${CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH:}
+        binary-path-windows: ${CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH_WINDOWS:}
+        binary-path-linux: ${CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH_LINUX:}
+        binary-path-macos: ${CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH_MACOS:}
+      webp:
+        engine: ${CMS_ASSETS_RENDITION_WEBP_ENGINE:}
+      timeout-seconds: ${CMS_ASSETS_RENDITION_INTERNAL_TIMEOUT_SECONDS:30}
+      max-concurrency: ${CMS_ASSETS_RENDITION_INTERNAL_MAX_CONCURRENCY:2}
+      temp-dir: ${CMS_ASSETS_RENDITION_INTERNAL_TEMP_DIR:}
+openapi:
+  title: Sunset CMS Author API
+  description: Sunset CMS Author
+  version: v1.0.0
+
+cache:
+  content-ttl-minutes: 10
+
+springdoc:
+  api-docs:
+    enabled: false
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: false
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+
+server:
+  port: 8443
+  tomcat:
+    uri-encoding: UTF-8
+    max-http-form-post-size: 10485760
+    max-swallow-size: 10485760
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+      force-request: true
+      force-response: true
+  ssl:
+    enabled: true
+    key-store: classpath:certs/server-keystore.p12
+    key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD}
+    key-store-type: PKCS12
+    trust-store: classpath:certs/truststore.p12
+    trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD}
+    trust-store-type: PKCS12
+    client-auth: need
+
+spring:
+  application:
+    name: cms-author
+  config:
+    activate:
+      on-profile: prod
+  threads:
+    virtual:
+      enabled: true
+  session:
+    timeout: 30m
+    redis:
+      namespace: cms:author:session
+    jdbc:
+      initialize-schema: never
+      table-name: CMS_SPRING_SESSION
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      password: ${SPRING_DATA_REDIS_PASSWORD}
+
+auth:
+  password-pepper: ${CMS_AUTH_PASSWORD_PEPPER}
+
+mybatis:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+# storage.type: 전 앱·전 프로필 cloud(MinIO/S3) 기본. 로컬 디스크만 쓰려면
+# CMS_STORAGE_TYPE=server를 author·publish·worker 전부에 동일하게 설정할 것(한쪽만 바꾸면 자산 경로가 어긋난다).
+storage:
+  type: ${CMS_STORAGE_TYPE:cloud}
+  public-base-url: ${CMS_STORAGE_PUBLIC_BASE_URL:}
+  signed-upload-ttl-seconds: 3600
+  signed-download-ttl-seconds: 3600
+  signed-url-secret: ${CMS_STORAGE_SIGNED_URL_SECRET}
+  cloud:
+    endpoint: ${STORAGE_CLOUD_ENDPOINT}
+    access-key: ${STORAGE_CLOUD_ACCESS_KEY}
+    secret-key: ${STORAGE_CLOUD_SECRET_KEY}
+    bucket: ${STORAGE_CLOUD_BUCKET:cms-files}
+    presigned-url-expiry: ${STORAGE_CLOUD_PRESIGNED_URL_EXPIRY:3600}
+  server:
+    # server 타입 저장 루트(절대경로 권장). 기본값은 소스 외부 경로로 고정.
+    bucket: ${CMS_STORAGE_SERVER_BUCKET:/sunset-cms/data/cms-storage}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  allowed-methods: "GET,POST,PUT,DELETE,PATCH,OPTIONS"
+  allowed-headers: "Authorization,Content-Type,X-Trace-Id,X-Client-User-Agent"
+  max-age: 3600
+
+elasticsearch:
+  content-index: cms_content
+  host: ${ELASTICSEARCH_HOST}
+  port: ${ELASTICSEARCH_PORT:9200}
+  scheme: ${ELASTICSEARCH_SCHEME:https}
+  username: ${ELASTICSEARCH_USERNAME}
+  password: ${ELASTICSEARCH_PASSWORD}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: never
+
+# 로깅: 경로는 logback-spring.xml(LOG_FILE) 단일 정의. 로테이션도 logback-spring.xml
+logging:
+  level:
+    com.sunset.cms: WARN
+    org.mybatis: WARN
+    SQL_BIND: OFF
+
+security:
+  sql-injection-filter:
+    block: true
+

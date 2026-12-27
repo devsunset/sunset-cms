@@ -1,0 +1,51 @@
+---
+description: 공개 UI 테마(@sunset/cms-theme)·CSS 변수·data-theme 상속 컨벤션 (Publish/Author 공통)
+globs: "frontend/packages/cms-theme/**/*.{ts,css},frontend/apps/cms-publish/**/*.{tsx,css},frontend/packages/cms-blocks/**/*.{tsx,css},frontend/packages/ui/**/*.{tsx,css}"
+alwaysApply: false
+---
+
+# Sunset CMS – 구역 테마·토큰 (cms-theme)
+
+## 목적
+
+서브카테고리(MENU1~5, 경로 `menu1` 등)마다 **색·배경 톤**이 달라도, **동일 컴포넌트**가 **경로/테마에 맞게** 보이도록 한다. 브랜드 색은 **컴포넌트 파일에 숫자로 박지 않고**, **`@sunset/cms-theme`의 CSS 변수 + Tailwind 토큰**으로만 다룬다.
+
+## 패키지 역할
+
+- **`frontend/packages/cms-theme`**
+  - **경로 → `themeId`**: `src/default-rules.ts`의 `DEFAULT_THEME_PREFIX_RULES` (prefix 길이 우선).
+  - **해석 API**: `resolveThemeIdFromPath`, `normalizePathnameForTheme`, `parseCommaSeparatedPrefixes` 등 (`src/path-theme.ts`, `src/index.ts`).
+  - **토큰 CSS**: `src/styles/themes/*.css` — 각 파일은 `[data-theme='…'] { --background; --primary; … }` 형태로 **shadcn과 동일한 변수명**을 구역 톤에 맞게 덮어씀.
+  - **합집합**: `src/styles/public-themes.css`가 테마 파일들을 `@import`.
+- **앱** `cms-publish` / `cms-author`의 `globals.css`는 `@import '@sunset/cms-theme/public-themes.css';` 로 위 토큰을 포함한다.
+
+## URL·미리보기 (유연성)
+
+- 퍼블리시와 오쏘(미리보기)의 **pathname이 다를 수 있음** → `resolveThemeIdFromPath`의 `stripPathPrefixes` / `NEXT_PUBLIC_THEME_PATH_STRIP_PREFIXES`(쉼표 구분)로 **공개 경로만 남긴 뒤** 같은 규칙으로 테마 결정.
+- **규칙 변경은 한 곳**: `default-rules.ts` + 필요 시 앱 env의 strip prefix만 조정.
+
+## 컴포넌트 개발 시 (필수)
+
+1. **색·테두리·강조**: `hsl(…)` / `#hex` / `rgb(…)` **직접 지양**. 대신 Tailwind 토큰 또는 변수:
+   - `bg-background`, `text-foreground`, `bg-primary`, `text-primary-foreground`, `border-border`, `text-muted-foreground`, `bg-card`, `bg-accent`, `ring-ring`, `text-destructive` 등.
+2. **레이아웃 전용** (간격·폭·그리드·반응형)은 토큰 색과 무관하게 `p-*`, `gap-*`, `max-w-*` 등 사용 가능.
+3. **예외**가 정말 필요하면(차트·서드파티): 가능한 한 **CSS 변수**(`hsl(var(--primary))` 등)로 연결하고, 새 구역 색이 필요하면 **`packages/cms-theme`에 테마 추가**를 우선 검토.
+4. **Publish/블록 뷰**에서 본문·카드·버튼은 위 원칙을 특히 지킨다. 관리자(Author) 전용 화면은 대시보드 중립 톤이어도, **미리보기에서 공개 톤과 동일하게 보이는 영역**은 동일 토큰 규칙을 따른다.
+
+## 테마·토큰 수정 위치
+
+| 할 일 | 위치 |
+|--------|------|
+| URL prefix ↔ 테마 ID 변경 | `packages/cms-theme/src/default-rules.ts` |
+| 구역별 색·대비 조정 | `packages/cms-theme/src/styles/themes/<themeId>.css` |
+| 새 서브카테고리 추가 | `themes/menuN.css` 등 새 `.css` + `public-themes.css`에 `@import` + `default-rules.ts`에 규칙 추가 |
+
+## `data-theme` 적용
+
+- 퍼블리시는 미들웨어가 `x-theme-id`를 넘기고 루트 레이아웃이 본문 래퍼에 `data-theme={themeId}`를 부여하는 흐름을 유지한다.
+- `themeId`는 규칙의 `themeId` 문자열과 **`themes/*.css`의 `[data-theme='…']`** 가 일치해야 한다.
+
+## 금지·주의
+
+- 구역 브랜드를 **컴포넌트마다 다른 색 상수**로 나누어 유지보수를 망가뜨리지 않는다.
+- `dangerouslySetInnerHTML`·임의 스타일 인라인으로 **고정 색**을 대량 삽입하지 않는다(보안·테마 일관성).

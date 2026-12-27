@@ -1,0 +1,457 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.content.taxonomy.mapper.TaxonomyMapper">
+
+    <resultMap id="taxonomyGroupRow" type="com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyGroupRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="description" javaType="java.lang.String"/>
+            <arg column="enabled" javaType="java.lang.Boolean"/>
+            <arg column="sort_order" javaType="java.lang.Integer"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="updated_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="taxonomyNodeRow" type="com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyNodeRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="group_id" javaType="java.lang.Long"/>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="parent_id" javaType="java.lang.Long"/>
+            <arg column="sort_order" javaType="java.lang.Integer"/>
+            <arg column="description" javaType="java.lang.String"/>
+            <arg column="enabled" javaType="java.lang.Boolean"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="updated_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="child_count" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="taxonomyTreeNodeRow" type="com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyTreeNodeRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="group_id" javaType="java.lang.Long"/>
+            <arg column="parent_id" javaType="java.lang.Long"/>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="enabled" javaType="java.lang.Boolean"/>
+            <arg column="sort_order" javaType="java.lang.Integer"/>
+            <arg column="child_count" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="taxonomyContentRow" type="com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyContentRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="site_node_name_path" javaType="java.lang.String"/>
+            <arg column="service_status" javaType="java.lang.String"/>
+            <arg column="workflow_status" javaType="java.lang.String"/>
+            <arg column="updated_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="taxonomySearchRow" type="com.sunset.cms.author.content.taxonomy.dto.row.TaxonomySearchRow">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="group_id" javaType="_long"/>
+            <arg column="parent_id" javaType="java.lang.Long"/>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="sort_order" javaType="java.lang.Integer"/>
+            <arg column="description" javaType="java.lang.String"/>
+            <arg column="enabled" javaType="_boolean"/>
+            <arg column="child_count" javaType="_long"/>
+            <arg column="path_text" javaType="java.lang.String"/>
+            <arg column="path_ids_csv" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="taxonomyIdsCte">
+        WITH taxonomy_ids AS (
+            SELECT #{taxonomyId}::bigint AS taxonomy_id
+            <if test="includeDescendants">
+                UNION ALL
+                SELECT c.descendant_id AS taxonomy_id
+                FROM cms_taxonomy_closure c
+                WHERE c.group_id = #{groupId}
+                  AND c.ancestor_id = #{taxonomyId}
+                  AND c.depth &gt; 0
+            </if>
+        )
+    </sql>
+
+    <select id="selectGroups" resultMap="taxonomyGroupRow">
+        SELECT id, code, name, description, enabled, sort_order, created_at, updated_at
+        FROM cms_taxonomy_group
+        <where>
+            <if test="enabled != null">
+                AND enabled = #{enabled}
+            </if>
+        </where>
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <select id="selectGroupById" resultMap="taxonomyGroupRow">
+        SELECT id, code, name, description, enabled, sort_order, created_at, updated_at
+        FROM cms_taxonomy_group
+        WHERE id = #{id}
+    </select>
+
+    <select id="countGroupByCode" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_taxonomy_group
+        WHERE code = #{code}
+    </select>
+
+    <select id="selectNextGroupSortOrder" resultType="int">
+        SELECT COALESCE(MAX(sort_order), -1) + 1
+        FROM cms_taxonomy_group
+    </select>
+
+    <insert id="insertGroup" useGeneratedKeys="true" keyProperty="idHolder.id" keyColumn="id">
+        INSERT INTO cms_taxonomy_group (code, name, description, enabled, sort_order, created_at, updated_at)
+        VALUES (#{p.code}, #{p.name}, #{p.description, jdbcType=VARCHAR}, #{p.enabled}, #{p.sortOrder}, NOW(), NOW())
+    </insert>
+
+    <update id="updateGroup">
+        UPDATE cms_taxonomy_group
+        SET code = #{code},
+            name = #{name},
+            description = #{description, jdbcType=VARCHAR},
+            enabled = #{enabled},
+            sort_order = #{sortOrder},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateGroupEnabled">
+        UPDATE cms_taxonomy_group
+        SET enabled = #{enabled},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="countNodesByGroup" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_taxonomy_node
+        WHERE group_id = #{groupId}
+    </select>
+
+    <select id="selectNodeById" resultMap="taxonomyNodeRow">
+        SELECT n.id, n.group_id, n.code, n.name, n.parent_id, n.sort_order, n.description, n.enabled, n.created_at, n.updated_at,
+               (SELECT COUNT(*)::bigint FROM cms_taxonomy_node ch WHERE ch.parent_id = n.id AND ch.group_id = n.group_id) AS child_count
+        FROM cms_taxonomy_node n
+        WHERE n.id = #{id}
+    </select>
+
+    <select id="countNodeByGroupAndCode" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_taxonomy_node
+        WHERE group_id = #{groupId}
+          AND code = #{code}
+    </select>
+
+    <select id="countNodesByGroupAndCodeExcluding" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_taxonomy_node
+        WHERE group_id = #{groupId}
+          AND code = #{code}
+        <if test="excludeId != null">
+          AND id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="selectNextNodeSortOrder" resultType="int">
+        SELECT COALESCE(MAX(sort_order), -1) + 1
+        FROM cms_taxonomy_node
+        WHERE group_id = #{groupId}
+        <if test="parentId == null">
+            AND parent_id IS NULL
+        </if>
+        <if test="parentId != null">
+            AND parent_id = #{parentId}
+        </if>
+    </select>
+
+    <insert id="insertNode" useGeneratedKeys="true" keyProperty="idHolder.id" keyColumn="id">
+        INSERT INTO cms_taxonomy_node (
+            group_id, code, name, parent_id, sort_order, description, enabled, created_at, updated_at
+        )
+        VALUES (
+            #{p.groupId}, #{p.code}, #{p.name}, #{p.parentId, jdbcType=BIGINT}, #{p.sortOrder}, #{p.description, jdbcType=VARCHAR}, #{p.enabled}, NOW(), NOW()
+        )
+    </insert>
+
+    <update id="updateNode">
+        UPDATE cms_taxonomy_node
+        SET code = #{code},
+            name = #{name},
+            description = #{description, jdbcType=VARCHAR},
+            enabled = #{enabled},
+            sort_order = #{sortOrder},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateNodeMove">
+        UPDATE cms_taxonomy_node
+        SET parent_id = #{parentId, jdbcType=BIGINT},
+            sort_order = #{sortOrder},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- same parent reorder: move item to larger index (down) => shift middle items up(-1) -->
+    <update id="shiftSortOrderSameParentDown">
+        UPDATE cms_taxonomy_node
+        SET sort_order = sort_order - 1,
+            updated_at = NOW()
+        WHERE group_id = #{groupId}
+          <if test="parentId == null">
+              AND parent_id IS NULL
+          </if>
+          <if test="parentId != null">
+              AND parent_id = #{parentId}
+          </if>
+          AND sort_order &gt; #{fromExclusive}
+          AND sort_order &lt;= #{toInclusive}
+    </update>
+
+    <!-- same parent reorder: move item to smaller index (up) => shift middle items down(+1) -->
+    <update id="shiftSortOrderSameParentUp">
+        UPDATE cms_taxonomy_node
+        SET sort_order = sort_order + 1,
+            updated_at = NOW()
+        WHERE group_id = #{groupId}
+          <if test="parentId == null">
+              AND parent_id IS NULL
+          </if>
+          <if test="parentId != null">
+              AND parent_id = #{parentId}
+          </if>
+          AND sort_order &gt;= #{fromInclusive}
+          AND sort_order &lt; #{toExclusive}
+    </update>
+
+    <update id="closeGapAfterMoveOut">
+        UPDATE cms_taxonomy_node
+        SET sort_order = sort_order - 1,
+            updated_at = NOW()
+        WHERE group_id = #{groupId}
+          <if test="parentId == null">
+              AND parent_id IS NULL
+          </if>
+          <if test="parentId != null">
+              AND parent_id = #{parentId}
+          </if>
+          AND sort_order &gt; #{movedSortOrder}
+    </update>
+
+    <update id="makeRoomBeforeMoveIn">
+        UPDATE cms_taxonomy_node
+        SET sort_order = sort_order + 1,
+            updated_at = NOW()
+        WHERE group_id = #{groupId}
+          <if test="parentId == null">
+              AND parent_id IS NULL
+          </if>
+          <if test="parentId != null">
+              AND parent_id = #{parentId}
+          </if>
+          AND sort_order &gt;= #{newSortOrder}
+    </update>
+
+    <update id="updateNodeEnabled">
+        UPDATE cms_taxonomy_node
+        SET enabled = #{enabled},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="countChildNodes" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_taxonomy_node
+        WHERE parent_id = #{id}
+    </select>
+
+    <select id="selectChildren" resultMap="taxonomyTreeNodeRow">
+        SELECT n.id, n.group_id, n.parent_id, n.code, n.name, n.enabled, n.sort_order,
+               (SELECT COUNT(*)::bigint FROM cms_taxonomy_node ch WHERE ch.parent_id = n.id AND ch.group_id = n.group_id
+                   <if test="enabled != null">
+                       AND ch.enabled = #{enabled}
+                   </if>
+               ) AS child_count
+        FROM cms_taxonomy_node n
+        WHERE n.group_id = #{groupId}
+        <if test="parentId == null">
+            AND n.parent_id IS NULL
+        </if>
+        <if test="parentId != null">
+            AND n.parent_id = #{parentId}
+        </if>
+        <if test="enabled != null">
+            AND n.enabled = #{enabled}
+        </if>
+        ORDER BY n.sort_order ASC, n.id ASC
+    </select>
+
+    <select id="searchNodes" resultMap="taxonomySearchRow">
+        SELECT
+            n.id,
+            n.group_id,
+            n.parent_id,
+            n.code,
+            n.name,
+            n.sort_order,
+            n.description,
+            n.enabled,
+            (SELECT COUNT(*)::bigint FROM cms_taxonomy_node ch WHERE ch.parent_id = n.id AND ch.group_id = n.group_id) AS child_count,
+            (
+                SELECT string_agg(an.name, ' > ' ORDER BY c.depth DESC)
+                FROM cms_taxonomy_closure c
+                         JOIN cms_taxonomy_node an ON an.id = c.ancestor_id
+                WHERE c.group_id = n.group_id
+                  AND c.descendant_id = n.id
+            ) AS path_text,
+            (
+                SELECT string_agg(c.ancestor_id::text, ',' ORDER BY c.depth DESC)
+                FROM cms_taxonomy_closure c
+                WHERE c.group_id = n.group_id
+                  AND c.descendant_id = n.id
+            ) AS path_ids_csv
+        FROM cms_taxonomy_node n
+        WHERE n.group_id = #{groupId}
+          <if test="enabled != null">
+              AND n.enabled = #{enabled}
+          </if>
+          <if test="q != null and q != ''">
+              AND (
+                n.name ILIKE CONCAT('%', #{q}, '%')
+                OR n.code ILIKE CONCAT('%', #{q}, '%')
+              )
+          </if>
+        ORDER BY n.enabled DESC, n.name ASC, n.id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countCycleRisk" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_taxonomy_closure
+        WHERE group_id = #{groupId}
+          AND ancestor_id = #{ancestorId}
+          AND descendant_id = #{descendantId}
+    </select>
+
+    <insert id="insertClosureSelf">
+        INSERT INTO cms_taxonomy_closure (group_id, ancestor_id, descendant_id, depth)
+        VALUES (#{groupId}, #{id}, #{id}, 0)
+    </insert>
+
+    <insert id="insertClosureFromParent">
+        INSERT INTO cms_taxonomy_closure (group_id, ancestor_id, descendant_id, depth)
+        SELECT #{groupId} AS group_id, c.ancestor_id, #{id} AS descendant_id, c.depth + 1 AS depth
+        FROM cms_taxonomy_closure c
+        WHERE c.group_id = #{groupId}
+          AND c.descendant_id = #{parentId}
+    </insert>
+
+    <!-- 이동 전 외부 ancestor -> subtree 링크 제거 -->
+    <delete id="deleteExternalAncestorLinksForSubtree">
+        DELETE FROM cms_taxonomy_closure c
+        WHERE c.group_id = #{groupId}
+          AND c.descendant_id IN (
+            SELECT d.descendant_id
+            FROM cms_taxonomy_closure d
+            WHERE d.group_id = #{groupId}
+              AND d.ancestor_id = #{rootId}
+          )
+          AND c.ancestor_id NOT IN (
+            SELECT d.descendant_id
+            FROM cms_taxonomy_closure d
+            WHERE d.group_id = #{groupId}
+              AND d.ancestor_id = #{rootId}
+          )
+    </delete>
+
+    <!-- 이동 후 신규 ancestor 체인 -> subtree 링크 추가 -->
+    <insert id="insertClosureForMove">
+        INSERT INTO cms_taxonomy_closure (group_id, ancestor_id, descendant_id, depth)
+        SELECT
+            #{groupId} AS group_id,
+            a.ancestor_id,
+            d.descendant_id,
+            a.depth + d.depth + 1 AS depth
+        FROM cms_taxonomy_closure a
+                 JOIN cms_taxonomy_closure d
+                      ON d.group_id = #{groupId}
+        WHERE a.group_id = #{groupId}
+          AND a.descendant_id = #{newParentId}
+          AND d.ancestor_id = #{rootId}
+        ON CONFLICT (group_id, ancestor_id, descendant_id) DO NOTHING
+    </insert>
+
+    <select id="countContentMappings" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_content_taxonomy_map
+        WHERE taxonomy_id = #{taxonomyId}
+    </select>
+
+    <select id="countContentsByTaxonomy" resultType="long">
+        <include refid="taxonomyIdsCte"/>
+        SELECT COUNT(DISTINCT c.id)
+        FROM cms_content c
+                 JOIN cms_content_taxonomy_map m ON m.content_id = c.id
+        WHERE m.taxonomy_id IN (SELECT taxonomy_id FROM taxonomy_ids)
+    </select>
+
+    <select id="selectContentsByTaxonomyPaged" resultMap="taxonomyContentRow">
+        <include refid="taxonomyIdsCte"/>
+        SELECT
+            c.id,
+            COALESCE(ar.title, c.title) AS title,
+            CASE
+                WHEN c.site_node_id IS NULL THEN NULL
+                ELSE (
+                    SELECT string_agg(x.name, ' > ' ORDER BY x.depth DESC)
+                    FROM (
+                             WITH RECURSIVE chain AS (
+                                 SELECT sn0.id, sn0.parent_id, sn0.name, 0 AS depth
+                                 FROM cms_site_node sn0
+                                 WHERE sn0.id = c.site_node_id
+                                 UNION ALL
+                                 SELECT p.id, p.parent_id, p.name, chain.depth + 1 AS depth
+                                 FROM cms_site_node p
+                                          JOIN chain ON chain.parent_id = p.id
+                             )
+                             SELECT name, depth
+                             FROM chain
+                         ) x
+                )
+                END AS site_node_name_path,
+            c.service_status,
+            ar.workflow_status,
+            c.updated_at::timestamptz AS updated_at
+        FROM cms_content c
+                 JOIN cms_content_taxonomy_map m ON m.content_id = c.id
+                 LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
+        WHERE m.taxonomy_id IN (SELECT taxonomy_id FROM taxonomy_ids)
+        GROUP BY c.id, c.site_node_id, ar.title, c.title, c.service_status, ar.workflow_status, c.updated_at
+        ORDER BY c.updated_at DESC, c.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <delete id="deleteNodeHard">
+        DELETE FROM cms_taxonomy_node WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteGroupHard">
+        DELETE FROM cms_taxonomy_group WHERE id = #{id}
+    </delete>
+</mapper>
+

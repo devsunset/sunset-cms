@@ -1,0 +1,146 @@
+# [cms-worker local profile]
+# 목적: 로컬 배경 작업(Quartz, deploy 후처리, 통계 flush/rollup) 실행 기본값.
+# 특징: 크론 주기를 짧게 두어 로컬에서 이벤트 흐름을 빠르게 검증할 수 있게 구성.
+# 주의: Quartz 테이블 prefix(CMS_QRTZ_)는 SQL 초기화 스크립트와 반드시 동일해야 한다.
+server:
+  port: 8093
+  tomcat:
+    uri-encoding: UTF-8
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+      force-request: true
+      force-response: true
+  ssl:
+    enabled: false
+    key-store: ""
+    key-store-password: ""
+    key-store-type: PKCS12
+    trust-store: ""
+    trust-store-password: ""
+    trust-store-type: PKCS12
+    client-auth: none
+
+spring:
+  application:
+    name: cms-worker
+  config:
+    activate:
+      on-profile: local
+  quartz:
+    job-store-type: jdbc
+    jdbc:
+      initialize-schema: never
+    overwrite-existing-jobs: true
+    wait-for-jobs-to-complete-on-shutdown: true
+    properties:
+      org.quartz.scheduler.instanceName: cms-worker
+      org.quartz.scheduler.instanceId: AUTO
+      org.quartz.jobStore.isClustered: true
+      org.quartz.jobStore.driverDelegateClass: org.quartz.impl.jdbcjobstore.PostgreSQLDelegate
+      org.quartz.jobStore.useProperties: false
+      # JDBC JobStore 테이블 접두사(Flyway V2의 CMS_QRTZ_* 와 일치해야 함)
+      org.quartz.jobStore.tablePrefix: CMS_QRTZ_
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/sunset-cms}
+    username: ${SPRING_DATASOURCE_USERNAME:cms_user}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 2
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      password: ${SPRING_DATA_REDIS_PASSWORD}
+
+cms:
+  worker:
+    # 백그라운드(데몬) 튜닝: Quartz CronTrigger(초 분 시 일 월 ?)·발행 후처리 큐 배치 크기 (Unix crontab 5필드와 순서 다름)
+    daemon:
+      content-deploy:
+        cron: "0/5 * * * * ?"
+        batch-size: 50
+      content-hit-flush:
+        cron: "0/5 * * * * ?"
+        batch-size: 1000
+      content-hit-rollup:
+        enabled: true
+        cron: "15 0/1 * * * ?"
+        lookback-days: 2
+        referrer-enabled: true
+        referrer-top-n: 20
+        user-agent-enabled: true
+        user-agent-top-n: 20
+  redis:
+    enabled: true
+  security:
+    swagger-enabled: false
+    allow-public-content-read: false
+    allow-public-asset-read: false
+  audit:
+    enabled: false
+  mail:
+    enabled: false
+    from: ""
+
+openapi:
+  title: Sunset CMS Worker
+  description: Sunset CMS Worker (Quartz / background tasks)
+  version: v1.0.0
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+mybatis:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+storage:
+  type: ${CMS_STORAGE_TYPE:cloud}
+  cloud:
+    endpoint: ${STORAGE_CLOUD_ENDPOINT:http://localhost:9000}
+    access-key: ${STORAGE_CLOUD_ACCESS_KEY}
+    secret-key: ${STORAGE_CLOUD_SECRET_KEY}
+    bucket: ${STORAGE_CLOUD_BUCKET:cms-files}
+    presigned-url-expiry: ${STORAGE_CLOUD_PRESIGNED_URL_EXPIRY:3600}
+
+elasticsearch:
+  content-index: cms_content
+  host: ${ELASTICSEARCH_HOST:localhost}
+  port: ${ELASTICSEARCH_PORT:9200}
+  scheme: ${ELASTICSEARCH_SCHEME:http}
+  username: ${ELASTICSEARCH_USERNAME:elastic}
+  password: ${ELASTICSEARCH_PASSWORD}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# Logging path is managed in logback-spring.xml(LOG_FILE); only levels are set here.
+logging:
+  level:
+    com.sunset.cms: INFO
+    org.mybatis: WARN
+    org.quartz: INFO
+    SQL_BIND: INFO
+
+security:
+  sql-injection-filter:
+    block: true
+

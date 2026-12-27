@@ -1,0 +1,14 @@
+# [cms-worker base config]
+# 공통 베이스 파일이며, 실제 상세 값은 config/application-{local,dev,prod}.yml에서 로드된다.
+# worker는 Flyway 마이그레이션을 실행하지 않는다(author가 실행, publish는 validate 전용).
+spring:
+  application:
+    name: cms-worker
+
+# Pod liveness/readiness 프로브(/actuator/health/liveness|readiness)를
+# Kubernetes 밖(로컬·CI·Podman)에서도 노출한다.
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true

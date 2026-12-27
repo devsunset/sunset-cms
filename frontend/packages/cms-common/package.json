@@ -1,0 +1,19 @@
+{
+  "name": "@sunset/cms-common",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CMS 공용 UI·레이아웃 조각(404 등) — 앱에서 import 해서 사용.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "next": "^15.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "scripts": {
+    "lint": "echo \"lint via app\""
+  }
+}

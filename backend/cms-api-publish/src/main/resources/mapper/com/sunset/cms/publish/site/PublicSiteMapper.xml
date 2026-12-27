@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.publish.site.mapper.PublicSiteMapper">
+    <select id="selectActiveBanners" resultType="com.sunset.cms.publish.site.dto.row.PublicBannerRow">
+        SELECT id, title, placement_code AS placementCode, image_url AS imageUrl, body_html AS bodyHtml,
+               link_url AS linkUrl, target_window AS targetWindow, sort_order AS sortOrder,
+               expose_from AS exposeFrom, expose_to AS exposeTo
+        FROM cms_banner
+        WHERE active = true
+          AND (expose_from IS NULL OR expose_from &lt;= #{now})
+          AND (expose_to IS NULL OR expose_to &gt;= #{now})
+        <if test="placement != null">
+          AND placement_code = #{placement}
+        </if>
+        ORDER BY placement_code ASC, sort_order ASC, id ASC
+        LIMIT 50
+    </select>
+    <select id="selectActivePopups" resultType="com.sunset.cms.publish.site.dto.row.PublicPopupRow">
+        SELECT id, title, channel, target_path AS targetPath, content_type AS contentType,
+               body_html AS bodyHtml, image_url AS imageUrl, link_url AS linkUrl,
+               open_in_new_window AS openInNewWindow, hide_for_day AS hideForDay,
+               dismiss_policy AS dismissPolicy, dismiss_days AS dismissDays,
+               expose_from AS exposeFrom, expose_to AS exposeTo, priority
+        FROM cms_popup
+        WHERE active = true
+          AND (expose_from IS NULL OR expose_from &lt;= #{now})
+          AND (expose_to IS NULL OR expose_to &gt;= #{now})
+          AND channel IN ('ALL', #{channel})
+          AND (target_path IS NULL OR target_path = '' OR starts_with(#{path}, target_path))
+        ORDER BY priority ASC, id ASC
+        LIMIT 10
+    </select>
+</mapper>

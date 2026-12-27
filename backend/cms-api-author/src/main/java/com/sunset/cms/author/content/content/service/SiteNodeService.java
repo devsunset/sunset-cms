@@ -1,0 +1,229 @@
+package com.sunset.cms.author.content.content.service;
+
+import com.sunset.cms.author.content.content.dto.row.SiteNodeRow;
+import com.sunset.cms.author.content.content.dto.response.SiteNodeDeleteCheckResponse;
+import com.sunset.cms.author.content.content.dto.request.SiteNodeUpsertRequest;
+import com.sunset.cms.author.content.content.dto.request.SiteNodeWriteRequest;
+import com.sunset.cms.author.content.content.mapper.SiteNodeMapper;
+import com.sunset.cms.author.system.rbac.security.PermBean;
+import com.sunset.cms.common.exception.BusinessException;
+import com.sunset.cms.common.exception.ErrorCode;
+import com.sunset.cms.common.util.ContentSlug;
+import com.sunset.cms.common.util.CommonUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+/**
+ * SiteNodeService 클래스.
+ *
+ * 도메인 규칙을 조합하고 트랜잭션 경계를 관리하는 비즈니스 서비스이다.
+ * Mapper/외부 연동을 묶어 유스케이스 단위로 처리 결과와 실패 조건을 통제한다.
+ */
+public class SiteNodeService {
+
+    private static final String DEFAULT_NODE_ROLE = "FOLDER";
+    private static final String DEFAULT_BINDING_TYPE = "NONE";
+    private static final String DEFAULT_STATUS = "ACTIVE";
+    private static final String ROLE_FOLDER = "FOLDER";
+    private static final String ROLE_LEAF_CMS = "LEAF_CMS";
+    private static final String ROLE_LEAF_MODULE = "LEAF_MODULE";
+    private static final String ROLE_REDIRECT = "REDIRECT";
+    private static final String BINDING_NONE = "NONE";
+    private static final String BINDING_CMS = "CMS_CONTENT";
+    private static final String BINDING_SCREEN = "APP_SCREEN";
+    private static final String BINDING_EXTERNAL = "EXTERNAL_URL";
+    private static final String ROOT_PATH = "";
+    private static final String REASON_ROOT = "기본 Home 노드는 삭제할 수 없습니다.";
+    private static final String REASON_DESCENDANTS = "하위 노드가 있는 경로는 삭제할 수 없습니다.";
+    private static final String REASON_LINKED = "연결된 콘텐츠가 있는 경로는 삭제할 수 없습니다.";
+
+    private final SiteNodeMapper siteNodeMapper;
+    private final PermBean permBean;
+
+    @Transactional(readOnly = true)
+    public List<SiteNodeRow> findTree() {
+        // 정렬된 평면 목록을 반환하고, 트리 렌더링은 프론트에서 parentId/path로 구성한다.
+        return siteNodeMapper.findAllOrdered();
+    }
+
+    @Transactional(readOnly = true)
+    public SiteNodeRow findById(Long id) {
+        return requireById(id);
+    }
+
+    private SiteNodeRow requireById(Long id) {
+        SiteNodeRow row = siteNodeMapper.findById(id);
+        if (row == null) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "사이트 노드를 찾을 수 없습니다.");
+        }
+        return row;
+    }
+
+    @Transactional
+    public SiteNodeRow create(SiteNodeUpsertRequest req) {
+        // 생성 시 path는 parent.path + slugSegment로 결정되며, path 단위 유니크가 핵심 식별자 역할을 한다.
+        Long parentId = req.parentId();
+        String slugSegment = normalizeSegment(req.slugSegment());
+        SiteNodeRow parent = parentId != null ? requireById(parentId) : null;
+        String path = buildPath(parent, slugSegment);
+        ensurePathUnique(path, null);
+        String nodeRole = defaulted(req.nodeRole(), DEFAULT_NODE_ROLE);
+        String bindingType = defaulted(req.bindingType(), DEFAULT_BINDING_TYPE);
+        String bindingRef = CommonUtil.blankToNullNoTrim(req.bindingRef());
+        assertLeafModuleManageAllowed(nodeRole);
+        // nodeRole과 bindingType/bindingRef 조합을 사전에 고정해 이후 라우팅/권한 분기 복잡도를 낮춘다.
+        validateBinding(nodeRole, bindingType, bindingRef);
+        return siteNodeMapper.insertAndReturn(new SiteNodeWriteRequest(
+                null,
+                parentId,
+                req.name().trim(),
+                slugSegment,
+                path,
+                nodeRole,
+                bindingType,
+                bindingRef,
+                req.bindingParams(),
+                defaulted(req.status(), DEFAULT_STATUS),
+                req.sortOrder() != null ? req.sortOrder() : 0
+        ));
+    }
+
+    @Transactional
+    public SiteNodeRow update(Long id, SiteNodeUpsertRequest req) {
+        SiteNodeRow current = requireById(id);
+        Long parentId = req.parentId();
+        if (parentId != null && parentId.equals(id)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "자기 자신을 부모로 지정할 수 없습니다.");
+        }
+        SiteNodeRow parent = parentId != null ? requireById(parentId) : null;
+        String slugSegment = normalizeSegment(req.slugSegment());
+        String path = buildPath(parent, slugSegment);
+        ensurePathUnique(path, id);
+        String oldPath = current.path();
+        String nodeRole = defaulted(req.nodeRole(), current.nodeRole());
+        String bindingType = defaulted(req.bindingType(), current.bindingType());
+        String bindingRef = CommonUtil.blankToNullNoTrim(req.bindingRef());
+        assertLeafModuleManageAllowed(nodeRole);
+        validateBinding(nodeRole, bindingType, bindingRef);
+        SiteNodeRow updated = siteNodeMapper.updateAndReturn(new SiteNodeWriteRequest(
+                id,
+                parentId,
+                req.name().trim(),
+                slugSegment,
+                path,
+                nodeRole,
+                bindingType,
+                bindingRef,
+                req.bindingParams(),
+                defaulted(req.status(), current.status()),
+                req.sortOrder() != null ? req.sortOrder() : current.sortOrder()
+        ));
+        if (updated == null) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "사이트 노드 수정에 실패했습니다.");
+        }
+        if (!oldPath.equals(updated.path())) {
+            // 경로 변경 시 하위 노드 경로 prefix를 일괄 갱신해 트리 정합성을 유지한다.
+            siteNodeMapper.updatePathPrefix(oldPath, updated.path());
+        }
+        return updated;
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        SiteNodeRow row = requireById(id);
+        // 루트/하위노드 보유/연결콘텐츠 보유 여부를 선검증해 삭제 정책을 강제한다.
+        SiteNodeDeleteCheckResponse check = buildDeleteCheck(row);
+        if (!check.deletable()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, check.reason());
+        }
+        if (siteNodeMapper.softDeleteById(id) <= 0) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "사이트 노드 삭제에 실패했습니다.");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public SiteNodeDeleteCheckResponse checkDelete(Long id) {
+        SiteNodeRow row = requireById(id);
+        return buildDeleteCheck(row);
+    }
+
+    private SiteNodeDeleteCheckResponse buildDeleteCheck(SiteNodeRow row) {
+        // descendants/linkedContents는 즉시 삭제 가능 여부와 사용자 안내 메시지 근거 데이터로 함께 반환한다.
+        long descendantsCount = siteNodeMapper.countDescendantsByPathPrefix(row.path(), row.id());
+        long linkedContentsCount = siteNodeMapper.countLinkedContentsByPathPrefix(row.path());
+        if (ROOT_PATH.equals(row.path())) {
+            return new SiteNodeDeleteCheckResponse(row.id(), row.name(), false, REASON_ROOT, descendantsCount, linkedContentsCount);
+        }
+        if (descendantsCount > 0) {
+            return new SiteNodeDeleteCheckResponse(row.id(), row.name(), false, REASON_DESCENDANTS, descendantsCount, linkedContentsCount);
+        }
+        if (linkedContentsCount > 0) {
+            return new SiteNodeDeleteCheckResponse(row.id(), row.name(), false, REASON_LINKED, descendantsCount, linkedContentsCount);
+        }
+        return new SiteNodeDeleteCheckResponse(row.id(), row.name(), true, null, descendantsCount, linkedContentsCount);
+    }
+
+    private String normalizeSegment(String raw) {
+        // segment는 단일 path 조각만 허용하고 슬래시 포함/예약어/포맷 위반을 차단한다.
+        String normalized = ContentSlug.normalize(raw);
+        if (normalized == null || normalized.contains("/")) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "slugSegment는 단일 세그먼트여야 합니다.");
+        }
+        if (!ContentSlug.isValidFormat(normalized) || ContentSlug.isReservedPath(normalized)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "유효하지 않은 slugSegment입니다.");
+        }
+        return normalized;
+    }
+
+    private String buildPath(SiteNodeRow parent, String slugSegment) {
+        if (parent == null) {
+            return slugSegment;
+        }
+        return parent.path() + "/" + slugSegment;
+    }
+
+    private void ensurePathUnique(String path, Long excludeId) {
+        // update 시 자기 자신은 제외(excludeId)하고 충돌 여부를 검사한다.
+        if (siteNodeMapper.countByPathExcludingId(path, excludeId) > 0) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "이미 사용 중인 경로입니다: " + path);
+        }
+    }
+
+    private static String defaulted(String value, String fallback) {
+        if (value == null || value.isBlank()) {
+            return fallback;
+        }
+        return value;
+    }
+
+    private static void validateBinding(String nodeRole, String bindingType, String bindingRef) {
+        // 외부 링크는 정책상 비활성화: 내부 바인딩(CMS/APP_SCREEN)만 허용한다.
+        if (ROLE_REDIRECT.equals(nodeRole) || BINDING_EXTERNAL.equals(bindingType)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "외부링크 유형은 더 이상 지원하지 않습니다.");
+        }
+        if (ROLE_FOLDER.equals(nodeRole) && !BINDING_NONE.equals(bindingType)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "FOLDER 노드는 bindingType=NONE 이어야 합니다.");
+        }
+        if (ROLE_LEAF_CMS.equals(nodeRole) && !BINDING_CMS.equals(bindingType)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "LEAF_CMS 노드는 bindingType=CMS_CONTENT 이어야 합니다.");
+        }
+        if (ROLE_LEAF_MODULE.equals(nodeRole) && !BINDING_SCREEN.equals(bindingType)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "LEAF_MODULE 노드는 bindingType=APP_SCREEN 이어야 합니다.");
+        }
+        if (!BINDING_NONE.equals(bindingType) && (bindingRef == null || bindingRef.isBlank())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "bindingType이 NONE이 아니면 bindingRef는 필수입니다.");
+        }
+    }
+
+    private void assertLeafModuleManageAllowed(String nodeRole) {
+        // LEAF_MODULE은 운영 영향도가 높아 SUPER_ADMIN으로 생성/수정 권한을 제한한다.
+        if (ROLE_LEAF_MODULE.equals(nodeRole) && !permBean.isSuperAdmin()) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED, "개발 콘텐츠 노드는 최고 관리자만 등록/수정할 수 있습니다.");
+        }
+    }
+}

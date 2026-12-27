@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.stats.content.mapper.ContentStatsMapper">
+    <resultMap id="dailyCountMap" type="com.sunset.cms.author.stats.content.dto.response.AdminStatsDailyCountResponse">
+        <constructor>
+            <arg column="stat_date" javaType="java.time.LocalDate"/>
+            <arg column="count" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="labelCountMap" type="com.sunset.cms.author.stats.content.dto.response.AdminStatsLabelCountResponse">
+        <constructor>
+            <arg column="key" javaType="java.lang.String"/>
+            <arg column="label" javaType="java.lang.String"/>
+            <arg column="value" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="contentTypeRowMap" type="com.sunset.cms.author.stats.content.dto.response.AdminContentTypeStatsRowResponse">
+        <constructor>
+            <arg column="template_label" javaType="java.lang.String"/>
+            <arg column="created_count" javaType="java.lang.Long"/>
+            <arg column="published_count" javaType="java.lang.Long"/>
+            <arg column="pending_count" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="taxonomyHierarchyRowMap" type="com.sunset.cms.author.stats.content.dto.response.AdminContentTaxonomyHierarchyRowResponse">
+        <constructor>
+            <arg column="group_name" javaType="java.lang.String"/>
+            <arg column="taxonomy_path" javaType="java.lang.String"/>
+            <arg column="created_count" javaType="java.lang.Long"/>
+            <arg column="published_count" javaType="java.lang.Long"/>
+            <arg column="pending_count" javaType="java.lang.Long"/>
+            <arg column="publish_rate" javaType="java.lang.Double"/>
+            <arg column="pending_rate" javaType="java.lang.Double"/>
+        </constructor>
+    </resultMap>
+
+    <select id="countContentsCreatedBetween" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_content c
+        WHERE (c.created_at AT TIME ZONE 'Asia/Seoul')::date &gt;= #{from}
+          AND (c.created_at AT TIME ZONE 'Asia/Seoul')::date &lt;= #{to}
+    </select>
+
+    <select id="countContentsPublishedBetween" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_content c
+        WHERE c.published_at IS NOT NULL
+          AND (c.published_at AT TIME ZONE 'Asia/Seoul')::date &gt;= #{from}
+          AND (c.published_at AT TIME ZONE 'Asia/Seoul')::date &lt;= #{to}
+    </select>
+
+    <select id="countPendingContentsCreatedBetween" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_content c
+                 JOIN cms_content_revision ar ON ar.id = c.active_revision_id
+        WHERE (c.created_at AT TIME ZONE 'Asia/Seoul')::date &gt;= #{from}
+          AND (c.created_at AT TIME ZONE 'Asia/Seoul')::date &lt;= #{to}
+          AND ar.workflow_status = 'PENDING_APPROVAL'
+    </select>
+
+    <select id="countRejectedContentsCreatedBetween" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_content c
+                 JOIN cms_content_revision ar ON ar.id = c.active_revision_id
+        WHERE (c.created_at AT TIME ZONE 'Asia/Seoul')::date &gt;= #{from}
+          AND (c.created_at AT TIME ZONE 'Asia/Seoul')::date &lt;= #{to}
+          AND ar.workflow_status = 'REJECTED'
+    </select>
+
+    <select id="listContentsCreatedDaily" resultMap="dailyCountMap">
+        SELECT (c.created_at AT TIME ZONE 'Asia/Seoul')::date AS stat_date,
+               COUNT(*)::bigint AS count
+        FROM cms_content c
+        WHERE (c.created_at AT TIME ZONE 'Asia/Seoul')::date &gt;= #{from}
+          AND (c.created_at AT TIME ZONE 'Asia/Seoul')::date &lt;= #{to}
+        GROUP BY 1
+        ORDER BY stat_date ASC
+    </select>
+
+    <select id="listContentsPublishedDaily" resultMap="dailyCountMap">
+        SELECT (c.published_at AT TIME ZONE 'Asia/Seoul')::date AS stat_date,
+               COUNT(*)::bigint AS count
+        FROM cms_content c
+        WHERE c.published_at IS NOT NULL
+          AND (c.published_at AT TIME ZONE 'Asia/Seoul')::date &gt;= #{from}
+          AND (c.published_at AT TIME ZONE 'Asia/Seoul')::date &lt;= #{to}
+        GROUP BY 1
+        ORDER BY stat_date ASC
+    </select>
+
+    <select id="listContentStatusDistribution" resultMap="labelCountMap">
+        SELECT c.service_status AS key,
+               CASE c.service_status
+                   WHEN 'UNPUBLISHED' THEN '미발행'
+                   WHEN 'PUBLISHED' THEN '발행'
+                   WHEN 'ARCHIVED' THEN '보관'
+                   ELSE c.service_status
+                   END AS label,
+               COUNT(*)::bigint AS value
+        FROM cms_content c
+        WHERE (c.created_at AT TIME ZONE 'Asia/Seoul')::date &gt;= #{from}
+          AND (c.created_at AT TIME ZONE 'Asia/Seoul')::date &lt;= #{to}
+        GROUP BY c.service_status
+        ORDER BY value DESC, key ASC
+    </select>
+
+    <select id="listWorkflowStatusDistribution" resultMap="labelCountMap">
+        SELECT COALESCE(ar.workflow_status, 'DRAFT') AS key,
+               CASE COALESCE(ar.workflow_status, 'DRAFT')
+                   WHEN 'DRAFT' THEN '초안'
+                   WHEN 'PENDING_APPROVAL' THEN '승인 대기'
+                   WHEN 'APPROVED' THEN '승인'
+                   WHEN 'REJECTED' THEN '반려'
+                   ELSE COALESCE(ar.workflow_status, 'DRAFT')
+                   END AS label,
+               COUNT(*)::bigint AS value
+        FROM cms_content c
+                 LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
+        WHERE (c.created_at AT TIME ZONE 'Asia/Seoul')::date &gt;= #{from}
+          AND (c.created_at AT TIME ZONE 'Asia/Seoul')::date &lt;= #{to}
+        GROUP BY COALESCE(ar.workflow_status, 'DRAFT')
+        ORDER BY value DESC, key ASC
+    </select>
+
+    <select id="listContentTypeRows" resultMap="contentTypeRowMap">
+        SELECT COALESCE(ct.name, '미분류 템플릿') AS template_label,
+               COUNT(*)::bigint AS created_count,
+               COUNT(*) FILTER (WHERE c.published_at IS NOT NULL)::bigint AS published_count,
+               COUNT(*) FILTER (WHERE ar.workflow_status = 'PENDING_APPROVAL')::bigint AS pending_count
+        FROM cms_content c
+                 LEFT JOIN cms_content_type ct ON ct.id = c.content_type_id
+                 LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
+        WHERE (c.created_at AT TIME ZONE 'Asia/Seoul')::date &gt;= #{from}
+          AND (c.created_at AT TIME ZONE 'Asia/Seoul')::date &lt;= #{to}
+        GROUP BY COALESCE(ct.name, '미분류 템플릿')
+        ORDER BY created_count DESC, template_label ASC
+        LIMIT 20
+    </select>
+
+    <select id="listTaxonomyHierarchyRows" resultMap="taxonomyHierarchyRowMap">
+        WITH content_base AS (
+            SELECT c.id AS content_id,
+                   c.published_at,
+                   ar.workflow_status
+            FROM cms_content c
+                     LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
+            WHERE (c.created_at AT TIME ZONE 'Asia/Seoul')::date &gt;= #{from}
+              AND (c.created_at AT TIME ZONE 'Asia/Seoul')::date &lt;= #{to}
+        ),
+        mapped AS (
+            SELECT cb.content_id,
+                   cb.published_at,
+                   cb.workflow_status,
+                   n.group_id,
+                   n.id AS taxonomy_id
+            FROM content_base cb
+                     JOIN cms_content_taxonomy_map m ON m.content_id = cb.content_id
+                     JOIN cms_taxonomy_node n ON n.id = m.taxonomy_id
+        ),
+        path_map AS (
+            SELECT c.group_id,
+                   c.descendant_id AS taxonomy_id,
+                   STRING_AGG(n.name, ' > ' ORDER BY c.depth DESC, n.sort_order ASC, n.id ASC) AS taxonomy_path
+            FROM cms_taxonomy_closure c
+                     JOIN cms_taxonomy_node n ON n.id = c.ancestor_id
+            GROUP BY c.group_id, c.descendant_id
+        )
+        SELECT g.name AS group_name,
+               pm.taxonomy_path AS taxonomy_path,
+               COUNT(*)::bigint AS created_count,
+               COUNT(*) FILTER (WHERE m.published_at IS NOT NULL)::bigint AS published_count,
+               COUNT(*) FILTER (WHERE m.workflow_status = 'PENDING_APPROVAL')::bigint AS pending_count,
+               CASE WHEN COUNT(*) = 0 THEN 0.0
+                    ELSE ROUND(COUNT(*) FILTER (WHERE m.published_at IS NOT NULL) * 100.0 / COUNT(*), 1)
+                   END AS publish_rate,
+               CASE WHEN COUNT(*) = 0 THEN 0.0
+                    ELSE ROUND(COUNT(*) FILTER (WHERE m.workflow_status = 'PENDING_APPROVAL') * 100.0 / COUNT(*), 1)
+                   END AS pending_rate
+        FROM mapped m
+                 JOIN cms_taxonomy_group g ON g.id = m.group_id
+                 JOIN path_map pm ON pm.group_id = m.group_id AND pm.taxonomy_id = m.taxonomy_id
+        GROUP BY g.name, pm.taxonomy_path
+        ORDER BY created_count DESC, group_name ASC, taxonomy_path ASC
+        LIMIT 30
+    </select>
+</mapper>

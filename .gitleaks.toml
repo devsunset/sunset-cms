@@ -1,0 +1,13 @@
+title = "Sunset CMS gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Lockfile integrity hashes and env-var healthcheck credentials are not secrets"
+paths = [
+  '''frontend/package-lock\.json''',
+]
+regexes = [
+  '''elastic:\$\$ELASTIC_PASSWORD''',
+]

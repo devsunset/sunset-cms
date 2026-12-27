@@ -1,0 +1,29 @@
+/**
+ * MENU1 · URL `/menu1` · data-theme="menu1"
+ *
+ * 이 선택자 아래에서만 `--*` 변수를 덮어쓴다.
+ * 앱의 `bg-background`, `text-foreground`, `bg-primary`, `border-border` 등은
+ * 모두 이 값을 상속한다(컴포넌트에 색 숫자를 박지 않고 토큰만 쓰면 구역별로 바뀜).
+ */
+[data-theme='menu1'] {
+  --background: 150 30% 97%;
+  --foreground: 160 25% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 160 25% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 160 25% 14%;
+  --primary: 160 55% 36%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 158 28% 93%;
+  --secondary-foreground: 160 35% 20%;
+  --muted: 150 22% 94%;
+  --muted-foreground: 160 12% 42%;
+  --accent: 158 32% 92%;
+  --accent-foreground: 160 35% 22%;
+  --destructive: 0 72% 48%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 150 18% 88%;
+  --input: 150 18% 88%;
+  --ring: 160 55% 36%;
+  --radius: 0.5rem;
+}

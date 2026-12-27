@@ -1,0 +1,25 @@
+[Unit]
+Description=Sunset CMS MinIO
+After=sunset-network.service
+Requires=sunset-network.service
+
+[Container]
+ContainerName=sunset-minio
+Image=docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z
+Network=sunset.network
+PublishPort=127.0.0.1:9001:9001
+Exec=server /data --console-address :9001
+Secret=sunset-minio-user,type=env,target=MINIO_ROOT_USER
+Secret=sunset-minio-password,type=env,target=MINIO_ROOT_PASSWORD
+Volume=sunset-minio-data.volume:/data
+HealthCmd=mc ready local
+HealthInterval=10s
+HealthRetries=12
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

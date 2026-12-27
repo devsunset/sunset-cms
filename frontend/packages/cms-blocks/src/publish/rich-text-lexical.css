@@ -1,0 +1,251 @@
+/**
+ * Lexical `$generateHtmlFromNodes` 산출물은 에디터 안에서만 `.lexical-editor` 하위 CSS를 타는데,
+ * 미리보기·퍼블리시는 `prose`만 있어 체크 목록·목록 들여쓰기가 깨져 보일 수 있다.
+ * RichTextView 루트에 `rich-text-html`을 붙여 동일 의도의 최소 스타일을 적용한다.
+ */
+.rich-text-html ul.lexical-checklist,
+.rich-text-html ul.lexical-ul.lexical-checklist {
+  list-style: none;
+  padding-left: 0;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+.rich-text-html ul.lexical-ul:not(.lexical-checklist) {
+  list-style-type: disc;
+  list-style-position: outside;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+  padding-left: 1.5rem;
+}
+
+.rich-text-html ol.lexical-ol.lexical-ol-d1 {
+  list-style-type: decimal;
+  list-style-position: outside;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+  padding-left: 1.5rem;
+}
+
+.rich-text-html ol.lexical-ol.lexical-ol-d2 {
+  list-style-type: upper-alpha;
+  list-style-position: outside;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+  padding-left: 1.5rem;
+}
+
+.rich-text-html ol.lexical-ol.lexical-ol-d3 {
+  list-style-type: lower-alpha;
+  list-style-position: outside;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+  padding-left: 1.5rem;
+}
+
+.rich-text-html ol.lexical-ol.lexical-ol-d4 {
+  list-style-type: upper-roman;
+  list-style-position: outside;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+  padding-left: 1.5rem;
+}
+
+.rich-text-html ol.lexical-ol.lexical-ol-d5 {
+  list-style-type: lower-roman;
+  list-style-position: outside;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+  padding-left: 1.5rem;
+}
+
+.rich-text-html ol.lexical-ol:not([class*='lexical-ol-d']) {
+  list-style-type: decimal;
+  list-style-position: outside;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+  padding-left: 1.5rem;
+}
+
+/** 클래스가 날아간 경우(또는 단순 HTML ul/ol)에도 마커/번호가 보이도록 폴백 */
+.rich-text-html ul:not(.lexical-checklist) {
+  list-style-type: disc;
+  list-style-position: outside;
+  padding-left: 1.5rem;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+.rich-text-html ol {
+  list-style-type: decimal;
+  list-style-position: outside;
+  padding-left: 1.5rem;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+/** 클래스 없는 ul/ol (구버전·sanitize 후) — typography prose만으로는 표시가 약할 때 보강 */
+.rich-text-html.prose ul:not(.lexical-checklist) {
+  list-style-type: disc;
+  list-style-position: outside;
+  padding-left: 1.5rem;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+.rich-text-html.prose ol {
+  list-style-type: decimal;
+  list-style-position: outside;
+  padding-left: 1.5rem;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+.rich-text-html li.lexical-listitem:not([role='checkbox']) {
+  margin-top: 0.125em;
+  margin-bottom: 0.125em;
+  display: list-item;
+}
+
+.rich-text-html ul.lexical-checklist > li.lexical-listitem[role='checkbox'] {
+  position: relative;
+  list-style: none;
+  outline: none;
+  display: block;
+  min-height: 1.5em;
+  margin-left: 0.35em;
+  margin-right: 0.35em;
+  padding-left: 1.75rem;
+  padding-right: 0.35rem;
+}
+
+.rich-text-html ul.lexical-checklist > li.lexical-listitem[role='checkbox'] > * {
+  margin-left: 0.15em;
+}
+
+.rich-text-html ul.lexical-checklist > li.lexical-listitem-unchecked:before,
+.rich-text-html ul.lexical-checklist > li.lexical-listitem-checked:before {
+  content: '\200B';
+  width: 0.9em;
+  height: 0.9em;
+  top: 50%;
+  left: 0;
+  cursor: default;
+  display: block;
+  background-size: cover;
+  position: absolute;
+  transform: translateY(-50%);
+}
+
+.rich-text-html ul.lexical-checklist > li.lexical-listitem-unchecked:before {
+  border: 1px solid hsl(var(--border, 214 32% 91%));
+  border-radius: 2px;
+  background-color: hsl(var(--background, 0 0% 100%));
+}
+
+.rich-text-html ul.lexical-checklist > li.lexical-listitem-checked {
+  text-decoration: line-through;
+}
+
+.rich-text-html ul.lexical-checklist > li.lexical-listitem-checked:before {
+  border: 1px solid hsl(var(--primary, 221.2 83.2% 53.3%));
+  border-radius: 2px;
+  background-color: hsl(var(--primary, 221.2 83.2% 53.3%));
+}
+
+.rich-text-html ul.lexical-checklist > li.lexical-listitem-checked:after {
+  content: '';
+  border-color: hsl(var(--primary-foreground, 210 40% 98%));
+  border-style: solid;
+  position: absolute;
+  display: block;
+  top: 45%;
+  width: 0.2em;
+  left: 0.35em;
+  height: 0.4em;
+  transform: translateY(-50%) rotate(45deg);
+  border-width: 0 0.1em 0.1em 0;
+}
+
+.rich-text-html .lexical-nested-listitem {
+  list-style-type: none;
+}
+
+.rich-text-html .lexical-nested-listitem:before,
+.rich-text-html .lexical-nested-listitem:after {
+  display: none !important;
+}
+
+.rich-text-html blockquote.lexical-quote {
+  border-left: 4px solid rgb(148 163 184 / 0.6);
+  padding-left: 1rem;
+  margin: 0.75em 0;
+}
+
+.rich-text-html .lexical-text-highlight {
+  background: rgb(250 204 21 / 0.45);
+}
+
+/**
+ * 테이블: globals.css 의 `.lexical-editor table.*` 와 동일 의도를 미리보기/발행 HTML에도 적용.
+ * (에디터 밖에서는 해당 규칙이 적용되지 않아 표가 ‘태그만 있고 격자가 안 보이는’ 현상이 난다.)
+ */
+.rich-text-html .lexical-table-scrollable-wrapper {
+  margin: 0.75rem 0;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.rich-text-html table.lexical-table {
+  border-collapse: collapse;
+  table-layout: auto;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  overflow: visible;
+  border-spacing: 0;
+}
+
+.rich-text-html .lexical-table-row {
+  position: relative;
+}
+
+.rich-text-html .lexical-table-cell {
+  min-width: 2.5rem;
+  max-width: 40rem;
+  border: 1px solid hsl(var(--border, 214 32% 91%));
+  padding: 6px 8px;
+  vertical-align: top;
+  box-sizing: border-box;
+  position: relative;
+  text-align: start;
+  writing-mode: horizontal-tb;
+  word-break: break-word;
+}
+
+.rich-text-html .lexical-table-cell-header {
+  background: hsl(var(--muted, 210 40% 96%));
+  font-weight: 600;
+}
+
+/** 살균된 HTML에 남은 에디터 전용 UI 래퍼는 미리보기에서 숨김 */
+.rich-text-html .lexical-table-cell-action-button-container,
+.rich-text-html .lexical-table-cell-action-wrap--inactive,
+.rich-text-html .lexical-table-cell-action-wrap--active,
+.rich-text-html .lexical-table-resizer-handle {
+  display: none !important;
+}
+
+/** Lexical 클래스가 빠진 순수 table (폴백) */
+.rich-text-html table:not(.lexical-table) {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75rem 0;
+}
+
+.rich-text-html table:not(.lexical-table) :is(td, th) {
+  border: 1px solid hsl(var(--border, 214 32% 91%));
+  padding: 6px 8px;
+  vertical-align: top;
+}
+

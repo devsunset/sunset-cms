@@ -1,0 +1,200 @@
+# ====================
+# Dependencies
+# ====================
+node_modules/
+vendor/
+.pnp/
+.pnp.js
+
+# ====================
+# Build outputs
+# ====================
+dist/
+build/
+out/
+target/
+*.jar
+!backend/gradle/wrapper/gradle-wrapper.jar
+*.war
+*.ear
+
+# ====================
+# Environment files: real env files are never committed; only templates.
+# ====================
+.env*
+!.env.example
+!**/.env.example
+
+# ====================
+# IDE / Editor
+# ====================
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+*.sublime-workspace
+*.sublime-project
+
+# ====================
+# OS files
+# ====================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# ====================
+# Logs
+# ====================
+# 저장소 루트의 logs 디렉터리만 무시(하위 경로의 `**/logs/` 폴더는 제외 — Next BFF `workflow/logs/route.ts` 등)
+/logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# ====================
+# Testing
+# ====================
+frontend/test-results/
+frontend/playwright-report/
+frontend/apps/cms-author/test-results/
+frontend/apps/cms-author/playwright-report/
+frontend/blob-report/
+coverage/
+.nyc_output/
+*.lcov
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# ====================
+# Cache
+# ====================
+.cache/
+.parcel-cache/
+.next/
+.next-dev/
+.nuxt/
+.turbo/
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
+
+# ====================
+# Container (Podman)
+# ====================
+deploy/compose/.env
+
+# ====================
+# Temporary files
+# ====================
+.claude/
+.data/
+deliverables/
+docs/architecture/
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# ====================
+# Secrets (Never commit!)
+# ====================
+*.pem
+*.key
+*.crt
+*.p12
+secrets/
+credentials/
+
+# ====================
+# Database
+# ====================
+*.sqlite
+*.sqlite3
+*.db
+
+# ====================
+# Package lock files (optional)
+# ====================
+# package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
+
+
+
+# =========================
+# Backend (Gradle/Spring)
+# =========================
+# IDE(Eclipse 등)가 생성하는 classpath 출력 — src/main/resources와 중복
+backend/**/bin/
+build/
+.gradle/
+target/
+*.class
+*.jar
+!backend/gradle/wrapper/gradle-wrapper.jar
+*.war
+*.log
+
+# Certificates (generated)
+certs/
+
+
+# =========================
+# Frontend (Next.js / npm workspaces)
+# =========================
+frontend/**/node_modules/
+frontend/**/.next/
+frontend/**/.next-dev/
+frontend/**/out/
+frontend/**/dist/
+frontend/**/.turbo/
+frontend/**/.swc/
+frontend/**/.vercel/
+frontend/**/coverage/
+frontend/**/.eslintcache
+frontend/**/.next-cache/
+
+# cms-blocks codegen outputs (generated at build/CI)
+frontend/packages/cms-blocks/src/generated/
+
+
+# Next.js / TS logs & misc
+frontend/**/npm-debug.log*
+frontend/**/yarn-debug.log*
+frontend/**/yarn-error.log*
+frontend/**/pnpm-debug.log*
+
+# Marp PDF 내보내기 (pptx는 버전 관리 가능)
+# docs/dev/presentations/*.pdf
+
+# =========================
+# IDE
+# =========================
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+
+# =========================
+# OS
+# =========================
+.DS_Store
+Thumbs.db
+
+
+.qodo 

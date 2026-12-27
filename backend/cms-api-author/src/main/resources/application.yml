@@ -1,0 +1,36 @@
+# [cms-api-author base config]
+# 공통 베이스 파일이며, 실제 상세 값은 아래 프로필 파일에서 로드된다.
+# - local: config/application-local.yml
+# - dev:   config/application-dev.yml
+# - prod:  config/application-prod.yml
+# 주의: 이 파일에는 서비스 식별자(name)와 전 프로필 공통인 Flyway 설정만 두고 환경별 값은 분리 유지한다.
+spring:
+  application:
+    name: cms-author
+  # 스키마 마이그레이션 실행 주체는 author 하나다(publish는 validate 전용, worker는 미실행).
+  # 절차·근거: docs/operations/database-migration.md
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # 시드 알림 템플릿의 ${...} 치환자를 Flyway 플레이스홀더로 오인하지 않게 끈다.
+    # 마이그레이션 SQL에서 Flyway 플레이스홀더(${...})를 쓰지 않는다.
+    placeholder-replacement: false
+    # 수동 init(구 00+01)을 적용한 기존 DB 전환용. 빈 DB에서는 무시되고 V1부터 적용된다.
+    # 기존 DB는 V2(Quartz)까지 적용된 상태로 보고 베이스라인을 잡은 뒤 V3부터 실행한다.
+    # 전 환경 전환이 끝나면 CMS_FLYWAY_BASELINE_ON_MIGRATE=false로 꺼서 오접속 DB를 막는다.
+    baseline-on-migrate: ${CMS_FLYWAY_BASELINE_ON_MIGRATE:true}
+    baseline-version: ${CMS_FLYWAY_BASELINE_VERSION:2}
+    validate-on-migrate: true
+    clean-disabled: true
+cms:
+  flyway:
+    # migrate: 이 앱이 마이그레이션을 실행한다.
+    mode: migrate
+
+# Pod liveness/readiness 프로브(/actuator/health/liveness|readiness)를
+# Kubernetes 밖(로컬·CI·Podman)에서도 노출한다.
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true

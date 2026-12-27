@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.site.cache.mapper.PublishCacheAdminMapper">
+
+    <insert id="insertFlushHistory">
+        INSERT INTO cms_publish_cache_flush_history (
+            scope,
+            reason,
+            success,
+            deleted_keys,
+            elapsed_ms,
+            redis_enabled,
+            requested_by,
+            error_message
+        )
+        VALUES (
+            #{scope},
+            #{reason},
+            #{success},
+            #{deletedKeys},
+            #{elapsedMs},
+            #{redisEnabled},
+            #{requestedBy},
+            #{errorMessage}
+        )
+    </insert>
+
+    <select id="findRecentFlushHistories" resultType="com.sunset.cms.author.site.cache.dto.row.PublishCacheFlushHistoryRow">
+        SELECT id,
+               scope,
+               reason,
+               success,
+               deleted_keys   AS deletedKeys,
+               elapsed_ms     AS elapsedMs,
+               redis_enabled  AS redisEnabled,
+               requested_by   AS requestedBy,
+               error_message  AS errorMessage,
+               created_at     AS createdAt
+        FROM cms_publish_cache_flush_history
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>
+

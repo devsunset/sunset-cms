@@ -1,0 +1,26 @@
+/**
+ * MENU2 · URL `/menu2` · data-theme="menu2"
+ * 토큰 전체를 구역 톤에 맞춤 — 컴포넌트는 Tailwind 토큰 클래스만 사용.
+ */
+[data-theme='menu2'] {
+  --background: 220 35% 98%;
+  --foreground: 222 30% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 30% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 30% 14%;
+  --primary: 221 65% 45%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 214 32% 93%;
+  --secondary-foreground: 222 40% 20%;
+  --muted: 220 28% 95%;
+  --muted-foreground: 220 14% 42%;
+  --accent: 214 40% 94%;
+  --accent-foreground: 222 47% 18%;
+  --destructive: 0 72% 48%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 220 22% 88%;
+  --input: 220 22% 88%;
+  --ring: 221 65% 45%;
+  --radius: 0.5rem;
+}

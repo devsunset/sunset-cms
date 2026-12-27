@@ -1,0 +1,9 @@
+---
+description: 프로젝트 루트 .cursor 규칙 구성 안내
+alwaysApply: true
+---
+
+# Sunset CMS – 루트 규칙
+
+- Cursor 규칙은 **프로젝트 루트 `.cursor/rules/` 에만** 두며, 여기서만 관리합니다.
+- 적용: `sunset-cms-conventions`, `sunset-cms-secure-coding`, `sunset-cms-problems-prevention`(항상), `sunset-cms-controller-layer`(**`backend/**/controller/**/*.java`** — 얇은 Controller·서비스 위임), `sunset-cms-sql-display-labels`(mapper·표시 라벨·CDATA), `sunset-cms-mybatis-generated-keys`(MyBatis INSERT·생성 PK·`RETURNING`), `sunset-cms-config-profiles`, `sunset-cms-theme-tokens`(cms-theme·퍼블리시/블록 UI 작업 시), `sunset-cms-rbac-ui-actions`(cms-author·cms-api-author에서 RBAC 버튼·`@PreAuthorize` 정렬 시) 등 나머지는 해당 파일/경로 작업 시 glob으로 자동 적용.

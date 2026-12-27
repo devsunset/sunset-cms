@@ -1,0 +1,25 @@
+[Unit]
+Description=Sunset CMS Elasticsearch
+After=sunset-network.service
+Requires=sunset-network.service
+
+[Container]
+ContainerName=sunset-elasticsearch
+Image=docker.elastic.co/elasticsearch/elasticsearch:8.17.2
+Network=sunset.network
+Environment=discovery.type=single-node
+Environment=xpack.security.enabled=true
+Environment=ES_JAVA_OPTS=-Xms512m -Xmx512m
+Secret=sunset-es-password,type=env,target=ELASTIC_PASSWORD
+Volume=sunset-es-data.volume:/usr/share/elasticsearch/data
+HealthCmd=sh -c 'curl -s -u elastic:$$ELASTIC_PASSWORD http://localhost:9200/_cluster/health | grep -q status'
+HealthInterval=15s
+HealthRetries=18
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

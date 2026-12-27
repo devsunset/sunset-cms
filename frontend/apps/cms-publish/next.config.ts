@@ -1,0 +1,65 @@
+import type { NextConfig } from 'next';
+import path from 'node:path';
+
+if (process.env.NODE_ENV === 'development') {
+  process.title = 'sunset-cms-frontend-publish-3000';
+}
+
+const nextConfig: NextConfig = {
+  output: 'standalone',
+  outputFileTracingRoot: path.join(process.cwd(), '../..'),
+  transpilePackages: ['@sunset/ui', '@sunset/cms-blocks'],
+  logging: {
+    fetches: {
+      fullUrl: true,
+    },
+  },
+  async headers() {
+    const isProd = process.env.NODE_ENV === 'production';
+    const cspMode = process.env.CSP_MODE ?? 'report-only'; // 'enforce' | 'report-only'
+    const cspReportTo = process.env.CSP_REPORT_TO; // optional
+
+    const cspReportOnly = [
+      "default-src 'self'",
+      "base-uri 'self'",
+      "frame-ancestors 'none'",
+      "object-src 'none'",
+      "img-src 'self' data: blob: https:",
+      "style-src 'self' 'unsafe-inline'",
+      "font-src 'self' data:",
+      "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
+      "connect-src 'self' https:",
+    ].join('; ');
+
+    const csp = cspReportTo
+      ? `${cspReportOnly}; report-to ${cspReportTo}`
+      : cspReportOnly;
+
+    const securityHeaders = [
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      {
+        key: 'Permissions-Policy',
+        value: 'camera=(), microphone=(), geolocation=()',
+      },
+      { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+      { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
+      { key: 'X-Frame-Options', value: 'DENY' },
+      ...(isProd
+        ? [
+            {
+              key: 'Strict-Transport-Security',
+              value: 'max-age=31536000; includeSubDomains',
+            },
+          ]
+        : []),
+      ...(cspMode === 'enforce'
+        ? [{ key: 'Content-Security-Policy', value: csp }]
+        : [{ key: 'Content-Security-Policy-Report-Only', value: csp }]),
+    ];
+
+    return [{ source: '/(.*)', headers: securityHeaders }];
+  },
+};
+
+export default nextConfig;

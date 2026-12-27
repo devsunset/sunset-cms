@@ -1,0 +1,143 @@
+# [cms-api-publish prod profile]
+# 목적: 운영 publish API 설정.
+# 특징: local/dev와 동일 키 구조를 유지하고 SSL/CORS/로그 레벨만 운영값으로 강화.
+# 운영 권장: 공개 API 접근 정책(cms.security.allow-public-*)은 보안 정책 확정 후 고정 운용.
+# prod: local과 동일 구조. 포트/SSL/CORS 등만 다르고, 환경변수로 값 주입 (기본값은 local 호환)
+openapi:
+  title: Sunset CMS Publish API
+  description: Sunset CMS Publish
+  version: v1.0.0
+
+cms:
+  publish:
+    asset-require-approval: false
+    hits:
+      stream-retention:
+        min-seconds: 3600
+        maxlen: 200000
+  redis:
+    enabled: true
+  security:
+    swagger-enabled: false
+    allow-public-content-read: true
+    allow-public-asset-read: true
+  auth:
+    duplicate-login-prevention:
+      enabled: true
+  audit:
+    enabled: false
+
+cache:
+  content-ttl-minutes: 10
+
+springdoc:
+  api-docs:
+    enabled: false
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: false
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+
+server:
+  port: 9443
+  tomcat:
+    uri-encoding: UTF-8
+    max-http-form-post-size: 2097152 # 2MB (JSON body 등 요청 크기 상한)
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+      force-request: true
+      force-response: true
+  ssl:
+    enabled: true
+    key-store: classpath:certs/server-keystore.p12
+    key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD}
+    key-store-type: PKCS12
+    trust-store: classpath:certs/truststore.p12
+    trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD}
+    trust-store-type: PKCS12
+    client-auth: need
+
+spring:
+  application:
+    name: cms-publish
+  config:
+    activate:
+      on-profile: prod
+  threads:
+    virtual:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      password: ${SPRING_DATA_REDIS_PASSWORD}
+
+mybatis:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+# prod: S3 호환 스토리지(운영 엔드포인트·ENC로 교체)
+storage:
+  type: ${CMS_STORAGE_TYPE:cloud}
+  cloud:
+    endpoint: ${STORAGE_CLOUD_ENDPOINT}
+    access-key: ${STORAGE_CLOUD_ACCESS_KEY}
+    secret-key: ${STORAGE_CLOUD_SECRET_KEY}
+    bucket: ${STORAGE_CLOUD_BUCKET:cms-files}
+    presigned-url-expiry: ${STORAGE_CLOUD_PRESIGNED_URL_EXPIRY:3600}
+  server:
+    # CMS_STORAGE_TYPE=server일 때만 사용. author와 동일 경로여야 한다.
+    bucket: ${CMS_STORAGE_SERVER_BUCKET:/sunset-cms/data/cms-storage}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  allowed-methods: "GET,POST,PUT,DELETE,PATCH,OPTIONS"
+  allowed-headers: "Authorization,Content-Type,X-Trace-Id"
+  max-age: 3600
+
+elasticsearch:
+  content-index: cms_content
+  host: ${ELASTICSEARCH_HOST}
+  port: ${ELASTICSEARCH_PORT:9200}
+  scheme: ${ELASTICSEARCH_SCHEME:https}
+  username: ${ELASTICSEARCH_USERNAME}
+  password: ${ELASTICSEARCH_PASSWORD}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: never
+
+# 로깅: 경로는 logback-spring.xml(LOG_FILE) 단일 정의. 로테이션도 logback-spring.xml
+logging:
+  level:
+    com.sunset.cms: WARN
+    org.mybatis: WARN
+    SQL_BIND: OFF
+
+security:
+  sql-injection-filter:
+    block: true
+

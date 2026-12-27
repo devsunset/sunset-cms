@@ -1,0 +1,40 @@
+{
+  "name": "cms-publish",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sunset CMS Publish frontend (DMZ/public).",
+  "type": "module",
+  "scripts": {
+    "predev": "npm run codegen -w @sunset/cms-blocks",
+    "dev": "next dev -p 3000",
+    "prebuild": "npm run codegen -w @sunset/cms-blocks",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "pretypecheck": "npm run codegen -w @sunset/cms-blocks",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sunset/api-common": "*",
+    "@sunset/cms-blocks": "*",
+    "@sunset/cms-common": "*",
+    "@sunset/cms-theme": "*",
+    "@sunset/cms-pages": "*",
+    "@sunset/ui": "*",
+    "next": "15.5.15",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^9.14.0",
+    "eslint-config-next": "15.5.15",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.14",
+    "typescript": "^5.6.3"
+  }
+}

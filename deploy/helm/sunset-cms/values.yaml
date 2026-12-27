@@ -1,0 +1,122 @@
+# Sunset CMS Helm values. Secrets are NEVER stored here.
+# Create the Secret externally (or via External Secrets) and set existingSecret.
+image:
+  registry: ""
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+  pullSecrets: []
+
+existingSecret: sunset-cms-secrets
+
+externalSecrets:
+  enabled: false
+  secretStoreRef:
+    name: ""
+    kind: ClusterSecretStore
+  remoteKey: sunset-cms/prod
+
+config:
+  springProfile: prod
+  # TLS is terminated at Ingress/reverse proxy; backends serve plain HTTP in-cluster.
+  serverSslEnabled: "false"
+  datasourceUrl: "jdbc:postgresql://postgres:5432/sunset-cms"
+  datasourceUsername: cms_user
+  redisHost: redis
+  redisPort: "6379"
+  elasticsearchHost: elasticsearch
+  elasticsearchPort: "9200"
+  elasticsearchScheme: https
+  elasticsearchUsername: elastic
+  storageType: cloud
+  storageEndpoint: "http://minio:9000"
+  storageBucket: cms-files
+  corsAllowedOrigins: ""
+  authUrl: "https://author.example.com"
+
+services:
+  apiAuthor:
+    image:
+      repository: sunset-cms-api-author
+      tag: ""
+    replicas: 1
+    port: 8081
+    resources:
+      requests: { cpu: 500m, memory: 1Gi }
+      limits: { cpu: 2, memory: 2Gi }
+  apiPublish:
+    image:
+      repository: sunset-cms-api-publish
+      tag: ""
+    replicas: 2
+    port: 8082
+    resources:
+      requests: { cpu: 500m, memory: 1Gi }
+      limits: { cpu: 2, memory: 2Gi }
+  worker:
+    # Fixed at 1. Quartz JDBC clustering guards single execution, but job
+    # idempotency is not yet audited for multi-worker HA.
+    image:
+      repository: sunset-cms-worker
+      tag: ""
+    replicas: 1
+    port: 8093
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { cpu: 1, memory: 1Gi }
+  feAuthor:
+    image:
+      repository: sunset-cms-fe-author
+      tag: ""
+    replicas: 1
+    port: 3001
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { cpu: 1, memory: 1Gi }
+  fePublish:
+    image:
+      repository: sunset-cms-fe-publish
+      tag: ""
+    replicas: 2
+    port: 3000
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { cpu: 1, memory: 1Gi }
+
+migration:
+  enabled: true
+  hookWeight: "-5"
+
+ingress:
+  publish:
+    enabled: true
+    className: ""
+    host: www.example.com
+    tlsSecretName: ""
+    annotations: {}
+  author:
+    enabled: true
+    className: ""
+    host: author.example.com
+    tlsSecretName: ""
+    annotations: {}
+
+autoscaling:
+  enabled: true
+  apiPublish: { minReplicas: 2, maxReplicas: 6, targetCPU: 70 }
+  fePublish: { minReplicas: 2, maxReplicas: 6, targetCPU: 70 }
+  feAuthor: { minReplicas: 1, maxReplicas: 3, targetCPU: 70 }
+
+networkPolicy:
+  enabled: true
+  # CIDRs/namespaces allowed to reach data services are managed outside the
+  # chart when using managed PostgreSQL/Redis/Elasticsearch/object storage.
+  dataEgressCidrs:
+    - 0.0.0.0/0
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+serviceAccount:
+  create: true
+  name: ""

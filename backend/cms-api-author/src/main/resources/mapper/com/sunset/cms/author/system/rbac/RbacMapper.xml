@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.system.rbac.mapper.RbacMapper">
+
+    <select id="selectPermissionKeys" resultType="java.lang.String">
+        SELECT resource_code || ':' || action AS perm_key
+        FROM cms_role_permission
+        WHERE role_id = #{roleId}
+    </select>
+
+    <select id="selectEnabledMenusOrdered" resultType="com.sunset.cms.author.system.rbac.dto.row.CmsMenuRow">
+        SELECT m.id,
+               m.group_label AS groupLabel,
+               m.group_sort_order AS groupSortOrder,
+               m.sort_order AS sortOrder,
+               m.label,
+               m.href,
+               m.icon_key AS iconKey,
+               m.description,
+               m.enabled,
+               m.sidebar_visible AS sidebarVisible,
+               m.resource_code AS resourceCode,
+               m.required_action AS requiredAction,
+               m.match_mode AS matchMode,
+               m.supports_excel_export AS supportsExcelExport
+        FROM cms_menu m
+        WHERE m.enabled = TRUE
+        ORDER BY m.group_sort_order, m.sort_order, m.id
+    </select>
+
+    <select id="selectMenusForRoleAccessible" resultType="com.sunset.cms.author.system.rbac.dto.row.CmsMenuRow">
+        SELECT m.id,
+               m.group_label AS groupLabel,
+               m.group_sort_order AS groupSortOrder,
+               m.sort_order AS sortOrder,
+               m.label,
+               m.href,
+               m.icon_key AS iconKey,
+               m.description,
+               m.enabled,
+               m.sidebar_visible AS sidebarVisible,
+               m.resource_code AS resourceCode,
+               m.required_action AS requiredAction,
+               m.match_mode AS matchMode,
+               m.supports_excel_export AS supportsExcelExport
+        FROM cms_menu m
+        INNER JOIN cms_role_menu_access a ON a.menu_id = m.id AND a.role_id = #{roleId} AND a.allowed = TRUE
+        WHERE m.enabled = TRUE
+          AND m.sidebar_visible = TRUE
+        ORDER BY m.group_sort_order, m.sort_order, m.id
+    </select>
+
+    <select id="selectAllMenusForAdmin" resultType="com.sunset.cms.author.system.rbac.dto.row.CmsMenuRow">
+        SELECT m.id,
+               m.group_label AS groupLabel,
+               m.group_sort_order AS groupSortOrder,
+               m.sort_order AS sortOrder,
+               m.label,
+               m.href,
+               m.icon_key AS iconKey,
+               m.description,
+               m.enabled,
+               m.sidebar_visible AS sidebarVisible,
+               m.resource_code AS resourceCode,
+               m.required_action AS requiredAction,
+               m.match_mode AS matchMode,
+               m.supports_excel_export AS supportsExcelExport
+        FROM cms_menu m
+        ORDER BY m.group_sort_order, m.sort_order, m.id
+    </select>
+
+    <update id="updateMenuDescription">
+        UPDATE cms_menu
+        SET description = #{description},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateMenuSupportsExcelExport">
+        UPDATE cms_menu
+        SET supports_excel_export = #{supportsExcelExport},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateMenuSidebarVisible">
+        UPDATE cms_menu
+        SET sidebar_visible = #{sidebarVisible},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="clearAllowExportForMenu">
+        UPDATE cms_role_menu_action
+        SET allow_export = FALSE
+        WHERE menu_id = #{menuId}
+    </update>
+
+    <select id="selectRoleIdsForMenuActions" resultType="java.lang.String">
+        SELECT DISTINCT role_id
+        FROM cms_role_menu_action
+        WHERE menu_id = #{menuId}
+    </select>
+
+    <select id="selectMenuIdsByGroupLabel" resultType="long">
+        SELECT id
+        FROM cms_menu
+        WHERE group_label = #{groupLabel}
+        ORDER BY sort_order, id
+    </select>
+
+    <update id="updateMenuSortOrder">
+        UPDATE cms_menu
+        SET sort_order = #{sortOrder},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectAllRolesOrdered" resultType="com.sunset.cms.author.system.rbac.dto.row.CmsRoleRow">
+        SELECT role_id AS id, role_id AS name
+        FROM cms_role
+        ORDER BY role_id
+    </select>
+
+    <select id="selectAllRoleMenuAccess" resultType="com.sunset.cms.author.system.rbac.dto.row.RoleMenuAccessRow">
+        SELECT role_id AS roleId, menu_id AS menuId, allowed
+        FROM cms_role_menu_access
+        ORDER BY role_id, menu_id
+    </select>
+
+    <select id="selectAllRoleMenuActions" resultType="com.sunset.cms.author.system.rbac.dto.row.RoleMenuActionRow">
+        SELECT role_id AS roleId,
+               menu_id AS menuId,
+               allow_read AS allowRead,
+               allow_create AS allowCreate,
+               allow_update AS allowUpdate,
+               allow_delete AS allowDelete,
+               allow_export AS allowExport
+        FROM cms_role_menu_action
+        ORDER BY role_id, menu_id
+    </select>
+
+    <select id="selectRoleMenuAllowed" resultType="java.lang.Boolean">
+        SELECT allowed
+        FROM cms_role_menu_access
+        WHERE role_id = #{roleId} AND menu_id = #{menuId}
+    </select>
+
+    <insert id="upsertRoleMenuAccess">
+        INSERT INTO cms_role_menu_access (role_id, menu_id, allowed)
+        VALUES (#{roleId}, #{menuId}, #{allowed})
+        ON CONFLICT (role_id, menu_id) DO UPDATE SET allowed = EXCLUDED.allowed
+    </insert>
+
+    <insert id="upsertRoleMenuAction">
+        INSERT INTO cms_role_menu_action (role_id, menu_id, allow_read, allow_create, allow_update, allow_delete,
+                                          allow_export)
+        VALUES (#{roleId}, #{menuId}, #{allowRead}, #{allowCreate}, #{allowUpdate}, #{allowDelete}, #{allowExport})
+        ON CONFLICT (role_id, menu_id) DO UPDATE SET allow_read = EXCLUDED.allow_read,
+            allow_create = EXCLUDED.allow_create,
+            allow_update = EXCLUDED.allow_update,
+            allow_delete = EXCLUDED.allow_delete,
+            allow_export = EXCLUDED.allow_export
+    </insert>
+
+    <delete id="deleteRolePermissionsByRole">
+        DELETE FROM cms_role_permission WHERE role_id = #{roleId}
+    </delete>
+
+    <insert id="insertRolePermissionsBulk">
+        INSERT INTO cms_role_permission (role_id, resource_code, action)
+        VALUES
+        <foreach collection="items" item="it" separator=",">
+            (#{roleId}, #{it.resourceCode}, #{it.action})
+        </foreach>
+        ON CONFLICT (role_id, resource_code, action) DO NOTHING
+    </insert>
+
+    <select id="selectAggregatedPermissionKeysFromMenu" resultType="java.lang.String">
+        SELECT DISTINCT z.perm_key
+        FROM (
+                 SELECT m.resource_code || ':READ' AS perm_key
+                 FROM cms_role_menu_access r
+                          INNER JOIN cms_menu m ON m.id = r.menu_id
+                          INNER JOIN cms_role_menu_action t ON t.role_id = r.role_id AND t.menu_id = r.menu_id
+                 WHERE r.role_id = #{roleId}
+                   AND r.allowed
+                   AND t.allow_read
+                 UNION ALL
+                 SELECT m.resource_code || ':CREATE'
+                 FROM cms_role_menu_access r
+                          INNER JOIN cms_menu m ON m.id = r.menu_id
+                          INNER JOIN cms_role_menu_action t ON t.role_id = r.role_id AND t.menu_id = r.menu_id
+                 WHERE r.role_id = #{roleId}
+                   AND r.allowed
+                   AND t.allow_create
+                 UNION ALL
+                 SELECT m.resource_code || ':UPDATE'
+                 FROM cms_role_menu_access r
+                          INNER JOIN cms_menu m ON m.id = r.menu_id
+                          INNER JOIN cms_role_menu_action t ON t.role_id = r.role_id AND t.menu_id = r.menu_id
+                 WHERE r.role_id = #{roleId}
+                   AND r.allowed
+                   AND t.allow_update
+                 UNION ALL
+                 SELECT m.resource_code || ':DELETE'
+                 FROM cms_role_menu_access r
+                          INNER JOIN cms_menu m ON m.id = r.menu_id
+                          INNER JOIN cms_role_menu_action t ON t.role_id = r.role_id AND t.menu_id = r.menu_id
+                 WHERE r.role_id = #{roleId}
+                   AND r.allowed
+                   AND t.allow_delete
+                 UNION ALL
+                 SELECT m.resource_code || ':EXPORT_EXCEL'
+                 FROM cms_role_menu_access r
+                          INNER JOIN cms_menu m ON m.id = r.menu_id
+                          INNER JOIN cms_role_menu_action t ON t.role_id = r.role_id AND t.menu_id = r.menu_id
+                 WHERE r.role_id = #{roleId}
+                   AND r.allowed
+                   AND t.allow_export
+             ) AS z
+    </select>
+
+</mapper>

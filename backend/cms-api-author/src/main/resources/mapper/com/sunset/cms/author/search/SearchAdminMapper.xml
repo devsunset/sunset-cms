@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.site.search.mapper.SearchAdminMapper">
+
+    <resultMap id="contentResult" type="com.sunset.cms.common.dto.response.ContentResponse">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="slug" javaType="java.lang.String"/>
+            <arg column="metadata" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
+            <arg column="status" javaType="java.lang.String"/>
+            <arg column="service_status" javaType="java.lang.String"/>
+            <arg column="workflow_status" javaType="java.lang.String"/>
+            <arg column="author_id" javaType="java.lang.String"/>
+            <arg column="site_node_id" javaType="java.lang.Long"/>
+            <arg column="content_type_id" javaType="java.lang.Long"/>
+            <arg column="version" javaType="java.lang.Integer"/>
+            <arg column="published_at" javaType="java.time.LocalDateTime"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+            <arg column="site_node_path" javaType="java.lang.String"/>
+            <arg column="site_node_name_path" javaType="java.lang.String"/>
+            <arg column="service_status_actor_username" javaType="java.lang.String"/>
+            <arg column="workflow_status_actor_username" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <select id="countPublishedContents" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_content
+        WHERE service_status = 'PUBLISHED'
+    </select>
+
+    <select id="findPublishedContentsForReindex" resultMap="contentResult">
+        SELECT id,
+               title,
+               slug,
+               metadata,
+               service_status AS status,
+               service_status,
+               CAST(NULL AS VARCHAR) AS workflow_status,
+               author_id,
+               site_node_id,
+               content_type_id,
+               version,
+               published_at::timestamp AS published_at,
+               created_at::timestamp AS created_at,
+               updated_at::timestamp AS updated_at,
+               NULL::text AS site_node_path,
+               NULL::text AS site_node_name_path,
+               NULL::text AS service_status_actor_username,
+               NULL::text AS workflow_status_actor_username
+        FROM cms_content
+        WHERE service_status = 'PUBLISHED'
+        ORDER BY id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <insert id="insertReindexHistory">
+        INSERT INTO cms_publish_search_reindex_history (
+            recreate_index,
+            success,
+            total_published,
+            indexed_count,
+            failed_count,
+            elapsed_ms,
+            requested_by,
+            error_message
+        )
+        VALUES (
+            #{recreateIndex},
+            #{success},
+            #{totalPublished},
+            #{indexedCount},
+            #{failedCount},
+            #{elapsedMs},
+            #{requestedBy},
+            #{errorMessage}
+        )
+    </insert>
+
+    <select id="findRecentReindexHistories" resultType="com.sunset.cms.author.site.search.dto.row.SearchReindexHistoryRow">
+        SELECT id,
+               recreate_index AS recreateIndex,
+               success,
+               total_published AS totalPublished,
+               indexed_count AS indexedCount,
+               failed_count AS failedCount,
+               elapsed_ms AS elapsedMs,
+               requested_by AS requestedBy,
+               error_message AS errorMessage,
+               created_at AS createdAt
+        FROM cms_publish_search_reindex_history
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

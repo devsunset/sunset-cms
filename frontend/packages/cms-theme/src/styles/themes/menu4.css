@@ -1,0 +1,25 @@
+/**
+ * MENU4 · URL `/menu4` · data-theme="menu4"
+ */
+[data-theme='menu4'] {
+  --background: 260 40% 98%;
+  --foreground: 262 28% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 262 28% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 262 28% 14%;
+  --primary: 262 58% 52%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 260 32% 94%;
+  --secondary-foreground: 262 40% 22%;
+  --muted: 260 28% 95%;
+  --muted-foreground: 262 14% 42%;
+  --accent: 260 35% 95%;
+  --accent-foreground: 262 40% 22%;
+  --destructive: 0 72% 48%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 260 22% 90%;
+  --input: 260 22% 90%;
+  --ring: 262 58% 52%;
+  --radius: 0.5rem;
+}

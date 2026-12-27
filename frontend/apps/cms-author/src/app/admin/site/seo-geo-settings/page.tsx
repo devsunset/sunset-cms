@@ -1,0 +1,344 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+
+import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import { IconFilter,IconSave } from '@/shared/components/ui-icons';
+import { confirmAction } from '@/shared/lib/confirm-action';
+
+type ApiResponse<T> = Readonly<{
+  success: boolean;
+  message?: string;
+  data: T;
+}>;
+
+type SeoConfigResponse = Readonly<{
+  siteKey: string;
+  configJson: Record<string, unknown>;
+  version: number;
+}>;
+
+type FormState = Readonly<{
+  siteBaseUrl: string;
+  robotsHost: string;
+  sitemapChunkSize: string;
+  sitemapDefaultChangefreq: string;
+  sitemapDefaultPriority: string;
+  robotsTxt: string;
+  aiTxt: string;
+  llmTxtIntro: string;
+}>;
+
+const DEFAULT_FORM: FormState = {
+  siteBaseUrl: 'https://www.example.com',
+  robotsHost: 'www.example.com',
+  sitemapChunkSize: '5000',
+  sitemapDefaultChangefreq: 'daily',
+  sitemapDefaultPriority: '0.8',
+  robotsTxt: [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /admin/',
+    'Disallow: /api/admin/',
+    'Disallow: /internal/',
+    '',
+    'User-agent: AhrefsBot',
+    'Disallow: /',
+    '',
+    'User-agent: DotBot',
+    'Disallow: /',
+    '',
+    'Crawl-delay: 2',
+    '# Sitemap URL은 worker가 siteBaseUrl 기준으로 자동 병합할 수 있습니다.',
+  ].join('\n'),
+  aiTxt: [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /admin/',
+    'Disallow: /api/admin/',
+    '',
+    'User-agent: GPTBot',
+    'Allow: /',
+    '',
+    'User-agent: ClaudeBot',
+    'Allow: /',
+    '',
+    'User-agent: PerplexityBot',
+    'Allow: /',
+    '',
+    'User-agent: CCBot',
+    'Disallow: /',
+  ].join('\n'),
+  llmTxtIntro: [
+    'Sunset CMS 공식 콘텐츠 가이드입니다.',
+    '- 우선 참고 경로: /sitemap.xml, /robots.txt, /ai.txt',
+    '- 콘텐츠 신뢰 기준: 게시 상태(PUBLISHED) 기준 문서만 사용',
+    '- 최신성 기준: 최신 수정/게시일이 최근인 콘텐츠를 우선 반영',
+    '- 금지 영역: 관리자(/admin) 및 내부 API(/api/admin) 경로',
+    '',
+    '아래 목록은 최근 발행 콘텐츠이며, 상세 본문 확인 시 해당 URL 원문을 기준으로 해석하세요.',
+  ].join('\n'),
+};
+
+function toFormState(config: Record<string, unknown>): FormState {
+  const sitemap = (config.sitemap ?? {}) as Record<string, unknown>;
+  const sitemapChunkSize = typeof sitemap.chunkSize === 'number'
+    ? String(sitemap.chunkSize)
+    : DEFAULT_FORM.sitemapChunkSize;
+  const sitemapChunkSizeFromString = typeof sitemap.chunkSize === 'string'
+    ? sitemap.chunkSize
+    : sitemapChunkSize;
+  return {
+    siteBaseUrl: typeof config.siteBaseUrl === 'string' ? config.siteBaseUrl : '',
+    robotsHost: typeof config.robotsHost === 'string' ? config.robotsHost : '',
+    sitemapChunkSize: sitemapChunkSizeFromString,
+    sitemapDefaultChangefreq: typeof sitemap.defaultChangefreq === 'string'
+      ? sitemap.defaultChangefreq
+      : DEFAULT_FORM.sitemapDefaultChangefreq,
+    sitemapDefaultPriority: typeof sitemap.defaultPriority === 'string'
+      ? sitemap.defaultPriority
+      : DEFAULT_FORM.sitemapDefaultPriority,
+    robotsTxt: typeof config.robotsTxt === 'string' ? config.robotsTxt : DEFAULT_FORM.robotsTxt,
+    aiTxt: typeof config.aiTxt === 'string' ? config.aiTxt : DEFAULT_FORM.aiTxt,
+    llmTxtIntro: typeof config.llmTxtIntro === 'string' ? config.llmTxtIntro : DEFAULT_FORM.llmTxtIntro,
+  };
+}
+
+function buildConfigJson(form: FormState): Record<string, unknown> {
+  return {
+    siteBaseUrl: form.siteBaseUrl.trim(),
+    robotsHost: form.robotsHost.trim(),
+    robotsTxt: form.robotsTxt,
+    aiTxt: form.aiTxt,
+    llmTxtIntro: form.llmTxtIntro,
+    sitemap: {
+      chunkSize: Number.parseInt(form.sitemapChunkSize, 10),
+      defaultChangefreq: form.sitemapDefaultChangefreq.trim(),
+      defaultPriority: form.sitemapDefaultPriority.trim(),
+    },
+  };
+}
+
+export default function SeoGeoSettingsPage() {
+  const { session: rbacSession } = useRbacSession();
+  const canRead = canPermission(rbacSession, 'SEO_GEO_SETTINGS', 'READ');
+  const canUpdate = canPermission(rbacSession, 'SEO_GEO_SETTINGS', 'UPDATE');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [siteKey] = useState('DEFAULT');
+  const [version, setVersion] = useState<number | null>(null);
+  const [form, setForm] = useState<FormState>(DEFAULT_FORM);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const validationMessage = useMemo(() => {
+    const chunkSize = Number.parseInt(form.sitemapChunkSize, 10);
+    if (Number.isNaN(chunkSize) || chunkSize < 100 || chunkSize > 50000) {
+      return 'sitemap 분할 크기는 100~50000 범위 정수여야 합니다.';
+    }
+    if (form.robotsTxt.trim().length > 0 && !form.robotsTxt.includes('User-agent:')) {
+      return 'robots.txt 설정에는 최소 1개 User-agent 지시문이 필요합니다.';
+    }
+    if (form.aiTxt.trim().length > 0 && !form.aiTxt.includes('User-agent:')) {
+      return 'ai.txt 설정에는 최소 1개 User-agent 지시문이 필요합니다.';
+    }
+    return null;
+  }, [form]);
+
+  useEffect(() => {
+    let active = true;
+    const run = async () => {
+      setLoading(true);
+      setMessage(null);
+      const res = await fetch(`/api/admin/site/seo-geo-settings?siteKey=${encodeURIComponent(siteKey)}`, {
+        cache: 'no-store',
+      });
+      const body = (await res.json()) as ApiResponse<SeoConfigResponse>;
+      if (!active) {
+        return;
+      }
+      if (!res.ok || !body.success) {
+        setMessage(body.message ?? '설정을 불러오지 못했습니다.');
+        setLoading(false);
+        return;
+      }
+      setVersion(body.data.version ?? 1);
+      setForm(toFormState(body.data.configJson ?? {}));
+      setLoading(false);
+    };
+    void run();
+    return () => {
+      active = false;
+    };
+  }, [siteKey]);
+
+  const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const save = async () => {
+    if (!canUpdate) {
+      setMessage('저장 권한이 없습니다.');
+      return;
+    }
+    if (validationMessage != null) {
+      setMessage(validationMessage);
+      return;
+    }
+    const confirmed = await confirmAction(
+      'SEO/GEO 메타 설정을 저장하시겠습니까?\nrobots/ai/llm/sitemap 생성 정책이 갱신되어 worker 재생성 작업에 반영됩니다.',
+    );
+    if (!confirmed) {
+      return;
+    }
+    setSaving(true);
+    setMessage(null);
+    const payload = {
+      siteKey,
+      expectedVersion: version,
+      configJson: buildConfigJson(form),
+    };
+    const res = await fetch('/api/admin/site/seo-geo-settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const body = (await res.json()) as ApiResponse<SeoConfigResponse>;
+    if (!res.ok || !body.success) {
+      setSaving(false);
+      setMessage(body.message ?? '저장에 실패했습니다.');
+      return;
+    }
+    setVersion(body.data.version ?? version);
+    setForm(toFormState(body.data.configJson ?? {}));
+    setSaving(false);
+    setMessage('저장되었습니다. worker가 sitemap index/분할 sitemap/robots/ai/llm을 갱신합니다.');
+  };
+
+  const applyDefaultSettings = () => {
+    if (!canUpdate) {
+      setMessage('수정 권한이 없습니다.');
+      return;
+    }
+    setForm(DEFAULT_FORM);
+    setMessage('Default 설정을 입력폼에 반영했습니다. 필요한 값으로 수정 후 저장하세요.');
+  };
+
+  if (loading) {
+    return <div className="rounded-xl border bg-white p-6 text-sm text-slate-600">설정을 불러오는 중...</div>;
+  }
+  if (!canRead) {
+    return <div className="rounded-xl border bg-white p-6 text-sm text-slate-600">조회 권한이 없습니다.</div>;
+  }
+
+  return (
+    <div className="space-y-4 rounded-xl border bg-white p-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-base font-semibold text-slate-900">SEO/GEO 메타 설정</h2>
+          <p className="text-xs text-slate-500">siteKey: {siteKey} / version: {version ?? 1}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="inline-flex h-10 min-w-[132px] items-center justify-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            disabled={saving || !canUpdate}
+            onClick={applyDefaultSettings}
+          >
+            <IconFilter className="mr-1 h-4 w-4" />
+            Default 설정
+          </button>
+          <button
+            type="button"
+            className="inline-flex h-10 min-w-[104px] items-center justify-center whitespace-nowrap rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white disabled:opacity-60"
+            disabled={saving || validationMessage != null || !canUpdate}
+            onClick={save}
+          >
+            <IconSave className="mr-1 h-4 w-4 text-white" />
+            {saving ? '저장 중...' : '저장'}
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <label className="space-y-1 text-sm">
+          <span className="text-slate-700">Site Base URL</span>
+          <input
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            value={form.siteBaseUrl}
+            onChange={(e) => setField('siteBaseUrl', e.target.value)}
+            placeholder="https://www.example.com"
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="text-slate-700">robots Host (optional)</span>
+          <input
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            value={form.robotsHost}
+            onChange={(e) => setField('robotsHost', e.target.value)}
+            placeholder="www.example.com"
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="text-slate-700">Sitemap Chunk Size</span>
+          <input
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            value={form.sitemapChunkSize}
+            onChange={(e) => setField('sitemapChunkSize', e.target.value)}
+            placeholder="5000"
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="text-slate-700">Sitemap Default Changefreq</span>
+          <input
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            value={form.sitemapDefaultChangefreq}
+            onChange={(e) => setField('sitemapDefaultChangefreq', e.target.value)}
+            placeholder="daily"
+          />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="text-slate-700">Sitemap Default Priority</span>
+          <input
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            value={form.sitemapDefaultPriority}
+            onChange={(e) => setField('sitemapDefaultPriority', e.target.value)}
+            placeholder="0.8"
+          />
+        </label>
+      </div>
+
+      <label className="space-y-1 text-sm">
+        <span className="text-slate-700">robots.txt</span>
+        <textarea
+          className="h-40 w-full rounded-lg border border-slate-300 p-3 font-mono text-xs"
+          value={form.robotsTxt}
+          onChange={(e) => setField('robotsTxt', e.target.value)}
+        />
+      </label>
+
+      <label className="space-y-1 text-sm">
+        <span className="text-slate-700">ai.txt</span>
+        <textarea
+          className="h-32 w-full rounded-lg border border-slate-300 p-3 font-mono text-xs"
+          value={form.aiTxt}
+          onChange={(e) => setField('aiTxt', e.target.value)}
+        />
+      </label>
+
+      <label className="space-y-1 text-sm">
+        <span className="text-slate-700">llm.txt Intro</span>
+        <textarea
+          className="h-32 w-full rounded-lg border border-slate-300 p-3 font-mono text-xs"
+          value={form.llmTxtIntro}
+          onChange={(e) => setField('llmTxtIntro', e.target.value)}
+        />
+      </label>
+
+      {validationMessage != null && (
+        <p className="text-xs text-rose-600">{validationMessage}</p>
+      )}
+      {message != null && <p className="text-xs text-slate-700">{message}</p>}
+    </div>
+  );
+}
+

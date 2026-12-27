@@ -1,0 +1,61 @@
+{{- if .Values.ingress.publish.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "sunset.fullname" . }}-publish
+  labels: {{- include "sunset.labels" . | nindent 4 }}
+  {{- with .Values.ingress.publish.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.publish.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.publish.tlsSecretName }}
+  tls:
+    - hosts: [{{ $.Values.ingress.publish.host }}]
+      secretName: {{ . }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.publish.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "sunset.fullname" . }}-fe-publish
+                port: { name: http }
+{{- end }}
+{{- if .Values.ingress.author.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "sunset.fullname" . }}-author
+  labels: {{- include "sunset.labels" . | nindent 4 }}
+  {{- with .Values.ingress.author.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.author.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.author.tlsSecretName }}
+  tls:
+    - hosts: [{{ $.Values.ingress.author.host }}]
+      secretName: {{ . }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.author.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "sunset.fullname" . }}-fe-author
+                port: { name: http }
+{{- end }}

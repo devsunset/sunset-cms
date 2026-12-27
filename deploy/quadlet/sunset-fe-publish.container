@@ -1,0 +1,23 @@
+[Unit]
+Description=Sunset CMS Publish frontend
+After=sunset-api-publish.service
+Requires=sunset-api-publish.service
+
+[Container]
+ContainerName=sunset-fe-publish
+Image=localhost/sunset-cms-fe-publish:latest
+Network=sunset.network
+PublishPort=3000:3000
+Environment=PUBLISH_API_URL=http://sunset-api-publish:8082
+ReadOnly=true
+Tmpfs=/tmp
+DropCapability=ALL
+NoNewPrivileges=true
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target
