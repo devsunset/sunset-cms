@@ -13,7 +13,7 @@ import org.apache.ibatis.annotations.Param;
 public interface GeoCitationWorkerMapper {
 
     /** 활성 인용 질의 행. */
-    record ActiveQueryRow(long id, String engine, String queryText, Long contentId) {
+    record ActiveQueryRow(Long id, String engine, String queryText, Long contentId) {
     }
 
     List<ActiveQueryRow> selectActiveQueries();

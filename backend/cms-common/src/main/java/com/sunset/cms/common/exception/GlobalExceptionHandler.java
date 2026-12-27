@@ -8,10 +8,20 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import jakarta.validation.ConstraintViolationException;
 import java.util.Map;
@@ -102,6 +112,55 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.FORBIDDEN)
                 .body(ApiResponse.error(ErrorCode.ACCESS_DENIED.getCode(), ErrorCode.ACCESS_DENIED.getMessage()));
+    }
+
+    /**
+     * 클라이언트 입력 형식 오류(타입 불일치·필수 파라미터 누락·깨진 JSON·멀티파트 오류)는
+     * 500이 아니라 400으로 응답합니다. 이 핸들러가 없으면 아래 포괄 {@code Exception}
+     * 핸들러로 떨어져 잘못된 입력이 내부 오류로 보고됩니다(8단계 API 전수 QA에서 발견).
+     * 깨진 JSON은 감사 어드바이스가 있는 author에서는 그쪽(HIGHEST_PRECEDENCE)이 먼저 처리하고,
+     * 감사 비활성인 publish에서는 이 핸들러가 처리합니다.
+     */
+    @ExceptionHandler({
+            MethodArgumentTypeMismatchException.class,
+            MissingServletRequestParameterException.class,
+            MissingServletRequestPartException.class,
+            HttpMessageNotReadableException.class,
+            MultipartException.class
+    })
+    public ResponseEntity<ApiResponse<Void>> handleBadRequest(Exception ex) {
+        log.warn("Bad request: {}: {}", ex.getClass().getSimpleName(), ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ErrorCode.INVALID_INPUT.getCode(), ErrorCode.INVALID_INPUT.getMessage()));
+    }
+
+    /** 존재하지 않는 경로. 포괄 핸들러로 떨어져 500이 되지 않게 404로 응답합니다. */
+    @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+    public ResponseEntity<ApiResponse<Void>> handleNotFound(Exception ex) {
+        log.warn("Not found: {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.error(
+                        ErrorCode.RESOURCE_NOT_FOUND.getCode(), ErrorCode.RESOURCE_NOT_FOUND.getMessage()));
+    }
+
+    /** 지원하지 않는 HTTP 메서드(405)·미디어 타입(415)·업로드 크기 초과(413). */
+    @ExceptionHandler({
+            HttpRequestMethodNotSupportedException.class,
+            HttpMediaTypeNotSupportedException.class,
+            MaxUploadSizeExceededException.class
+    })
+    public ResponseEntity<ApiResponse<Void>> handleUnsupported(Exception ex) {
+        HttpStatus status = ex instanceof HttpRequestMethodNotSupportedException
+                ? HttpStatus.METHOD_NOT_ALLOWED
+                : ex instanceof MaxUploadSizeExceededException
+                        ? HttpStatus.PAYLOAD_TOO_LARGE
+                        : HttpStatus.UNSUPPORTED_MEDIA_TYPE;
+        log.warn("Unsupported request: {}: {}", ex.getClass().getSimpleName(), ex.getMessage());
+        return ResponseEntity
+                .status(status)
+                .body(ApiResponse.error(ErrorCode.INVALID_INPUT.getCode(), ErrorCode.INVALID_INPUT.getMessage()));
     }
 
     /**
