@@ -21,7 +21,7 @@ dependencies {
     api 'org.flywaydb:flyway-database-postgresql'
 
     // AWS SDK S3
-    api platform('software.amazon.awssdk:bom:2.29.51')
+    api platform('software.amazon.awssdk:bom:2.61.7')
     api 'software.amazon.awssdk:s3'
 
     // Elasticsearch
