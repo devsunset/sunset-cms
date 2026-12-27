@@ -1,7 +1,13 @@
 'use client';
 
 import { type ReactNode, useEffect, useState } from 'react';
-import { Ban, CheckCircle2, GitCompare, ShieldCheck, XCircle } from 'lucide-react';
+import {
+  Ban,
+  CheckCircle2,
+  GitCompare,
+  ShieldCheck,
+  XCircle,
+} from 'lucide-react';
 
 import {
   openContentDiffInWindow,
@@ -28,7 +34,10 @@ function deployApprovalModalTitle(requestType: string): string {
   return '발행 결재 검토';
 }
 
-function deployApprovalRequestSubtitle(id: number, requestType: string): string {
+function deployApprovalRequestSubtitle(
+  id: number,
+  requestType: string,
+): string {
   const rt = requestType.trim().toUpperCase();
   if (rt === 'CANCEL') {
     return `발행 취소 요청 · #${id}`;
@@ -118,7 +127,8 @@ function decisionLabel(code: string): string {
 
 function requestSummaryHeadline(d: DeployDetailResponse): string {
   const firstTitle = d.items[0]?.title?.trim() ?? '';
-  const base = firstTitle.length > 0 ? firstTitle : deployApprovalHeadlineFallback(d);
+  const base =
+    firstTitle.length > 0 ? firstTitle : deployApprovalHeadlineFallback(d);
   const rest = Math.max(0, (d.items?.length ?? 0) - 1);
   return rest > 0 ? `${base} 외 ${rest}건` : base;
 }
@@ -148,7 +158,10 @@ function DetailBody({
             <ShieldCheck className="h-5 w-5" aria-hidden />
           </span>
           <div className="min-w-0">
-            <h2 id="deploy-approval-modal-title" className="text-base font-semibold text-slate-900">
+            <h2
+              id="deploy-approval-modal-title"
+              className="text-base font-semibold text-slate-900"
+            >
               {modalTitle}
             </h2>
             <p className="text-xs text-slate-500">{requestSubtitle}</p>
@@ -158,8 +171,12 @@ function DetailBody({
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 pb-4">
         <div className="rounded-xl border border-sky-100 bg-sky-50/80 p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-800/80">신청 내용</p>
-          <p className="mt-1 text-sm font-semibold text-slate-900">{headline}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-800/80">
+            신청 내용
+          </p>
+          <p className="mt-1 text-sm font-semibold text-slate-900">
+            {headline}
+          </p>
 
           <div className="mt-3 overflow-hidden rounded-lg border border-sky-200/80 bg-white/80 shadow-sm">
             <table className="w-full table-fixed border-collapse text-left text-xs">
@@ -193,7 +210,8 @@ function DetailBody({
                 <tr
                   className={cn(
                     'border-b border-sky-100/90',
-                    !(d.message != null && d.message.trim().length > 0) && 'border-b-0',
+                    !(d.message != null && d.message.trim().length > 0) &&
+                      'border-b-0',
                   )}
                 >
                   <th
@@ -211,7 +229,9 @@ function DetailBody({
                   >
                     상태
                   </th>
-                  <td className="min-w-0 px-3 py-2.5 align-middle text-slate-900">{deployStatusLabel(d.status)}</td>
+                  <td className="min-w-0 px-3 py-2.5 align-middle text-slate-900">
+                    {deployStatusLabel(d.status)}
+                  </td>
                 </tr>
                 {d.message != null && d.message.trim().length > 0 ? (
                   <tr>
@@ -232,70 +252,100 @@ function DetailBody({
         </div>
 
         <div>
-          <p className="mb-2 text-xs font-semibold text-slate-700">대상 콘텐츠</p>
+          <p className="mb-2 text-xs font-semibold text-slate-700">
+            대상 콘텐츠
+          </p>
           {isCancelFlow ? (
-            <p className="mb-2 text-[11px] text-slate-500">퍼블리시된 라이브(마스터) 기준으로 확인합니다.</p>
+            <p className="mb-2 text-[11px] text-slate-500">
+              퍼블리시된 라이브(마스터) 기준으로 확인합니다.
+            </p>
           ) : null}
           <div className="space-y-2">
             {d.items.map((it) => {
-              const publishedUrlText = buildPublishedContentUrlDisplay(it.siteNodePath, it.slug);
+              const publishedUrlText = buildPublishedContentUrlDisplay(
+                it.siteNodePath,
+                it.slug,
+              );
               return (
-              <div
-                key={it.itemId}
-                className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-slate-900">{it.title || `콘텐츠 #${it.contentId}`}</p>
-                  <p className="mt-1 break-all font-mono text-[11px] leading-snug text-slate-700">
-                    {publishedUrlText.length > 0 ? publishedUrlText : '—'}
-                  </p>
-                </div>
-                {canReviewRequest ? (
-                  <div className="flex shrink-0 flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="inline-flex items-center gap-1.5 rounded-lg text-xs"
-                      title={isCancelFlow ? '라이브(마스터) 미리보기' : '작업 리비전 미리보기'}
-                      onClick={() =>
-                        isCancelFlow
-                          ? openContentLivePreviewInWindow(it.contentId, it.slug)
-                          : openContentRevisionPreviewInWindow(it.contentId, it.slug)
-                      }
-                    >
-                      <IconEye className="h-3.5 w-3.5 text-slate-600" aria-hidden />
-                      미리보기
-                    </Button>
-                    {isCancelFlow ? null : (
+                <div
+                  key={it.itemId}
+                  className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-slate-900">
+                      {it.title || `콘텐츠 #${it.contentId}`}
+                    </p>
+                    <p className="mt-1 break-all font-mono text-[11px] leading-snug text-slate-700">
+                      {publishedUrlText.length > 0 ? publishedUrlText : '—'}
+                    </p>
+                  </div>
+                  {canReviewRequest ? (
+                    <div className="flex shrink-0 flex-wrap gap-2">
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         className="inline-flex items-center gap-1.5 rounded-lg text-xs"
-                        onClick={() => openContentDiffInWindow(it.contentId)}
+                        title={
+                          isCancelFlow
+                            ? '라이브(마스터) 미리보기'
+                            : '작업 리비전 미리보기'
+                        }
+                        onClick={() =>
+                          isCancelFlow
+                            ? openContentLivePreviewInWindow(
+                                it.contentId,
+                                it.slug,
+                              )
+                            : openContentRevisionPreviewInWindow(
+                                it.contentId,
+                                it.slug,
+                              )
+                        }
                       >
-                        <GitCompare className="h-3.5 w-3.5 text-slate-600" aria-hidden />
-                        Diff
+                        <IconEye
+                          className="h-3.5 w-3.5 text-slate-600"
+                          aria-hidden
+                        />
+                        미리보기
                       </Button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex shrink-0 flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="inline-flex items-center gap-1.5 rounded-lg text-xs"
-                      title="라이브(마스터) 미리보기"
-                      onClick={() => openContentLivePreviewInWindow(it.contentId, it.slug)}
-                    >
-                      <IconEye className="h-3.5 w-3.5 text-slate-600" aria-hidden />
-                      미리보기
-                    </Button>
-                  </div>
-                )}
-              </div>
+                      {isCancelFlow ? null : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="inline-flex items-center gap-1.5 rounded-lg text-xs"
+                          onClick={() => openContentDiffInWindow(it.contentId)}
+                        >
+                          <GitCompare
+                            className="h-3.5 w-3.5 text-slate-600"
+                            aria-hidden
+                          />
+                          Diff
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex shrink-0 flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="inline-flex items-center gap-1.5 rounded-lg text-xs"
+                        title="라이브(마스터) 미리보기"
+                        onClick={() =>
+                          openContentLivePreviewInWindow(it.contentId, it.slug)
+                        }
+                      >
+                        <IconEye
+                          className="h-3.5 w-3.5 text-slate-600"
+                          aria-hidden
+                        />
+                        미리보기
+                      </Button>
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -305,9 +355,14 @@ function DetailBody({
           <p className="mb-2 text-xs font-semibold text-slate-700">결재 이력</p>
           <div className="space-y-3">
             {d.stages.map((st) => (
-              <div key={st.stageNo} className="rounded-lg border border-slate-200 bg-slate-50/50 p-3">
+              <div
+                key={st.stageNo}
+                className="rounded-lg border border-slate-200 bg-slate-50/50 p-3"
+              >
                 <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-semibold text-slate-800">{st.stageNo}단계</span>
+                  <span className="font-semibold text-slate-800">
+                    {st.stageNo}단계
+                  </span>
                   <span className="text-slate-500">({ruleLabel(st.rule)})</span>
                   <span className="rounded bg-white px-1.5 py-0.5 text-[10px] text-slate-600 ring-1 ring-slate-200">
                     {st.status}
@@ -316,11 +371,15 @@ function DetailBody({
                 <ul className="space-y-1.5">
                   {st.approvers.map((a) => (
                     <li key={a.id} className="text-xs text-slate-700">
-                      <span className="font-medium">{a.username ?? a.userId}</span>
+                      <span className="font-medium">
+                        {a.username ?? a.userId}
+                      </span>
                       <span className="mx-1 text-slate-400">·</span>
                       <span>{decisionLabel(a.decision)}</span>
                       {a.decidedAt == null ? null : (
-                        <span className="ml-1 text-slate-500">{formatDateTimeDisplay(a.decidedAt)}</span>
+                        <span className="ml-1 text-slate-500">
+                          {formatDateTimeDisplay(a.decidedAt)}
+                        </span>
                       )}
                       {a.comment != null && a.comment.trim().length > 0 ? (
                         <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-950 shadow-sm">
@@ -329,9 +388,23 @@ function DetailBody({
                               className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800 ring-1 ring-amber-200"
                               aria-hidden
                             >
-                              <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M7.5 11.5c0 2.5-1.5 4.5-3.5 5.5v-2c1-.8 1.5-2 1.5-3.5V8.5h5v3z" strokeLinecap="round" strokeLinejoin="round" />
-                                <path d="M17.5 11.5c0 2.5-1.5 4.5-3.5 5.5v-2c1-.8 1.5-2 1.5-3.5V8.5h5v3z" strokeLinecap="round" strokeLinejoin="round" />
+                              <svg
+                                viewBox="0 0 24 24"
+                                className="h-3 w-3"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                              >
+                                <path
+                                  d="M7.5 11.5c0 2.5-1.5 4.5-3.5 5.5v-2c1-.8 1.5-2 1.5-3.5V8.5h5v3z"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                                <path
+                                  d="M17.5 11.5c0 2.5-1.5 4.5-3.5 5.5v-2c1-.8 1.5-2 1.5-3.5V8.5h5v3z"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
                               </svg>
                             </span>
                             <div className="min-w-0">
@@ -371,7 +444,7 @@ function DetailBody({
                 'min-h-[72px] w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900',
                 'shadow-sm placeholder:text-slate-400',
                 'outline-none transition-colors',
-                'focus:border-slate-300 focus:ring-2 focus:ring-[#2156e1]/20',
+                'focus:border-slate-300 focus:ring-2 focus:ring-ring/20',
               )}
               required
               aria-required
@@ -383,7 +456,9 @@ function DetailBody({
         ) : null}
       </div>
 
-      <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-3">{footer}</div>
+      <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-3">
+        {footer}
+      </div>
     </div>
   );
 }
@@ -395,7 +470,12 @@ type Props = Readonly<{
   onResolved: () => void;
 }>;
 
-export function DeployApprovalReviewModal({ open, requestId, onClose, onResolved }: Props) {
+export function DeployApprovalReviewModal({
+  open,
+  requestId,
+  onClose,
+  onResolved,
+}: Props) {
   const { push } = useToast();
   const queryClient = useQueryClient();
   const { data, isLoading, error, refetch } = useDeployDetail(requestId, open);
@@ -420,12 +500,15 @@ export function DeployApprovalReviewModal({ open, requestId, onClose, onResolved
       if (c.length === 0) {
         throw new Error('결재 의견을 입력해 주세요.');
       }
-      const res = await apiFetchJson<null>(`/api/admin/content/deploy/${requestId}/approve`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ comment: c }),
-      });
+      const res = await apiFetchJson<null>(
+        `/api/admin/content/deploy/${requestId}/approve`,
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ comment: c }),
+        },
+      );
       if (!res.success) {
         throw new Error(res.message || '승인 처리에 실패했습니다.');
       }
@@ -437,7 +520,11 @@ export function DeployApprovalReviewModal({ open, requestId, onClose, onResolved
       onClose();
     },
     onError: (e: Error) => {
-      push({ title: '승인 실패', description: e.message, variant: 'destructive' });
+      push({
+        title: '승인 실패',
+        description: e.message,
+        variant: 'destructive',
+      });
     },
   });
 
@@ -448,12 +535,15 @@ export function DeployApprovalReviewModal({ open, requestId, onClose, onResolved
       if (c.length === 0) {
         throw new Error('결재 의견을 입력해 주세요.');
       }
-      const res = await apiFetchJson<null>(`/api/admin/content/deploy/${requestId}/reject`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ comment: c }),
-      });
+      const res = await apiFetchJson<null>(
+        `/api/admin/content/deploy/${requestId}/reject`,
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ comment: c }),
+        },
+      );
       if (!res.success) {
         throw new Error(res.message || '반려 처리에 실패했습니다.');
       }
@@ -465,7 +555,11 @@ export function DeployApprovalReviewModal({ open, requestId, onClose, onResolved
       onClose();
     },
     onError: (e: Error) => {
-      push({ title: '반려 실패', description: e.message, variant: 'destructive' });
+      push({
+        title: '반려 실패',
+        description: e.message,
+        variant: 'destructive',
+      });
     },
   });
 
@@ -476,12 +570,15 @@ export function DeployApprovalReviewModal({ open, requestId, onClose, onResolved
       if (c.length === 0) {
         throw new Error('요청 취소 사유를 입력해 주세요.');
       }
-      const res = await apiFetchJson<null>(`/api/admin/content/deploy/${requestId}/cancel`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ comment: c }),
-      });
+      const res = await apiFetchJson<null>(
+        `/api/admin/content/deploy/${requestId}/cancel`,
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ comment: c }),
+        },
+      );
       if (!res.success) {
         throw new Error(res.message || '취소에 실패했습니다.');
       }
@@ -493,11 +590,16 @@ export function DeployApprovalReviewModal({ open, requestId, onClose, onResolved
       onClose();
     },
     onError: (e: Error) => {
-      push({ title: '취소 실패', description: e.message, variant: 'destructive' });
+      push({
+        title: '취소 실패',
+        description: e.message,
+        variant: 'destructive',
+      });
     },
   });
 
-  const busy = approveMut.isPending || rejectMut.isPending || cancelMut.isPending;
+  const busy =
+    approveMut.isPending || rejectMut.isPending || cancelMut.isPending;
   const hasApprovalComment = actionComment.trim().length > 0;
 
   const modalBody = (() => {
@@ -509,7 +611,10 @@ export function DeployApprovalReviewModal({ open, requestId, onClose, onResolved
       );
     }
     if (error != null) {
-      const errorMessage = error instanceof Error ? error.message : '요청 처리 중 오류가 발생했습니다.';
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : '요청 처리 중 오류가 발생했습니다.';
       return (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-6 py-8 text-sm text-rose-900">
           {errorMessage}
@@ -551,7 +656,9 @@ export function DeployApprovalReviewModal({ open, requestId, onClose, onResolved
                 className="inline-flex items-center gap-1.5 rounded-lg border-amber-300 bg-amber-50/90 font-medium text-amber-950 shadow-sm hover:bg-amber-100 focus-visible:ring-amber-400/40"
                 disabled={busy || !hasApprovalComment}
                 onClick={async () => {
-                  const ok = await confirmAction(cancelRequestWithdrawConfirmMessage(data.requestType));
+                  const ok = await confirmAction(
+                    cancelRequestWithdrawConfirmMessage(data.requestType),
+                  );
                   if (!ok) return;
                   void cancelMut.mutateAsync();
                 }}
@@ -568,18 +675,24 @@ export function DeployApprovalReviewModal({ open, requestId, onClose, onResolved
                 disabled={busy || !hasApprovalComment}
                 onClick={() => void rejectMut.mutateAsync()}
               >
-                <XCircle className="h-4 w-4 shrink-0 text-rose-700" aria-hidden />
+                <XCircle
+                  className="h-4 w-4 shrink-0 text-rose-700"
+                  aria-hidden
+                />
                 반려 처리
               </Button>
             ) : null}
             {data.canApprove ? (
               <Button
                 type="button"
-                className="inline-flex items-center gap-1.5 rounded-lg !border-0 !bg-[#2156e1] !text-white shadow-sm hover:!bg-[#1a47c4] focus-visible:ring-[#2156e1]/50"
+                className="inline-flex items-center gap-1.5 rounded-lg !border-0 !bg-primary !text-primary-foreground shadow-sm hover:brightness-110 focus-visible:ring-ring/50"
                 disabled={busy || !hasApprovalComment}
                 onClick={() => void approveMut.mutateAsync()}
               >
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-white" aria-hidden />
+                <CheckCircle2
+                  className="h-4 w-4 shrink-0 text-white"
+                  aria-hidden
+                />
                 {approvePrimaryButtonLabel(data.requestType)}
               </Button>
             ) : null}

@@ -5,18 +5,26 @@ import Link from 'next/link';
 
 import { usePendingApprovalList } from '@/features/content/content/hooks/useContents';
 import { openContentDiffInWindow } from '@/features/content/content/lib/content-review-windows';
-import { approveContentApproval, rejectContentApproval } from '@/features/content/content/services/content';
-import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  approveContentApproval,
+  rejectContentApproval,
+} from '@/features/content/content/services/content';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  PaginationNumberBar,
+  SystemGridToolbar,
+} from '@/shared/components/ListPaging';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
 import { runWithGlobalLoading } from '@/shared/lib/global-loading-store';
 import { useTransitionGlobalLoading } from '@/shared/lib/use-transition-global-loading';
 
-import { Button } from '@sunset/ui';
+import { Button, EmptyState, ErrorState, TableSkeleton } from '@sunset/ui';
 import { useQueryClient } from '@tanstack/react-query';
-
-const PAGE_SIZE = 20;
 
 export default function PendingApprovalsPage() {
   const queryClient = useQueryClient();
@@ -26,6 +34,7 @@ export default function PendingApprovalsPage() {
   const [isPending, startTransition] = useTransition();
   useTransitionGlobalLoading(isPending);
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectComment, setRejectComment] = useState('');
@@ -42,17 +51,20 @@ export default function PendingApprovalsPage() {
     }>
   >([]);
 
-  const { data, error } = usePendingApprovalList(page, PAGE_SIZE);
+  const { data, error, isLoading, refetch } = usePendingApprovalList(
+    page,
+    pageSize,
+  );
   useToastQueryError(error, { title: '승인 대기 목록을 불러오지 못했습니다' });
 
   const items = data?.success ? (data.data?.items ?? []) : [];
   const total = data?.success ? (data.data?.total ?? 0) : 0;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const hasPrev = page > 0;
-  const hasMore = page + 1 < totalPages;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   const toggleSelection = (id: number) => {
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
   };
 
   const runApprove = (targets: number[]) => {
@@ -80,10 +92,17 @@ export default function PendingApprovalsPage() {
         message?: string;
       }> = [];
       for (const id of targets) {
-        const res = await runWithGlobalLoading(() => approveContentApproval(id));
+        const res = await runWithGlobalLoading(() =>
+          approveContentApproval(id),
+        );
         if (res.success) {
           ok += 1;
-          logs.push({ id, action: 'APPROVE', success: true, at: new Date().toISOString() });
+          logs.push({
+            id,
+            action: 'APPROVE',
+            success: true,
+            at: new Date().toISOString(),
+          });
         } else {
           fail += 1;
           logs.push({
@@ -102,7 +121,9 @@ export default function PendingApprovalsPage() {
       });
       setSelectedIds([]);
       setRecentActions((prev) => [...logs, ...prev].slice(0, 20));
-      await queryClient.invalidateQueries({ queryKey: ['author-contents-pending'] });
+      await queryClient.invalidateQueries({
+        queryKey: ['author-contents-pending'],
+      });
       await queryClient.invalidateQueries({ queryKey: ['author-contents'] });
     });
   };
@@ -134,7 +155,12 @@ export default function PendingApprovalsPage() {
         );
         if (res.success) {
           ok += 1;
-          logs.push({ id, action: 'REJECT', success: true, at: new Date().toISOString() });
+          logs.push({
+            id,
+            action: 'REJECT',
+            success: true,
+            at: new Date().toISOString(),
+          });
         } else {
           fail += 1;
           logs.push({
@@ -153,7 +179,9 @@ export default function PendingApprovalsPage() {
       });
       setSelectedIds([]);
       setRecentActions((prev) => [...logs, ...prev].slice(0, 20));
-      await queryClient.invalidateQueries({ queryKey: ['author-contents-pending'] });
+      await queryClient.invalidateQueries({
+        queryKey: ['author-contents-pending'],
+      });
       await queryClient.invalidateQueries({ queryKey: ['author-contents'] });
     });
   };
@@ -162,7 +190,9 @@ export default function PendingApprovalsPage() {
     <div className="w-full space-y-4">
       <div className="flex items-center justify-end">
         <Link href="/admin/content/contents">
-          <Button variant="outline" size="sm">콘텐츠 목록으로</Button>
+          <Button variant="outline" size="sm">
+            콘텐츠 목록으로
+          </Button>
         </Link>
       </div>
 
@@ -178,7 +208,9 @@ export default function PendingApprovalsPage() {
                   else setSelectedIds(items.map((x) => x.id));
                 }}
               >
-                {selectedIds.length === items.length && items.length > 0 ? '전체 해제' : '전체 선택'}
+                {selectedIds.length === items.length && items.length > 0
+                  ? '전체 해제'
+                  : '전체 선택'}
               </Button>
               <Button
                 variant="outline"
@@ -204,9 +236,46 @@ export default function PendingApprovalsPage() {
           ) : null}
         </div>
 
+        <SystemGridToolbar
+          pageSize={pageSize}
+          pageSizeOptions={[10, 20, 50]}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setPage(0);
+          }}
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          rowCount={items.length}
+        />
+        {isLoading && items.length === 0 ? (
+          <TableSkeleton rows={5} columns={3} />
+        ) : null}
+        {!isLoading && error && items.length === 0 ? (
+          <ErrorState
+            compact
+            title="승인 대기 목록을 불러오지 못했습니다."
+            onRetry={() => void refetch()}
+          />
+        ) : null}
+        {!isLoading && !error && items.length === 0 ? (
+          <EmptyState
+            compact
+            title="승인 대기 중인 콘텐츠가 없습니다."
+            description="결재 상신된 콘텐츠가 있으면 여기에 표시됩니다."
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link href="/admin/content/contents">콘텐츠 목록으로</Link>
+              </Button>
+            }
+          />
+        ) : null}
         <div className="space-y-1">
           {items.map((item) => (
-            <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-100 px-2 py-2">
+            <div
+              key={item.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-100 px-2 py-2"
+            >
               <div className="flex items-center gap-2">
                 {canUpdate ? (
                   <input
@@ -216,7 +285,10 @@ export default function PendingApprovalsPage() {
                   />
                 ) : null}
                 {canUpdate ? (
-                  <Link href={`/admin/content/contents/studio/${item.id}`} className="text-sm text-blue-700 hover:underline">
+                  <Link
+                    href={`/admin/content/contents/studio/${item.id}`}
+                    className="text-sm text-blue-700 hover:underline"
+                  >
                     #{item.id} {item.title}
                   </Link>
                 ) : (
@@ -236,7 +308,12 @@ export default function PendingApprovalsPage() {
                 </Button>
                 {canUpdate ? (
                   <>
-                    <Button variant="outline" size="sm" disabled={isPending} onClick={() => runApprove([item.id])}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={isPending}
+                      onClick={() => runApprove([item.id])}
+                    >
                       승인
                     </Button>
                     <Button
@@ -258,25 +335,23 @@ export default function PendingApprovalsPage() {
           ))}
         </div>
 
-        <div className="mt-3 flex items-center justify-between">
-          <span className="text-xs text-slate-500">
-            총 {total}건 · {totalPages}페이지 중 {page + 1}페이지
-          </span>
-          <div className="flex gap-1">
-            <Button variant="outline" size="sm" disabled={!hasPrev || isPending} onClick={() => setPage((p) => Math.max(0, p - 1))}>
-              이전
-            </Button>
-            <Button variant="outline" size="sm" disabled={!hasMore || isPending} onClick={() => setPage((p) => p + 1)}>
-              다음
-            </Button>
-          </div>
-        </div>
+        <PaginationNumberBar
+          className="mt-3"
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          onPageChange={setPage}
+        />
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="mb-2 text-sm font-semibold text-slate-900">최근 처리 이력</h2>
+        <h2 className="mb-2 text-sm font-semibold text-slate-900">
+          최근 처리 이력
+        </h2>
         {recentActions.length === 0 ? (
-          <p className="text-sm text-slate-500">이 화면에서 수행한 처리 이력이 없습니다.</p>
+          <p className="text-sm text-slate-500">
+            이 화면에서 수행한 처리 이력이 없습니다.
+          </p>
         ) : (
           <div className="space-y-1">
             {recentActions.map((log, idx) => (
@@ -284,11 +359,17 @@ export default function PendingApprovalsPage() {
                 key={`${log.id}-${log.action}-${log.at}-${idx}`}
                 className="flex flex-wrap items-center justify-between rounded-md border border-slate-100 px-2 py-1 text-xs"
               >
-                <span className={log.success ? 'text-emerald-700' : 'text-rose-700'}>
+                <span
+                  className={log.success ? 'text-emerald-700' : 'text-rose-700'}
+                >
                   #{log.id} {log.action} {log.success ? '성공' : '실패'}
                 </span>
-                <span className="text-slate-500">{new Date(log.at).toLocaleString()}</span>
-                {log.message && <span className="w-full text-slate-500">{log.message}</span>}
+                <span className="text-slate-500">
+                  {new Date(log.at).toLocaleString()}
+                </span>
+                {log.message && (
+                  <span className="w-full text-slate-500">{log.message}</span>
+                )}
               </div>
             ))}
           </div>
@@ -302,17 +383,29 @@ export default function PendingApprovalsPage() {
         innerClassName="w-full max-w-md"
       >
         <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-lg">
-          <h3 id="pending-page-approve-confirm-title" className="text-base font-semibold text-slate-900">
+          <h3
+            id="pending-page-approve-confirm-title"
+            className="text-base font-semibold text-slate-900"
+          >
             승인 실행 확인
           </h3>
           <p className="mt-2 text-sm text-slate-600">
-            선택한 {approveTargetIds.length}건을 승인하여 라이브에 반영합니다. 계속 진행할까요?
+            선택한 {approveTargetIds.length}건을 승인하여 라이브에 반영합니다.
+            계속 진행할까요?
           </p>
           <div className="mt-4 flex justify-end gap-2">
-            <Button variant="outline" size="sm" onClick={() => setApproveConfirmOpen(false)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setApproveConfirmOpen(false)}
+            >
               취소
             </Button>
-            <Button size="sm" disabled={isPending} onClick={runApproveConfirmed}>
+            <Button
+              size="sm"
+              disabled={isPending}
+              onClick={runApproveConfirmed}
+            >
               승인 실행
             </Button>
           </div>
@@ -326,7 +419,10 @@ export default function PendingApprovalsPage() {
         innerClassName="w-full max-w-lg"
       >
         <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-lg">
-          <h3 id="pending-page-reject-title" className="text-base font-semibold text-slate-900">
+          <h3
+            id="pending-page-reject-title"
+            className="text-base font-semibold text-slate-900"
+          >
             반려 사유 입력
           </h3>
           <textarea
@@ -336,10 +432,19 @@ export default function PendingApprovalsPage() {
             placeholder="반려 사유"
           />
           <div className="mt-3 flex justify-end gap-2">
-            <Button variant="outline" size="sm" onClick={() => setRejectModalOpen(false)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setRejectModalOpen(false)}
+            >
               취소
             </Button>
-            <Button size="sm" variant="destructive" disabled={isPending} onClick={runReject}>
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={isPending}
+              onClick={runReject}
+            >
               반려 실행
             </Button>
           </div>

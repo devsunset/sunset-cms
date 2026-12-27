@@ -1,19 +1,42 @@
 'use client';
 
-import { type Dispatch, type ReactNode, type SetStateAction, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 
 import { useAuthors } from '@/features/site/authors/hooks/useAuthors';
 import type { AuthorWriteRequest } from '@/features/site/authors/types';
 import { useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { AdminImageAssetPickerModal } from '@/shared/components/admin-pickers/AdminImageAssetPickerModal';
 import { AdminScrollableModalCard } from '@/shared/components/AdminScrollableModalCard';
-import { FILTER_CONTROL_CLASS, TextField } from '@/shared/components/FilterControls';
-import { PageSizeSearchRow, PaginationNumberBar, SystemGridToolbar } from '@/shared/components/ListPaging';
+import {
+  FILTER_CONTROL_CLASS,
+  TextField,
+} from '@/shared/components/FilterControls';
+import {
+  PageSizeSearchRow,
+  PaginationNumberBar,
+  SystemGridToolbar,
+} from '@/shared/components/ListPaging';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconGrid, IconPlus, IconRotateCcw, IconSave, IconSearch, IconTrash, IconX } from '@/shared/components/ui-icons';
+import {
+  IconGrid,
+  IconPlus,
+  IconRotateCcw,
+  IconSave,
+  IconSearch,
+  IconTrash,
+  IconX,
+} from '@/shared/components/ui-icons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { GRID_ROW_LINK_BUTTON_CLASS } from '@/shared/lib/grid-row-link-class';
 import { normalizeApiResponse } from '@/shared/lib/normalize-api-response';
@@ -27,7 +50,12 @@ type Row = Record<string, unknown>;
 function toDisplayText(value: unknown): string {
   if (value == null) return '';
   if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') return String(value);
+  if (
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    typeof value === 'bigint'
+  )
+    return String(value);
   try {
     return JSON.stringify(value);
   } catch {
@@ -68,12 +96,22 @@ const AUTHOR_FILTER_EXCLUDED_KEYS = new Set(['profileImageUrl']);
 
 const authorCenteredColumnKeys = new Set(['active']);
 
-function renderAuthorFilterField(field: CrudField, value: string, onChange: (value: string) => void) {
+function renderAuthorFilterField(
+  field: CrudField,
+  value: string,
+  onChange: (value: string) => void,
+) {
   if (field.type === 'checkbox') {
     return (
       <label key={field.key} className="space-y-1">
-        <span className="mb-1 block text-xs font-semibold text-slate-600">{field.label}</span>
-        <Select className={FILTER_CONTROL_CLASS} value={value} onChange={(e) => onChange(e.target.value)}>
+        <span className="mb-1 block text-xs font-semibold text-slate-600">
+          {field.label}
+        </span>
+        <Select
+          className={FILTER_CONTROL_CLASS}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        >
           <option value="">전체</option>
           <option value="true">사용</option>
           <option value="false">미사용</option>
@@ -82,7 +120,15 @@ function renderAuthorFilterField(field: CrudField, value: string, onChange: (val
     );
   }
 
-  return <TextField key={field.key} label={field.label} value={value} onChange={onChange} placeholder={`${field.label} 검색`} />;
+  return (
+    <TextField
+      key={field.key}
+      label={field.label}
+      value={value}
+      onChange={onChange}
+      placeholder={`${field.label} 검색`}
+    />
+  );
 }
 
 function renderAuthorFieldControl(
@@ -96,7 +142,9 @@ function renderAuthorFieldControl(
       <textarea
         className="min-h-24 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
         value={form[field.key] ?? ''}
-        onChange={(e) => setForm((p) => ({ ...p, [field.key]: e.target.value }))}
+        onChange={(e) =>
+          setForm((p) => ({ ...p, [field.key]: e.target.value }))
+        }
       />
     );
   }
@@ -106,7 +154,9 @@ function renderAuthorFieldControl(
       <Select
         className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
         value={form[field.key] ?? 'false'}
-        onChange={(e) => setForm((p) => ({ ...p, [field.key]: e.target.value }))}
+        onChange={(e) =>
+          setForm((p) => ({ ...p, [field.key]: e.target.value }))
+        }
       >
         <option value="true">사용</option>
         <option value="false">미사용</option>
@@ -123,7 +173,9 @@ function renderAuthorFieldControl(
               <input
                 className="w-full rounded-md border border-slate-300 px-3 py-2 pr-10 text-sm"
                 value={form[field.key] ?? ''}
-                onChange={(e) => setForm((p) => ({ ...p, [field.key]: e.target.value }))}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, [field.key]: e.target.value }))
+                }
               />
               {hasInputValue(form[field.key] ?? '') ? (
                 <button
@@ -153,7 +205,9 @@ function renderAuthorFieldControl(
         {(form.profileImageUrl ?? '').trim().length > 0 ? (
           <p className="text-xs leading-snug text-slate-600" aria-live="polite">
             적용된 프로필 URL:{' '}
-            <span className="break-all font-mono font-semibold text-slate-900">{form.profileImageUrl.trim()}</span>
+            <span className="break-all font-mono font-semibold text-slate-900">
+              {form.profileImageUrl.trim()}
+            </span>
           </p>
         ) : null}
       </div>
@@ -165,7 +219,9 @@ function renderAuthorFieldControl(
       <input
         className="w-full rounded-md border border-slate-300 px-3 py-2 pr-10 text-sm"
         value={form[field.key] ?? ''}
-        onChange={(e) => setForm((p) => ({ ...p, [field.key]: e.target.value }))}
+        onChange={(e) =>
+          setForm((p) => ({ ...p, [field.key]: e.target.value }))
+        }
       />
       {hasInputValue(form[field.key] ?? '') ? (
         <button
@@ -190,6 +246,7 @@ export default function AuthorsManagementPage() {
   const { fields, api, mappedPosts, loadMappedPosts } = useAuthors();
   const [rows, setRows] = useState<readonly Row[]>([]);
   const [loading, setLoading] = useState(false);
+  const [listError, setListError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [assetPickerOpen, setAssetPickerOpen] = useState(false);
@@ -221,9 +278,15 @@ export default function AuthorsManagementPage() {
     try {
       const res = normalizeApiResponse<readonly Row[]>(await api.list(filters));
       if (!res.success || res.data == null) {
-        toast({ title: '작성자 목록 조회 실패', description: res.message ?? '요청 실패', variant: 'destructive' });
+        setListError('작성자 목록을 불러오지 못했습니다.');
+        toast({
+          title: '작성자 목록 조회 실패',
+          description: res.message ?? '요청 실패',
+          variant: 'destructive',
+        });
         return;
       }
+      setListError(null);
       setRows(res.data);
     } finally {
       setLoading(false);
@@ -250,15 +313,25 @@ export default function AuthorsManagementPage() {
     if (!ok) return;
     const displayName = (form.displayName ?? '').trim();
     if (!hasInputValue(displayName)) {
-      toast({ title: '작성자 저장 실패', description: '이름은 필수입니다.', variant: 'destructive' });
+      toast({
+        title: '작성자 저장 실패',
+        description: '이름은 필수입니다.',
+        variant: 'destructive',
+      });
       return;
     }
     const payload: AuthorWriteRequest = {
       displayName,
       active: form.active === 'true',
-      organization: hasInputValue(form.organization ?? '') ? (form.organization ?? '').trim() : null,
-      positionName: hasInputValue(form.positionName ?? '') ? (form.positionName ?? '').trim() : null,
-      profileImageUrl: hasInputValue(form.profileImageUrl ?? '') ? (form.profileImageUrl ?? '').trim() : null,
+      organization: hasInputValue(form.organization ?? '')
+        ? (form.organization ?? '').trim()
+        : null,
+      positionName: hasInputValue(form.positionName ?? '')
+        ? (form.positionName ?? '').trim()
+        : null,
+      profileImageUrl: hasInputValue(form.profileImageUrl ?? '')
+        ? (form.profileImageUrl ?? '').trim()
+        : null,
       bio: hasInputValue(form.bio ?? '') ? (form.bio ?? '').trim() : null,
     };
     const res =
@@ -266,7 +339,11 @@ export default function AuthorsManagementPage() {
         ? normalizeApiResponse<boolean>(await api.create(payload))
         : normalizeApiResponse<boolean>(await api.update(editingId, payload));
     if (!res.success) {
-      toast({ title: '작성자 저장 실패', description: res.message ?? '요청 실패', variant: 'destructive' });
+      toast({
+        title: '작성자 저장 실패',
+        description: res.message ?? '요청 실패',
+        variant: 'destructive',
+      });
       return;
     }
     toast({ title: '작성자 저장 완료', variant: 'success' });
@@ -277,11 +354,17 @@ export default function AuthorsManagementPage() {
 
   const remove = async (id: string) => {
     if (!canManage) return;
-    const ok = await confirmAction(`작성자 데이터를 삭제하시겠습니까?\n대상 ID: ${id}`);
+    const ok = await confirmAction(
+      `작성자 데이터를 삭제하시겠습니까?\n대상 ID: ${id}`,
+    );
     if (!ok) return;
     const res = normalizeApiResponse<boolean>(await api.remove(id));
     if (!res.success) {
-      toast({ title: '작성자 삭제 실패', description: res.message ?? '요청 실패', variant: 'destructive' });
+      toast({
+        title: '작성자 삭제 실패',
+        description: res.message ?? '요청 실패',
+        variant: 'destructive',
+      });
       return;
     }
     toast({ title: '작성자 삭제 완료', variant: 'success' });
@@ -293,7 +376,11 @@ export default function AuthorsManagementPage() {
     setMappedPostsTitle(displayName);
     const res = await loadMappedPosts(authorId);
     if (!res.success || res.data == null) {
-      toast({ title: '연결 콘텐츠 조회 실패', description: res.message ?? '요청 실패', variant: 'destructive' });
+      toast({
+        title: '연결 콘텐츠 조회 실패',
+        description: res.message ?? '요청 실패',
+        variant: 'destructive',
+      });
       return;
     }
     setMappedPostsModalOpen(true);
@@ -306,7 +393,9 @@ export default function AuthorsManagementPage() {
       setEditingId(rowId);
       setForm(
         fields.reduce<Record<string, string>>((acc, field) => {
-          acc[field.key] = toDisplayText(row[field.key] ?? clearFieldValue(field));
+          acc[field.key] = toDisplayText(
+            row[field.key] ?? clearFieldValue(field),
+          );
           return acc;
         }, {}),
       );
@@ -332,7 +421,10 @@ export default function AuthorsManagementPage() {
   const total = searchedRows.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const safePage = Math.min(page, totalPages - 1);
-  const pageRows = searchedRows.slice(safePage * pageSize, safePage * pageSize + pageSize);
+  const pageRows = searchedRows.slice(
+    safePage * pageSize,
+    safePage * pageSize + pageSize,
+  );
 
   useEffect(() => {
     setPage(0);
@@ -340,18 +432,35 @@ export default function AuthorsManagementPage() {
 
   const columns = useMemo<ColumnDef<Row, unknown>[]>(
     () => [
-      { id: 'no', header: 'No', size: 72, cell: ({ row }) => total - (safePage * pageSize + row.index), meta: { align: 'center' } }, // NOSONAR
+      {
+        id: 'no',
+        header: 'No',
+        size: 72,
+        cell: ({ row }) => total - (safePage * pageSize + row.index),
+        meta: { align: 'center' },
+      }, // NOSONAR
       ...gridFields.map<ColumnDef<Row, unknown>>((field, fieldIndex) => ({
         id: field.key,
         header: field.label,
         size: authorColumnSizeByKey[field.key] ?? 160,
-        meta: authorCenteredColumnKeys.has(field.key) ? { align: 'center' as const } : undefined,
+        meta: authorCenteredColumnKeys.has(field.key)
+          ? { align: 'center' as const }
+          : undefined,
         accessorFn: (row) => row[field.key],
-        cell: ({ row }) => { // NOSONAR
-          if (fieldIndex !== 0) return toAuthorGridText(field.key, row.original[field.key]);
-          if (!canManage) return toAuthorGridText(field.key, row.original[field.key]);
+        cell: ({ row }) => {
+          // NOSONAR
+          if (fieldIndex !== 0)
+            return toAuthorGridText(field.key, row.original[field.key]);
+          if (!canManage)
+            return toAuthorGridText(field.key, row.original[field.key]);
           return (
-            <button type="button" className={GRID_ROW_LINK_BUTTON_CLASS} onClick={() => openEditModal(row.original)}> {/* NOSONAR */}
+            <button
+              type="button"
+              className={GRID_ROW_LINK_BUTTON_CLASS}
+              onClick={() => openEditModal(row.original)}
+            >
+              {' '}
+              {/* NOSONAR */}
               {toAuthorGridText(field.key, row.original[field.key])}
             </button>
           );
@@ -367,14 +476,20 @@ export default function AuthorsManagementPage() {
         <SystemFilterPanel onEnterSearch={() => setFilters(filterDraft)}>
           <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-6">
             {filterFields.map((field) =>
-              renderAuthorFilterField(field, filterDraft[field.key] ?? '', (value) => updateFilterDraft(field.key, value)),
+              renderAuthorFilterField(
+                field,
+                filterDraft[field.key] ?? '',
+                (value) => updateFilterDraft(field.key, value),
+              ),
             )}
             <PageSizeSearchRow
               variant="system"
               inline
               className="md:col-span-6 md:col-start-1"
               onReset={() => {
-                const resetFilters = filterFields.reduce<Record<string, string>>((acc, field) => {
+                const resetFilters = filterFields.reduce<
+                  Record<string, string>
+                >((acc, field) => {
                   acc[field.key] = '';
                   return acc;
                 }, {});
@@ -391,24 +506,57 @@ export default function AuthorsManagementPage() {
             total={total}
             pageSize={pageSize}
             onPageSizeChange={setPageSize}
-            rightSlot={canManage ? (
-              <Button
-                type="button"
-                onClick={() => {
-                  reset();
-                  setFormModalOpen(true);
-                }}
-              >
-                <IconPlus className="mr-1" />
-                등록
-              </Button>
-            ) : null}
+            rightSlot={
+              canManage ? (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    reset();
+                    setFormModalOpen(true);
+                  }}
+                >
+                  <IconPlus className="mr-1" />
+                  등록
+                </Button>
+              ) : null
+            }
           />
-          <SystemDataTable data={pageRows} columns={columns} emptyLabel="작성자 데이터가 없습니다." />
-          <PaginationNumberBar page={safePage} totalPages={totalPages} total={total} onPageChange={setPage} />
+          <SystemDataTable
+            data={pageRows}
+            columns={columns}
+            loading={loading}
+            error={listError}
+            onRetry={() => void load()}
+            emptyLabel="작성자 데이터가 없습니다."
+            emptyDescription="검색 조건을 바꾸거나 새로 등록해 보세요."
+            emptyAction={
+              canManage ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    reset();
+                    setFormModalOpen(true);
+                  }}
+                >
+                  작성자 등록
+                </Button>
+              ) : null
+            }
+          />
+          <PaginationNumberBar
+            page={safePage}
+            totalPages={totalPages}
+            total={total}
+            onPageChange={setPage}
+          />
         </div>
       </div>
-      <ModalShell open={formModalOpen} onClose={() => setFormModalOpen(false)} innerClassName="w-[min(100vw-2rem,64rem)] max-w-[calc(100vw-2rem)]">
+      <ModalShell
+        open={formModalOpen}
+        onClose={() => setFormModalOpen(false)}
+        innerClassName="w-[min(100vw-2rem,64rem)] max-w-[calc(100vw-2rem)]"
+      >
         <AdminScrollableModalCard
           title={editingId == null ? '작성자 등록' : '작성자 수정'}
           onClose={() => setFormModalOpen(false)}
@@ -418,24 +566,40 @@ export default function AuthorsManagementPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => void onLoadMappedPosts(editingId, form.displayName ?? '')}
+                  onClick={() =>
+                    void onLoadMappedPosts(editingId, form.displayName ?? '')
+                  }
                   disabled={loading}
                 >
                   <IconSearch className="mr-1" />
                   콘텐츠 보기
                 </Button>
               )}
-              <Button type="button" variant="outline" onClick={reset} disabled={loading}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={reset}
+                disabled={loading}
+              >
                 <IconRotateCcw className="mr-1" />
                 초기화
               </Button>
               {editingId == null || !canManage ? null : (
-                <Button type="button" variant="destructive" onClick={() => void remove(editingId)} disabled={loading}>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => void remove(editingId)}
+                  disabled={loading}
+                >
                   <IconTrash className="mr-1" />
                   삭제
                 </Button>
               )}
-              <Button type="button" onClick={() => void submit()} disabled={loading || !canManage}>
+              <Button
+                type="button"
+                onClick={() => void submit()}
+                disabled={loading || !canManage}
+              >
                 <IconSave className="mr-1" />
                 저장
               </Button>
@@ -445,10 +609,17 @@ export default function AuthorsManagementPage() {
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {fields.map((field) => {
               const colClass = field.type === 'textarea' ? 'md:col-span-2' : '';
-              const control = renderAuthorFieldControl(field, form, setForm, () => setAssetPickerOpen(true));
+              const control = renderAuthorFieldControl(
+                field,
+                form,
+                setForm,
+                () => setAssetPickerOpen(true),
+              );
               return (
                 <label key={field.key} className={colClass}>
-                  <span className="mb-1 block text-xs font-semibold text-slate-600">{field.label}</span>
+                  <span className="mb-1 block text-xs font-semibold text-slate-600">
+                    {field.label}
+                  </span>
                   {control}
                 </label>
               );
@@ -456,13 +627,25 @@ export default function AuthorsManagementPage() {
           </div>
         </AdminScrollableModalCard>
       </ModalShell>
-      <ModalShell open={mappedPostsModalOpen} onClose={() => setMappedPostsModalOpen(false)} innerClassName="w-[min(100vw-2rem,52rem)] max-w-[calc(100vw-2rem)]">
+      <ModalShell
+        open={mappedPostsModalOpen}
+        onClose={() => setMappedPostsModalOpen(false)}
+        innerClassName="w-[min(100vw-2rem,52rem)] max-w-[calc(100vw-2rem)]"
+      >
         <AdminScrollableModalCard
-          title={mappedPostsTitle ? `작성 콘텐츠 목록 — ${mappedPostsTitle}` : '작성 콘텐츠 목록'}
+          title={
+            mappedPostsTitle
+              ? `작성 콘텐츠 목록 — ${mappedPostsTitle}`
+              : '작성 콘텐츠 목록'
+          }
           onClose={() => setMappedPostsModalOpen(false)}
           maxHeightClassName="max-h-[min(88dvh,36rem)]"
           footer={
-            <Button type="button" variant="outline" onClick={() => setMappedPostsModalOpen(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setMappedPostsModalOpen(false)}
+            >
               <IconX className="mr-1" />
               닫기
             </Button>
@@ -470,11 +653,16 @@ export default function AuthorsManagementPage() {
         >
           <ul className="space-y-2 text-sm text-slate-700">
             {mappedPosts.map((post) => (
-              <li key={post.postId} className="rounded-md bg-slate-50 px-3 py-2">
+              <li
+                key={post.postId}
+                className="rounded-md bg-slate-50 px-3 py-2"
+              >
                 #{post.postId} {post.postTitle} ({post.postStatus})
               </li>
             ))}
-            {mappedPosts.length === 0 ? <li className="text-slate-500">조회된 콘텐츠가 없습니다.</li> : null}
+            {mappedPosts.length === 0 ? (
+              <li className="text-slate-500">조회된 콘텐츠가 없습니다.</li>
+            ) : null}
           </ul>
         </AdminScrollableModalCard>
       </ModalShell>

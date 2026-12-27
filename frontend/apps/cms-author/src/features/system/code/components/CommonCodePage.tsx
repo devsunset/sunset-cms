@@ -7,7 +7,10 @@ import {
   GROUP_KEY_MAX_LEN,
 } from '@/features/system/code/commonCodePageConstants';
 import { useCommonCodePage } from '@/features/system/code/hooks/useCommonCodePage';
-import type { CommonCodeGroupRow, CommonCodeItemRow } from '@/features/system/code/types';
+import type {
+  CommonCodeGroupRow,
+  CommonCodeItemRow,
+} from '@/features/system/code/types';
 import { FormFieldLabel } from '@/shared/components/field-label';
 import { PageSizeSearchRow } from '@/shared/components/ListPaging';
 import { ModalShell } from '@/shared/components/ModalShell';
@@ -20,13 +23,33 @@ import {
   IconX,
 } from '@/shared/components/ui-icons';
 
-import { closestCenter, DndContext, type DragEndEvent, useSensors } from '@dnd-kit/core';
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  useSensors,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Badge, Button, cn,EmptyState, Input, Select } from '@sunset/ui';
+import {
+  Badge,
+  Button,
+  cn,
+  EmptyState,
+  ErrorState,
+  Input,
+  Select,
+  TableSkeleton,
+} from '@sunset/ui';
 
 /** 하위 열: 자식이 있으면 보기, 없으면 등록(동작은 동일 — 해당 행으로 이동) */
-function childHierarchyButtonLabel(item: Readonly<Pick<CommonCodeItemRow, 'childCount'>>): string {
+function childHierarchyButtonLabel(
+  item: Readonly<Pick<CommonCodeItemRow, 'childCount'>>,
+): string {
   return (item.childCount ?? 0) > 0 ? '보기' : '등록';
 }
 
@@ -44,26 +67,47 @@ function ItemsSection(
   }>,
 ) {
   if (props.selectedGroupId == null) {
-    return <div className="p-4 text-sm text-slate-500">왼쪽에서 그룹을 선택해 주세요.</div>;
+    return (
+      <div className="p-4 text-sm text-slate-500">
+        왼쪽에서 그룹을 선택해 주세요.
+      </div>
+    );
   }
 
   if (props.dragItemsEnabled) {
     return (
-      <DndContext sensors={props.itemSensors} collisionDetection={closestCenter} onDragEnd={props.onItemDragEnd}>
+      <DndContext
+        sensors={props.itemSensors}
+        collisionDetection={closestCenter}
+        onDragEnd={props.onItemDragEnd}
+      >
         <table className="w-full min-w-[720px] table-fixed text-sm">
           <thead className="sticky top-0 bg-slate-50">
             <tr>
               <th className="w-10 px-2 py-2 text-left" scope="col">
                 <span className="sr-only">순서</span>
               </th>
-              <th className="w-[calc((100%-17.5rem)/2)] min-w-0 px-2 py-2 text-left">코드</th>
-              <th className="w-[calc((100%-17.5rem)/2)] min-w-0 px-3 py-2 text-left">이름</th>
-              <th className="w-[6.5rem] whitespace-nowrap px-3 py-2 text-right">상태</th>
-              <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">수정</th>
-              <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">하위</th>
+              <th className="w-[calc((100%-17.5rem)/2)] min-w-0 px-2 py-2 text-left">
+                코드
+              </th>
+              <th className="w-[calc((100%-17.5rem)/2)] min-w-0 px-3 py-2 text-left">
+                이름
+              </th>
+              <th className="w-[6.5rem] whitespace-nowrap px-3 py-2 text-right">
+                상태
+              </th>
+              <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">
+                수정
+              </th>
+              <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">
+                하위
+              </th>
             </tr>
           </thead>
-          <SortableContext items={props.displayItems.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+          <SortableContext
+            items={props.displayItems.map((i) => i.id)}
+            strategy={verticalListSortingStrategy}
+          >
             <tbody>
               {props.displayItems.map((i) => (
                 <SortableRow
@@ -72,12 +116,19 @@ function ItemsSection(
                   disabled={!props.canUpdate || props.reorderPending}
                   dragLabel={`코드 순서 변경: ${i.name}`}
                 >
-                  <td className="min-w-0 break-words px-2 py-2 font-mono text-xs">{i.code}</td>
+                  <td className="min-w-0 break-words px-2 py-2 font-mono text-xs">
+                    {i.code}
+                  </td>
                   <td className="min-w-0 px-3 py-2">
                     <div className="flex min-w-0 items-center gap-2">
                       <span className="min-w-0 truncate">{i.name}</span>
                       {i.systemOnly === true ? (
-                        <Badge variant="muted" className="shrink-0 px-1.5 py-0 text-[10px]">시스템</Badge>
+                        <Badge
+                          variant="muted"
+                          className="shrink-0 px-1.5 py-0 text-[10px]"
+                        >
+                          시스템
+                        </Badge>
                       ) : null}
                     </div>
                   </td>
@@ -98,7 +149,9 @@ function ItemsSection(
                         수정
                       </Button>
                     ) : (
-                      <span className="inline-block text-xs text-slate-400">—</span>
+                      <span className="inline-block text-xs text-slate-400">
+                        —
+                      </span>
                     )}
                   </td>
                   <td className="px-3 py-2 text-right">
@@ -126,22 +179,39 @@ function ItemsSection(
     <table className="w-full min-w-[720px] table-fixed text-sm">
       <thead className="sticky top-0 bg-slate-50">
         <tr>
-          <th className="w-[calc((100%-15rem)/2)] min-w-0 px-2 py-2 text-left">코드</th>
-          <th className="w-[calc((100%-15rem)/2)] min-w-0 px-3 py-2 text-left">이름</th>
-          <th className="w-[6.5rem] whitespace-nowrap px-3 py-2 text-right">상태</th>
-          <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">수정</th>
-          <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">하위</th>
+          <th className="w-[calc((100%-15rem)/2)] min-w-0 px-2 py-2 text-left">
+            코드
+          </th>
+          <th className="w-[calc((100%-15rem)/2)] min-w-0 px-3 py-2 text-left">
+            이름
+          </th>
+          <th className="w-[6.5rem] whitespace-nowrap px-3 py-2 text-right">
+            상태
+          </th>
+          <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">
+            수정
+          </th>
+          <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">
+            하위
+          </th>
         </tr>
       </thead>
       <tbody>
         {props.displayItems.map((i) => (
           <tr key={i.id} className="border-t">
-            <td className="min-w-0 break-words px-2 py-2 font-mono text-xs">{i.code}</td>
+            <td className="min-w-0 break-words px-2 py-2 font-mono text-xs">
+              {i.code}
+            </td>
             <td className="min-w-0 px-3 py-2">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="min-w-0 truncate">{i.name}</span>
                 {i.systemOnly === true ? (
-                  <Badge variant="muted" className="shrink-0 px-1.5 py-0 text-[10px]">시스템</Badge>
+                  <Badge
+                    variant="muted"
+                    className="shrink-0 px-1.5 py-0 text-[10px]"
+                  >
+                    시스템
+                  </Badge>
                 ) : null}
               </div>
             </td>
@@ -152,7 +222,13 @@ function ItemsSection(
             </td>
             <td className="px-3 py-2 text-right">
               {props.canUpdate ? (
-                <Button size="sm" variant="outline" className="h-8 rounded-lg px-2" type="button" onClick={() => props.onEditItem(i)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 rounded-lg px-2"
+                  type="button"
+                  onClick={() => props.onEditItem(i)}
+                >
                   수정
                 </Button>
               ) : (
@@ -193,7 +269,11 @@ function GroupsSection(
 ) {
   if (props.dragGroupsEnabled) {
     return (
-      <DndContext sensors={props.groupSensors} collisionDetection={closestCenter} onDragEnd={props.onGroupDragEnd}>
+      <DndContext
+        sensors={props.groupSensors}
+        collisionDetection={closestCenter}
+        onDragEnd={props.onGroupDragEnd}
+      >
         <table className="w-full table-fixed text-sm">
           <thead className="sticky top-0 bg-slate-50">
             <tr>
@@ -202,16 +282,26 @@ function GroupsSection(
               </th>
               <th className="w-[9rem] px-3 py-2 text-left">키</th>
               <th className="min-w-0 px-3 py-2 text-left">이름</th>
-              <th className="w-[6.5rem] whitespace-nowrap px-3 py-2 text-right">상태</th>
-              <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">수정</th>
+              <th className="w-[6.5rem] whitespace-nowrap px-3 py-2 text-right">
+                상태
+              </th>
+              <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">
+                수정
+              </th>
             </tr>
           </thead>
-          <SortableContext items={props.displayGroups.map((g) => g.id)} strategy={verticalListSortingStrategy}>
+          <SortableContext
+            items={props.displayGroups.map((g) => g.id)}
+            strategy={verticalListSortingStrategy}
+          >
             <tbody>
               {props.displayGroups.length === 0 ? (
                 <tr>
                   <td colSpan={5}>
-                    <EmptyState compact title="등록된 공통코드 그룹이 없습니다." />
+                    <EmptyState
+                      compact
+                      title="등록된 공통코드 그룹이 없습니다."
+                    />
                   </td>
                 </tr>
               ) : null}
@@ -227,7 +317,10 @@ function GroupsSection(
                     <td className="px-3 py-2 font-mono text-xs">
                       <button
                         type="button"
-                        className={cn('block w-full truncate text-left', active ? 'text-blue-700' : 'text-slate-700')}
+                        className={cn(
+                          'block w-full truncate text-left',
+                          active ? 'text-blue-700' : 'text-slate-700',
+                        )}
                         onClick={() => props.onSelectGroup(g.id)}
                         title={g.groupKey}
                       >
@@ -240,7 +333,9 @@ function GroupsSection(
                           type="button"
                           className={cn(
                             'min-w-0 truncate text-left',
-                            active ? 'font-semibold text-slate-900' : 'text-slate-800',
+                            active
+                              ? 'font-semibold text-slate-900'
+                              : 'text-slate-800',
                           )}
                           onClick={() => props.onSelectGroup(g.id)}
                           title={g.groupName}
@@ -248,7 +343,12 @@ function GroupsSection(
                           {g.groupName}
                         </button>
                         {g.systemOnly === true ? (
-                          <Badge variant="muted" className="shrink-0 px-1.5 py-0 text-[10px]">시스템</Badge>
+                          <Badge
+                            variant="muted"
+                            className="shrink-0 px-1.5 py-0 text-[10px]"
+                          >
+                            시스템
+                          </Badge>
                         ) : null}
                       </div>
                     </td>
@@ -269,7 +369,9 @@ function GroupsSection(
                           수정
                         </Button>
                       ) : (
-                        <span className="inline-block text-xs text-slate-400">—</span>
+                        <span className="inline-block text-xs text-slate-400">
+                          —
+                        </span>
                       )}
                     </td>
                   </SortableRow>
@@ -288,8 +390,12 @@ function GroupsSection(
         <tr>
           <th className="w-[9rem] px-3 py-2 text-left">키</th>
           <th className="min-w-0 px-3 py-2 text-left">이름</th>
-          <th className="w-[6.5rem] whitespace-nowrap px-3 py-2 text-right">상태</th>
-          <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">수정</th>
+          <th className="w-[6.5rem] whitespace-nowrap px-3 py-2 text-right">
+            상태
+          </th>
+          <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">
+            수정
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -303,11 +409,17 @@ function GroupsSection(
         {props.displayGroups.map((g) => {
           const active = g.id === props.selectedGroupId;
           return (
-            <tr key={g.id} className={cn('border-t', active && 'bg-blue-50/50')}>
+            <tr
+              key={g.id}
+              className={cn('border-t', active && 'bg-blue-50/50')}
+            >
               <td className="px-3 py-2 font-mono text-xs">
                 <button
                   type="button"
-                  className={cn('block w-full truncate text-left', active ? 'text-blue-700' : 'text-slate-700')}
+                  className={cn(
+                    'block w-full truncate text-left',
+                    active ? 'text-blue-700' : 'text-slate-700',
+                  )}
                   onClick={() => props.onSelectGroup(g.id)}
                   title={g.groupKey}
                 >
@@ -320,7 +432,9 @@ function GroupsSection(
                     type="button"
                     className={cn(
                       'min-w-0 truncate text-left',
-                      active ? 'font-semibold text-slate-900' : 'text-slate-800',
+                      active
+                        ? 'font-semibold text-slate-900'
+                        : 'text-slate-800',
                     )}
                     onClick={() => props.onSelectGroup(g.id)}
                     title={g.groupName}
@@ -328,7 +442,12 @@ function GroupsSection(
                     {g.groupName}
                   </button>
                   {g.systemOnly === true ? (
-                    <Badge variant="muted" className="shrink-0 px-1.5 py-0 text-[10px]">시스템</Badge>
+                    <Badge
+                      variant="muted"
+                      className="shrink-0 px-1.5 py-0 text-[10px]"
+                    >
+                      시스템
+                    </Badge>
                   ) : null}
                 </div>
               </td>
@@ -339,7 +458,13 @@ function GroupsSection(
               </td>
               <td className="px-3 py-2 text-right">
                 {props.canUpdate ? (
-                  <Button size="sm" variant="outline" className="h-8 rounded-lg px-2" type="button" onClick={() => props.onEditGroup(g)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 rounded-lg px-2"
+                    type="button"
+                    onClick={() => props.onEditGroup(g)}
+                  >
                     수정
                   </Button>
                 ) : (
@@ -354,7 +479,14 @@ function GroupsSection(
   );
 }
 
-function SortHandle({ label, disabled, attributes, listeners }: Readonly<{ label: string; disabled: boolean } & ReturnType<typeof useSortable>>) {
+function SortHandle({
+  label,
+  disabled,
+  attributes,
+  listeners,
+}: Readonly<
+  { label: string; disabled: boolean } & ReturnType<typeof useSortable>
+>) {
   return (
     <button
       type="button"
@@ -374,7 +506,12 @@ function SortableRow({
   disabled,
   dragLabel,
   children,
-}: Readonly<{ id: number; disabled: boolean; dragLabel: string; children: ReactNode }>) {
+}: Readonly<{
+  id: number;
+  disabled: boolean;
+  dragLabel: string;
+  children: ReactNode;
+}>) {
   const sortable = useSortable({ id, disabled });
   const style = {
     transform: CSS.Transform.toString(sortable.transform),
@@ -391,7 +528,9 @@ function SortableRow({
   );
 }
 
-function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCodePage> }>) {
+function CommonCodePageBody({
+  p,
+}: Readonly<{ p: ReturnType<typeof useCommonCodePage> }>) {
   const {
     canCreate,
     canUpdate,
@@ -399,6 +538,8 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
     groupSearch,
     setGroupSearch,
     groupsQuery,
+    itemsQuery,
+    totalGroups,
     selectedGroupId,
     setSelectedGroupId,
     selectedGroup,
@@ -459,7 +600,13 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <h2 className="text-sm font-semibold text-slate-900">그룹</h2>
-              <p className="text-xs text-slate-500">공통코드 그룹 키/이름 관리</p>
+              <p className="text-xs text-slate-500">
+                공통코드 그룹 키/이름 관리 · 총{' '}
+                <span className="font-semibold text-slate-700">
+                  {totalGroups}
+                </span>
+                건
+              </p>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
               <Button
@@ -501,23 +648,41 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
                 autoComplete="off"
               />
             </label>
-            <PageSizeSearchRow variant="system" onReset={() => setGroupSearch('')} />
+            <PageSizeSearchRow
+              variant="system"
+              onReset={() => setGroupSearch('')}
+            />
           </form>
         </div>
 
-        <div className="overflow-x-auto">
-          <GroupsSection
-            dragGroupsEnabled={dragGroupsEnabled}
-            groupSensors={groupSensors}
-            onGroupDragEnd={onGroupDragEnd}
-            displayGroups={displayGroups}
-            selectedGroupId={selectedGroupId}
-            canUpdate={canUpdate}
-            reorderPending={reorderGroupsMutation.isPending}
-            onSelectGroup={(id) => setSelectedGroupId(id)}
-            onEditGroup={(g) => openEditGroupModal(g)}
+        {groupsQuery.isLoading && displayGroups.length === 0 ? (
+          <TableSkeleton rows={6} columns={3} />
+        ) : null}
+        {!groupsQuery.isLoading &&
+        groupsQuery.error &&
+        displayGroups.length === 0 ? (
+          <ErrorState
+            compact
+            title="공통코드 그룹을 불러오지 못했습니다."
+            onRetry={() => void groupsQuery.refetch()}
           />
-        </div>
+        ) : null}
+        {displayGroups.length > 0 ||
+        (!groupsQuery.isLoading && !groupsQuery.error) ? (
+          <div className="overflow-x-auto">
+            <GroupsSection
+              dragGroupsEnabled={dragGroupsEnabled}
+              groupSensors={groupSensors}
+              onGroupDragEnd={onGroupDragEnd}
+              displayGroups={displayGroups}
+              selectedGroupId={selectedGroupId}
+              canUpdate={canUpdate}
+              reorderPending={reorderGroupsMutation.isPending}
+              onSelectGroup={(id) => setSelectedGroupId(id)}
+              onEditGroup={(g) => openEditGroupModal(g)}
+            />
+          </div>
+        ) : null}
       </div>
 
       <div className="min-h-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -527,10 +692,16 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <h2 className="text-sm font-semibold text-slate-900">코드</h2>
               {selectedGroup ? (
                 <div className="mt-0.5 min-w-0 space-y-0.5">
-                  <p className="break-all font-mono text-xs leading-snug text-slate-800" title={codeBreadcrumbPrimary}>
+                  <p
+                    className="break-all font-mono text-xs leading-snug text-slate-800"
+                    title={codeBreadcrumbPrimary}
+                  >
                     {codeBreadcrumbPrimary}
                   </p>
-                  <p className="break-all text-xs leading-snug text-slate-600" title={codeBreadcrumbNames}>
+                  <p
+                    className="break-all text-xs leading-snug text-slate-600"
+                    title={codeBreadcrumbNames}
+                  >
                     {codeBreadcrumbNames}
                   </p>
                 </div>
@@ -538,7 +709,10 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
                 <p className="text-xs text-slate-500">그룹을 선택하세요</p>
               )}
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-2" hidden={!selectedGroup}>
+            <div
+              className="flex flex-wrap items-center justify-end gap-2"
+              hidden={!selectedGroup}
+            >
               <Button
                 size="sm"
                 variant="outline"
@@ -570,7 +744,12 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
                 <IconSave />
                 순서저장
               </Button>
-              <Button size="sm" className="rounded-lg" onClick={openCreateItemModal} hidden={!canCreate}>
+              <Button
+                size="sm"
+                className="rounded-lg"
+                onClick={openCreateItemModal}
+                hidden={!canCreate}
+              >
                 <IconPlus />
                 등록
               </Button>
@@ -578,19 +757,38 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <ItemsSection
-            selectedGroupId={selectedGroupId}
-            dragItemsEnabled={dragItemsEnabled}
-            itemSensors={itemSensors}
-            onItemDragEnd={onItemDragEnd}
-            displayItems={displayItems}
-            canUpdate={canUpdate}
-            reorderPending={reorderItemsMutation.isPending}
-            onEditItem={(i) => openEditItemModal(i)}
-            onNavigateChildren={(i) => navigateToItemChildren(i)}
+        {selectedGroupId != null &&
+        itemsQuery.isLoading &&
+        displayItems.length === 0 ? (
+          <TableSkeleton rows={6} columns={3} />
+        ) : null}
+        {selectedGroupId != null &&
+        !itemsQuery.isLoading &&
+        itemsQuery.error &&
+        displayItems.length === 0 ? (
+          <ErrorState
+            compact
+            title="공통코드를 불러오지 못했습니다."
+            onRetry={() => void itemsQuery.refetch()}
           />
-        </div>
+        ) : null}
+        {selectedGroupId == null ||
+        displayItems.length > 0 ||
+        (!itemsQuery.isLoading && !itemsQuery.error) ? (
+          <div className="overflow-x-auto">
+            <ItemsSection
+              selectedGroupId={selectedGroupId}
+              dragItemsEnabled={dragItemsEnabled}
+              itemSensors={itemSensors}
+              onItemDragEnd={onItemDragEnd}
+              displayItems={displayItems}
+              canUpdate={canUpdate}
+              reorderPending={reorderItemsMutation.isPending}
+              onEditItem={(i) => openEditItemModal(i)}
+              onNavigateChildren={(i) => navigateToItemChildren(i)}
+            />
+          </div>
+        ) : null}
       </div>
 
       <ModalShell
@@ -600,7 +798,10 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
         innerClassName="w-[min(100vw-2rem,36rem)] max-w-[calc(100vw-2rem)]"
       >
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
-          <h2 id="ccg-create-title" className="text-base font-semibold text-slate-900">
+          <h2
+            id="ccg-create-title"
+            className="text-base font-semibold text-slate-900"
+          >
             그룹 등록
           </h2>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -621,14 +822,18 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
                   setGroupDraft((p) => ({ ...p, groupKey: v }));
                 }}
               />
-              <span className="text-[11px] text-slate-500">영문 대문자와 _ 만 입력됩니다.</span>
+              <span className="text-[11px] text-slate-500">
+                영문 대문자와 _ 만 입력됩니다.
+              </span>
             </label>
             <label className="flex flex-col gap-1">
               <FormFieldLabel required>그룹명</FormFieldLabel>
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={groupDraft.groupName}
-                onChange={(e) => setGroupDraft((p) => ({ ...p, groupName: e.target.value }))}
+                onChange={(e) =>
+                  setGroupDraft((p) => ({ ...p, groupName: e.target.value }))
+                }
               />
             </label>
             <label className="flex flex-col gap-1 sm:col-span-2">
@@ -636,7 +841,9 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={groupDraft.description}
-                onChange={(e) => setGroupDraft((p) => ({ ...p, description: e.target.value }))}
+                onChange={(e) =>
+                  setGroupDraft((p) => ({ ...p, description: e.target.value }))
+                }
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -644,7 +851,12 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Select
                 className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm"
                 value={groupDraft.enabled ? 'true' : 'false'}
-                onChange={(e) => setGroupDraft((p) => ({ ...p, enabled: e.target.value === 'true' }))}
+                onChange={(e) =>
+                  setGroupDraft((p) => ({
+                    ...p,
+                    enabled: e.target.value === 'true',
+                  }))
+                }
               >
                 <option value="true">사용</option>
                 <option value="false">미사용</option>
@@ -671,10 +883,20 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
             </label>
           </div>
           <div className="mt-4 flex justify-end gap-2">
-            <Button type="button" variant="outline" className="rounded-lg" onClick={closeCreateGroupModal}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-lg"
+              onClick={closeCreateGroupModal}
+            >
               취소
             </Button>
-            <Button type="button" className="rounded-lg" onClick={onCreateGroup} disabled={createGroupMutation.isPending}>
+            <Button
+              type="button"
+              className="rounded-lg"
+              onClick={onCreateGroup}
+              disabled={createGroupMutation.isPending}
+            >
               등록
             </Button>
           </div>
@@ -688,7 +910,10 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
         innerClassName="w-[min(100vw-2rem,44rem)] max-w-[calc(100vw-2rem)]"
       >
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
-          <h2 id="cci-create-title" className="text-base font-semibold text-slate-900">
+          <h2
+            id="cci-create-title"
+            className="text-base font-semibold text-slate-900"
+          >
             코드 등록
           </h2>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -709,14 +934,18 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
                   setItemDraft((p) => ({ ...p, code: v }));
                 }}
               />
-              <span className="text-[11px] text-slate-500">영문 대문자와 _ 만 입력됩니다.</span>
+              <span className="text-[11px] text-slate-500">
+                영문 대문자와 _ 만 입력됩니다.
+              </span>
             </label>
             <label className="flex flex-col gap-1">
               <FormFieldLabel required>이름</FormFieldLabel>
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={itemDraft.name}
-                onChange={(e) => setItemDraft((p) => ({ ...p, name: e.target.value }))}
+                onChange={(e) =>
+                  setItemDraft((p) => ({ ...p, name: e.target.value }))
+                }
               />
             </label>
             <label className="flex flex-col gap-1 sm:col-span-2">
@@ -724,7 +953,9 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={itemDraft.description}
-                onChange={(e) => setItemDraft((p) => ({ ...p, description: e.target.value }))}
+                onChange={(e) =>
+                  setItemDraft((p) => ({ ...p, description: e.target.value }))
+                }
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -732,7 +963,12 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Select
                 className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm"
                 value={itemDraft.enabled ? 'true' : 'false'}
-                onChange={(e) => setItemDraft((p) => ({ ...p, enabled: e.target.value === 'true' }))}
+                onChange={(e) =>
+                  setItemDraft((p) => ({
+                    ...p,
+                    enabled: e.target.value === 'true',
+                  }))
+                }
               >
                 <option value="true">사용</option>
                 <option value="false">미사용</option>
@@ -740,39 +976,91 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-slate-600">확장값 1</span>
-              <Input className="rounded-md border border-slate-200 px-2 py-1.5 text-sm" value={itemDraft.attr1} onChange={(e) => setItemDraft((p) => ({ ...p, attr1: e.target.value }))} />
+              <Input
+                className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
+                value={itemDraft.attr1}
+                onChange={(e) =>
+                  setItemDraft((p) => ({ ...p, attr1: e.target.value }))
+                }
+              />
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-slate-600">확장값 2</span>
-              <Input className="rounded-md border border-slate-200 px-2 py-1.5 text-sm" value={itemDraft.attr2} onChange={(e) => setItemDraft((p) => ({ ...p, attr2: e.target.value }))} />
+              <Input
+                className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
+                value={itemDraft.attr2}
+                onChange={(e) =>
+                  setItemDraft((p) => ({ ...p, attr2: e.target.value }))
+                }
+              />
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-slate-600">확장값 3</span>
-              <Input className="rounded-md border border-slate-200 px-2 py-1.5 text-sm" value={itemDraft.attr3} onChange={(e) => setItemDraft((p) => ({ ...p, attr3: e.target.value }))} />
+              <Input
+                className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
+                value={itemDraft.attr3}
+                onChange={(e) =>
+                  setItemDraft((p) => ({ ...p, attr3: e.target.value }))
+                }
+              />
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-slate-600">확장값 4</span>
-              <Input className="rounded-md border border-slate-200 px-2 py-1.5 text-sm" value={itemDraft.attr4} onChange={(e) => setItemDraft((p) => ({ ...p, attr4: e.target.value }))} />
+              <Input
+                className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
+                value={itemDraft.attr4}
+                onChange={(e) =>
+                  setItemDraft((p) => ({ ...p, attr4: e.target.value }))
+                }
+              />
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-slate-600">확장값 5</span>
-              <Input className="rounded-md border border-slate-200 px-2 py-1.5 text-sm" value={itemDraft.attr5} onChange={(e) => setItemDraft((p) => ({ ...p, attr5: e.target.value }))} />
+              <Input
+                className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
+                value={itemDraft.attr5}
+                onChange={(e) =>
+                  setItemDraft((p) => ({ ...p, attr5: e.target.value }))
+                }
+              />
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-slate-600">확장값 6</span>
-              <Input className="rounded-md border border-slate-200 px-2 py-1.5 text-sm" value={itemDraft.attr6} onChange={(e) => setItemDraft((p) => ({ ...p, attr6: e.target.value }))} />
+              <Input
+                className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
+                value={itemDraft.attr6}
+                onChange={(e) =>
+                  setItemDraft((p) => ({ ...p, attr6: e.target.value }))
+                }
+              />
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-slate-600">확장값 7</span>
-              <Input className="rounded-md border border-slate-200 px-2 py-1.5 text-sm" value={itemDraft.attr7} onChange={(e) => setItemDraft((p) => ({ ...p, attr7: e.target.value }))} />
+              <Input
+                className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
+                value={itemDraft.attr7}
+                onChange={(e) =>
+                  setItemDraft((p) => ({ ...p, attr7: e.target.value }))
+                }
+              />
             </label>
           </div>
           <div className="mt-4 flex justify-end gap-2">
-            <Button type="button" variant="outline" className="rounded-lg" onClick={closeCreateItemModal}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-lg"
+              onClick={closeCreateItemModal}
+            >
               <IconX />
               취소
             </Button>
-            <Button type="button" className="rounded-lg" onClick={onCreateItem} disabled={createItemMutation.isPending}>
+            <Button
+              type="button"
+              className="rounded-lg"
+              onClick={onCreateItem}
+              disabled={createItemMutation.isPending}
+            >
               <IconPlus />
               등록
             </Button>
@@ -787,7 +1075,10 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
         innerClassName="w-[min(100vw-2rem,36rem)] max-w-[calc(100vw-2rem)]"
       >
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
-          <h2 id="ccg-edit-title" className="text-base font-semibold text-slate-900">
+          <h2
+            id="ccg-edit-title"
+            className="text-base font-semibold text-slate-900"
+          >
             그룹 수정
           </h2>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -801,14 +1092,21 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
                 value={groupEditDraft.groupKey}
                 title="그룹 키는 수정할 수 없습니다"
               />
-              <span className="text-[11px] text-slate-500">등록 시 지정한 키는 변경할 수 없습니다.</span>
+              <span className="text-[11px] text-slate-500">
+                등록 시 지정한 키는 변경할 수 없습니다.
+              </span>
             </label>
             <label className="flex flex-col gap-1">
               <FormFieldLabel required>그룹명</FormFieldLabel>
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={groupEditDraft.groupName}
-                onChange={(e) => setGroupEditDraft((p) => ({ ...p, groupName: e.target.value }))}
+                onChange={(e) =>
+                  setGroupEditDraft((p) => ({
+                    ...p,
+                    groupName: e.target.value,
+                  }))
+                }
               />
             </label>
             <label className="flex flex-col gap-1 sm:col-span-2">
@@ -816,7 +1114,12 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={groupEditDraft.description}
-                onChange={(e) => setGroupEditDraft((p) => ({ ...p, description: e.target.value }))}
+                onChange={(e) =>
+                  setGroupEditDraft((p) => ({
+                    ...p,
+                    description: e.target.value,
+                  }))
+                }
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -824,7 +1127,12 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Select
                 className="rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm"
                 value={groupEditDraft.enabled ? 'true' : 'false'}
-                onChange={(e) => setGroupEditDraft((p) => ({ ...p, enabled: e.target.value === 'true' }))}
+                onChange={(e) =>
+                  setGroupEditDraft((p) => ({
+                    ...p,
+                    enabled: e.target.value === 'true',
+                  }))
+                }
               >
                 <option value="true">사용</option>
                 <option value="false">미사용</option>
@@ -851,10 +1159,20 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
             </label>
           </div>
           <div className="mt-4 flex justify-end gap-2">
-            <Button type="button" variant="outline" className="rounded-lg" onClick={closeEditGroupModal}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-lg"
+              onClick={closeEditGroupModal}
+            >
               취소
             </Button>
-            <Button type="button" className="rounded-lg" onClick={onSaveGroupEdit} disabled={patchGroupMutation.isPending}>
+            <Button
+              type="button"
+              className="rounded-lg"
+              onClick={onSaveGroupEdit}
+              disabled={patchGroupMutation.isPending}
+            >
               <IconSave className="mr-1" />
               저장
             </Button>
@@ -869,7 +1187,10 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
         innerClassName="w-[min(100vw-2rem,44rem)] max-w-[calc(100vw-2rem)]"
       >
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
-          <h2 id="cci-edit-title" className="text-base font-semibold text-slate-900">
+          <h2
+            id="cci-edit-title"
+            className="text-base font-semibold text-slate-900"
+          >
             코드 수정
           </h2>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -883,14 +1204,18 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
                 value={itemEditDraft.code}
                 title="코드 값은 수정할 수 없습니다"
               />
-              <span className="text-[11px] text-slate-500">등록 시 지정한 코드는 변경할 수 없습니다.</span>
+              <span className="text-[11px] text-slate-500">
+                등록 시 지정한 코드는 변경할 수 없습니다.
+              </span>
             </label>
             <label className="flex flex-col gap-1">
               <FormFieldLabel required>이름</FormFieldLabel>
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={itemEditDraft.name}
-                onChange={(e) => setItemEditDraft((p) => ({ ...p, name: e.target.value }))}
+                onChange={(e) =>
+                  setItemEditDraft((p) => ({ ...p, name: e.target.value }))
+                }
               />
             </label>
             <label className="flex flex-col gap-1 sm:col-span-2">
@@ -898,7 +1223,12 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={itemEditDraft.description}
-                onChange={(e) => setItemEditDraft((p) => ({ ...p, description: e.target.value }))}
+                onChange={(e) =>
+                  setItemEditDraft((p) => ({
+                    ...p,
+                    description: e.target.value,
+                  }))
+                }
               />
             </label>
             <label className="flex flex-col gap-1 sm:col-span-2">
@@ -906,7 +1236,12 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Select
                 className="max-w-[12rem] rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm"
                 value={itemEditDraft.enabled ? 'true' : 'false'}
-                onChange={(e) => setItemEditDraft((p) => ({ ...p, enabled: e.target.value === 'true' }))}
+                onChange={(e) =>
+                  setItemEditDraft((p) => ({
+                    ...p,
+                    enabled: e.target.value === 'true',
+                  }))
+                }
               >
                 <option value="true">사용</option>
                 <option value="false">미사용</option>
@@ -917,7 +1252,9 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={itemEditDraft.attr1}
-                onChange={(e) => setItemEditDraft((p) => ({ ...p, attr1: e.target.value }))}
+                onChange={(e) =>
+                  setItemEditDraft((p) => ({ ...p, attr1: e.target.value }))
+                }
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -925,7 +1262,9 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={itemEditDraft.attr2}
-                onChange={(e) => setItemEditDraft((p) => ({ ...p, attr2: e.target.value }))}
+                onChange={(e) =>
+                  setItemEditDraft((p) => ({ ...p, attr2: e.target.value }))
+                }
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -933,7 +1272,9 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={itemEditDraft.attr3}
-                onChange={(e) => setItemEditDraft((p) => ({ ...p, attr3: e.target.value }))}
+                onChange={(e) =>
+                  setItemEditDraft((p) => ({ ...p, attr3: e.target.value }))
+                }
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -941,7 +1282,9 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={itemEditDraft.attr4}
-                onChange={(e) => setItemEditDraft((p) => ({ ...p, attr4: e.target.value }))}
+                onChange={(e) =>
+                  setItemEditDraft((p) => ({ ...p, attr4: e.target.value }))
+                }
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -949,7 +1292,9 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={itemEditDraft.attr5}
-                onChange={(e) => setItemEditDraft((p) => ({ ...p, attr5: e.target.value }))}
+                onChange={(e) =>
+                  setItemEditDraft((p) => ({ ...p, attr5: e.target.value }))
+                }
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -957,7 +1302,9 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={itemEditDraft.attr6}
-                onChange={(e) => setItemEditDraft((p) => ({ ...p, attr6: e.target.value }))}
+                onChange={(e) =>
+                  setItemEditDraft((p) => ({ ...p, attr6: e.target.value }))
+                }
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -965,15 +1312,27 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
               <Input
                 className="rounded-md border border-slate-200 px-2 py-1.5 text-sm"
                 value={itemEditDraft.attr7}
-                onChange={(e) => setItemEditDraft((p) => ({ ...p, attr7: e.target.value }))}
+                onChange={(e) =>
+                  setItemEditDraft((p) => ({ ...p, attr7: e.target.value }))
+                }
               />
             </label>
           </div>
           <div className="mt-4 flex justify-end gap-2">
-            <Button type="button" variant="outline" className="rounded-lg" onClick={closeEditItemModal}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-lg"
+              onClick={closeEditItemModal}
+            >
               취소
             </Button>
-            <Button type="button" className="rounded-lg" onClick={onSaveItemEdit} disabled={patchItemMutation.isPending}>
+            <Button
+              type="button"
+              className="rounded-lg"
+              onClick={onSaveItemEdit}
+              disabled={patchItemMutation.isPending}
+            >
               <IconSave className="mr-1" />
               저장
             </Button>
@@ -987,11 +1346,18 @@ function CommonCodePageBody({ p }: Readonly<{ p: ReturnType<typeof useCommonCode
 export default function CommonCodePage() {
   const page = useCommonCodePage();
   if (page.loading) {
-    return <p className="text-sm text-slate-500">권한 확인 중…</p>;
+    return (
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <TableSkeleton rows={6} columns={4} />
+      </div>
+    );
   }
   if (!page.canRead) {
-    return <p className="text-sm text-slate-600">이 페이지에 접근할 권한이 없습니다.</p>;
+    return (
+      <p className="text-sm text-slate-600">
+        이 페이지에 접근할 권한이 없습니다.
+      </p>
+    );
   }
   return <CommonCodePageBody p={page} />;
 }
-

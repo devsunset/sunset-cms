@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { TextField } from '@/shared/components/FilterControls';
+import { PaginationNumberBar } from '@/shared/components/ListPaging';
 import { IconCopy, IconRotateCcw } from '@/shared/components/ui-icons';
+import { useClientPagination } from '@/shared/hooks/useClientPagination';
 
 import {
   distinctGrades,
@@ -208,6 +210,7 @@ export function GeoScorePanel() {
     () => filterScores(scores, keyword, gradeFilter, sort),
     [scores, keyword, gradeFilter, sort],
   );
+  const scorePaging = useClientPagination(visibleScores, 10);
   const gradeOptions = useMemo(
     () => [
       { value: '', label: '전체 등급' },
@@ -306,11 +309,13 @@ export function GeoScorePanel() {
                     등급
                   </th>
                   <th className="w-32 px-2 py-2 font-medium sm:w-44">점수</th>
-                  <th className="w-28 px-2 py-2 font-medium sm:w-36">평가 시각</th>
+                  <th className="w-28 px-2 py-2 font-medium sm:w-36">
+                    평가 시각
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {visibleScores.map((s) => {
+                {scorePaging.pageItems.map((s) => {
                   const percent = scorePercent(s.totalScore, s.maxScore);
                   const selected = s.contentId === selectedId;
                   return (
@@ -347,6 +352,22 @@ export function GeoScorePanel() {
                 })}
               </tbody>
             </table>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-slate-600" aria-live="polite">
+              총{' '}
+              <span className="font-semibold text-slate-800">
+                {scorePaging.total}
+              </span>
+              건
+            </p>
+            <PaginationNumberBar
+              variant="toolbar"
+              page={scorePaging.page}
+              totalPages={scorePaging.totalPages}
+              total={scorePaging.total}
+              onPageChange={scorePaging.setPage}
+            />
           </div>
         </AsyncBlock>
 
@@ -538,10 +559,15 @@ export function GeoScorePanel() {
                         >
                           {detail.readiness.ready ? '배포 가능' : '배포 불가'}
                         </span>
+                        {detail.readiness.mode ? (
+                          <span className="text-xs text-slate-500">
+                            모드: {detail.readiness.mode}
+                          </span>
+                        ) : null}
                       </div>
                       {detail.readiness.issues.length === 0 ? (
                         <p className="text-sm text-slate-600">
-                          경고가 없습니다.
+                          위반 이슈가 없습니다.
                         </p>
                       ) : (
                         <ul className="space-y-1.5">

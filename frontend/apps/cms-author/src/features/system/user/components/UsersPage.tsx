@@ -4,7 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 
 import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
-import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
 import { useAdminDepartmentOptions } from '@/features/system/user/hooks/useAdminUserDetail';
 import { useAdminUsers } from '@/features/system/user/hooks/useAdminUsers';
 import {
@@ -13,16 +16,39 @@ import {
   USER_ROLE_NAME_OPTIONS,
 } from '@/features/system/user/services/users';
 import { buildUsersAdminColumns } from '@/features/system/user/table/users-admin-columns';
-import { type AdminUserRow, EMPTY_USER_FILTERS, type UserAdminFilterState } from '@/features/system/user/types';
+import {
+  type AdminUserRow,
+  EMPTY_USER_FILTERS,
+  type UserAdminFilterState,
+} from '@/features/system/user/types';
 import { ExportReasonDialog } from '@/shared/components/ExportReasonDialog';
-import { DatetimeLocalField, SelectField, TextField as Field } from '@/shared/components/FilterControls';
-import { PageSizeSearchRow, PaginationNumberBar, SystemGridToolbar } from '@/shared/components/ListPaging';
+import {
+  DatetimeLocalField,
+  SelectField,
+  TextField as Field,
+} from '@/shared/components/FilterControls';
+import {
+  PageSizeSearchRow,
+  PaginationNumberBar,
+  SystemGridToolbar,
+} from '@/shared/components/ListPaging';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
-import { IconDownload, IconDownloadArchive, IconPlus } from '@/shared/components/ui-icons';
+import {
+  IconDownload,
+  IconDownloadArchive,
+  IconPlus,
+} from '@/shared/components/ui-icons';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
-import { exportReasonDialogTitle, runExportPost } from '@/shared/lib/export-download';
-import { clampPageSize, DEFAULT_PAGE_SIZE, type PageSizeOption } from '@/shared/lib/pagination';
+import {
+  exportReasonDialogTitle,
+  runExportPost,
+} from '@/shared/lib/export-download';
+import {
+  clampPageSize,
+  DEFAULT_PAGE_SIZE,
+  type PageSizeOption,
+} from '@/shared/lib/pagination';
 
 import { Button } from '@sunset/ui';
 import type { SortingState } from '@tanstack/react-table';
@@ -32,7 +58,8 @@ export default function UsersPage() {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<PageSizeOption>(DEFAULT_PAGE_SIZE);
   const [draft, setDraft] = useState<UserAdminFilterState>(EMPTY_USER_FILTERS);
-  const [applied, setApplied] = useState<UserAdminFilterState>(EMPTY_USER_FILTERS);
+  const [applied, setApplied] =
+    useState<UserAdminFilterState>(EMPTY_USER_FILTERS);
   /** 검색·초기화 클릭 시 증가 → queryKey 변경으로 동일 조건도 재조회 */
   const [searchSeq, setSearchSeq] = useState(0);
   const [exportOpen, setExportOpen] = useState<'page' | 'all' | null>(null);
@@ -63,7 +90,13 @@ export default function UsersPage() {
           <IconDownload />
           다운로드
         </Button>
-        <Button type="button" variant="outline" size="sm" className="rounded-lg" onClick={() => setExportOpen('all')}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="rounded-lg"
+          onClick={() => setExportOpen('all')}
+        >
           <IconDownloadArchive />
           전체 다운로드
         </Button>
@@ -80,13 +113,22 @@ export default function UsersPage() {
     return { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' } as const;
   }, [sorting]);
 
-  const { data, isLoading, error } = useAdminUsers(page, pageSize, applied, searchSeq, serverSort);
+  const { data, isLoading, error, refetch } = useAdminUsers(
+    page,
+    pageSize,
+    applied,
+    searchSeq,
+    serverSort,
+  );
   // 부서 ID처럼 사용자가 알 수 없는 조건 대신 부서명으로 고르게 한다(값은 부서 ID 유지).
   const { data: departmentOptions } = useAdminDepartmentOptions(true);
   const departmentFilterOptions = useMemo(
     () => [
       { value: '', label: '(전체 부서)' },
-      ...(departmentOptions ?? []).map((d) => ({ value: String(d.id), label: d.name })),
+      ...(departmentOptions ?? []).map((d) => ({
+        value: String(d.id),
+        label: d.name,
+      })),
     ],
     [departmentOptions],
   );
@@ -98,7 +140,8 @@ export default function UsersPage() {
   const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) || 1 : 1;
 
   const userColumns = useMemo(
-    () => buildUsersAdminColumns({ canOpenDetail: canRead, total, page, pageSize }),
+    () =>
+      buildUsersAdminColumns({ canOpenDetail: canRead, total, page, pageSize }),
     [canRead, total, page, pageSize],
   );
 
@@ -135,9 +178,21 @@ export default function UsersPage() {
     <div className="flex w-full flex-col gap-4">
       <SystemFilterPanel className="shrink-0" onEnterSearch={onSearch}>
         <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-3 lg:grid-cols-6">
-          <Field label="사용자ID" value={draft.userId} onChange={(v) => setField('userId', v)} />
-          <Field label="사용자명" value={draft.username} onChange={(v) => setField('username', v)} />
-          <Field label="이메일" value={draft.email} onChange={(v) => setField('email', v)} />
+          <Field
+            label="사용자ID"
+            value={draft.userId}
+            onChange={(v) => setField('userId', v)}
+          />
+          <Field
+            label="사용자명"
+            value={draft.username}
+            onChange={(v) => setField('username', v)}
+          />
+          <Field
+            label="이메일"
+            value={draft.email}
+            onChange={(v) => setField('email', v)}
+          />
           <SelectField
             label="계정 상태"
             value={draft.accountStatus}
@@ -201,45 +256,65 @@ export default function UsersPage() {
         </div>
       </SystemFilterPanel>
 
-      {isLoading ? (
-        <div className="flex min-h-[12rem] items-center justify-center">
-          <p className="text-sm text-slate-500">불러오는 중...</p>
-        </div>
-      ) : null}
-      {!isLoading && !error ? (
-        <div className="flex flex-col gap-3">
-          <SystemGridToolbar
-            className="mb-0 shrink-0"
-            pageSize={pageSize}
-            onPageSizeChange={onPageSizeChange}
-            page={page}
-            totalPages={totalPages}
-            total={total}
-            rowCount={rows.length}
-            rightSlot={
-              canCreate ? (
-                <Button asChild variant="default" size="sm" className="rounded-lg">
-                  <Link href="/admin/system/users/new">
-                    <IconPlus className="mr-1 h-4 w-4" />
-                    계정 추가
-                  </Link>
+      <div className="flex flex-col gap-3">
+        <SystemGridToolbar
+          className="mb-0 shrink-0"
+          pageSize={pageSize}
+          onPageSizeChange={onPageSizeChange}
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          rowCount={rows.length}
+          rightSlot={
+            canCreate ? (
+              <Button
+                asChild
+                variant="default"
+                size="sm"
+                className="rounded-lg"
+              >
+                <Link href="/admin/system/users/new">
+                  <IconPlus className="mr-1 h-4 w-4" />
+                  계정 추가
+                </Link>
+              </Button>
+            ) : null
+          }
+        />
+        <SystemDataTable
+          data={rows}
+          columns={userColumns}
+          getRowId={getRowId}
+          loading={isLoading}
+          error={error ? '사용자 목록을 불러오지 못했습니다.' : null}
+          onRetry={() => void refetch()}
+          emptyLabel="조건에 맞는 사용자가 없습니다."
+          emptyDescription="검색 조건을 바꾸거나 초기화해 보세요."
+          emptyAction={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onReset}
+              >
+                검색 초기화
+              </Button>
+              {canCreate ? (
+                <Button asChild size="sm">
+                  <Link href="/admin/system/users/new">계정 추가</Link>
                 </Button>
-              ) : null
-            }
-          />
-          <SystemDataTable
-            data={rows}
-            columns={userColumns}
-            getRowId={getRowId}
-            sorting={sorting}
-            onSortingChange={(next) => {
-              setPage(0);
-              setSorting(next);
-            }}
-            manualSorting
-          />
-        </div>
-      ) : null}
+              ) : null}
+            </>
+          }
+          sorting={sorting}
+          onSortingChange={(next) => {
+            setPage(0);
+            setSorting(next);
+          }}
+          manualSorting
+        />
+      </div>
 
       <PaginationNumberBar
         className="shrink-0"

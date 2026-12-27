@@ -27,8 +27,14 @@ import type {
   CommonCodeItemPathSegment,
   CommonCodeItemRow,
 } from '@/features/system/code/types';
-import { emptyCommonCodeGroupDraft, emptyCommonCodeItemDraft } from '@/features/system/code/types';
-import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  emptyCommonCodeGroupDraft,
+  emptyCommonCodeItemDraft,
+} from '@/features/system/code/types';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
@@ -53,8 +59,15 @@ export function useCommonCodePage() {
   const canUpdate = canPermission(session, 'GROUP_COMPANY', 'UPDATE');
 
   const [groupSearch, setGroupSearch] = useState('');
-  const groupsQuery = useCommonCodeGroups({ searchText: groupSearch, page: 0, size: MAX_DRAG_TOTAL });
-  const groups = useMemo(() => groupsQuery.data?.items ?? [], [groupsQuery.data]);
+  const groupsQuery = useCommonCodeGroups({
+    searchText: groupSearch,
+    page: 0,
+    size: MAX_DRAG_TOTAL,
+  });
+  const groups = useMemo(
+    () => groupsQuery.data?.items ?? [],
+    [groupsQuery.data],
+  );
   const totalGroups = groupsQuery.data?.total ?? 0;
 
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
@@ -64,7 +77,7 @@ export function useCommonCodePage() {
   );
 
   const [itemPath, setItemPath] = useState<CommonCodeItemPathSegment[]>([]);
-  const parentId = itemPath.length > 0 ? itemPath.at(-1)?.id ?? null : null;
+  const parentId = itemPath.length > 0 ? (itemPath.at(-1)?.id ?? null) : null;
 
   const itemsQuery = useCommonCodeItems(
     { groupId: selectedGroupId ?? 0, parentId },
@@ -109,7 +122,10 @@ export function useCommonCodePage() {
   }, []);
 
   const navigateToItemChildren = useCallback((item: CommonCodeItemRow) => {
-    setItemPath((prev) => [...prev, { id: item.id, code: item.code, name: item.name }]);
+    setItemPath((prev) => [
+      ...prev,
+      { id: item.id, code: item.code, name: item.name },
+    ]);
   }, []);
 
   const reorderGroupsMutation = useReorderCommonCodeGroups();
@@ -129,7 +145,9 @@ export function useCommonCodePage() {
     setSortGroups(dragGroupsEnabled ? groups : []);
   }, [dragGroupsEnabled, groups]);
 
-  const groupSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+  const groupSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+  );
   const onGroupDragEnd = useCallback(
     (e: DragEndEvent) => {
       handleGroupDragEnd({
@@ -150,31 +168,44 @@ export function useCommonCodePage() {
   const onSaveGroupOrder = useCallback(() => {
     if (!canUpdate) return;
     if (!groupsOrderDirty) return;
-    fireAndForget((async () => {
-      const ok = await confirmAction('그룹 순번을 저장하시겠습니까?');
-      if (!ok) {
-        return;
-      }
-      reorderGroupsMutation.mutate(
-        sortGroups.map((x) => x.id),
-        {
-          onSuccess: () => push({ title: '그룹 순번을 저장했습니다.', variant: 'success' }),
-          onError: () => {
-            setSortGroups(groups);
-            push({ title: '그룹 순서 저장 실패', variant: 'destructive' });
+    fireAndForget(
+      (async () => {
+        const ok = await confirmAction('그룹 순번을 저장하시겠습니까?');
+        if (!ok) {
+          return;
+        }
+        reorderGroupsMutation.mutate(
+          sortGroups.map((x) => x.id),
+          {
+            onSuccess: () =>
+              push({ title: '그룹 순번을 저장했습니다.', variant: 'success' }),
+            onError: () => {
+              setSortGroups(groups);
+              push({ title: '그룹 순서 저장 실패', variant: 'destructive' });
+            },
           },
-        },
-      );
-    })());
-  }, [canUpdate, groupsOrderDirty, sortGroups, groups, reorderGroupsMutation, push]);
+        );
+      })(),
+    );
+  }, [
+    canUpdate,
+    groupsOrderDirty,
+    sortGroups,
+    groups,
+    reorderGroupsMutation,
+    push,
+  ]);
 
   const [sortItems, setSortItems] = useState<CommonCodeItemRow[]>([]);
-  const dragItemsEnabled = canUpdate && items.length > 0 && items.length <= MAX_DRAG_TOTAL;
+  const dragItemsEnabled =
+    canUpdate && items.length > 0 && items.length <= MAX_DRAG_TOTAL;
   useEffect(() => {
     setSortItems(dragItemsEnabled ? items : []);
   }, [dragItemsEnabled, items]);
 
-  const itemSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+  const itemSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+  );
   const onItemDragEnd = useCallback(
     (e: DragEndEvent) => {
       handleItemDragEnd({
@@ -195,23 +226,39 @@ export function useCommonCodePage() {
   const onSaveItemOrder = useCallback(() => {
     if (!canUpdate) return;
     if (selectedGroupId == null || !itemsOrderDirty) return;
-    fireAndForget((async () => {
-      const ok = await confirmAction('코드 순서를 저장하시겠습니까?');
-      if (!ok) {
-        return;
-      }
-      reorderItemsMutation.mutate(
-        { groupId: selectedGroupId, parentId, orderedIds: sortItems.map((x) => x.id) },
-        {
-          onSuccess: () => push({ title: '순서를 저장했습니다.', variant: 'success' }),
-          onError: () => {
-            setSortItems(items);
-            push({ title: '코드 순서 저장 실패', variant: 'destructive' });
+    fireAndForget(
+      (async () => {
+        const ok = await confirmAction('코드 순서를 저장하시겠습니까?');
+        if (!ok) {
+          return;
+        }
+        reorderItemsMutation.mutate(
+          {
+            groupId: selectedGroupId,
+            parentId,
+            orderedIds: sortItems.map((x) => x.id),
           },
-        },
-      );
-    })());
-  }, [canUpdate, selectedGroupId, parentId, sortItems, itemsOrderDirty, items, reorderItemsMutation, push]);
+          {
+            onSuccess: () =>
+              push({ title: '순서를 저장했습니다.', variant: 'success' }),
+            onError: () => {
+              setSortItems(items);
+              push({ title: '코드 순서 저장 실패', variant: 'destructive' });
+            },
+          },
+        );
+      })(),
+    );
+  }, [
+    canUpdate,
+    selectedGroupId,
+    parentId,
+    sortItems,
+    itemsOrderDirty,
+    items,
+    reorderItemsMutation,
+    push,
+  ]);
 
   const createGroupMutation = useCreateCommonCodeGroup();
   const patchGroupMutation = usePatchCommonCodeGroup();
@@ -220,7 +267,9 @@ export function useCommonCodePage() {
 
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [createItemOpen, setCreateItemOpen] = useState(false);
-  const [groupDraft, setGroupDraft] = useState(() => emptyCommonCodeGroupDraft());
+  const [groupDraft, setGroupDraft] = useState(() =>
+    emptyCommonCodeGroupDraft(),
+  );
   const [itemDraft, setItemDraft] = useState(() => emptyCommonCodeItemDraft());
 
   const closeCreateGroupModal = useCallback(() => {
@@ -245,7 +294,9 @@ export function useCommonCodePage() {
 
   const [editGroupOpen, setEditGroupOpen] = useState(false);
   const [editGroupId, setEditGroupId] = useState<number | null>(null);
-  const [groupEditDraft, setGroupEditDraft] = useState(() => emptyCommonCodeGroupDraft());
+  const [groupEditDraft, setGroupEditDraft] = useState(() =>
+    emptyCommonCodeGroupDraft(),
+  );
 
   const closeEditGroupModal = useCallback(() => {
     setEditGroupOpen(false);
@@ -267,7 +318,9 @@ export function useCommonCodePage() {
 
   const [editItemOpen, setEditItemOpen] = useState(false);
   const [editItemId, setEditItemId] = useState<number | null>(null);
-  const [itemEditDraft, setItemEditDraft] = useState(() => emptyCommonCodeItemDraft());
+  const [itemEditDraft, setItemEditDraft] = useState(() =>
+    emptyCommonCodeItemDraft(),
+  );
 
   const closeEditItemModal = useCallback(() => {
     setEditItemOpen(false);
@@ -300,14 +353,19 @@ export function useCommonCodePage() {
         draft: groupDraft,
         confirm: confirmAction,
         mutateAsync: createGroupMutation.mutateAsync,
-        onWarn: (title, description) => push({ title, description, variant: 'warning' }),
+        onWarn: (title, description) =>
+          push({ title, description, variant: 'warning' }),
         onSuccess: (g) => {
           push({ title: '생성했습니다.', variant: 'success' });
           closeCreateGroupModal();
           setSelectedGroupId(g.id);
         },
         onError: (err) =>
-          push({ title: '생성 실패', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }),
+          push({
+            title: '생성 실패',
+            description: err instanceof Error ? err.message : String(err),
+            variant: 'destructive',
+          }),
       }),
     );
   };
@@ -321,13 +379,18 @@ export function useCommonCodePage() {
         draft: itemDraft,
         confirm: confirmAction,
         mutateAsync: createItemMutation.mutateAsync,
-        onWarn: (title, description) => push({ title, description, variant: 'warning' }),
+        onWarn: (title, description) =>
+          push({ title, description, variant: 'warning' }),
         onSuccess: () => {
           push({ title: '생성했습니다.', variant: 'success' });
           closeCreateItemModal();
         },
         onError: (err) =>
-          push({ title: '생성 실패', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }),
+          push({
+            title: '생성 실패',
+            description: err instanceof Error ? err.message : String(err),
+            variant: 'destructive',
+          }),
       }),
     );
   };
@@ -341,13 +404,18 @@ export function useCommonCodePage() {
         draft: groupEditDraft,
         confirm: confirmAction,
         mutateAsync: patchGroupMutation.mutateAsync,
-        onWarn: (title, description) => push({ title, description, variant: 'warning' }),
+        onWarn: (title, description) =>
+          push({ title, description, variant: 'warning' }),
         onSuccess: () => {
           push({ title: '저장했습니다.', variant: 'success' });
           closeEditGroupModal();
         },
         onError: (err) =>
-          push({ title: '저장 실패', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }),
+          push({
+            title: '저장 실패',
+            description: err instanceof Error ? err.message : String(err),
+            variant: 'destructive',
+          }),
       }),
     );
   };
@@ -361,13 +429,18 @@ export function useCommonCodePage() {
         draft: itemEditDraft,
         confirm: confirmAction,
         mutateAsync: patchItemMutation.mutateAsync,
-        onWarn: (title, description) => push({ title, description, variant: 'warning' }),
+        onWarn: (title, description) =>
+          push({ title, description, variant: 'warning' }),
         onSuccess: () => {
           push({ title: '저장했습니다.', variant: 'success' });
           closeEditItemModal();
         },
         onError: (err) =>
-          push({ title: '저장 실패', description: err instanceof Error ? err.message : String(err), variant: 'destructive' }),
+          push({
+            title: '저장 실패',
+            description: err instanceof Error ? err.message : String(err),
+            variant: 'destructive',
+          }),
       }),
     );
   };
@@ -384,6 +457,8 @@ export function useCommonCodePage() {
     groupSearch,
     setGroupSearch,
     groupsQuery,
+    itemsQuery,
+    totalGroups,
     selectedGroupId,
     setSelectedGroupId,
     selectedGroup,

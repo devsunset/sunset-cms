@@ -1,13 +1,26 @@
 'use client';
 
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 
 import { BannerUpsertModal } from '@/features/site/banners/components/BannerUpsertModal';
 import { useBanners } from '@/features/site/banners/hooks/useBanners';
 import type { BannerWriteRequest } from '@/features/site/banners/types';
 import { useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
-import { FILTER_CONTROL_CLASS, TextField } from '@/shared/components/FilterControls';
-import { PageSizeSearchRow, PaginationNumberBar, SystemGridToolbar } from '@/shared/components/ListPaging';
+import {
+  FILTER_CONTROL_CLASS,
+  TextField,
+} from '@/shared/components/FilterControls';
+import {
+  PageSizeSearchRow,
+  PaginationNumberBar,
+  SystemGridToolbar,
+} from '@/shared/components/ListPaging';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
 import { useToast } from '@/shared/components/toast/ToastProvider';
@@ -26,7 +39,12 @@ type Row = Record<string, unknown>;
 function toDisplayText(value: unknown): string {
   if (value == null) return '';
   if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') return String(value);
+  if (
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    typeof value === 'bigint'
+  )
+    return String(value);
   try {
     return JSON.stringify(value);
   } catch {
@@ -66,9 +84,17 @@ const bannerColumnSizeByKey: Readonly<Record<string, number>> = {
 
 /** 목록/검색에는 긴 HTML, 링크 URL, 이미지 URL을 두지 않음 */
 const BANNER_GRID_EXCLUDED_KEYS = new Set(['bodyHtml', 'imageUrl', 'linkUrl']);
-const BANNER_FILTER_EXCLUDED_KEYS = new Set(['bodyHtml', 'imageUrl', 'linkUrl']);
+const BANNER_FILTER_EXCLUDED_KEYS = new Set([
+  'bodyHtml',
+  'imageUrl',
+  'linkUrl',
+]);
 
-const bannerCenteredColumnKeys = new Set(['active', 'sortOrder', 'targetWindow']);
+const bannerCenteredColumnKeys = new Set([
+  'active',
+  'sortOrder',
+  'targetWindow',
+]);
 
 function renderBannerFilterField(
   field: CrudField,
@@ -78,8 +104,14 @@ function renderBannerFilterField(
   if (field.type === 'select') {
     return (
       <label key={field.key} className="space-y-1">
-        <span className="mb-1 block text-xs font-semibold text-slate-600">{field.label}</span>
-        <Select className={FILTER_CONTROL_CLASS} value={value} onChange={(e) => onChange(e.target.value)}>
+        <span className="mb-1 block text-xs font-semibold text-slate-600">
+          {field.label}
+        </span>
+        <Select
+          className={FILTER_CONTROL_CLASS}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        >
           <option value="">전체</option>
           {(field.options ?? []).map((option) => (
             <option key={option.value} value={option.value}>
@@ -93,8 +125,14 @@ function renderBannerFilterField(
   if (field.type === 'checkbox') {
     return (
       <label key={field.key} className="space-y-1">
-        <span className="mb-1 block text-xs font-semibold text-slate-600">{field.label}</span>
-        <Select className={FILTER_CONTROL_CLASS} value={value} onChange={(e) => onChange(e.target.value)}>
+        <span className="mb-1 block text-xs font-semibold text-slate-600">
+          {field.label}
+        </span>
+        <Select
+          className={FILTER_CONTROL_CLASS}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        >
           <option value="">전체</option>
           <option value="true">사용</option>
           <option value="false">미사용</option>
@@ -102,7 +140,15 @@ function renderBannerFilterField(
       </label>
     );
   }
-  return <TextField key={field.key} label={field.label} value={value} onChange={onChange} placeholder={`${field.label} 검색`} />;
+  return (
+    <TextField
+      key={field.key}
+      label={field.label}
+      value={value}
+      onChange={onChange}
+      placeholder={`${field.label} 검색`}
+    />
+  );
 }
 
 function parseOptionalInt(raw: string): number | null {
@@ -118,15 +164,23 @@ function isValidBannerTargetWindow(v: string): boolean {
   return v === 'SELF' || v === 'BLANK';
 }
 
-function buildBannerWriteRequest(form: Record<string, string>): BannerWriteRequest {
+function buildBannerWriteRequest(
+  form: Record<string, string>,
+): BannerWriteRequest {
   return {
     title: (form.title ?? '').trim(),
     placementCode: (form.placementCode ?? '').trim(),
     targetWindow: (form.targetWindow ?? 'SELF').trim(),
     active: form.active === 'true',
-    imageUrl: hasInputValue(form.imageUrl ?? '') ? (form.imageUrl ?? '').trim() : null,
-    bodyHtml: hasInputValue(form.bodyHtml ?? '') ? (form.bodyHtml ?? '').trim() : null,
-    linkUrl: hasInputValue(form.linkUrl ?? '') ? (form.linkUrl ?? '').trim() : null,
+    imageUrl: hasInputValue(form.imageUrl ?? '')
+      ? (form.imageUrl ?? '').trim()
+      : null,
+    bodyHtml: hasInputValue(form.bodyHtml ?? '')
+      ? (form.bodyHtml ?? '').trim()
+      : null,
+    linkUrl: hasInputValue(form.linkUrl ?? '')
+      ? (form.linkUrl ?? '').trim()
+      : null,
     sortOrder: parseOptionalInt(form.sortOrder ?? ''),
   };
 }
@@ -188,6 +242,7 @@ export default function BannersManagementPage() {
   const { push: toast } = useToast();
   const [rows, setRows] = useState<readonly Row[]>([]);
   const [loading, setLoading] = useState(false);
+  const [listError, setListError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [page, setPage] = useState(0);
@@ -216,9 +271,15 @@ export default function BannersManagementPage() {
     try {
       const res = normalizeApiResponse<readonly Row[]>(await api.list(filters));
       if (!res.success || res.data == null) {
-        toast({ title: '배너 목록 조회 실패', description: res.message ?? '요청 실패', variant: 'destructive' });
+        setListError('배너 목록을 불러오지 못했습니다.');
+        toast({
+          title: '배너 목록 조회 실패',
+          description: res.message ?? '요청 실패',
+          variant: 'destructive',
+        });
         return;
       }
+      setListError(null);
       setRows(res.data);
     } finally {
       setLoading(false);
@@ -246,10 +307,15 @@ export default function BannersManagementPage() {
     const title = (form.title ?? '').trim();
     const placementCode = (form.placementCode ?? '').trim();
     const targetWindow = (form.targetWindow ?? '').trim();
-    if (!hasInputValue(title) || !hasInputValue(placementCode) || !isValidBannerTargetWindow(targetWindow)) {
+    if (
+      !hasInputValue(title) ||
+      !hasInputValue(placementCode) ||
+      !isValidBannerTargetWindow(targetWindow)
+    ) {
       toast({
         title: '배너 저장 실패',
-        description: '제목, 노출 슬롯 코드, 링크 열기 방식(현재 창/새 창)은 필수입니다.',
+        description:
+          '제목, 노출 슬롯 코드, 링크 열기 방식(현재 창/새 창)은 필수입니다.',
         variant: 'destructive',
       });
       return;
@@ -260,7 +326,11 @@ export default function BannersManagementPage() {
         ? normalizeApiResponse<boolean>(await api.create(payload))
         : normalizeApiResponse<boolean>(await api.update(editingId, payload));
     if (!res.success) {
-      toast({ title: '배너 저장 실패', description: res.message ?? '요청 실패', variant: 'destructive' });
+      toast({
+        title: '배너 저장 실패',
+        description: res.message ?? '요청 실패',
+        variant: 'destructive',
+      });
       return;
     }
     toast({ title: '배너 저장 완료', variant: 'success' });
@@ -271,11 +341,17 @@ export default function BannersManagementPage() {
 
   const remove = async (id: string) => {
     if (!canManage) return;
-    const ok = await confirmAction(`배너 데이터를 삭제하시겠습니까?\n대상 ID: ${id}`);
+    const ok = await confirmAction(
+      `배너 데이터를 삭제하시겠습니까?\n대상 ID: ${id}`,
+    );
     if (!ok) return;
     const res = normalizeApiResponse<boolean>(await api.remove(id));
     if (!res.success) {
-      toast({ title: '배너 삭제 실패', description: res.message ?? '요청 실패', variant: 'destructive' });
+      toast({
+        title: '배너 삭제 실패',
+        description: res.message ?? '요청 실패',
+        variant: 'destructive',
+      });
       return;
     }
     toast({ title: '배너 삭제 완료', variant: 'success' });
@@ -290,7 +366,9 @@ export default function BannersManagementPage() {
       setEditingId(rowId);
       setForm(
         fields.reduce<Record<string, string>>((acc, field) => {
-          acc[field.key] = toDisplayText(row[field.key] ?? clearFieldValue(field));
+          acc[field.key] = toDisplayText(
+            row[field.key] ?? clearFieldValue(field),
+          );
           return acc;
         }, {}),
       );
@@ -312,7 +390,10 @@ export default function BannersManagementPage() {
   const total = searchedRows.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const safePage = Math.min(page, totalPages - 1);
-  const pageRows = searchedRows.slice(safePage * pageSize, safePage * pageSize + pageSize);
+  const pageRows = searchedRows.slice(
+    safePage * pageSize,
+    safePage * pageSize + pageSize,
+  );
 
   useEffect(() => {
     setPage(0);
@@ -325,7 +406,13 @@ export default function BannersManagementPage() {
 
   const columns = useMemo<ColumnDef<Row, unknown>[]>(
     () => [
-      { id: 'no', header: 'No', size: 72, cell: ({ row }) => total - (safePage * pageSize + row.index), meta: { align: 'center' } }, // NOSONAR
+      {
+        id: 'no',
+        header: 'No',
+        size: 72,
+        cell: ({ row }) => total - (safePage * pageSize + row.index),
+        meta: { align: 'center' },
+      }, // NOSONAR
       ...gridFields.map<ColumnDef<Row, unknown>>((field, fieldIndex) =>
         createBannerDataFieldColumn(
           field,
@@ -333,7 +420,9 @@ export default function BannersManagementPage() {
           openEditModal,
           canManage,
           bannerColumnSizeByKey[field.key] ?? 160,
-          bannerCenteredColumnKeys.has(field.key) ? { align: 'center' as const } : undefined,
+          bannerCenteredColumnKeys.has(field.key)
+            ? { align: 'center' as const }
+            : undefined,
         ),
       ),
     ],
@@ -346,14 +435,20 @@ export default function BannersManagementPage() {
         <SystemFilterPanel onEnterSearch={() => setFilters(filterDraft)}>
           <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-6">
             {filterFields.map((field) =>
-              renderBannerFilterField(field, filterDraft[field.key] ?? '', (value) => updateFilterDraft(field.key, value)),
+              renderBannerFilterField(
+                field,
+                filterDraft[field.key] ?? '',
+                (value) => updateFilterDraft(field.key, value),
+              ),
             )}
             <PageSizeSearchRow
               variant="system"
               inline
               className="md:col-span-6 md:col-start-1"
               onReset={() => {
-                const resetFilters = filterFields.reduce<Record<string, string>>((acc, field) => {
+                const resetFilters = filterFields.reduce<
+                  Record<string, string>
+                >((acc, field) => {
                   acc[field.key] = '';
                   return acc;
                 }, {});
@@ -371,21 +466,50 @@ export default function BannersManagementPage() {
             rowCount={pageRows.length}
             pageSize={pageSize}
             onPageSizeChange={setPageSize}
-            rightSlot={canManage ? (
-              <Button
-                type="button"
-                onClick={() => {
-                  reset();
-                  setFormModalOpen(true);
-                }}
-              >
-                <IconPlus className="mr-1" />
-                등록
-              </Button>
-            ) : null}
+            rightSlot={
+              canManage ? (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    reset();
+                    setFormModalOpen(true);
+                  }}
+                >
+                  <IconPlus className="mr-1" />
+                  등록
+                </Button>
+              ) : null
+            }
           />
-          <SystemDataTable data={pageRows} columns={columns} emptyLabel="배너 데이터가 없습니다." />
-          <PaginationNumberBar page={safePage} totalPages={totalPages} total={total} onPageChange={setPage} />
+          <SystemDataTable
+            data={pageRows}
+            columns={columns}
+            loading={loading}
+            error={listError}
+            onRetry={() => void load()}
+            emptyLabel="배너 데이터가 없습니다."
+            emptyDescription="검색 조건을 바꾸거나 새로 등록해 보세요."
+            emptyAction={
+              canManage ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    reset();
+                    setFormModalOpen(true);
+                  }}
+                >
+                  배너 등록
+                </Button>
+              ) : null
+            }
+          />
+          <PaginationNumberBar
+            page={safePage}
+            totalPages={totalPages}
+            total={total}
+            onPageChange={setPage}
+          />
         </div>
       </div>
       <BannerUpsertModal
@@ -397,7 +521,9 @@ export default function BannersManagementPage() {
         loading={loading}
         onReset={reset}
         onSubmit={canManage ? () => void submit() : () => {}}
-        onRemove={canManage && editingId != null ? () => void remove(editingId) : null}
+        onRemove={
+          canManage && editingId != null ? () => void remove(editingId) : null
+        }
       />
     </div>
   );

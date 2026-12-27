@@ -2,9 +2,18 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
-import { IconFilter,IconSave } from '@/shared/components/ui-icons';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
+import { IconFilter, IconSave } from '@/shared/components/ui-icons';
+import {
+  isFormDirty,
+  useUnsavedChangesGuard,
+} from '@/shared/hooks/useUnsavedChangesGuard';
 import { confirmAction } from '@/shared/lib/confirm-action';
+
+import { Badge, PanelSkeleton } from '@sunset/ui';
 
 type ApiResponse<T> = Readonly<{
   success: boolean;
@@ -82,25 +91,36 @@ const DEFAULT_FORM: FormState = {
 
 function toFormState(config: Record<string, unknown>): FormState {
   const sitemap = (config.sitemap ?? {}) as Record<string, unknown>;
-  const sitemapChunkSize = typeof sitemap.chunkSize === 'number'
-    ? String(sitemap.chunkSize)
-    : DEFAULT_FORM.sitemapChunkSize;
-  const sitemapChunkSizeFromString = typeof sitemap.chunkSize === 'string'
-    ? sitemap.chunkSize
-    : sitemapChunkSize;
+  const sitemapChunkSize =
+    typeof sitemap.chunkSize === 'number'
+      ? String(sitemap.chunkSize)
+      : DEFAULT_FORM.sitemapChunkSize;
+  const sitemapChunkSizeFromString =
+    typeof sitemap.chunkSize === 'string'
+      ? sitemap.chunkSize
+      : sitemapChunkSize;
   return {
-    siteBaseUrl: typeof config.siteBaseUrl === 'string' ? config.siteBaseUrl : '',
+    siteBaseUrl:
+      typeof config.siteBaseUrl === 'string' ? config.siteBaseUrl : '',
     robotsHost: typeof config.robotsHost === 'string' ? config.robotsHost : '',
     sitemapChunkSize: sitemapChunkSizeFromString,
-    sitemapDefaultChangefreq: typeof sitemap.defaultChangefreq === 'string'
-      ? sitemap.defaultChangefreq
-      : DEFAULT_FORM.sitemapDefaultChangefreq,
-    sitemapDefaultPriority: typeof sitemap.defaultPriority === 'string'
-      ? sitemap.defaultPriority
-      : DEFAULT_FORM.sitemapDefaultPriority,
-    robotsTxt: typeof config.robotsTxt === 'string' ? config.robotsTxt : DEFAULT_FORM.robotsTxt,
+    sitemapDefaultChangefreq:
+      typeof sitemap.defaultChangefreq === 'string'
+        ? sitemap.defaultChangefreq
+        : DEFAULT_FORM.sitemapDefaultChangefreq,
+    sitemapDefaultPriority:
+      typeof sitemap.defaultPriority === 'string'
+        ? sitemap.defaultPriority
+        : DEFAULT_FORM.sitemapDefaultPriority,
+    robotsTxt:
+      typeof config.robotsTxt === 'string'
+        ? config.robotsTxt
+        : DEFAULT_FORM.robotsTxt,
     aiTxt: typeof config.aiTxt === 'string' ? config.aiTxt : DEFAULT_FORM.aiTxt,
-    llmTxtIntro: typeof config.llmTxtIntro === 'string' ? config.llmTxtIntro : DEFAULT_FORM.llmTxtIntro,
+    llmTxtIntro:
+      typeof config.llmTxtIntro === 'string'
+        ? config.llmTxtIntro
+        : DEFAULT_FORM.llmTxtIntro,
   };
 }
 
@@ -128,6 +148,10 @@ export default function SeoGeoSettingsPage() {
   const [siteKey] = useState('DEFAULT');
   const [version, setVersion] = useState<number | null>(null);
   const [form, setForm] = useState<FormState>(DEFAULT_FORM);
+  /** 마지막으로 불러오거나 저장한 값. 현재 폼과 다르면 저장 안 한 변경이 있는 것이다. */
+  const [savedForm, setSavedForm] = useState<FormState | null>(null);
+  const dirty = isFormDirty(form, savedForm);
+  useUnsavedChangesGuard(dirty && !saving);
   const [message, setMessage] = useState<string | null>(null);
 
   const validationMessage = useMemo(() => {
@@ -135,7 +159,10 @@ export default function SeoGeoSettingsPage() {
     if (Number.isNaN(chunkSize) || chunkSize < 100 || chunkSize > 50000) {
       return 'sitemap 분할 크기는 100~50000 범위 정수여야 합니다.';
     }
-    if (form.robotsTxt.trim().length > 0 && !form.robotsTxt.includes('User-agent:')) {
+    if (
+      form.robotsTxt.trim().length > 0 &&
+      !form.robotsTxt.includes('User-agent:')
+    ) {
       return 'robots.txt 설정에는 최소 1개 User-agent 지시문이 필요합니다.';
     }
     if (form.aiTxt.trim().length > 0 && !form.aiTxt.includes('User-agent:')) {
@@ -149,9 +176,12 @@ export default function SeoGeoSettingsPage() {
     const run = async () => {
       setLoading(true);
       setMessage(null);
-      const res = await fetch(`/api/admin/site/seo-geo-settings?siteKey=${encodeURIComponent(siteKey)}`, {
-        cache: 'no-store',
-      });
+      const res = await fetch(
+        `/api/admin/site/seo-geo-settings?siteKey=${encodeURIComponent(siteKey)}`,
+        {
+          cache: 'no-store',
+        },
+      );
       const body = (await res.json()) as ApiResponse<SeoConfigResponse>;
       if (!active) {
         return;
@@ -162,7 +192,9 @@ export default function SeoGeoSettingsPage() {
         return;
       }
       setVersion(body.data.version ?? 1);
-      setForm(toFormState(body.data.configJson ?? {}));
+      const loadedForm = toFormState(body.data.configJson ?? {});
+      setForm(loadedForm);
+      setSavedForm(loadedForm);
       setLoading(false);
     };
     void run();
@@ -209,9 +241,13 @@ export default function SeoGeoSettingsPage() {
       return;
     }
     setVersion(body.data.version ?? version);
-    setForm(toFormState(body.data.configJson ?? {}));
+    const nextForm = toFormState(body.data.configJson ?? {});
+    setForm(nextForm);
+    setSavedForm(nextForm);
     setSaving(false);
-    setMessage('저장되었습니다. worker가 sitemap index/분할 sitemap/robots/ai/llm을 갱신합니다.');
+    setMessage(
+      '저장되었습니다. worker가 sitemap index/분할 sitemap/robots/ai/llm을 갱신합니다.',
+    );
   };
 
   const applyDefaultSettings = () => {
@@ -220,24 +256,47 @@ export default function SeoGeoSettingsPage() {
       return;
     }
     setForm(DEFAULT_FORM);
-    setMessage('Default 설정을 입력폼에 반영했습니다. 필요한 값으로 수정 후 저장하세요.');
+    setMessage(
+      'Default 설정을 입력폼에 반영했습니다. 필요한 값으로 수정 후 저장하세요.',
+    );
   };
 
   if (loading) {
-    return <div className="rounded-xl border bg-white p-6 text-sm text-slate-600">설정을 불러오는 중...</div>;
+    return (
+      <div className="rounded-xl border bg-white shadow-sm">
+        <PanelSkeleton lines={5} />
+      </div>
+    );
   }
   if (!canRead) {
-    return <div className="rounded-xl border bg-white p-6 text-sm text-slate-600">조회 권한이 없습니다.</div>;
+    return (
+      <div className="rounded-xl border bg-white p-6 text-sm text-slate-600">
+        조회 권한이 없습니다.
+      </div>
+    );
   }
 
   return (
     <div className="space-y-4 rounded-xl border bg-white p-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">SEO/GEO 메타 설정</h2>
-          <p className="text-xs text-slate-500">siteKey: {siteKey} / version: {version ?? 1}</p>
+          <h2 className="text-base font-semibold text-slate-900">
+            SEO/GEO 메타 설정
+          </h2>
+          <p className="text-xs text-slate-500">
+            siteKey: {siteKey} / version: {version ?? 1}
+          </p>
         </div>
         <div className="flex items-center gap-2">
+          {dirty ? (
+            <Badge
+              variant="warning"
+              dot
+              title="아직 저장하지 않은 변경 사항이 있습니다. 저장 버튼을 눌러야 반영됩니다."
+            >
+              변경 사항 있음
+            </Badge>
+          ) : null}
           <button
             type="button"
             className="inline-flex h-10 min-w-[132px] items-center justify-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
@@ -249,11 +308,11 @@ export default function SeoGeoSettingsPage() {
           </button>
           <button
             type="button"
-            className="inline-flex h-10 min-w-[104px] items-center justify-center whitespace-nowrap rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white disabled:opacity-60"
+            className="inline-flex h-10 min-w-[104px] items-center justify-center whitespace-nowrap rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-110 disabled:opacity-60"
             disabled={saving || validationMessage != null || !canUpdate}
             onClick={save}
           >
-            <IconSave className="mr-1 h-4 w-4 text-white" />
+            <IconSave className="mr-1 h-4 w-4" />
             {saving ? '저장 중...' : '저장'}
           </button>
         </div>
@@ -292,7 +351,9 @@ export default function SeoGeoSettingsPage() {
           <input
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             value={form.sitemapDefaultChangefreq}
-            onChange={(e) => setField('sitemapDefaultChangefreq', e.target.value)}
+            onChange={(e) =>
+              setField('sitemapDefaultChangefreq', e.target.value)
+            }
             placeholder="daily"
           />
         </label>
@@ -341,4 +402,3 @@ export default function SeoGeoSettingsPage() {
     </div>
   );
 }
-

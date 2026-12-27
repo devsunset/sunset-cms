@@ -1,13 +1,26 @@
 'use client';
 
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 
 import { PopupUpsertModal } from '@/features/site/popups/components/PopupUpsertModal';
 import { usePopups } from '@/features/site/popups/hooks/usePopups';
 import type { PopupWriteRequest } from '@/features/site/popups/types';
 import { useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
-import { FILTER_CONTROL_CLASS, TextField } from '@/shared/components/FilterControls';
-import { PageSizeSearchRow, PaginationNumberBar, SystemGridToolbar } from '@/shared/components/ListPaging';
+import {
+  FILTER_CONTROL_CLASS,
+  TextField,
+} from '@/shared/components/FilterControls';
+import {
+  PageSizeSearchRow,
+  PaginationNumberBar,
+  SystemGridToolbar,
+} from '@/shared/components/ListPaging';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
 import { useToast } from '@/shared/components/toast/ToastProvider';
@@ -25,7 +38,12 @@ type Row = Record<string, unknown>;
 function toDisplayText(value: unknown): string {
   if (value == null) return '';
   if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') return String(value);
+  if (
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    typeof value === 'bigint'
+  )
+    return String(value);
   try {
     return JSON.stringify(value);
   } catch {
@@ -69,7 +87,9 @@ const POPUP_FILTER_EXCLUDED_KEYS = new Set(['bodyHtml', 'imageUrl', 'linkUrl']);
 
 const popupCenteredColumnKeys = new Set(['active', 'dismissDays', 'priority']);
 
-function parsePopupDismissPolicy(raw: string): PopupWriteRequest['dismissPolicy'] {
+function parsePopupDismissPolicy(
+  raw: string,
+): PopupWriteRequest['dismissPolicy'] {
   switch (raw) {
     case 'NONE':
     case 'ONE_DAY':
@@ -90,17 +110,27 @@ function parseOptionalIntString(raw: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function buildPopupWriteRequest(form: Record<string, string>): PopupWriteRequest {
+function buildPopupWriteRequest(
+  form: Record<string, string>,
+): PopupWriteRequest {
   return {
     title: (form.title ?? '').trim(),
     channel: (form.channel ?? '').trim(),
     contentType: (form.contentType ?? '').trim(),
     dismissPolicy: parsePopupDismissPolicy(form.dismissPolicy ?? 'NONE'),
     active: form.active === 'true',
-    targetPath: hasInputValue(form.targetPath ?? '') ? (form.targetPath ?? '').trim() : null,
-    bodyHtml: hasInputValue(form.bodyHtml ?? '') ? (form.bodyHtml ?? '').trim() : null,
-    imageUrl: hasInputValue(form.imageUrl ?? '') ? (form.imageUrl ?? '').trim() : null,
-    linkUrl: hasInputValue(form.linkUrl ?? '') ? (form.linkUrl ?? '').trim() : null,
+    targetPath: hasInputValue(form.targetPath ?? '')
+      ? (form.targetPath ?? '').trim()
+      : null,
+    bodyHtml: hasInputValue(form.bodyHtml ?? '')
+      ? (form.bodyHtml ?? '').trim()
+      : null,
+    imageUrl: hasInputValue(form.imageUrl ?? '')
+      ? (form.imageUrl ?? '').trim()
+      : null,
+    linkUrl: hasInputValue(form.linkUrl ?? '')
+      ? (form.linkUrl ?? '').trim()
+      : null,
     priority: parseOptionalIntString(form.priority ?? ''),
     dismissDays: parseOptionalIntString(form.dismissDays ?? ''),
   };
@@ -164,7 +194,9 @@ function renderPopupFilterField(
   if (field.type === 'select') {
     return (
       <label key={field.key} className="space-y-1">
-        <span className="mb-1 block text-xs font-semibold text-slate-600">{field.label}</span>
+        <span className="mb-1 block text-xs font-semibold text-slate-600">
+          {field.label}
+        </span>
         <Select
           className={FILTER_CONTROL_CLASS}
           value={value}
@@ -183,7 +215,9 @@ function renderPopupFilterField(
   if (field.type === 'checkbox') {
     return (
       <label key={field.key} className="space-y-1">
-        <span className="mb-1 block text-xs font-semibold text-slate-600">{field.label}</span>
+        <span className="mb-1 block text-xs font-semibold text-slate-600">
+          {field.label}
+        </span>
         <Select
           className={FILTER_CONTROL_CLASS}
           value={value}
@@ -214,6 +248,7 @@ export default function PopupsManagementPage() {
   const { push: toast } = useToast();
   const [rows, setRows] = useState<readonly Row[]>([]);
   const [loading, setLoading] = useState(false);
+  const [listError, setListError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [page, setPage] = useState(0);
@@ -242,9 +277,15 @@ export default function PopupsManagementPage() {
     try {
       const res = normalizeApiResponse<readonly Row[]>(await api.list(filters));
       if (!res.success || res.data == null) {
-        toast({ title: '팝업 목록 조회 실패', description: res.message ?? '요청 실패', variant: 'destructive' });
+        setListError('팝업 목록을 불러오지 못했습니다.');
+        toast({
+          title: '팝업 목록 조회 실패',
+          description: res.message ?? '요청 실패',
+          variant: 'destructive',
+        });
         return;
       }
+      setListError(null);
       setRows(res.data);
     } finally {
       setLoading(false);
@@ -274,14 +315,23 @@ export default function PopupsManagementPage() {
     const title = (form.title ?? '').trim();
     const channel = (form.channel ?? '').trim();
     const contentType = (form.contentType ?? '').trim();
-    if (!hasInputValue(title) || !hasInputValue(channel) || !hasInputValue(contentType)) {
-      toast({ title: '팝업 저장 실패', description: '제목, 노출 채널, 팝업 본문 형태는 필수입니다.', variant: 'destructive' });
+    if (
+      !hasInputValue(title) ||
+      !hasInputValue(channel) ||
+      !hasInputValue(contentType)
+    ) {
+      toast({
+        title: '팝업 저장 실패',
+        description: '제목, 노출 채널, 팝업 본문 형태는 필수입니다.',
+        variant: 'destructive',
+      });
       return;
     }
     if (contentType === 'IMAGE' && !hasInputValue(form.imageUrl ?? '')) {
       toast({
         title: '팝업 저장 실패',
-        description: '본문 형태가 이미지형일 때는 이미지 URL(자산에서 선택)이 필요합니다.',
+        description:
+          '본문 형태가 이미지형일 때는 이미지 URL(자산에서 선택)이 필요합니다.',
         variant: 'destructive',
       });
       return;
@@ -292,7 +342,11 @@ export default function PopupsManagementPage() {
         ? normalizeApiResponse<boolean>(await api.create(payload))
         : normalizeApiResponse<boolean>(await api.update(editingId, payload));
     if (!res.success) {
-      toast({ title: '팝업 저장 실패', description: res.message ?? '요청 실패', variant: 'destructive' });
+      toast({
+        title: '팝업 저장 실패',
+        description: res.message ?? '요청 실패',
+        variant: 'destructive',
+      });
       return;
     }
     toast({ title: '팝업 저장 완료', variant: 'success' });
@@ -303,11 +357,17 @@ export default function PopupsManagementPage() {
 
   const remove = async (id: string) => {
     if (!canManage) return;
-    const ok = await confirmAction(`팝업 데이터를 삭제하시겠습니까?\n대상 ID: ${id}`);
+    const ok = await confirmAction(
+      `팝업 데이터를 삭제하시겠습니까?\n대상 ID: ${id}`,
+    );
     if (!ok) return;
     const res = normalizeApiResponse<boolean>(await api.remove(id));
     if (!res.success) {
-      toast({ title: '팝업 삭제 실패', description: res.message ?? '요청 실패', variant: 'destructive' });
+      toast({
+        title: '팝업 삭제 실패',
+        description: res.message ?? '요청 실패',
+        variant: 'destructive',
+      });
       return;
     }
     toast({ title: '팝업 삭제 완료', variant: 'success' });
@@ -322,7 +382,9 @@ export default function PopupsManagementPage() {
       setEditingId(rowId);
       setForm(
         fields.reduce<Record<string, string>>((acc, field) => {
-          acc[field.key] = toDisplayText(row[field.key] ?? clearFieldValue(field));
+          acc[field.key] = toDisplayText(
+            row[field.key] ?? clearFieldValue(field),
+          );
           return acc;
         }, {}),
       );
@@ -344,7 +406,10 @@ export default function PopupsManagementPage() {
   const total = searchedRows.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const safePage = Math.min(page, totalPages - 1);
-  const pageRows = searchedRows.slice(safePage * pageSize, safePage * pageSize + pageSize);
+  const pageRows = searchedRows.slice(
+    safePage * pageSize,
+    safePage * pageSize + pageSize,
+  );
 
   useEffect(() => {
     setPage(0);
@@ -357,7 +422,13 @@ export default function PopupsManagementPage() {
 
   const columns = useMemo<ColumnDef<Row, unknown>[]>(
     () => [
-      { id: 'no', header: 'No', size: 72, cell: ({ row }) => total - (safePage * pageSize + row.index), meta: { align: 'center' } }, // NOSONAR
+      {
+        id: 'no',
+        header: 'No',
+        size: 72,
+        cell: ({ row }) => total - (safePage * pageSize + row.index),
+        meta: { align: 'center' },
+      }, // NOSONAR
       ...gridFields.map<ColumnDef<Row, unknown>>((field, fieldIndex) =>
         createPopupDataFieldColumn(
           field,
@@ -365,7 +436,9 @@ export default function PopupsManagementPage() {
           openEditModal,
           canManage,
           popupColumnSizeByKey[field.key] ?? 160,
-          popupCenteredColumnKeys.has(field.key) ? { align: 'center' as const } : undefined,
+          popupCenteredColumnKeys.has(field.key)
+            ? { align: 'center' as const }
+            : undefined,
         ),
       ),
     ],
@@ -378,14 +451,20 @@ export default function PopupsManagementPage() {
         <SystemFilterPanel onEnterSearch={() => setFilters(filterDraft)}>
           <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-6">
             {filterFields.map((field) =>
-              renderPopupFilterField(field, filterDraft[field.key] ?? '', (value) => updateFilterDraft(field.key, value)),
+              renderPopupFilterField(
+                field,
+                filterDraft[field.key] ?? '',
+                (value) => updateFilterDraft(field.key, value),
+              ),
             )}
             <PageSizeSearchRow
               variant="system"
               inline
               className="md:col-span-6 md:col-start-1"
               onReset={() => {
-                const resetFilters = filterFields.reduce<Record<string, string>>((acc, field) => {
+                const resetFilters = filterFields.reduce<
+                  Record<string, string>
+                >((acc, field) => {
                   acc[field.key] = '';
                   return acc;
                 }, {});
@@ -402,21 +481,50 @@ export default function PopupsManagementPage() {
             total={total}
             pageSize={pageSize}
             onPageSizeChange={setPageSize}
-            rightSlot={canManage ? (
-              <Button
-                type="button"
-                onClick={() => {
-                  reset();
-                  setFormModalOpen(true);
-                }}
-              >
-                <IconPlus className="mr-1" />
-                등록
-              </Button>
-            ) : null}
+            rightSlot={
+              canManage ? (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    reset();
+                    setFormModalOpen(true);
+                  }}
+                >
+                  <IconPlus className="mr-1" />
+                  등록
+                </Button>
+              ) : null
+            }
           />
-          <SystemDataTable data={pageRows} columns={columns} emptyLabel="팝업 데이터가 없습니다." />
-          <PaginationNumberBar page={safePage} totalPages={totalPages} total={total} onPageChange={setPage} />
+          <SystemDataTable
+            data={pageRows}
+            columns={columns}
+            loading={loading}
+            error={listError}
+            onRetry={() => void load()}
+            emptyLabel="팝업 데이터가 없습니다."
+            emptyDescription="검색 조건을 바꾸거나 새로 등록해 보세요."
+            emptyAction={
+              canManage ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    reset();
+                    setFormModalOpen(true);
+                  }}
+                >
+                  팝업 등록
+                </Button>
+              ) : null
+            }
+          />
+          <PaginationNumberBar
+            page={safePage}
+            totalPages={totalPages}
+            total={total}
+            onPageChange={setPage}
+          />
         </div>
       </div>
       <PopupUpsertModal
@@ -428,7 +536,9 @@ export default function PopupsManagementPage() {
         loading={loading}
         onReset={reset}
         onSubmit={canManage ? () => void submit() : () => {}}
-        onRemove={canManage && editingId != null ? () => void remove(editingId) : null}
+        onRemove={
+          canManage && editingId != null ? () => void remove(editingId) : null
+        }
       />
     </div>
   );

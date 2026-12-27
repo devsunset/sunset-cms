@@ -4,9 +4,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
-import { type ContentsPageModel, useContentsPageModel } from '@/features/content/content/hooks/useContentsPageModel';
-import { SERVICE_STATUS_LABELS, WORKFLOW_STATUS_SELECT_KEYS, workflowStatusLabel } from '@/features/content/content/lib/content-status';
-import { CONTENT_PAGE_SIZE_OPTIONS, normalizeDisplayPath } from '@/features/content/content/model/contents-page-shared';
+import {
+  type ContentsPageModel,
+  useContentsPageModel,
+} from '@/features/content/content/hooks/useContentsPageModel';
+import {
+  SERVICE_STATUS_LABELS,
+  WORKFLOW_STATUS_SELECT_KEYS,
+  workflowStatusLabel,
+} from '@/features/content/content/lib/content-status';
+import {
+  CONTENT_PAGE_SIZE_OPTIONS,
+  normalizeDisplayPath,
+} from '@/features/content/content/model/contents-page-shared';
 import { DeployWizardModal } from '@/features/content/deploy/components/DeployWizardModal';
 import {
   isDeployCancelApprovalInProgress,
@@ -15,9 +25,20 @@ import {
 import { ensureApprovalLineForDeploy } from '@/features/content/deploy/lib/ensure-approval-line-for-deploy';
 import { DEPLOY_QUEUE_STATUS_OPTIONS } from '@/features/content/deploy/types';
 import type { SiteNode } from '@/features/content/types/SiteNode';
-import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
-import { DatetimeLocalField, FILTER_CONTROL_CLASS, SelectField, TextField as FilterTextField } from '@/shared/components/FilterControls';
-import { PaginationNumberBar, SystemGridToolbar } from '@/shared/components/ListPaging';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  DatetimeLocalField,
+  FILTER_CONTROL_CLASS,
+  SelectField,
+  TextField as FilterTextField,
+} from '@/shared/components/FilterControls';
+import {
+  PaginationNumberBar,
+  SystemGridToolbar,
+} from '@/shared/components/ListPaging';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import {
@@ -38,7 +59,7 @@ import {
 import { SiteNodeDeleteModal } from './site-node-delete-modal';
 import { SiteNodeFormModal } from './site-node-form-modal';
 
-import { Button, cn,Input, LoadingState } from '@sunset/ui';
+import { Button, cn, Input } from '@sunset/ui';
 import { useQueryClient } from '@tanstack/react-query';
 
 const CONTENTS_PAGE_COLLAPSED_KEY = 'cms-contents-page-collapsed';
@@ -58,7 +79,9 @@ function buildSelectionColumn(params: {
     meta: { align: 'center' },
     minSize: 32,
     header: () => {
-      const allSelected = params.contents.length > 0 && params.selectedIds.length === params.contents.length;
+      const allSelected =
+        params.contents.length > 0 &&
+        params.selectedIds.length === params.contents.length;
       return (
         <input
           type="checkbox"
@@ -93,14 +116,16 @@ function SelectedNodeSummary({
   selectedNodePath,
 }: Readonly<{ selectedNode: SiteNode | null; selectedNodePath: string }>) {
   const pathText =
-    selectedNode == null ? 'Home /' : `${selectedNode.name} ${selectedNodePath}`.trim();
+    selectedNode == null
+      ? 'Home /'
+      : `${selectedNode.name} ${selectedNodePath}`.trim();
   return (
     <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2">
       <span className="inline-flex shrink-0 items-center rounded-full bg-white/15 px-2 py-0.5 text-xs font-medium text-white ring-1 ring-white/25">
         선택 노드
       </span>
       <span
-        className="inline-flex max-w-full min-w-0 items-center rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-white/90 ring-1 ring-white/20"
+        className="inline-flex min-w-0 max-w-full items-center rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-white/90 ring-1 ring-white/20"
         title={pathText}
       >
         <span className="truncate">{pathText}</span>
@@ -113,8 +138,17 @@ function RoleIcon({ role }: Readonly<{ role: string }>) {
   const wrap = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-md';
   if (role === 'FOLDER') {
     return (
-      <span className={`${wrap} bg-slate-100 text-slate-600 ring-1 ring-slate-200/80`} aria-hidden>
-        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <span
+        className={`${wrap} bg-slate-100 text-slate-600 ring-1 ring-slate-200/80`}
+        aria-hidden
+      >
+        <svg
+          className="h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
           <path d="M3 7a2 2 0 0 1 2-2h5l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
         </svg>
       </span>
@@ -127,7 +161,15 @@ function RoleIcon({ role }: Readonly<{ role: string }>) {
         title="개발 콘텐츠"
         aria-hidden
       >
-        <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          className="h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <polyline points="16 18 22 12 16 6" />
           <polyline points="8 6 2 12 8 18" />
         </svg>
@@ -135,8 +177,17 @@ function RoleIcon({ role }: Readonly<{ role: string }>) {
     );
   }
   return (
-    <span className={`${wrap} bg-emerald-50 text-emerald-800 ring-1 ring-emerald-300/60`} aria-hidden>
-      <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <span
+      className={`${wrap} bg-emerald-50 text-emerald-800 ring-1 ring-emerald-300/60`}
+      aria-hidden
+    >
+      <svg
+        className="h-3.5 w-3.5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" />
         <path d="M14 2v6h6" />
       </svg>
@@ -174,7 +225,8 @@ function getEditDeleteMode(params: {
   if (params.isRootHome) {
     return 'hidden';
   }
-  const isLeafModuleLocked = params.nodeRole === 'LEAF_MODULE' && !params.canManageLeafModule;
+  const isLeafModuleLocked =
+    params.nodeRole === 'LEAF_MODULE' && !params.canManageLeafModule;
   return isLeafModuleLocked ? 'disabled' : 'enabled';
 }
 
@@ -187,7 +239,10 @@ function PlaceholderControl() {
   );
 }
 
-function toggleAriaLabel(params: { hasChildren: boolean; isExpanded: boolean }): string {
+function toggleAriaLabel(params: {
+  hasChildren: boolean;
+  isExpanded: boolean;
+}): string {
   if (!params.hasChildren) {
     return '하위 없음';
   }
@@ -227,11 +282,13 @@ function NodeActionButton({
   );
 }
 
-function EditControl(params: Readonly<{
-  mode: EditDeleteMode;
-  nodeId: number;
-  openEditModal: (id: number) => void;
-}>) {
+function EditControl(
+  params: Readonly<{
+    mode: EditDeleteMode;
+    nodeId: number;
+    openEditModal: (id: number) => void;
+  }>,
+) {
   if (params.mode === 'hidden') {
     return <PlaceholderControl />;
   }
@@ -240,7 +297,9 @@ function EditControl(params: Readonly<{
     <NodeActionButton
       variant="outline"
       label="편집"
-      title={disabled ? '개발 콘텐츠는 SUPER_ADMIN만 편집할 수 있습니다.' : undefined}
+      title={
+        disabled ? '개발 콘텐츠는 SUPER_ADMIN만 편집할 수 있습니다.' : undefined
+      }
       disabled={disabled}
       icon={<IconPencil className="shrink-0" />}
       onClick={(e) => {
@@ -253,20 +312,26 @@ function EditControl(params: Readonly<{
   );
 }
 
-function DeleteControl(params: Readonly<{
-  mode: EditDeleteMode;
-  nodeId: number;
-  deletePending: boolean;
-  nodeDeleteCheckLoading: boolean;
-  openDeleteNodeModal: (nodeId: number) => Promise<void>;
-}>) {
+function DeleteControl(
+  params: Readonly<{
+    mode: EditDeleteMode;
+    nodeId: number;
+    deletePending: boolean;
+    nodeDeleteCheckLoading: boolean;
+    openDeleteNodeModal: (nodeId: number) => Promise<void>;
+  }>,
+) {
   if (params.mode === 'hidden') {
     return <PlaceholderControl />;
   }
   const disabledByRole = params.mode === 'disabled';
-  const disabledByLoading = params.mode === 'enabled' && (params.deletePending || params.nodeDeleteCheckLoading);
+  const disabledByLoading =
+    params.mode === 'enabled' &&
+    (params.deletePending || params.nodeDeleteCheckLoading);
   const disabled = disabledByRole || disabledByLoading;
-  const title = disabledByRole ? '개발 콘텐츠는 SUPER_ADMIN만 삭제할 수 있습니다.' : undefined;
+  const title = disabledByRole
+    ? '개발 콘텐츠는 SUPER_ADMIN만 삭제할 수 있습니다.'
+    : undefined;
   const variant = params.mode === 'enabled' ? 'destructive' : 'outline';
   return (
     <NodeActionButton
@@ -313,7 +378,10 @@ function SiteMapTreeRow({
   expandedNodeIds: ReadonlySet<number>;
   setExpandedNodeIds: (next: ReadonlySet<number>) => void;
   onSelectSiteNode: (nodeId: number) => void;
-  openCreateModal: (parentId: number | null, options?: { cmsFixed?: boolean }) => void;
+  openCreateModal: (
+    parentId: number | null,
+    options?: { cmsFixed?: boolean },
+  ) => void;
   openEditModal: (id: number) => void;
   openDeleteNodeModal: (nodeId: number) => Promise<void>;
   deletePending: boolean;
@@ -322,17 +390,24 @@ function SiteMapTreeRow({
   canCreateSiteNodes: boolean;
   canUpdateSiteNodes: boolean;
   canDeleteSiteNodes: boolean;
-  singleClickTimerRef: React.MutableRefObject<ReturnType<typeof setTimeout> | null>;
+  singleClickTimerRef: React.MutableRefObject<ReturnType<
+    typeof setTimeout
+  > | null>;
 }>) {
   const isRootHome =
-    node.parentId == null && (node.path === '' || node.path === '/' || node.path.trim() === '');
+    node.parentId == null &&
+    (node.path === '' || node.path === '/' || node.path.trim() === '');
   const editDeleteMode = getEditDeleteMode({
     isRootHome,
     nodeRole: node.nodeRole,
     canManageLeafModule,
   });
-  const editMode: EditDeleteMode = canUpdateSiteNodes ? editDeleteMode : 'hidden';
-  const deleteMode: EditDeleteMode = canDeleteSiteNodes ? editDeleteMode : 'hidden';
+  const editMode: EditDeleteMode = canUpdateSiteNodes
+    ? editDeleteMode
+    : 'hidden';
+  const deleteMode: EditDeleteMode = canDeleteSiteNodes
+    ? editDeleteMode
+    : 'hidden';
   const displayPath = normalizeDisplayPath(node.path);
 
   const toggleExpanded = () => {
@@ -357,7 +432,10 @@ function SiteMapTreeRow({
         isSelected ? 'bg-blue-50/60' : 'bg-white hover:bg-slate-50/80',
       ].join(' ')}
     >
-      <div style={{ paddingLeft: `${depth * 12}px` }} className="flex min-w-0 flex-1 items-center justify-start gap-1.5">
+      <div
+        style={{ paddingLeft: `${depth * 12}px` }}
+        className="flex min-w-0 flex-1 items-center justify-start gap-1.5"
+      >
         <button
           type="button"
           aria-label={toggleLabel}
@@ -380,9 +458,17 @@ function SiteMapTreeRow({
               strokeWidth="2"
             >
               {isExpanded ? (
-                <path d="M6 15l6-6 6 6" strokeLinecap="round" strokeLinejoin="round" />
+                <path
+                  d="M6 15l6-6 6 6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               ) : (
-                <path d="M9 18l6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
+                <path
+                  d="M9 18l6-6-6-6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               )}
             </svg>
           ) : (
@@ -414,12 +500,15 @@ function SiteMapTreeRow({
         >
           <RoleIcon role={node.nodeRole} />
           <div className="min-w-0 flex-1 space-y-0 py-0">
-            <div className="truncate text-xs font-medium leading-tight text-slate-800" title={node.name}>
+            <div
+              className="truncate text-xs font-medium leading-tight text-slate-800"
+              title={node.name}
+            >
               {node.name}
             </div>
             <span
               className={[
-                'mt-0.5 inline-flex max-w-full min-w-0 items-center rounded-full px-1.5 py-0 text-[10px] font-medium leading-none ring-1',
+                'mt-0.5 inline-flex min-w-0 max-w-full items-center rounded-full px-1.5 py-0 text-[10px] font-medium leading-none ring-1',
                 isSelected
                   ? 'bg-blue-100 text-blue-800 ring-blue-600/20'
                   : 'bg-slate-100 text-slate-600 ring-slate-500/15',
@@ -446,7 +535,11 @@ function SiteMapTreeRow({
         ) : (
           <PlaceholderControl />
         )}
-        <EditControl mode={editMode} nodeId={node.id} openEditModal={openEditModal} />
+        <EditControl
+          mode={editMode}
+          nodeId={node.id}
+          openEditModal={openEditModal}
+        />
         <DeleteControl
           mode={deleteMode}
           nodeId={node.id}
@@ -478,7 +571,9 @@ function SiteMapTreePanel({
   collapsed,
   onToggleCollapsed,
 }: SiteMapTreePanelProps) {
-  const singleClickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const singleClickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   const nodeIdsWithChildren = useMemo(() => {
     const parents = new Set<number>();
@@ -526,8 +621,10 @@ function SiteMapTreePanel({
         ].join(' ')}
       >
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h2 className="shrink-0 text-sm font-semibold tracking-tight text-white">사이트 구조</h2>
-          <span className="hidden md:inline text-xs text-white/85 whitespace-nowrap">
+          <h2 className="shrink-0 text-sm font-semibold tracking-tight text-white">
+            사이트 구조
+          </h2>
+          <span className="hidden whitespace-nowrap text-xs text-white/85 md:inline">
             - 항목을 더블 클릭하면 해당 경로 하위의 콘텐츠가 조회 됩니다.
           </span>
         </div>
@@ -539,12 +636,19 @@ function SiteMapTreePanel({
               className="inline-flex size-7 items-center justify-center text-white/90 transition hover:bg-white/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
               title="모두 펼치기"
               aria-label="사이트 구조 모두 펼치기"
-              disabled={collapsed || nodeIdsWithChildren.size === 0 || allBranchesExpanded}
+              disabled={
+                collapsed ||
+                nodeIdsWithChildren.size === 0 ||
+                allBranchesExpanded
+              }
               onClick={expandAllSiteMap}
             >
               <IconChevronsDown className="h-3 w-3" />
             </button>
-            <span className="w-px shrink-0 self-stretch bg-white/20" aria-hidden />
+            <span
+              className="w-px shrink-0 self-stretch bg-white/20"
+              aria-hidden
+            />
             <button
               type="button"
               className="inline-flex size-7 items-center justify-center text-white/90 transition hover:bg-white/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
@@ -567,17 +671,23 @@ function SiteMapTreePanel({
             title={collapsed ? '사이트 구조 펼치기' : '사이트 구조 접기'}
             onClick={onToggleCollapsed}
           >
-            {collapsed ? <IconChevronDown className="h-3.5 w-3.5" /> : <IconChevronUp className="h-3.5 w-3.5" />}
+            {collapsed ? (
+              <IconChevronDown className="h-3.5 w-3.5" />
+            ) : (
+              <IconChevronUp className="h-3.5 w-3.5" />
+            )}
           </button>
         </div>
       </div>
 
       {collapsed ? null : (
-        <div className="bg-white p-3 rounded-b-xl">
+        <div className="rounded-b-xl bg-white p-3">
           <div className="overflow-hidden rounded-md border border-slate-100">
             <div className="divide-y divide-slate-100">
               {visibleTree.length === 0 ? (
-                <div className="px-2 py-3 text-xs text-slate-500">표시할 노드가 없습니다.</div>
+                <div className="px-2 py-3 text-xs text-slate-500">
+                  표시할 노드가 없습니다.
+                </div>
               ) : (
                 visibleTree.map(({ node, depth, hasChildren }) => {
                   return (
@@ -617,6 +727,7 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
   const {
     page,
     pageSize,
+    selectedSiteNodeId,
     effectiveSiteNodeId,
     onSelectSiteNode,
     setPage,
@@ -634,6 +745,8 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
     nodeDeleteContext,
     siteNodes,
     isLoading,
+    listError,
+    refetchContents,
     contents,
     total,
     totalPages,
@@ -683,7 +796,9 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
   const { push: toast } = useToast();
   const [selectedContentIds, setSelectedContentIds] = useState<number[]>([]);
   const [deployModalOpen, setDeployModalOpen] = useState(false);
-  const [deployWizardContentIds, setDeployWizardContentIds] = useState<number[]>([]);
+  const [deployWizardContentIds, setDeployWizardContentIds] = useState<
+    number[]
+  >([]);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelTargetIds, setCancelTargetIds] = useState<number[]>([]);
   const [collapsed, setCollapsed] = useState(false);
@@ -716,7 +831,9 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
   const selectedContents = useMemo(() => {
     if (selectedContentIds.length === 0) return [];
     const byId = new Map(contents.map((c) => [c.id, c]));
-    return selectedContentIds.map((id) => byId.get(id)).filter((c): c is (typeof contents)[number] => c != null);
+    return selectedContentIds
+      .map((id) => byId.get(id))
+      .filter((c): c is (typeof contents)[number] => c != null);
   }, [contents, selectedContentIds]);
   const hasSingleSelectedContent = selectedContents.length === 1;
 
@@ -763,7 +880,11 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
       return '선택한 발행 콘텐츠는 모두 발행 취소 승인이 진행 중입니다. 추가 신청을 할 수 없습니다.';
     }
     return undefined;
-  }, [cancelTargetEligibleIds.length, publishedSelectedIds.length, selectedContentIds.length]);
+  }, [
+    cancelTargetEligibleIds.length,
+    publishedSelectedIds.length,
+    selectedContentIds.length,
+  ]);
 
   const openDeployWizardAfterApprovalCheck = useCallback(() => {
     void (async () => {
@@ -786,7 +907,8 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
       if (deployTargetIds.length !== selectedContentIds.length) {
         toast({
           title: '일부 항목 제외',
-          description: '발행 승인이 진행 중인 콘텐츠는 발행 신청 대상에서 제외됩니다.',
+          description:
+            '발행 승인이 진행 중인 콘텐츠는 발행 신청 대상에서 제외됩니다.',
           variant: 'warning',
         });
       }
@@ -804,7 +926,13 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
         });
       }
     })();
-  }, [canRequestDeploy, deployTargetIds, router, selectedContentIds.length, toast]);
+  }, [
+    canRequestDeploy,
+    deployTargetIds,
+    router,
+    selectedContentIds.length,
+    toast,
+  ]);
   const openCancelWizardAfterApprovalCheck = useCallback(() => {
     void (async () => {
       if (!canRequestDeploy) {
@@ -814,7 +942,8 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
       if (publishedSelectedIds.length === 0) {
         toast({
           title: '발행 취소 불가',
-          description: '발행(PUBLISHED) 상태의 콘텐츠만 발행 취소를 신청할 수 있습니다.',
+          description:
+            '발행(PUBLISHED) 상태의 콘텐츠만 발행 취소를 신청할 수 있습니다.',
           variant: 'warning',
         });
         return;
@@ -822,7 +951,8 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
       if (publishedSelectedIds.length !== selectedContentIds.length) {
         toast({
           title: '일부 항목 제외',
-          description: '발행(PUBLISHED)이 아닌 콘텐츠는 발행 취소 대상에서 제외됩니다.',
+          description:
+            '발행(PUBLISHED)이 아닌 콘텐츠는 발행 취소 대상에서 제외됩니다.',
           variant: 'warning',
         });
       }
@@ -838,7 +968,8 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
       if (cancelTargetEligibleIds.length !== publishedSelectedIds.length) {
         toast({
           title: '일부 항목 제외',
-          description: '발행 취소 승인이 진행 중인 콘텐츠는 대상에서 제외됩니다.',
+          description:
+            '발행 취소 승인이 진행 중인 콘텐츠는 대상에서 제외됩니다.',
           variant: 'warning',
         });
       }
@@ -856,8 +987,16 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
         });
       }
     })();
-  }, [cancelTargetEligibleIds, canRequestDeploy, publishedSelectedIds, router, selectedContentIds.length, toast]);
-  const allSelected = contents.length > 0 && selectedContentIds.length === contents.length;
+  }, [
+    cancelTargetEligibleIds,
+    canRequestDeploy,
+    publishedSelectedIds,
+    router,
+    selectedContentIds.length,
+    toast,
+  ]);
+  const allSelected =
+    contents.length > 0 && selectedContentIds.length === contents.length;
   const toggleAllSelection = useCallback(() => {
     setSelectedContentIds(allSelected ? [] : contents.map((c) => c.id));
   }, [allSelected, contents]);
@@ -876,12 +1015,18 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
     [contents, selectedContentIds, toggleAllSelection, toggleOneSelection],
   );
 
-  const tableColumns = useMemo(() => [selectionColumn as any, ...contentColumns], [contentColumns, selectionColumn]);
+  const tableColumns = useMemo(
+    () => [selectionColumn as any, ...contentColumns],
+    [contentColumns, selectionColumn],
+  );
 
   const serviceStatusOptions = useMemo(() => {
     return [
       { value: '', label: '전체' },
-      ...Object.entries(SERVICE_STATUS_LABELS).map(([value, label]) => ({ value, label })),
+      ...Object.entries(SERVICE_STATUS_LABELS).map(([value, label]) => ({
+        value,
+        label,
+      })),
     ];
   }, []);
 
@@ -895,7 +1040,10 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
   const workflowStatusOptions = useMemo(() => {
     return [
       { value: '', label: '전체' },
-      ...WORKFLOW_STATUS_SELECT_KEYS.map((key) => ({ value: key, label: workflowStatusLabel(key) })),
+      ...WORKFLOW_STATUS_SELECT_KEYS.map((key) => ({
+        value: key,
+        label: workflowStatusLabel(key),
+      })),
     ];
   }, []);
 
@@ -922,228 +1070,312 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
       />
 
       <div className="space-y-3">
-            <div className="rounded-xl border border-[#22313f] bg-[#2c3e50] px-3 py-2.5 text-sm text-white shadow-sm">
-              <div className="flex min-w-0 flex-nowrap items-center gap-3">
-                <h3 className="shrink-0 text-sm font-semibold leading-none text-white">콘텐츠 제작</h3>
-                <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
-                  <SelectedNodeSummary selectedNode={selectedNode} selectedNodePath={selectedNodePath} />
-                  <span className="shrink-0 text-xs text-white/80">{includeDescendantsText}</span>
-                </div>
-              </div>
-            </div>
-            {isLoading ? <LoadingState compact title="콘텐츠 목록을 불러오는 중…" /> : null}
-            <div className="flex min-h-0 flex-1 flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <SystemGridToolbar
-                  className="mb-0 shrink-0"
-                  pageSize={pageSize}
-                  pageSizeOptions={CONTENT_PAGE_SIZE_OPTIONS}
-                  onPageSizeChange={onPageSizeChange}
-                  page={page}
-                  totalPages={totalPages}
-                  total={total}
-                  rowCount={contents.length}
-                />
-                <form
-                  className="order-3 w-full min-w-0 sm:order-none sm:flex-1"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    applySearch();
-                  }}
-                  role="search"
-                >
-                  <div className="flex w-full flex-wrap items-center justify-start gap-2 sm:justify-center">
-                    <Input
-                      className={cn(FILTER_CONTROL_CLASS, 'min-w-[10rem] w-full max-w-[18rem] shrink-0')}
-                      placeholder="제목, URL, 작성자 검색…"
-                      value={draftFilters.q}
-                      onChange={(ev) => setDraftFilters({ ...draftFilters, q: ev.target.value })}
-                      aria-label="콘텐츠 검색어"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-9 shrink-0 whitespace-nowrap"
-                      onClick={() => setFiltersExpanded((v) => !v)}
-                    >
-                      {filtersExpanded ? <IconChevronUp className="mr-1" /> : <IconChevronDown className="mr-1" />}
-                      상세 필터
-                    </Button>
-                    <Button type="button" variant="outline" size="sm" className="h-9 shrink-0" onClick={resetSearch}>
-                      <IconRotateCcw className="mr-1" />
-                      초기화
-                    </Button>
-                    <Button type="submit" size="sm" className="h-9 shrink-0">
-                      <IconSearch className="mr-1" />
-                      검색
-                    </Button>
-                  </div>
-                </form>
-                <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-3">
-                  {canRequestDeploy ? (
-                    <>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={selectedContentIds.length === 0 || deployTargetIds.length === 0}
-                        onClick={openDeployWizardAfterApprovalCheck}
-                        title={deployDisabledReason}
-                      >
-                        <IconSave className="mr-1" />
-                        발행신청
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={
-                          selectedContentIds.length === 0 ||
-                          publishedSelectedIds.length === 0 ||
-                          cancelTargetEligibleIds.length === 0
-                        }
-                        onClick={openCancelWizardAfterApprovalCheck}
-                        title={cancelDisabledReason}
-                      >
-                        <IconX className="mr-1" />
-                        발행취소
-                      </Button>
-                    </>
-                  ) : null}
-                  {canCreateContentFlow ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={!hasSingleSelectedContent}
-                      title={hasSingleSelectedContent ? undefined : '콘텐츠를 1개만 선택해 주세요.'}
-                      onClick={() => {
-                        const one = selectedContents[0];
-                        if (one == null) {
-                          return;
-                        }
-                        const sourceId = one.id;
-                        const parentId = one.siteNodeId ?? effectiveSiteNodeId ?? null;
-                        const presetName = `${one.title} (복사)`;
-                        openCreateModal(parentId, {
-                          cmsFixed: true,
-                          presetName,
-                          copyFromContentId: sourceId,
-                        });
-                      }}
-                    >
-                      <IconCopy className="mr-1" />
-                      콘텐츠 복사
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
-
-              {filtersExpanded ? (
-                <form
-                  className="rounded-xl border border-slate-200/90 bg-white p-3 shadow-sm"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    applySearch();
-                  }}
-                  role="search"
-                >
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-                    {/* 그리드 컬럼 순서에 맞춤(작성자부터 포함) */}
-                    <FilterTextField
-                      label="ID"
-                      value={draftFilters.id}
-                      onChange={(v) => setDraftFilters({ ...draftFilters, id: v })}
-                      placeholder="예: 123"
-                    />
-                    <FilterTextField
-                      label="제목"
-                      value={draftFilters.title}
-                      onChange={(v) => setDraftFilters({ ...draftFilters, title: v })}
-                      placeholder="제목 일부"
-                    />
-                    <FilterTextField
-                      label="URL (slug)"
-                      value={draftFilters.slug}
-                      onChange={(v) => setDraftFilters({ ...draftFilters, slug: v })}
-                      placeholder="test"
-                    />
-                    <SelectField
-                      label="상태"
-                      value={draftFilters.status}
-                      onChange={(v) => setDraftFilters({ ...draftFilters, status: v })}
-                      options={statusOptions}
-                    />
-                    <SelectField
-                      label="발행 상태"
-                      value={draftFilters.serviceStatus}
-                      onChange={(v) => setDraftFilters({ ...draftFilters, serviceStatus: v })}
-                      options={serviceStatusOptions}
-                    />
-                    <DatetimeLocalField
-                      label="발행 상태 시각(From)"
-                      value={draftFilters.serviceStatusAtFrom}
-                      onChange={(v) => setDraftFilters({ ...draftFilters, serviceStatusAtFrom: v })}
-                      timePreset="start"
-                    />
-                    <DatetimeLocalField
-                      label="발행 상태 시각(To)"
-                      value={draftFilters.serviceStatusAtTo}
-                      onChange={(v) => setDraftFilters({ ...draftFilters, serviceStatusAtTo: v })}
-                      timePreset="end"
-                    />
-                    <FilterTextField
-                      label="발행 상태 작성자"
-                      value={draftFilters.serviceStatusActor}
-                      onChange={(v) => setDraftFilters({ ...draftFilters, serviceStatusActor: v })}
-                      placeholder="userid 또는 이름"
-                    />
-
-                    <SelectField
-                      label="워크플로 상태"
-                      value={draftFilters.workflowStatus}
-                      onChange={(v) => setDraftFilters({ ...draftFilters, workflowStatus: v })}
-                      options={workflowStatusOptions}
-                    />
-                    <DatetimeLocalField
-                      label="워크플로우 상태 시각(From)"
-                      value={draftFilters.workflowStatusAtFrom}
-                      onChange={(v) => setDraftFilters({ ...draftFilters, workflowStatusAtFrom: v })}
-                      timePreset="start"
-                    />
-                    <DatetimeLocalField
-                      label="워크플로우 상태 시각(To)"
-                      value={draftFilters.workflowStatusAtTo}
-                      onChange={(v) => setDraftFilters({ ...draftFilters, workflowStatusAtTo: v })}
-                      timePreset="end"
-                    />
-                    <FilterTextField
-                      label="워크플로우 상태 작성자"
-                      value={draftFilters.workflowStatusActor}
-                      onChange={(v) => setDraftFilters({ ...draftFilters, workflowStatusActor: v })}
-                      placeholder="userid 또는 이름"
-                    />
-
-                    {/* 그리드 컬럼 외 보조 검색(필요 시) */}
-                  </div>
-                </form>
-              ) : null}
-
-              <SystemDataTable
-                data={contents}
-                columns={tableColumns as any}
-                getRowId={getContentRowId}
-                sorting={contentSorting}
-                onSortingChange={(next) => {
-                  setPage(0);
-                  setContentSorting(next);
-                }}
-                manualSorting
-                emptyLabel="콘텐츠가 없습니다."
+        <div className="rounded-xl border border-[#22313f] bg-[#2c3e50] px-3 py-2.5 text-sm text-white shadow-sm">
+          <div className="flex min-w-0 flex-nowrap items-center gap-3">
+            <h3 className="shrink-0 text-sm font-semibold leading-none text-white">
+              콘텐츠 제작
+            </h3>
+            <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+              <SelectedNodeSummary
+                selectedNode={selectedNode}
+                selectedNodePath={selectedNodePath}
               />
+              <span className="shrink-0 text-xs text-white/80">
+                {includeDescendantsText}
+              </span>
             </div>
-            <PaginationNumberBar page={page} totalPages={totalPages} total={total} onPageChange={setPage} />
+          </div>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <SystemGridToolbar
+              className="mb-0 shrink-0"
+              pageSize={pageSize}
+              pageSizeOptions={CONTENT_PAGE_SIZE_OPTIONS}
+              onPageSizeChange={onPageSizeChange}
+              page={page}
+              totalPages={totalPages}
+              total={total}
+              rowCount={contents.length}
+            />
+            <form
+              className="order-3 w-full min-w-0 sm:order-none sm:flex-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                applySearch();
+              }}
+              role="search"
+            >
+              <div className="flex w-full flex-wrap items-center justify-start gap-2 sm:justify-center">
+                <Input
+                  className={cn(
+                    FILTER_CONTROL_CLASS,
+                    'w-full min-w-[10rem] max-w-[18rem] shrink-0',
+                  )}
+                  placeholder="제목, URL, 작성자 검색…"
+                  value={draftFilters.q}
+                  onChange={(ev) =>
+                    setDraftFilters({ ...draftFilters, q: ev.target.value })
+                  }
+                  aria-label="콘텐츠 검색어"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-9 shrink-0 whitespace-nowrap"
+                  onClick={() => setFiltersExpanded((v) => !v)}
+                >
+                  {filtersExpanded ? (
+                    <IconChevronUp className="mr-1" />
+                  ) : (
+                    <IconChevronDown className="mr-1" />
+                  )}
+                  상세 필터
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-9 shrink-0"
+                  onClick={resetSearch}
+                >
+                  <IconRotateCcw className="mr-1" />
+                  초기화
+                </Button>
+                <Button type="submit" size="sm" className="h-9 shrink-0">
+                  <IconSearch className="mr-1" />
+                  검색
+                </Button>
+              </div>
+            </form>
+            <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-3">
+              {canRequestDeploy ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={
+                      selectedContentIds.length === 0 ||
+                      deployTargetIds.length === 0
+                    }
+                    onClick={openDeployWizardAfterApprovalCheck}
+                    title={deployDisabledReason}
+                  >
+                    <IconSave className="mr-1" />
+                    발행신청
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={
+                      selectedContentIds.length === 0 ||
+                      publishedSelectedIds.length === 0 ||
+                      cancelTargetEligibleIds.length === 0
+                    }
+                    onClick={openCancelWizardAfterApprovalCheck}
+                    title={cancelDisabledReason}
+                  >
+                    <IconX className="mr-1" />
+                    발행취소
+                  </Button>
+                </>
+              ) : null}
+              {canCreateContentFlow ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!hasSingleSelectedContent}
+                  title={
+                    hasSingleSelectedContent
+                      ? undefined
+                      : '콘텐츠를 1개만 선택해 주세요.'
+                  }
+                  onClick={() => {
+                    const one = selectedContents[0];
+                    if (one == null) {
+                      return;
+                    }
+                    const sourceId = one.id;
+                    const parentId =
+                      one.siteNodeId ?? effectiveSiteNodeId ?? null;
+                    const presetName = `${one.title} (복사)`;
+                    openCreateModal(parentId, {
+                      cmsFixed: true,
+                      presetName,
+                      copyFromContentId: sourceId,
+                    });
+                  }}
+                >
+                  <IconCopy className="mr-1" />
+                  콘텐츠 복사
+                </Button>
+              ) : null}
+            </div>
+          </div>
+
+          {filtersExpanded ? (
+            <form
+              className="rounded-xl border border-slate-200/90 bg-white p-3 shadow-sm"
+              onSubmit={(e) => {
+                e.preventDefault();
+                applySearch();
+              }}
+              role="search"
+            >
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+                {/* 그리드 컬럼 순서에 맞춤(작성자부터 포함) */}
+                <FilterTextField
+                  label="ID"
+                  value={draftFilters.id}
+                  onChange={(v) => setDraftFilters({ ...draftFilters, id: v })}
+                  placeholder="예: 123"
+                />
+                <FilterTextField
+                  label="제목"
+                  value={draftFilters.title}
+                  onChange={(v) =>
+                    setDraftFilters({ ...draftFilters, title: v })
+                  }
+                  placeholder="제목 일부"
+                />
+                <FilterTextField
+                  label="URL (slug)"
+                  value={draftFilters.slug}
+                  onChange={(v) =>
+                    setDraftFilters({ ...draftFilters, slug: v })
+                  }
+                  placeholder="test"
+                />
+                <SelectField
+                  label="상태"
+                  value={draftFilters.status}
+                  onChange={(v) =>
+                    setDraftFilters({ ...draftFilters, status: v })
+                  }
+                  options={statusOptions}
+                />
+                <SelectField
+                  label="발행 상태"
+                  value={draftFilters.serviceStatus}
+                  onChange={(v) =>
+                    setDraftFilters({ ...draftFilters, serviceStatus: v })
+                  }
+                  options={serviceStatusOptions}
+                />
+                <DatetimeLocalField
+                  label="발행 상태 시각(From)"
+                  value={draftFilters.serviceStatusAtFrom}
+                  onChange={(v) =>
+                    setDraftFilters({ ...draftFilters, serviceStatusAtFrom: v })
+                  }
+                  timePreset="start"
+                />
+                <DatetimeLocalField
+                  label="발행 상태 시각(To)"
+                  value={draftFilters.serviceStatusAtTo}
+                  onChange={(v) =>
+                    setDraftFilters({ ...draftFilters, serviceStatusAtTo: v })
+                  }
+                  timePreset="end"
+                />
+                <FilterTextField
+                  label="발행 상태 작성자"
+                  value={draftFilters.serviceStatusActor}
+                  onChange={(v) =>
+                    setDraftFilters({ ...draftFilters, serviceStatusActor: v })
+                  }
+                  placeholder="userid 또는 이름"
+                />
+
+                <SelectField
+                  label="워크플로 상태"
+                  value={draftFilters.workflowStatus}
+                  onChange={(v) =>
+                    setDraftFilters({ ...draftFilters, workflowStatus: v })
+                  }
+                  options={workflowStatusOptions}
+                />
+                <DatetimeLocalField
+                  label="워크플로우 상태 시각(From)"
+                  value={draftFilters.workflowStatusAtFrom}
+                  onChange={(v) =>
+                    setDraftFilters({
+                      ...draftFilters,
+                      workflowStatusAtFrom: v,
+                    })
+                  }
+                  timePreset="start"
+                />
+                <DatetimeLocalField
+                  label="워크플로우 상태 시각(To)"
+                  value={draftFilters.workflowStatusAtTo}
+                  onChange={(v) =>
+                    setDraftFilters({ ...draftFilters, workflowStatusAtTo: v })
+                  }
+                  timePreset="end"
+                />
+                <FilterTextField
+                  label="워크플로우 상태 작성자"
+                  value={draftFilters.workflowStatusActor}
+                  onChange={(v) =>
+                    setDraftFilters({ ...draftFilters, workflowStatusActor: v })
+                  }
+                  placeholder="userid 또는 이름"
+                />
+
+                {/* 그리드 컬럼 외 보조 검색(필요 시) */}
+              </div>
+            </form>
+          ) : null}
+
+          <SystemDataTable
+            data={contents}
+            columns={tableColumns as any}
+            getRowId={getContentRowId}
+            loading={isLoading}
+            error={listError ? '콘텐츠 목록을 불러오지 못했습니다.' : null}
+            onRetry={() => void refetchContents()}
+            emptyDescription="검색 조건을 바꾸거나 새 콘텐츠를 만들어 보세요."
+            emptyAction={
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={resetSearch}
+                >
+                  검색 초기화
+                </Button>
+                {canCreateContentFlow ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => openCreateModal(selectedSiteNodeId)}
+                  >
+                    새 콘텐츠
+                  </Button>
+                ) : null}
+              </>
+            }
+            sorting={contentSorting}
+            onSortingChange={(next) => {
+              setPage(0);
+              setContentSorting(next);
+            }}
+            manualSorting
+            emptyLabel="콘텐츠가 없습니다."
+          />
+        </div>
+        <PaginationNumberBar
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          onPageChange={setPage}
+        />
       </div>
 
       <DeployWizardModal
@@ -1153,7 +1385,9 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
         contentIds={deployWizardContentIds}
         onSubmitted={() => {
           // 목록의 발행 상태 pill/버튼 비활성화 등에 사용
-          queryClient.invalidateQueries({ queryKey: ['deploy-request-by-content'] }).catch(() => undefined);
+          queryClient
+            .invalidateQueries({ queryKey: ['deploy-request-by-content'] })
+            .catch(() => undefined);
         }}
       />
       <DeployWizardModal
@@ -1162,7 +1396,9 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
         mode="CANCEL"
         contentIds={cancelTargetIds}
         onSubmitted={() => {
-          queryClient.invalidateQueries({ queryKey: ['deploy-request-by-content'] }).catch(() => undefined);
+          queryClient
+            .invalidateQueries({ queryKey: ['deploy-request-by-content'] })
+            .catch(() => undefined);
         }}
       />
 
@@ -1195,7 +1431,9 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
         createPending={createSiteNode.isPending}
         updatePending={updateSiteNode.isPending}
         onSave={saveNode}
-        canSaveNode={editingNodeId == null ? canCreateSiteNodes : canUpdateSiteNodes}
+        canSaveNode={
+          editingNodeId == null ? canCreateSiteNodes : canUpdateSiteNodes
+        }
         canManageLeafModule={canManageLeafModule}
       />
     </div>

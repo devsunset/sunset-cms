@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 
@@ -10,7 +17,10 @@ import {
   useSiteNodeTree,
   useUpdateSiteNode,
 } from '@/features/content/content/hooks/useSiteNode';
-import { type ContentListFilters, emptyContentListFilters } from '@/features/content/content/lib/content-list-query-params';
+import {
+  type ContentListFilters,
+  emptyContentListFilters,
+} from '@/features/content/content/lib/content-list-query-params';
 import {
   allowedBindingTypesByRole,
   buildContentColumns,
@@ -32,15 +42,24 @@ import { createDefaultMetadata } from '@/features/content/content/services/conte
 import { useDeployRequestsByContentIds } from '@/features/content/deploy/hooks/useDeployRequestsByContentIds';
 import type { DeployLatestRequestByContentRow } from '@/features/content/deploy/types';
 import type { ContentResponse } from '@/features/content/types/Content';
-import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/SiteNode';
-import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import type {
+  SiteNode,
+  SiteNodeUpsertRequest,
+} from '@/features/content/types/SiteNode';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { useTransitionGlobalLoading } from '@/shared/lib/use-transition-global-loading';
 
 import { apiFetchJson, type ApiResponse } from '@sunset/api-common';
-import { isKnownAppScreenBindingRef, listAppScreenBindingSelectOptions } from '@sunset/cms-pages';
+import {
+  isKnownAppScreenBindingRef,
+  listAppScreenBindingSelectOptions,
+} from '@sunset/cms-pages';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef, SortingState } from '@tanstack/react-table';
 
@@ -74,8 +93,17 @@ type SaveNodeDependencies = Readonly<{
 async function fetchContentForCopy(params: {
   copySourceContentId: number;
   toast: ToastPush;
-}): Promise<{ ok: true; metadata: Record<string, unknown> | null; contentTypeId: number | null } | { ok: false }> {
-  const source = await apiFetchJson<ContentResponse>(`/api/admin/content/contents/${params.copySourceContentId}`);
+}): Promise<
+  | {
+      ok: true;
+      metadata: Record<string, unknown> | null;
+      contentTypeId: number | null;
+    }
+  | { ok: false }
+> {
+  const source = await apiFetchJson<ContentResponse>(
+    `/api/admin/content/contents/${params.copySourceContentId}`,
+  );
   if (source.success && source.data != null) {
     return {
       ok: true,
@@ -104,7 +132,9 @@ function toastLeafCmsCreateFailure(params: {
   });
 }
 
-function cloneMetadataForCreate(metadata: Record<string, unknown> | null): Record<string, unknown> | null {
+function cloneMetadataForCreate(
+  metadata: Record<string, unknown> | null,
+): Record<string, unknown> | null {
   if (metadata == null) {
     return null;
   }
@@ -129,7 +159,10 @@ async function persistFolderOrModuleSiteNode(
     name: nameTrimmed,
   };
   try {
-    const result = await deps.persistSiteNode({ payload, targetId: deps.editingNodeId });
+    const result = await deps.persistSiteNode({
+      payload,
+      targetId: deps.editingNodeId,
+    });
     if (!result.success) {
       deps.toast({
         title: '노드 저장 실패',
@@ -139,15 +172,23 @@ async function persistFolderOrModuleSiteNode(
       return;
     }
     deps.toast({
-      title: deps.editingNodeId == null ? '노드가 생성되었습니다' : '노드가 수정되었습니다',
+      title:
+        deps.editingNodeId == null
+          ? '노드가 생성되었습니다'
+          : '노드가 수정되었습니다',
       variant: 'success',
     });
-    if (deps.editingNodeId == null && deps.nodeForm.nodeRole === 'FOLDER' && result.data != null) {
+    if (
+      deps.editingNodeId == null &&
+      deps.nodeForm.nodeRole === 'FOLDER' &&
+      result.data != null
+    ) {
       deps.applyFolderCreateUiFeedback(result.data);
     }
     deps.setNodeModalOpen(false);
   } catch (err) {
-    const description = err instanceof Error ? err.message : '요청 처리 중 오류가 발생했습니다.';
+    const description =
+      err instanceof Error ? err.message : '요청 처리 중 오류가 발생했습니다.';
     deps.toast({
       title: '노드 저장 실패',
       description,
@@ -161,7 +202,8 @@ async function executeSaveNode(deps: SaveNodeDependencies): Promise<void> {
   const slugTrimmed = deps.nodeForm.slugSegment.trim();
   const bindingRefTrimmed = deps.nodeForm.bindingRef?.trim() ?? '';
   const bindingRefRequired =
-    deps.nodeForm.bindingType !== 'NONE' && deps.nodeForm.nodeRole !== 'LEAF_CMS';
+    deps.nodeForm.bindingType !== 'NONE' &&
+    deps.nodeForm.nodeRole !== 'LEAF_CMS';
   const isRequiredFieldsValid = deps.ensureNodeRequiredFields({
     nameTrimmed,
     slugTrimmed,
@@ -184,7 +226,8 @@ async function executeSaveNode(deps: SaveNodeDependencies): Promise<void> {
       if (oldUrlDisplay !== newUrlDisplay) {
         deps.toast({
           title: 'URL을 변경할 수 없습니다',
-          description: '하위 노드 존재 시 URL (slug segment)은 변경할 수 없습니다.',
+          description:
+            '하위 노드 존재 시 URL (slug segment)은 변경할 수 없습니다.',
           variant: 'warning',
         });
         return;
@@ -194,8 +237,10 @@ async function executeSaveNode(deps: SaveNodeDependencies): Promise<void> {
 
   const modeText = deps.editingNodeId == null ? '생성' : '수정';
   const targetName = nameTrimmed;
-  const targetTypeText = deps.nodeForm.nodeRole === 'LEAF_CMS' ? '제작 콘텐츠' : '사이트 노드';
-  const targetNameLabel = TARGET_NAME_LABEL_BY_NODE_ROLE[deps.nodeForm.nodeRole];
+  const targetTypeText =
+    deps.nodeForm.nodeRole === 'LEAF_CMS' ? '제작 콘텐츠' : '사이트 노드';
+  const targetNameLabel =
+    TARGET_NAME_LABEL_BY_NODE_ROLE[deps.nodeForm.nodeRole];
   const proceed = await confirmAction(
     `${targetTypeText}를 ${modeText}하시겠습니까?\n${targetNameLabel}: ${targetName}`,
   );
@@ -210,7 +255,12 @@ async function executeSaveNode(deps: SaveNodeDependencies): Promise<void> {
     });
     return;
   }
-  await persistFolderOrModuleSiteNode(deps, nameTrimmed, slugTrimmed, bindingRefTrimmed);
+  await persistFolderOrModuleSiteNode(
+    deps,
+    nameTrimmed,
+    slugTrimmed,
+    bindingRefTrimmed,
+  );
 }
 
 export function useContentsPageModel() {
@@ -221,21 +271,33 @@ export function useContentsPageModel() {
   const { push: toast } = useToast();
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<ContentPageSizeOption>(PAGE_SIZE);
-  const [selectedSiteNodeId, setSelectedSiteNodeId] = useState<number | null>(null);
+  const [selectedSiteNodeId, setSelectedSiteNodeId] = useState<number | null>(
+    null,
+  );
   const includeDescendants = true;
   const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [searchSeq, setSearchSeq] = useState(0);
-  const emptyFilters: ContentListFilters = useMemo(() => emptyContentListFilters(), []);
-  const [draftFilters, setDraftFilters] = useState<ContentListFilters>(emptyFilters);
-  const [appliedFilters, setAppliedFilters] = useState<ContentListFilters>(emptyFilters);
+  const emptyFilters: ContentListFilters = useMemo(
+    () => emptyContentListFilters(),
+    [],
+  );
+  const [draftFilters, setDraftFilters] =
+    useState<ContentListFilters>(emptyFilters);
+  const [appliedFilters, setAppliedFilters] =
+    useState<ContentListFilters>(emptyFilters);
   const [nodeModalOpen, setNodeModalOpen] = useState(false);
   const [editingNodeId, setEditingNodeId] = useState<number | null>(null);
-  const [nodeForm, setNodeForm] = useState<SiteNodeUpsertRequest>(initialNodeForm());
+  const [nodeForm, setNodeForm] =
+    useState<SiteNodeUpsertRequest>(initialNodeForm());
   const [isCmsCreateFixedMode, setIsCmsCreateFixedMode] = useState(false);
-  const [copySourceContentId, setCopySourceContentId] = useState<number | null>(null);
+  const [copySourceContentId, setCopySourceContentId] = useState<number | null>(
+    null,
+  );
   const [isPending, _startTransition] = useTransition();
   useTransitionGlobalLoading(isPending);
-  const [expandedNodeIds, setExpandedNodeIds] = useState<ReadonlySet<number>>(() => new Set());
+  const [expandedNodeIds, setExpandedNodeIds] = useState<ReadonlySet<number>>(
+    () => new Set(),
+  );
   const hasInitializedTreeExpansion = useRef(false);
   const [contentSorting, setContentSorting] = useState<SortingState>([]);
   const [nodeDeleteModalOpen, setNodeDeleteModalOpen] = useState(false);
@@ -250,20 +312,17 @@ export function useContentsPageModel() {
     deletable: boolean;
     reason: string | null;
   } | null>(null);
-  const {
-    data: siteNodeData,
-    error: siteNodeError,
-  } = useSiteNodeTree();
+  const { data: siteNodeData, error: siteNodeError } = useSiteNodeTree();
 
   const siteNodes = useMemo(
-    () => (siteNodeData?.success ? siteNodeData.data ?? [] : []),
+    () => (siteNodeData?.success ? (siteNodeData.data ?? []) : []),
     [siteNodeData],
   );
   const homeRootNode = useMemo(() => {
     const root = siteNodes.find(
       (node) =>
-        node.parentId == null
-        && (node.path === '' || node.path === '/' || node.path.trim() === ''),
+        node.parentId == null &&
+        (node.path === '' || node.path === '/' || node.path.trim() === ''),
     );
     return root ?? null;
   }, [siteNodes]);
@@ -286,13 +345,19 @@ export function useContentsPageModel() {
     if (first == null) {
       return null;
     }
-    const sortBy = first.id === 'serviceStatusAt' || first.id === 'workflowStatusAt'
-      ? 'updatedAt'
-      : first.id;
+    const sortBy =
+      first.id === 'serviceStatusAt' || first.id === 'workflowStatusAt'
+        ? 'updatedAt'
+        : first.id;
     return { sortBy, sortDir: first.desc ? 'desc' : 'asc' } as const;
   }, [contentSorting]);
 
-  const { data, isLoading, error, refetch: refetchContents } = useContentListWithNodeFilter(
+  const {
+    data,
+    isLoading,
+    error,
+    refetch: refetchContents,
+  } = useContentListWithNodeFilter(
     page,
     pageSize,
     contentFilterSiteNodeId,
@@ -307,7 +372,9 @@ export function useContentsPageModel() {
   const siteNodeDeleteCheck = useSiteNodeDeleteCheck();
 
   useToastQueryError(error, { title: '콘텐츠 목록을 불러오지 못했습니다' });
-  useToastQueryError(siteNodeError, { title: '사이트 노드를 불러오지 못했습니다' });
+  useToastQueryError(siteNodeError, {
+    title: '사이트 노드를 불러오지 못했습니다',
+  });
 
   const listData = data?.success ? data.data : null;
   const contents = useMemo(() => listData?.items ?? [], [listData]);
@@ -315,7 +382,10 @@ export function useContentsPageModel() {
   const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) || 1 : 1;
 
   const contentIds = useMemo(() => contents.map((c) => c.id), [contents]);
-  const { data: deployReqRows } = useDeployRequestsByContentIds(contentIds, !isLoading && contentIds.length > 0);
+  const { data: deployReqRows } = useDeployRequestsByContentIds(
+    contentIds,
+    !isLoading && contentIds.length > 0,
+  );
   const latestDeployReqByContentId = useMemo(() => {
     const map = new Map<number, DeployLatestRequestByContentRow>();
     for (const r of deployReqRows ?? []) {
@@ -324,7 +394,10 @@ export function useContentsPageModel() {
     return map;
   }, [deployReqRows]);
   const allowedBindingTypes = allowedBindingTypesByRole(nodeForm.nodeRole);
-  const appScreenBindingOptions = useMemo(() => listAppScreenBindingSelectOptions(), []);
+  const appScreenBindingOptions = useMemo(
+    () => listAppScreenBindingSelectOptions(),
+    [],
+  );
   const appScreenOptionValues = useMemo(
     () => new Set(appScreenBindingOptions.map((o) => o.value)),
     [appScreenBindingOptions],
@@ -343,10 +416,16 @@ export function useContentsPageModel() {
     if (selectedSiteNodeId == null) {
       return homeRootNode;
     }
-    return siteNodes.find((node) => node.id === selectedSiteNodeId) ?? homeRootNode;
+    return (
+      siteNodes.find((node) => node.id === selectedSiteNodeId) ?? homeRootNode
+    );
   }, [homeRootNode, selectedSiteNodeId, siteNodes]);
-  const selectedNodePath = selectedNode == null ? '/' : normalizeDisplayPath(selectedNode.path);
-  const getContentRowId = useCallback((row: ContentResponse) => String(row.id), []);
+  const selectedNodePath =
+    selectedNode == null ? '/' : normalizeDisplayPath(selectedNode.path);
+  const getContentRowId = useCallback(
+    (row: ContentResponse) => String(row.id),
+    [],
+  );
 
   const sortedNodes = useMemo(
     () =>
@@ -372,7 +451,10 @@ export function useContentsPageModel() {
     return map;
   }, [sortedNodes]);
 
-  const rootNodes = useMemo(() => childrenByParentId.get(null) ?? [], [childrenByParentId]);
+  const rootNodes = useMemo(
+    () => childrenByParentId.get(null) ?? [],
+    [childrenByParentId],
+  );
   const visibleRootNodes = useMemo(
     () => rootNodes.filter((n) => isSiteTreeVisibleRole(n.nodeRole)),
     [rootNodes],
@@ -382,7 +464,9 @@ export function useContentsPageModel() {
       return 0;
     }
     let count = 0;
-    const queue: SiteNode[] = [...(childrenByParentId.get(editingNodeId) ?? [])];
+    const queue: SiteNode[] = [
+      ...(childrenByParentId.get(editingNodeId) ?? []),
+    ];
     while (queue.length > 0) {
       const n = queue.shift();
       if (n == null) {
@@ -453,7 +537,11 @@ export function useContentsPageModel() {
 
   const openCreateModal = (
     parentId: number | null = null,
-    options?: { cmsFixed?: boolean; presetName?: string; copyFromContentId?: number | null },
+    options?: {
+      cmsFixed?: boolean;
+      presetName?: string;
+      copyFromContentId?: number | null;
+    },
   ) => {
     const cmsFixed = options?.cmsFixed === true;
     const presetName = (options?.presetName ?? '').trim();
@@ -481,7 +569,8 @@ export function useContentsPageModel() {
     const node = siteNodes.find((n) => n.id === id);
     if (!node || !isSiteTreeVisibleRole(node.nodeRole)) return;
     const role = node.nodeRole as SiteNodeUpsertRequest['nodeRole'];
-    const bindingType = node.bindingType as SiteNodeUpsertRequest['bindingType'];
+    const bindingType =
+      node.bindingType as SiteNodeUpsertRequest['bindingType'];
     setEditingNodeId(id);
     setIsCmsCreateFixedMode(false);
     setNodeForm({
@@ -510,49 +599,71 @@ export function useContentsPageModel() {
     try {
       const copyInfo = isCopyMode
         ? await fetchContentForCopy({ copySourceContentId: sourceId, toast })
-        : ({ ok: true, metadata: createDefaultMetadata(), contentTypeId: null } as const);
+        : ({
+            ok: true,
+            metadata: createDefaultMetadata(),
+            contentTypeId: null,
+          } as const);
       if (!copyInfo.ok) {
         return;
       }
 
-      const metadata = isCopyMode ? cloneMetadataForCreate(copyInfo.metadata) : copyInfo.metadata;
+      const metadata = isCopyMode
+        ? cloneMetadataForCreate(copyInfo.metadata)
+        : copyInfo.metadata;
       const contentTypeId = isCopyMode ? copyInfo.contentTypeId : undefined;
 
-      createResult = await apiFetchJson<ContentResponse>('/api/admin/content/contents', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: params.nameTrimmed,
-          slug: params.slugTrimmed.length > 0 ? params.slugTrimmed : null,
-          metadata,
-          siteNodeId: params.parentId,
-          ...(isCopyMode ? { contentTypeId: contentTypeId ?? null } : {}),
-        }),
-      });
+      createResult = await apiFetchJson<ContentResponse>(
+        '/api/admin/content/contents',
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: params.nameTrimmed,
+            slug: params.slugTrimmed.length > 0 ? params.slugTrimmed : null,
+            metadata,
+            siteNodeId: params.parentId,
+            ...(isCopyMode ? { contentTypeId: contentTypeId ?? null } : {}),
+          }),
+        },
+      );
     } catch (err) {
-      const description = err instanceof Error ? err.message : '요청 처리 중 오류가 발생했습니다.';
-      toastLeafCmsCreateFailure({ toast, isCopyMode, description, variant: 'destructive' });
+      const description =
+        err instanceof Error
+          ? err.message
+          : '요청 처리 중 오류가 발생했습니다.';
+      toastLeafCmsCreateFailure({
+        toast,
+        isCopyMode,
+        description,
+        variant: 'destructive',
+      });
       return;
     }
     if (!createResult.success) {
       toastLeafCmsCreateFailure({
         toast,
         isCopyMode,
-        description: createResult.message ?? '요청 처리 중 오류가 발생했습니다.',
+        description:
+          createResult.message ?? '요청 처리 중 오류가 발생했습니다.',
         variant: 'destructive',
       });
       return;
     }
     const createdId = createResult.data?.id;
     toast({
-      title: isCopyMode ? '콘텐츠가 복사되었습니다' : '제작 콘텐츠가 생성되었습니다',
+      title: isCopyMode
+        ? '콘텐츠가 복사되었습니다'
+        : '제작 콘텐츠가 생성되었습니다',
       variant: 'success',
     });
     if (createdId != null) {
       // 목록 갱신은 기다리지 않음 — 바로 편집(스튜디오)으로 이동. 돌아왔을 때 목록이 맞도록 캐시만 비동기 무효화.
       void queryClient.invalidateQueries({ queryKey: ['author-contents'] });
-      void queryClient.invalidateQueries({ queryKey: ['author-content', createdId] });
+      void queryClient.invalidateQueries({
+        queryKey: ['author-content', createdId],
+      });
       router.push(`/admin/content/contents/studio/${createdId}`);
       router.refresh();
       return;
@@ -609,7 +720,10 @@ export function useContentsPageModel() {
     if (params.targetId == null) {
       return createSiteNode.mutateAsync(params.payload);
     }
-    return updateSiteNode.mutateAsync({ id: params.targetId, payload: params.payload });
+    return updateSiteNode.mutateAsync({
+      id: params.targetId,
+      payload: params.payload,
+    });
   };
 
   const saveNode = async () => {
@@ -637,7 +751,10 @@ export function useContentsPageModel() {
     );
   }, []);
 
-  const getContentEditHref = useCallback((id: number) => `/admin/content/contents/studio/${id}`, []);
+  const getContentEditHref = useCallback(
+    (id: number) => `/admin/content/contents/studio/${id}`,
+    [],
+  );
 
   /** POST `/api/content/site-nodes` — 사이트 노드 신규 생성 */
   const canCreateSiteNodes = canPermission(rbacSession, 'CONTENT', 'CREATE');
@@ -646,7 +763,11 @@ export function useContentsPageModel() {
   const canDeleteSiteNodes = canPermission(rbacSession, 'CONTENT', 'DELETE');
   /** POST `/api/content/contents` 신규 콘텐츠 + LEAF 노드 생성(POST) 모두 필요 */
   const canCreateContent = canPermission(rbacSession, 'CONTENT', 'CREATE');
-  const canLinkContentToStudio = canPermission(rbacSession, 'CONTENT', 'UPDATE');
+  const canLinkContentToStudio = canPermission(
+    rbacSession,
+    'CONTENT',
+    'UPDATE',
+  );
   /** 「콘텐츠 제작」= 노드·콘텐츠 신규 생성 흐름 전부 POST 기준 */
   const canCreateContentFlow = canCreateContent && canCreateSiteNodes;
 
@@ -692,7 +813,8 @@ export function useContentsPageModel() {
       if (!checkResult.success || checkResult.data == null) {
         toast({
           title: '노드 삭제 가능 여부를 확인하지 못했습니다',
-          description: checkResult.message ?? '요청 처리 중 오류가 발생했습니다.',
+          description:
+            checkResult.message ?? '요청 처리 중 오류가 발생했습니다.',
           variant: 'destructive',
         });
         return;
@@ -701,7 +823,9 @@ export function useContentsPageModel() {
       setNodeDeleteContext({
         id: deleteInfo.nodeId,
         name: deleteInfo.nodeName,
-        url: normalizeDisplayPath(siteNodes.find((n) => n.id === deleteInfo.nodeId)?.path ?? ''),
+        url: normalizeDisplayPath(
+          siteNodes.find((n) => n.id === deleteInfo.nodeId)?.path ?? '',
+        ),
         descendantsCount: deleteInfo.descendantsCount,
         linkedContentsCount: deleteInfo.linkedContentsCount,
         deletable: deleteInfo.deletable,
@@ -709,7 +833,10 @@ export function useContentsPageModel() {
       });
       setNodeDeleteModalOpen(true);
     } catch (err) {
-      const description = err instanceof Error ? err.message : '요청 처리 중 오류가 발생했습니다.';
+      const description =
+        err instanceof Error
+          ? err.message
+          : '요청 처리 중 오류가 발생했습니다.';
       toast({
         title: '노드 삭제 가능 여부를 확인하지 못했습니다',
         description,
@@ -755,7 +882,10 @@ export function useContentsPageModel() {
       });
       closeDeleteNodeModal();
     } catch (err) {
-      const description = err instanceof Error ? err.message : '요청 처리 중 오류가 발생했습니다.';
+      const description =
+        err instanceof Error
+          ? err.message
+          : '요청 처리 중 오류가 발생했습니다.';
       toast({
         title: '노드 삭제 실패',
         description,
@@ -798,22 +928,29 @@ export function useContentsPageModel() {
     setSearchSeq((n) => n + 1);
   }, [emptyFilters]);
 
-  const onSelectSiteNode = useCallback((nodeId: number) => {
-    const isSameSelected =
-      selectedSiteNodeId === nodeId || (selectedSiteNodeId == null && homeRootNode?.id === nodeId);
-    setSelectedSiteNodeId(nodeId);
-    setPage(0);
-    // 트리에서 선택 시 상세조건은 항상 초기화(사용자가 노드 기준으로 다시 탐색).
-    setDraftFilters(emptyFilters);
-    setAppliedFilters(emptyFilters);
-    setFiltersExpanded(false);
-    setSearchSeq((n) => n + 1);
-    if (isSameSelected) {
-      refetchContents().catch(() => undefined);
-    }
-  }, [emptyFilters, homeRootNode?.id, refetchContents, selectedSiteNodeId]);
+  const onSelectSiteNode = useCallback(
+    (nodeId: number) => {
+      const isSameSelected =
+        selectedSiteNodeId === nodeId ||
+        (selectedSiteNodeId == null && homeRootNode?.id === nodeId);
+      setSelectedSiteNodeId(nodeId);
+      setPage(0);
+      // 트리에서 선택 시 상세조건은 항상 초기화(사용자가 노드 기준으로 다시 탐색).
+      setDraftFilters(emptyFilters);
+      setAppliedFilters(emptyFilters);
+      setFiltersExpanded(false);
+      setSearchSeq((n) => n + 1);
+      if (isSameSelected) {
+        refetchContents().catch(() => undefined);
+      }
+    },
+    [emptyFilters, homeRootNode?.id, refetchContents, selectedSiteNodeId],
+  );
   const includeDescendantsText = includeDescendantsLabel(includeDescendants);
-  const nodeModalTitle = nodeModalTitleByMode(editingNodeId, isCmsCreateFixedMode);
+  const nodeModalTitle = nodeModalTitleByMode(
+    editingNodeId,
+    isCmsCreateFixedMode,
+  );
   const nodeFieldClassName = nodeInputClassName(false);
   const slugFieldClassName = useMemo(
     () => nodeInputClassName(editingNodeDescendantsCount > 0),
@@ -849,6 +986,8 @@ export function useContentsPageModel() {
     nodeDeleteContext,
     siteNodes,
     isLoading,
+    listError: error,
+    refetchContents,
     contents,
     total,
     totalPages,

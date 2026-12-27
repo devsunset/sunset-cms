@@ -1,6 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { DayPicker } from 'react-day-picker';
 import { createPortal } from 'react-dom';
 import { ko } from 'date-fns/locale';
@@ -9,7 +15,7 @@ import { RequiredMarker } from '@/shared/components/field-label';
 import { IconX } from '@/shared/components/ui-icons';
 
 import 'react-day-picker/style.css';
-import { cn, formatDateTimeDisplay,Select } from '@sunset/ui';
+import { cn, formatDateTimeDisplay, Select } from '@sunset/ui';
 
 const controlClass =
   'h-9 w-full rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-900 shadow-sm';
@@ -21,7 +27,11 @@ function hasInputValue(v: string): boolean {
   return v.trim().length > 0;
 }
 
-function parseDatetimeLocalValue(value: string): { date: Date | undefined; hour: number; minute: number } {
+function parseDatetimeLocalValue(value: string): {
+  date: Date | undefined;
+  hour: number;
+  minute: number;
+} {
   const t = value.trim();
   if (t.length === 0) {
     return { date: undefined, hour: 0, minute: 0 };
@@ -33,7 +43,11 @@ function parseDatetimeLocalValue(value: string): { date: Date | undefined; hour:
   return { date: d, hour: d.getHours(), minute: d.getMinutes() };
 }
 
-function mergeDatetimeLocalParts(date: Date, hour: number, minute: number): string {
+function mergeDatetimeLocalParts(
+  date: Date,
+  hour: number,
+  minute: number,
+): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
@@ -53,7 +67,14 @@ const CALENDAR_END_MONTH = new Date(9999, 11, 1);
 
 function CalendarGlyph({ className }: Readonly<{ className?: string }>) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden
+    >
       <rect x="3" y="4" width="18" height="18" rx="2" />
       <path d="M16 2v4M8 2v4M3 10h18" strokeLinecap="round" />
     </svg>
@@ -147,7 +168,8 @@ export function DatetimeLocalField({
     };
 
     document.addEventListener('pointerdown', onPointerDownCapture, true);
-    return () => document.removeEventListener('pointerdown', onPointerDownCapture, true);
+    return () =>
+      document.removeEventListener('pointerdown', onPointerDownCapture, true);
   }, [open]);
 
   const openPicker = useCallback(() => {
@@ -160,7 +182,9 @@ export function DatetimeLocalField({
       setMinute(parsed.minute);
     } else {
       const now = new Date();
-      setSelectedDate(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+      setSelectedDate(
+        new Date(now.getFullYear(), now.getMonth(), now.getDate()),
+      );
       if (timePreset === 'end') {
         setHour(now.getHours());
         setMinute(now.getMinutes());
@@ -224,31 +248,39 @@ export function DatetimeLocalField({
               selected={selectedDate}
               onSelect={(d) => setSelectedDate(d)}
               defaultMonth={selectedDate ?? new Date()}
-              className="mx-auto [--rdp-accent-color:#2156e1] [--rdp-background-color:transparent]"
+              className="mx-auto [--rdp-accent-color:hsl(var(--primary))] [--rdp-background-color:transparent]"
               classNames={{
                 root: 'rdp-root',
                 months: 'p-1.5',
                 month: 'space-y-2',
-                month_caption: 'relative flex items-center justify-center gap-2 py-1 text-sm font-semibold text-slate-900',
+                month_caption:
+                  'relative flex items-center justify-center gap-2 py-1 text-sm font-semibold text-slate-900',
                 caption_label: 'text-sm font-semibold text-slate-900',
                 dropdowns: 'flex items-center justify-center gap-1.5',
-                months_dropdown: 'h-8 rounded-md border border-slate-200 bg-white px-2 text-[13px] text-slate-900 shadow-sm hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
-                years_dropdown: 'h-8 rounded-md border border-slate-200 bg-white px-2 text-[13px] text-slate-900 shadow-sm hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                months_dropdown:
+                  'h-8 rounded-md border border-slate-200 bg-white px-2 text-[13px] text-slate-900 shadow-sm hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                years_dropdown:
+                  'h-8 rounded-md border border-slate-200 bg-white px-2 text-[13px] text-slate-900 shadow-sm hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
                 nav: 'absolute inset-x-0 top-0 flex items-center justify-between px-1',
-                nav_button: 'inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                nav_button:
+                  'inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
                 table: 'w-full border-collapse',
                 head_row: 'flex w-full',
-                head_cell: 'w-9 py-1 text-center text-[12px] font-medium text-slate-500',
+                head_cell:
+                  'w-9 py-1 text-center text-[12px] font-medium text-slate-500',
                 row: 'mt-1 flex w-full',
                 cell: 'relative w-9 p-0 text-center',
                 day: 'h-9 w-9 rounded-md text-[13px] text-slate-900 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
-                selected: 'bg-[#2156e1] text-white hover:bg-[#1a47c4]',
-                today: 'font-semibold text-[#2156e1]',
+                selected:
+                  'bg-primary text-primary-foreground hover:brightness-110',
+                today: 'font-semibold text-primary',
               }}
             />
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 border-t border-slate-300/80 bg-white px-3 py-2.5">
-            <span className="w-full text-center text-xs font-medium text-slate-600">시간</span>
+            <span className="w-full text-center text-xs font-medium text-slate-600">
+              시간
+            </span>
             <div className="flex w-full items-center justify-center gap-1.5">
               <Select
                 className="h-9 w-[4.5rem] rounded-md border border-slate-300 bg-white px-2 text-sm tabular-nums text-slate-900 shadow-sm"
@@ -288,7 +320,7 @@ export function DatetimeLocalField({
               </button>
               <button
                 type="button"
-                className="text-xs font-medium text-[#2156e1] underline-offset-2 hover:underline"
+                className="text-xs font-medium text-primary underline-offset-2 hover:underline"
                 onClick={setTodayLocal}
               >
                 오늘
@@ -296,7 +328,7 @@ export function DatetimeLocalField({
             </div>
             <button
               type="button"
-              className="w-full rounded-lg bg-[#2156e1] px-3 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#1a47c4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+              className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               onClick={applyAndClose}
             >
               확인
@@ -311,7 +343,14 @@ export function DatetimeLocalField({
     <label className={cn('flex flex-col gap-1 text-xs', labelClassName)}>
       <span className="flex items-start gap-1.5">
         <RequiredMarker required={required} size="xs" />
-        <span className={cn('min-w-0 flex-1 font-medium text-slate-600', labelSpanClassName)}>{label}</span>
+        <span
+          className={cn(
+            'min-w-0 flex-1 font-medium text-slate-600',
+            labelSpanClassName,
+          )}
+        >
+          {label}
+        </span>
       </span>
       <div ref={anchorRef} className="relative">
         <button
@@ -320,7 +359,9 @@ export function DatetimeLocalField({
             controlClass,
             'flex w-full items-center text-left',
             show ? 'pr-12' : 'pr-9',
-            disabled ? 'cursor-not-allowed bg-slate-50 text-slate-600' : 'cursor-pointer',
+            disabled
+              ? 'cursor-not-allowed bg-slate-50 text-slate-600'
+              : 'cursor-pointer',
           )}
           data-enter-submit-search="true"
           onClick={openPicker}
@@ -328,7 +369,12 @@ export function DatetimeLocalField({
           aria-haspopup="dialog"
           disabled={disabled}
         >
-          <span className={cn('min-w-0 flex-1 truncate', !value.trim() && 'text-slate-400')}>
+          <span
+            className={cn(
+              'min-w-0 flex-1 truncate',
+              !value.trim() && 'text-slate-400',
+            )}
+          >
             {value.trim() ? formatDisplay(value) : '년-월-일 --:--'}
           </span>
         </button>

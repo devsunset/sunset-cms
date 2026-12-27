@@ -2,7 +2,10 @@
 
 import { Children, type ReactNode } from 'react';
 
-import { DatetimeLocalField, SelectField } from '@/shared/components/FilterControls';
+import {
+  DatetimeLocalField,
+  SelectField,
+} from '@/shared/components/FilterControls';
 import { PageSizeSearchRow } from '@/shared/components/ListPaging';
 import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
 import { IconRotateCcw, IconSearch } from '@/shared/components/ui-icons';
@@ -42,16 +45,35 @@ export function StatsFilterPanel({
   return (
     <SystemFilterPanel onEnterSearch={onSearch}>
       <div className="grid grid-cols-1 items-end gap-2 md:grid-cols-3 lg:grid-cols-6">
-        <SelectField label="기간" value={preset} options={presetOptions} onChange={onChangePreset} />
+        <SelectField
+          label="기간"
+          value={preset}
+          options={presetOptions}
+          onChange={onChangePreset}
+        />
         <div className={cn(!customEnabled && 'pointer-events-none opacity-60')}>
-          <DatetimeLocalField label="시작" value={from} onChange={onChangeFrom} />
+          <DatetimeLocalField
+            label="시작"
+            value={from}
+            onChange={onChangeFrom}
+          />
         </div>
         <div className={cn(!customEnabled && 'pointer-events-none opacity-60')}>
-          <DatetimeLocalField label="종료" value={to} onChange={onChangeTo} timePreset="end" />
+          <DatetimeLocalField
+            label="종료"
+            value={to}
+            onChange={onChangeTo}
+            timePreset="end"
+          />
         </div>
         {extraControls}
         {placeButtonsOnSameRow ? (
-          <div className={cn('flex w-full items-end justify-end gap-2', buttonSlotClass)}>
+          <div
+            className={cn(
+              'flex w-full items-end justify-end gap-2',
+              buttonSlotClass,
+            )}
+          >
             <Button
               type="button"
               variant="outline"
@@ -63,17 +85,21 @@ export function StatsFilterPanel({
             </Button>
             <Button
               type="submit"
-              className="rounded-lg shadow-sm !border-0 !bg-[#2156e1] !text-white hover:!bg-[#1a47c4] focus-visible:ring-[#2156e1]/50"
+              className="rounded-lg !border-0 !bg-primary !text-primary-foreground shadow-sm hover:brightness-110 focus-visible:ring-ring/50"
             >
               <IconSearch className="mr-1 !text-white" />
               조회
             </Button>
           </div>
         ) : (
-          <PageSizeSearchRow variant="system" onReset={onReset} inline className={cn(buttonSlotClass)} />
+          <PageSizeSearchRow
+            variant="system"
+            onReset={onReset}
+            inline
+            className={cn(buttonSlotClass)}
+          />
         )}
       </div>
     </SystemFilterPanel>
   );
 }
-

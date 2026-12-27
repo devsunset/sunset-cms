@@ -111,7 +111,9 @@ function normalizeCode(code: string | null | undefined): string {
 /** 매핑에 있는 코드인지 여부 (이미 한국어인 표시값을 건드리지 않을 때 사용) */
 export function hasCodeLabel(code: string | null | undefined): boolean {
   const key = normalizeCode(code);
-  return key.length > 0 && Object.prototype.hasOwnProperty.call(CODE_LABELS, key);
+  return (
+    key.length > 0 && Object.prototype.hasOwnProperty.call(CODE_LABELS, key)
+  );
 }
 
 /**
@@ -134,7 +136,9 @@ export function codeLabel(
  * 이미 한국어 표시값일 수 있는 값용: 알려진 코드일 때만 라벨로 바꾸고,
  * 그 외(한국어 이름 등)는 원문을 유지한다.
  */
-export function codeLabelIfKnown(value: string | null | undefined): string | null {
+export function codeLabelIfKnown(
+  value: string | null | undefined,
+): string | null {
   const raw = (value ?? '').trim();
   if (raw.length === 0) {
     return null;
@@ -154,7 +158,7 @@ export function actionTypeLabel(raw: string | null | undefined): string {
   if (hasCodeLabel(value)) {
     return codeLabel(value);
   }
-  const method = value.includes('#') ? value.split('#').pop() ?? '' : value;
+  const method = value.includes('#') ? (value.split('#').pop() ?? '') : value;
   const verb = method
     .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
     .toUpperCase()
@@ -181,4 +185,47 @@ export function actionTypeLabel(raw: string | null | undefined): string {
   };
   // eslint-disable-next-line security/detect-object-injection -- verb derived from server action code
   return verbLabels[verb] ?? '기타';
+}
+
+/**
+ * 상태 코드 설명. 배지 `title`에 넣어 상태 뜻을 마우스 오버·스크린리더로 읽히게 한다.
+ * 라벨만으로 뜻이 자명한 코드(등록/수정 등 작업 유형)는 넣지 않는다.
+ */
+const CODE_DESCRIPTIONS: Readonly<Record<string, string>> = {
+  PUBLISHED: '공개 화면에 발행된 상태입니다.',
+  UNPUBLISHED: '아직 공개 화면에 발행되지 않은 상태입니다.',
+  ARCHIVED: '보관 처리되어 공개 목록에서 제외된 상태입니다.',
+  DRAFT: '작성 중인 초안입니다. 발행 전에는 공개되지 않습니다.',
+  EDITING_IN_PROGRESS: '발행본과 별도로 수정본을 작성 중인 상태입니다.',
+  APPLIED: '변경 내용이 반영 완료된 상태입니다.',
+  SCHEDULED: '예약된 시각에 자동으로 처리될 예정입니다.',
+  ACTIVE: '정상적으로 사용할 수 있는 상태입니다.',
+  INACTIVE: '사용이 중지된 상태입니다.',
+  DORMANT: '장기간 사용하지 않아 휴면 처리된 계정입니다.',
+  SUSPENDED: '관리자 조치로 사용이 정지된 상태입니다.',
+  WITHDRAWN: '탈퇴 처리된 계정입니다.',
+  LOCKED: '로그인 실패 등으로 잠긴 상태입니다. 관리자 해제가 필요합니다.',
+  PENDING: '처리 담당자의 확인을 기다리는 상태입니다.',
+  SUBMITTED: '접수되어 처리 순서를 기다리는 상태입니다.',
+  IN_REVIEW: '결재자가 검토 중인 상태입니다.',
+  APPROVED: '승인되어 다음 단계로 진행할 수 있는 상태입니다.',
+  REJECTED: '반려되어 수정 후 다시 신청해야 하는 상태입니다.',
+  CANCELLED: '신청이 취소된 상태입니다.',
+  CANCELED: '신청이 취소된 상태입니다.',
+  PROCESSING: '시스템이 처리 중인 상태입니다.',
+  FAILED: '처리에 실패한 상태입니다. 사유를 확인해 다시 시도하세요.',
+  READY: '처리 준비가 완료된 상태입니다.',
+  WAITING: '순서를 기다리는 상태입니다.',
+};
+
+/** 상태 코드 설명. 설명이 없으면 undefined (title을 비워 둔다). */
+export function codeDescription(
+  code: string | null | undefined,
+): string | undefined {
+  const key = normalizeCode(code);
+  if (key.length === 0) {
+    return undefined;
+  }
+  // eslint-disable-next-line security/detect-object-injection -- key is a server enum code
+  return CODE_DESCRIPTIONS[key];
 }

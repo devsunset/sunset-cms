@@ -15,17 +15,37 @@ import {
   usePatchAdminUser,
 } from '@/features/system/user/hooks/useAdminUserDetail';
 import { USER_ACCOUNT_STATUS_OPTIONS } from '@/features/system/user/services/users';
-import type { AdminUserDetail, AdminUserRoleOption } from '@/features/system/user/types';
+import type {
+  AdminUserDetail,
+  AdminUserRoleOption,
+} from '@/features/system/user/types';
 import { FormFieldLabel } from '@/shared/components/field-label';
-import { DatetimeLocalField, FILTER_CONTROL_CLASS, TextField } from '@/shared/components/FilterControls';
+import {
+  DatetimeLocalField,
+  FILTER_CONTROL_CLASS,
+  TextField,
+} from '@/shared/components/FilterControls';
 import { ReadonlyStat } from '@/shared/components/ReadonlyStat';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { IconSave } from '@/shared/components/ui-icons';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
+import {
+  isFormDirty,
+  useUnsavedChangesGuard,
+} from '@/shared/hooks/useUnsavedChangesGuard';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { fmtUnknownError } from '@/shared/lib/fmt-unknown-error';
 
-import { Button, cn, formatDateTimeDisplay,Select } from '@sunset/ui';
+import {
+  Badge,
+  Button,
+  cn,
+  EmptyState,
+  ErrorState,
+  formatDateTimeDisplay,
+  PanelSkeleton,
+  Select,
+} from '@sunset/ui';
 
 function toDatetimeLocalValue(iso: string | null | undefined): string {
   if (!iso) {
@@ -44,7 +64,9 @@ function isSuperAdminSession(role: string | null | undefined): boolean {
 }
 
 /** 세션의 로그인 ID(NextAuth user.id = cms_user.userid) */
-function parseSessionLoginId(session: { user?: { id?: string | null } } | null): string {
+function parseSessionLoginId(
+  session: { user?: { id?: string | null } } | null,
+): string {
   const raw = session?.user?.id;
   if (raw == null || raw === '') {
     return '';
@@ -91,38 +113,64 @@ const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function trimProfileOrToast(
   draft: Draft,
-  toast: (o: { title: string; description: string; variant: 'warning' }) => void,
+  toast: (o: {
+    title: string;
+    description: string;
+    variant: 'warning';
+  }) => void,
 ): { usernameTrim: string; emailTrim: string } | null {
   const usernameTrim = draft.username.trim();
   const emailTrim = draft.email.trim();
   if (usernameTrim.length === 0) {
-    toast({ title: '입력 확인', description: '사용자명을 입력하세요.', variant: 'warning' });
+    toast({
+      title: '입력 확인',
+      description: '사용자명을 입력하세요.',
+      variant: 'warning',
+    });
     return null;
   }
   if (emailTrim.length === 0) {
-    toast({ title: '입력 확인', description: '이메일을 입력하세요.', variant: 'warning' });
+    toast({
+      title: '입력 확인',
+      description: '이메일을 입력하세요.',
+      variant: 'warning',
+    });
     return null;
   }
   if (!EMAIL_SHAPE.test(emailTrim)) {
-    toast({ title: '입력 확인', description: '이메일 형식을 확인하세요.', variant: 'warning' });
+    toast({
+      title: '입력 확인',
+      description: '이메일 형식을 확인하세요.',
+      variant: 'warning',
+    });
     return null;
   }
   return { usernameTrim, emailTrim };
 }
 
 const selectClass = (disabled: boolean) =>
-  cn(FILTER_CONTROL_CLASS, 'mt-1', disabled && 'cursor-not-allowed bg-slate-50 text-slate-600');
+  cn(
+    FILTER_CONTROL_CLASS,
+    'mt-1',
+    disabled && 'cursor-not-allowed bg-slate-50 text-slate-600',
+  );
 
 type UserDetailFormProps = Readonly<{
   data: AdminUserDetail;
   draft: Draft;
   isSuper: boolean;
   roleOptions: readonly AdminUserRoleOption[] | undefined;
-  departmentOptions: ReadonlyArray<{ id: number; code: string; name: string }> | undefined;
-  enabledGroups: ReadonlyArray<{ id: number; code: string; name: string }> | undefined;
+  departmentOptions:
+    | ReadonlyArray<{ id: number; code: string; name: string }>
+    | undefined;
+  enabledGroups:
+    | ReadonlyArray<{ id: number; code: string; name: string }>
+    | undefined;
   roleOptionsError: boolean;
   patchPending: boolean;
   passwordResetPending: boolean;
+  /** 저장 안 한 변경이 있는지 */
+  dirty: boolean;
   onFieldChange: (key: keyof Draft, v: string) => void;
   onToggleGroup: (groupId: number, checked: boolean) => void;
   onDefaultGroupChange: (groupId: number) => void;
@@ -140,41 +188,57 @@ function UserDetailForm({
   roleOptionsError,
   patchPending,
   passwordResetPending,
+  dirty,
   onFieldChange,
   onToggleGroup,
   onDefaultGroupChange,
   onPasswordReset,
   onSubmit,
 }: UserDetailFormProps) {
-  const statusOptions = USER_ACCOUNT_STATUS_OPTIONS.filter((o) => o.value !== '');
+  const statusOptions = USER_ACCOUNT_STATUS_OPTIONS.filter(
+    (o) => o.value !== '',
+  );
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-4">
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-slate-900">사용자 정보</h2>
+            <h2 className="text-sm font-semibold text-slate-900">
+              사용자 정보
+            </h2>
             <p className="mt-1 text-xs text-slate-500">사용자를 관리합니다.</p>
           </div>
           {isSuper ? (
-            <Link href="/admin/system/users" className="text-sm font-medium text-blue-700 hover:text-blue-900">
+            <Link
+              href="/admin/system/users"
+              className="text-sm font-medium text-blue-700 hover:text-blue-900"
+            >
               ← 목록
             </Link>
           ) : null}
         </div>
 
         {isSuper && roleOptionsError ? (
-          <output className="mt-3 block text-xs text-amber-700" aria-live="polite">
+          <output
+            className="mt-3 block text-xs text-amber-700"
+            aria-live="polite"
+          >
             역할 목록을 불러오지 못했습니다. 역할 변경은 제한될 수 있습니다.
           </output>
         ) : null}
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-8 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
+      <form
+        onSubmit={onSubmit}
+        className="space-y-8 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-6"
+      >
         <section className="space-y-4">
           <header className="border-b border-slate-200 pb-3">
             <h2 className="text-sm font-semibold text-slate-900">입력·관리</h2>
-            <p className="mt-1 text-xs text-slate-500">편집 가능한 항목입니다. 값이 있으면 오른쪽 ×로 비울 수 있습니다.</p>
+            <p className="mt-1 text-xs text-slate-500">
+              편집 가능한 항목입니다. 값이 있으면 오른쪽 ×로 비울 수 있습니다.
+            </p>
           </header>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -210,7 +274,10 @@ function UserDetailForm({
 
             <div>
               <label className="flex flex-col gap-1" htmlFor="u-status">
-                <FormFieldLabel required={false} className="text-sm font-medium text-slate-700">
+                <FormFieldLabel
+                  required={false}
+                  className="text-sm font-medium text-slate-700"
+                >
                   계정 상태
                 </FormFieldLabel>
                 <Select
@@ -218,7 +285,9 @@ function UserDetailForm({
                   className={selectClass(!isSuper)}
                   value={draft.accountStatus}
                   disabled={!isSuper}
-                  onChange={(e) => onFieldChange('accountStatus', e.target.value)}
+                  onChange={(e) =>
+                    onFieldChange('accountStatus', e.target.value)
+                  }
                 >
                   {statusOptions.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -228,14 +297,19 @@ function UserDetailForm({
                 </Select>
               </label>
               {isSuper ? null : (
-                <p className="mt-1 text-xs text-slate-500">최고 관리자만 변경할 수 있습니다.</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  최고 관리자만 변경할 수 있습니다.
+                </p>
               )}
             </div>
 
             <div>
               {isSuper && roleOptions != null && roleOptions.length > 0 ? (
                 <label className="flex flex-col gap-1" htmlFor="u-role">
-                  <FormFieldLabel required className="text-sm font-medium text-slate-700">
+                  <FormFieldLabel
+                    required
+                    className="text-sm font-medium text-slate-700"
+                  >
                     역할
                   </FormFieldLabel>
                   <Select
@@ -254,14 +328,17 @@ function UserDetailForm({
                 </label>
               ) : (
                 <>
-                  <FormFieldLabel required={false} className="text-sm font-medium text-slate-700">
+                  <FormFieldLabel
+                    required={false}
+                    className="text-sm font-medium text-slate-700"
+                  >
                     역할
                   </FormFieldLabel>
                   <div className="mt-1 rounded-lg border border-dashed border-slate-300 bg-slate-50/80 px-3 py-2.5">
-                    <p className="text-sm text-slate-800">
-                      {data.roleName}
+                    <p className="text-sm text-slate-800">{data.roleName}</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      최고 관리자만 역할을 변경할 수 있습니다.
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">최고 관리자만 역할을 변경할 수 있습니다.</p>
                   </div>
                 </>
               )}
@@ -269,14 +346,19 @@ function UserDetailForm({
 
             <div>
               <label className="flex flex-col gap-1" htmlFor="u-dept">
-                <FormFieldLabel required={false} className="text-sm font-medium text-slate-700">
+                <FormFieldLabel
+                  required={false}
+                  className="text-sm font-medium text-slate-700"
+                >
                   부서
                 </FormFieldLabel>
                 <Select
                   id="u-dept"
                   className={selectClass(false)}
                   value={draft.departmentId}
-                  onChange={(e) => onFieldChange('departmentId', e.target.value)}
+                  onChange={(e) =>
+                    onFieldChange('departmentId', e.target.value)
+                  }
                 >
                   <option value="">(미지정)</option>
                   {(departmentOptions ?? []).map((d) => (
@@ -298,39 +380,54 @@ function UserDetailForm({
             />
 
             {isSuper ? (
-              <div className="sm:col-span-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/80 p-3">
-                  <p className="text-sm font-medium text-slate-700">그룹 멤버십</p>
-                  <p className="mt-1 text-xs text-slate-500">복수 선택 가능, 기본 그룹 1개를 지정합니다.</p>
-                  <div className="mt-2 space-y-2">
-                    {(enabledGroups ?? []).map((g) => {
-                      const checked = draft.groupIds.includes(g.id);
-                      return (
-                        <label key={g.id} className="flex items-center gap-2 text-sm">
+              <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/80 p-3 sm:col-span-2">
+                <p className="text-sm font-medium text-slate-700">
+                  그룹 멤버십
+                </p>
+                <p className="mt-1 text-xs text-slate-500">
+                  복수 선택 가능, 기본 그룹 1개를 지정합니다.
+                </p>
+                <div className="mt-2 space-y-2">
+                  {(enabledGroups ?? []).map((g) => {
+                    const checked = draft.groupIds.includes(g.id);
+                    return (
+                      <label
+                        key={g.id}
+                        className="flex items-center gap-2 text-sm"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) =>
+                            onToggleGroup(g.id, e.target.checked)
+                          }
+                        />
+                        <span className="font-mono text-xs text-slate-500">
+                          {g.code}
+                        </span>
+                        <span>{g.name}</span>
+                        {checked ? (
                           <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={(e) => onToggleGroup(g.id, e.target.checked)}
+                            type="radio"
+                            name="default-group-detail"
+                            className="ml-3"
+                            checked={draft.defaultGroupId === g.id}
+                            onChange={() => onDefaultGroupChange(g.id)}
                           />
-                          <span className="font-mono text-xs text-slate-500">{g.code}</span>
-                          <span>{g.name}</span>
-                          {checked ? (
-                            <input
-                              type="radio"
-                              name="default-group-detail"
-                              className="ml-3"
-                              checked={draft.defaultGroupId === g.id}
-                              onChange={() => onDefaultGroupChange(g.id)}
-                            />
-                          ) : null}
-                          {checked ? <span className="text-xs text-slate-500">기본</span> : null}
-                        </label>
-                      );
-                    })}
-                  </div>
+                        ) : null}
+                        {checked ? (
+                          <span className="text-xs text-slate-500">기본</span>
+                        ) : null}
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
             ) : (
-              <div className="sm:col-span-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/80 p-3">
-                <p className="text-xs font-medium text-slate-600">그룹 멤버십</p>
+              <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/80 p-3 sm:col-span-2">
+                <p className="text-xs font-medium text-slate-600">
+                  그룹 멤버십
+                </p>
                 <p className="mt-1 text-xs text-slate-500">
                   {(data.groups ?? [])
                     .map((g) => `${g.groupCode}${g.isDefault ? '(기본)' : ''}`)
@@ -359,11 +456,19 @@ function UserDetailForm({
                 />
               </div>
             ) : (
-              <div className="sm:col-span-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/80 p-3">
-                <p className="text-xs font-medium text-slate-600">계정 유효 기간</p>
+              <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/80 p-3 sm:col-span-2">
+                <p className="text-xs font-medium text-slate-600">
+                  계정 유효 기간
+                </p>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  <ReadonlyStat label="시작" value={formatDateTimeDisplay(data.validFrom)} />
-                  <ReadonlyStat label="종료" value={formatDateTimeDisplay(data.validUntil)} />
+                  <ReadonlyStat
+                    label="시작"
+                    value={formatDateTimeDisplay(data.validFrom)}
+                  />
+                  <ReadonlyStat
+                    label="종료"
+                    value={formatDateTimeDisplay(data.validUntil)}
+                  />
                 </div>
               </div>
             )}
@@ -375,16 +480,28 @@ function UserDetailForm({
             <span className="inline-flex items-center rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
               읽기 전용
             </span>
-            <h2 className="text-sm font-semibold text-slate-800">시스템·감사</h2>
+            <h2 className="text-sm font-semibold text-slate-800">
+              시스템·감사
+            </h2>
           </div>
           <p className="mb-4 text-xs leading-relaxed text-slate-600">
-            서버에서 자동으로 기록되는 값입니다. 이 화면에서는 수정할 수 없습니다.
+            서버에서 자동으로 기록되는 값입니다. 이 화면에서는 수정할 수
+            없습니다.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <ReadonlyStat label="로그인 ID" value={data.userId ?? '—'} />
-            <ReadonlyStat label="마지막 로그인" value={formatDateTimeDisplay(data.lastLoginAt)} />
-            <ReadonlyStat label="생성 시각" value={formatDateTimeDisplay(data.createdAt)} />
-            <ReadonlyStat label="수정 시각" value={formatDateTimeDisplay(data.updatedAt)} />
+            <ReadonlyStat
+              label="마지막 로그인"
+              value={formatDateTimeDisplay(data.lastLoginAt)}
+            />
+            <ReadonlyStat
+              label="생성 시각"
+              value={formatDateTimeDisplay(data.createdAt)}
+            />
+            <ReadonlyStat
+              label="수정 시각"
+              value={formatDateTimeDisplay(data.updatedAt)}
+            />
           </div>
         </section>
 
@@ -402,10 +519,25 @@ function UserDetailForm({
           ) : (
             <span />
           )}
-          <Button type="submit" className="rounded-lg" disabled={patchPending || passwordResetPending}>
-            <IconSave className="mr-1" />
-            {patchPending ? '저장 중…' : '저장'}
-          </Button>
+          <div className="flex items-center gap-2">
+            {dirty ? (
+              <Badge
+                variant="warning"
+                dot
+                title="아직 저장하지 않은 변경 사항이 있습니다. 저장 버튼을 눌러야 반영됩니다."
+              >
+                변경 사항 있음
+              </Badge>
+            ) : null}
+            <Button
+              type="submit"
+              className="rounded-lg"
+              disabled={patchPending || passwordResetPending}
+            >
+              <IconSave className="mr-1" />
+              {patchPending ? '저장 중…' : '저장'}
+            </Button>
+          </div>
         </div>
       </form>
     </div>
@@ -418,27 +550,40 @@ export default function UserDetailPage() {
   const { push: toast } = useToast();
   const { data: session, status: sessionStatus } = useSession();
   const rawId = params?.id;
-  const userKey = typeof rawId === 'string' ? decodeURIComponent(rawId).trim() : '';
+  const userKey =
+    typeof rawId === 'string' ? decodeURIComponent(rawId).trim() : '';
 
   const isSuper = isSuperAdminSession(session?.user?.role ?? null);
   const sessionReady = sessionStatus === 'authenticated';
   const sessionLoginId = parseSessionLoginId(session);
   const idValid = userKey.length > 0;
-  const canAccess = sessionReady && idValid && (sessionLoginId === userKey || isSuper);
+  const canAccess =
+    sessionReady && idValid && (sessionLoginId === userKey || isSuper);
   const isSelf = sessionReady && idValid && sessionLoginId === userKey;
   const setHeadingOverride = useSetAdminHeadingOverride();
   useEffect(() => {
     // 내정보로 들어온 경우 페이지 제목이 '사용자 관리'로 보이지 않게 한다.
     if (isSelf) {
-      setHeadingOverride({ label: '내정보', description: '내 정보를 확인하고 수정합니다.' });
+      setHeadingOverride({
+        label: '내정보',
+        description: '내 정보를 확인하고 수정합니다.',
+      });
       return () => setHeadingOverride(null);
     }
     return undefined;
   }, [isSelf, setHeadingOverride]);
 
-  const { data, isLoading, error } = useAdminUserDetail(userKey, canAccess);
-  useToastQueryError(error, { title: '사용자 정보를 불러오지 못했습니다', enabled: canAccess });
-  const { data: roleOptions, error: roleOptionsError } = useAdminRoleOptions(isSuper && canAccess);
+  const { data, isLoading, error, refetch } = useAdminUserDetail(
+    userKey,
+    canAccess,
+  );
+  useToastQueryError(error, {
+    title: '사용자 정보를 불러오지 못했습니다',
+    enabled: canAccess,
+  });
+  const { data: roleOptions, error: roleOptionsError } = useAdminRoleOptions(
+    isSuper && canAccess,
+  );
   const { data: departmentOptions } = useAdminDepartmentOptions(canAccess);
   const { data: enabledGroups } = useEnabledGroups(isSuper && canAccess);
   const patchMutation = usePatchAdminUser(userKey);
@@ -451,12 +596,17 @@ export default function UserDetailPage() {
     void (async () => {
       passwordResetMutation.mutate(undefined, {
         onSuccess: (msg) => {
-          toast({ title: '비밀번호 초기화', description: msg, variant: 'success' });
+          toast({
+            title: '비밀번호 초기화',
+            description: msg,
+            variant: 'success',
+          });
         },
         onError: (err: unknown) => {
           toast({
             title: '비밀번호 초기화 실패',
-            description: err instanceof Error ? err.message : fmtUnknownError(err),
+            description:
+              err instanceof Error ? err.message : fmtUnknownError(err),
             variant: 'destructive',
           });
         },
@@ -492,7 +642,11 @@ export default function UserDetailPage() {
       return;
     }
     invalidIdToast.current = true;
-    toast({ title: '잘못된 요청', description: '사용자 ID가 올바르지 않습니다.', variant: 'warning' });
+    toast({
+      title: '잘못된 요청',
+      description: '사용자 ID가 올바르지 않습니다.',
+      variant: 'warning',
+    });
   }, [sessionReady, idValid, toast]);
 
   useEffect(() => {
@@ -511,12 +665,16 @@ export default function UserDetailPage() {
   }, [sessionReady, idValid, canAccess, toast]);
 
   const [draft, setDraft] = useState<Draft>(emptyDraft);
+  /** 마지막으로 불러온 값. 현재 draft와 다르면 저장 안 한 변경이 있는 것이다. */
+  const [savedDraft, setSavedDraft] = useState<Draft | null>(null);
+  const dirty = isFormDirty(draft, savedDraft);
+  useUnsavedChangesGuard(dirty);
 
   useEffect(() => {
     if (data == null) {
       return;
     }
-    setDraft({
+    const loadedDraft: Draft = {
       userId: data.userId ?? '',
       username: data.username ?? '',
       email: data.email ?? '',
@@ -527,8 +685,11 @@ export default function UserDetailPage() {
       validFrom: toDatetimeLocalValue(data.validFrom),
       validUntil: toDatetimeLocalValue(data.validUntil),
       groupIds: (data.groups ?? []).map((g) => g.groupId),
-      defaultGroupId: (data.groups ?? []).find((g) => g.isDefault)?.groupId ?? null,
-    });
+      defaultGroupId:
+        (data.groups ?? []).find((g) => g.isDefault)?.groupId ?? null,
+    };
+    setDraft(loadedDraft);
+    setSavedDraft(loadedDraft);
   }, [data]);
 
   const setField = (key: keyof Draft, v: string) => {
@@ -537,7 +698,9 @@ export default function UserDetailPage() {
 
   const toggleGroup = (groupId: number, checked: boolean) => {
     setDraft((prev) => {
-      const nextIds = checked ? [...prev.groupIds, groupId] : prev.groupIds.filter((id) => id !== groupId);
+      const nextIds = checked
+        ? [...prev.groupIds, groupId]
+        : prev.groupIds.filter((id) => id !== groupId);
       const dedup = Array.from(new Set(nextIds));
       let defaultGroupId: number | null;
       if (prev.defaultGroupId != null && dedup.includes(prev.defaultGroupId)) {
@@ -579,17 +742,27 @@ export default function UserDetailPage() {
     }
     const { usernameTrim, emailTrim } = trimmed;
     void (async () => {
-      const ok = await confirmAction(`사용자 정보를 저장하시겠습니까?\n대상: ${usernameTrim}`);
+      const ok = await confirmAction(
+        `사용자 정보를 저장하시겠습니까?\n대상: ${usernameTrim}`,
+      );
       if (!ok) return;
 
       if (isSuper) {
         const groupIds = draft.groupIds;
         if (groupIds.length > 0 && draft.defaultGroupId == null) {
-          toast({ title: '입력 확인', description: '기본 그룹을 선택하세요.', variant: 'warning' });
+          toast({
+            title: '입력 확인',
+            description: '기본 그룹을 선택하세요.',
+            variant: 'warning',
+          });
           return;
         }
         if (draft.roleId.length === 0) {
-          toast({ title: '입력 확인', description: '역할을 선택하세요.', variant: 'warning' });
+          toast({
+            title: '입력 확인',
+            description: '역할을 선택하세요.',
+            variant: 'warning',
+          });
           return;
         }
         patchMutation.mutate(
@@ -598,10 +771,19 @@ export default function UserDetailPage() {
             email: emailTrim,
             accountStatus: draft.accountStatus,
             roleId: draft.roleId,
-            departmentId: draft.departmentId.length > 0 ? Number(draft.departmentId) : undefined,
+            departmentId:
+              draft.departmentId.length > 0
+                ? Number(draft.departmentId)
+                : undefined,
             phone: draft.phone,
-            validFrom: draft.validFrom.length > 0 ? new Date(draft.validFrom).toISOString() : undefined,
-            validUntil: draft.validUntil.length > 0 ? new Date(draft.validUntil).toISOString() : undefined,
+            validFrom:
+              draft.validFrom.length > 0
+                ? new Date(draft.validFrom).toISOString()
+                : undefined,
+            validUntil:
+              draft.validUntil.length > 0
+                ? new Date(draft.validUntil).toISOString()
+                : undefined,
             groupIds,
             defaultGroupId: draft.defaultGroupId ?? undefined,
           },
@@ -612,7 +794,10 @@ export default function UserDetailPage() {
       patchMutation.mutate(
         {
           username: usernameTrim,
-          departmentId: draft.departmentId.length > 0 ? Number(draft.departmentId) : undefined,
+          departmentId:
+            draft.departmentId.length > 0
+              ? Number(draft.departmentId)
+              : undefined,
           phone: draft.phone,
           email: emailTrim,
         },
@@ -630,23 +815,46 @@ export default function UserDetailPage() {
   }
 
   if (!userKey.length) {
-    return <p className="text-sm text-slate-600">표시할 사용자를 찾을 수 없습니다.</p>;
+    return (
+      <p className="text-sm text-slate-600">
+        표시할 사용자를 찾을 수 없습니다.
+      </p>
+    );
   }
 
   if (!canAccess) {
-    return <p className="text-sm text-slate-600">이 페이지에 접근할 권한이 없습니다.</p>;
+    return (
+      <p className="text-sm text-slate-600">
+        이 페이지에 접근할 권한이 없습니다.
+      </p>
+    );
   }
 
   if (isLoading) {
-    return <p className="text-sm text-slate-500">불러오는 중…</p>;
+    return (
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <PanelSkeleton lines={6} />
+      </div>
+    );
   }
 
   if (error) {
-    return <p className="text-sm text-slate-600">사용자 정보를 표시할 수 없습니다.</p>;
+    return (
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <ErrorState
+          title="사용자 정보를 불러오지 못했습니다."
+          onRetry={() => void refetch()}
+        />
+      </div>
+    );
   }
 
   if (data == null) {
-    return <p className="text-sm text-slate-600">데이터가 없습니다.</p>;
+    return (
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <EmptyState title="표시할 사용자 정보가 없습니다." />
+      </div>
+    );
   }
 
   return (
@@ -659,6 +867,7 @@ export default function UserDetailPage() {
       enabledGroups={enabledGroups}
       roleOptionsError={roleOptionsError != null}
       patchPending={patchMutation.isPending}
+      dirty={dirty}
       passwordResetPending={isSuper ? passwordResetMutation.isPending : false}
       onFieldChange={setField}
       onToggleGroup={toggleGroup}

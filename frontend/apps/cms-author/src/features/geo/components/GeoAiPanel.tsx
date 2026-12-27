@@ -6,12 +6,14 @@ import {
   FILTER_CONTROL_CLASS,
   TextField,
 } from '@/shared/components/FilterControls';
+import { PaginationNumberBar } from '@/shared/components/ListPaging';
 import {
   IconCheck,
   IconCopy,
   IconRotateCcw,
   IconX,
 } from '@/shared/components/ui-icons';
+import { useClientPagination } from '@/shared/hooks/useClientPagination';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import {
@@ -90,6 +92,7 @@ export function GeoAiPanel() {
   const [latest, setLatest] = useState<AiGeneration | null>(null);
 
   const [generations, setGenerations] = useState<readonly AiGeneration[]>([]);
+  const generationPaging = useClientPagination(generations, 5);
   const [generationsLoading, setGenerationsLoading] = useState(true);
   const [generationsError, setGenerationsError] = useState<string | null>(null);
   const [reviewingId, setReviewingId] = useState<number | null>(null);
@@ -438,7 +441,7 @@ export function GeoAiPanel() {
             value={prompt}
             disabled={!configured}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="예: 핵심 조건과 절차를 근거 수치와 함께 3줄로 요약해 주세요."
+            placeholder="예: 핵심 조건을 근거 수치와 함께 3줄로 요약해 주세요."
           />
         </label>
         <label className="mt-3 flex flex-col gap-0.5 text-xs">
@@ -498,7 +501,23 @@ export function GeoAiPanel() {
           emptyDescription="위에서 첫 AI 생성을 요청하세요."
         >
           <div className="space-y-3">
-            {generations.map((g) => renderGeneration(g))}
+            {generationPaging.pageItems.map((g) => renderGeneration(g))}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-slate-600" aria-live="polite">
+              총{' '}
+              <span className="font-semibold text-slate-800">
+                {generationPaging.total}
+              </span>
+              건
+            </p>
+            <PaginationNumberBar
+              variant="toolbar"
+              page={generationPaging.page}
+              totalPages={generationPaging.totalPages}
+              total={generationPaging.total}
+              onPageChange={generationPaging.setPage}
+            />
           </div>
         </AsyncBlock>
       </SectionCard>

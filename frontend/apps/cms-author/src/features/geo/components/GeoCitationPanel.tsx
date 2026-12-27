@@ -6,6 +6,7 @@ import {
   DatetimeLocalField,
   TextField,
 } from '@/shared/components/FilterControls';
+import { PaginationNumberBar } from '@/shared/components/ListPaging';
 import {
   IconDownload,
   IconPencil,
@@ -14,6 +15,7 @@ import {
   IconTrash,
   IconX,
 } from '@/shared/components/ui-icons';
+import { useClientPagination } from '@/shared/hooks/useClientPagination';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import {
@@ -220,6 +222,8 @@ export function GeoCitationPanel() {
       return true;
     });
   }, [queries, queryKeyword, queryEngineFilter]);
+  const queryPaging = useClientPagination(visibleQueries, 10);
+  const recordPaging = useClientPagination(records, 10);
 
   const saveQuery = async () => {
     if (queryForm.queryText.trim().length === 0) {
@@ -427,7 +431,10 @@ export function GeoCitationPanel() {
                   label: '인용 횟수',
                   value: `${formatNumber(dashboard?.totalCitations)}건`,
                 },
-                { label: '인용률', value: formatRate(dashboard?.citationRate ?? 0) },
+                {
+                  label: '인용률',
+                  value: formatRate(dashboard?.citationRate ?? 0),
+                },
               ].map((stat) => (
                 <div
                   key={stat.label}
@@ -586,7 +593,7 @@ export function GeoCitationPanel() {
                 </tr>
               </thead>
               <tbody>
-                {visibleQueries.map((q) => (
+                {queryPaging.pageItems.map((q) => (
                   <tr
                     key={q.id}
                     className={cn(
@@ -633,6 +640,22 @@ export function GeoCitationPanel() {
               </tbody>
             </table>
           </div>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-slate-600" aria-live="polite">
+              총{' '}
+              <span className="font-semibold text-slate-800">
+                {queryPaging.total}
+              </span>
+              건
+            </p>
+            <PaginationNumberBar
+              variant="toolbar"
+              page={queryPaging.page}
+              totalPages={queryPaging.totalPages}
+              total={queryPaging.total}
+              onPageChange={queryPaging.setPage}
+            />
+          </div>
         </AsyncBlock>
 
         <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
@@ -656,7 +679,7 @@ export function GeoCitationPanel() {
                 onChange={(v) =>
                   setQueryForm((prev) => ({ ...prev, queryText: v }))
                 }
-                placeholder="예: 제품 설치 방법 비교"
+                placeholder="예: 제품 설치 방법"
                 required
               />
             </div>
@@ -755,7 +778,7 @@ export function GeoCitationPanel() {
                 </tr>
               </thead>
               <tbody>
-                {records.map((r) => (
+                {recordPaging.pageItems.map((r) => (
                   <tr key={r.id} className="border-b border-slate-100">
                     <td className="px-2 py-2 font-medium text-slate-700">
                       {engineLabel(r.engine)}
@@ -806,6 +829,22 @@ export function GeoCitationPanel() {
                 ))}
               </tbody>
             </table>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-slate-600" aria-live="polite">
+              총{' '}
+              <span className="font-semibold text-slate-800">
+                {recordPaging.total}
+              </span>
+              건
+            </p>
+            <PaginationNumberBar
+              variant="toolbar"
+              page={recordPaging.page}
+              totalPages={recordPaging.totalPages}
+              total={recordPaging.total}
+              onPageChange={recordPaging.setPage}
+            />
           </div>
         </AsyncBlock>
 
@@ -962,7 +1001,9 @@ export function GeoCitationPanel() {
                   {csvResult.errors.length > 0 ? (
                     <ul className="mt-1 list-disc space-y-0.5 pl-4">
                       {csvResult.errors.slice(0, 10).map((err, i) => (
-                        <li key={`${err.line}-${i}`}>{err.line}행: {err.message}</li>
+                        <li key={`${err.line}-${i}`}>
+                          {err.line}행: {err.message}
+                        </li>
                       ))}
                     </ul>
                   ) : null}

@@ -13,11 +13,16 @@ import {
   usePurgeAsset,
   useRestoreAsset,
 } from '@/features/assets/hooks/useAssetTrash';
-import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  PaginationNumberBar,
+  SystemGridToolbar,
+} from '@/shared/components/ListPaging';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import {
-  IconChevronLeft,
-  IconChevronRight,
   IconRotateCcw,
   IconSearch,
   IconTrash,
@@ -25,12 +30,11 @@ import {
 } from '@/shared/components/ui-icons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
-import { Button, Input } from '@sunset/ui';
-
-const PAGE_SIZE = 20;
+import { Button, EmptyState, ErrorState, Input, Skeleton } from '@sunset/ui';
 
 export default function AssetTrashPage() {
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
   const [q, setQ] = useState('');
   const [inputQ, setInputQ] = useState('');
   const { session } = useRbacSession();
@@ -42,7 +46,7 @@ export default function AssetTrashPage() {
 
   const trashQuery = useAssetTrash({
     page,
-    size: PAGE_SIZE,
+    size: pageSize,
     q: q.trim() ? q.trim() : undefined,
   });
   const restoreMutation = useRestoreAsset();
@@ -50,12 +54,18 @@ export default function AssetTrashPage() {
   const bulkRestoreMutation = useBulkRestoreAssets();
   const bulkPurgeMutation = useBulkPurgeAssets();
 
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<number>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<number>>(
+    new Set(),
+  );
   const selectedCount = selectedIds.size;
 
-  const items = useMemo(() => trashQuery.data?.items ?? [], [trashQuery.data?.items]);
+  const items = useMemo(
+    () => trashQuery.data?.items ?? [],
+    [trashQuery.data?.items],
+  );
   const itemIds = useMemo(() => items.map((it) => it.id), [items]);
-  const allSelectedInPage = itemIds.length > 0 && itemIds.every((id) => selectedIds.has(id));
+  const allSelectedInPage =
+    itemIds.length > 0 && itemIds.every((id) => selectedIds.has(id));
 
   useEffect(() => {
     setSelectedIds(new Set());
@@ -63,10 +73,11 @@ export default function AssetTrashPage() {
 
   const totalPages = useMemo(() => {
     const total = trashQuery.data?.total ?? 0;
-    return Math.max(1, Math.ceil(total / PAGE_SIZE));
-  }, [trashQuery.data?.total]);
+    return Math.max(1, Math.ceil(total / pageSize));
+  }, [pageSize, trashQuery.data?.total]);
 
-  const anyBulkPending = bulkRestoreMutation.isPending || bulkPurgeMutation.isPending;
+  const anyBulkPending =
+    bulkRestoreMutation.isPending || bulkPurgeMutation.isPending;
 
   function toggleSelect(id: number) {
     setSelectedIds((prev) => {
@@ -104,25 +115,56 @@ export default function AssetTrashPage() {
   return (
     <div className="space-y-4">
       <div className="rounded-lg border border-slate-200 bg-white p-4">
-        <div className="flex flex-wrap items-center gap-2">
+        <form
+          role="search"
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setPage(0);
+            setQ(inputQ);
+          }}
+        >
           <Input
+            type="search"
             value={inputQ}
             onChange={(e) => setInputQ(e.target.value)}
             placeholder="파일명/제목/설명/태그 검색"
+            aria-label="휴지통 자산 검색"
             className="h-9 min-w-[280px] rounded-md border border-slate-300 px-3 text-sm"
           />
-          <Button
-            type="button"
-            onClick={() => {
-              setPage(0);
-              setQ(inputQ);
-            }}
-          >
+          <Button type="submit">
             <IconSearch className="mr-1 h-4 w-4" aria-hidden />
             검색
           </Button>
-        </div>
+          {q.trim().length > 0 ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setInputQ('');
+                setQ('');
+                setPage(0);
+              }}
+            >
+              검색 초기화
+            </Button>
+          ) : null}
+        </form>
       </div>
+
+      <SystemGridToolbar
+        className="mb-0"
+        pageSize={pageSize}
+        pageSizeOptions={[10, 20, 50]}
+        onPageSizeChange={(next) => {
+          setPageSize(next);
+          setPage(0);
+        }}
+        page={page}
+        totalPages={totalPages}
+        total={trashQuery.data?.total ?? 0}
+        rowCount={items.length}
+      />
 
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
         {selectedCount > 0 ? (
@@ -150,13 +192,17 @@ export default function AssetTrashPage() {
                         variant: 'destructive',
                       });
                     } else {
-                      push({ title: '자산이 복구되었습니다.', variant: 'success' });
+                      push({
+                        title: '자산이 복구되었습니다.',
+                        variant: 'success',
+                      });
                     }
                     clearSelection();
                   } catch (error) {
                     push({
                       title: '복구에 실패했습니다.',
-                      description: error instanceof Error ? error.message : undefined,
+                      description:
+                        error instanceof Error ? error.message : undefined,
                       variant: 'destructive',
                     });
                   }
@@ -185,13 +231,17 @@ export default function AssetTrashPage() {
                         variant: 'destructive',
                       });
                     } else {
-                      push({ title: '자산이 영구삭제되었습니다.', variant: 'success' });
+                      push({
+                        title: '자산이 영구삭제되었습니다.',
+                        variant: 'success',
+                      });
                     }
                     clearSelection();
                   } catch (error) {
                     push({
                       title: '영구삭제에 실패했습니다.',
-                      description: error instanceof Error ? error.message : undefined,
+                      description:
+                        error instanceof Error ? error.message : undefined,
                       variant: 'destructive',
                     });
                   }
@@ -200,7 +250,12 @@ export default function AssetTrashPage() {
                 <IconTrash className="mr-1 h-4 w-4" aria-hidden />
                 선택 영구삭제
               </Button>
-              <Button type="button" variant="outline" onClick={clearSelection} disabled={anyBulkPending}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={clearSelection}
+                disabled={anyBulkPending}
+              >
                 <IconX className="mr-1 h-4 w-4" aria-hidden />
                 선택 해제
               </Button>
@@ -228,7 +283,10 @@ export default function AssetTrashPage() {
           </thead>
           <tbody>
             {items.map((asset) => (
-              <tr key={asset.id} className="border-t border-slate-100">
+              <tr
+                key={asset.id}
+                className="border-t border-slate-100 transition-colors hover:bg-amber-50/60"
+              >
                 <td className="px-3 py-2">
                   <input
                     type="checkbox"
@@ -253,11 +311,17 @@ export default function AssetTrashPage() {
                         if (!ok) return;
                         try {
                           await restoreMutation.mutateAsync(asset.id);
-                          push({ title: '자산이 복구되었습니다.', variant: 'success' });
+                          push({
+                            title: '자산이 복구되었습니다.',
+                            variant: 'success',
+                          });
                         } catch (error) {
                           push({
                             title: '복구에 실패했습니다.',
-                            description: error instanceof Error ? error.message : undefined,
+                            description:
+                              error instanceof Error
+                                ? error.message
+                                : undefined,
                             variant: 'destructive',
                           });
                         }
@@ -277,11 +341,17 @@ export default function AssetTrashPage() {
                         if (!ok) return;
                         try {
                           await purgeMutation.mutateAsync(asset.id);
-                          push({ title: '자산이 영구삭제되었습니다.', variant: 'success' });
+                          push({
+                            title: '자산이 영구삭제되었습니다.',
+                            variant: 'success',
+                          });
                         } catch (error) {
                           push({
                             title: '영구삭제에 실패했습니다.',
-                            description: error instanceof Error ? error.message : undefined,
+                            description:
+                              error instanceof Error
+                                ? error.message
+                                : undefined,
                             variant: 'destructive',
                           });
                         }
@@ -294,10 +364,66 @@ export default function AssetTrashPage() {
                 </td>
               </tr>
             ))}
-            {items.length === 0 ? (
+            {items.length === 0 && trashQuery.isLoading
+              ? Array.from({ length: 5 }, (_, r) => (
+                  <tr
+                    key={`skeleton-${r}`}
+                    className="border-t border-slate-100"
+                    aria-hidden
+                  >
+                    <td colSpan={6} className="px-3 py-3">
+                      <Skeleton
+                        className={r % 2 === 0 ? 'h-3.5 w-2/3' : 'h-3.5 w-1/2'}
+                      />
+                    </td>
+                  </tr>
+                ))
+              : null}
+            {items.length === 0 && !trashQuery.isLoading && trashQuery.error ? (
               <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-slate-500">
-                  휴지통 데이터가 없습니다.
+                <td colSpan={6}>
+                  <ErrorState
+                    compact
+                    title="휴지통 목록을 불러오지 못했습니다."
+                    onRetry={() => void trashQuery.refetch()}
+                  />
+                </td>
+              </tr>
+            ) : null}
+            {items.length === 0 &&
+            !trashQuery.isLoading &&
+            !trashQuery.error ? (
+              <tr>
+                <td colSpan={6}>
+                  <EmptyState
+                    compact
+                    title={
+                      q.trim().length > 0
+                        ? '검색 조건에 맞는 자산이 없습니다.'
+                        : '휴지통이 비어 있습니다.'
+                    }
+                    description="삭제한 자산은 이곳에서 복구하거나 영구삭제할 수 있습니다."
+                    action={
+                      q.trim().length > 0 ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setInputQ('');
+                            setQ('');
+                            setPage(0);
+                          }}
+                        >
+                          검색 초기화
+                        </Button>
+                      ) : (
+                        <Button asChild variant="outline" size="sm">
+                          <a href="/admin/assets">자산 목록으로</a>
+                        </Button>
+                      )
+                    }
+                  />
                 </td>
               </tr>
             ) : null}
@@ -305,25 +431,12 @@ export default function AssetTrashPage() {
         </table>
       </div>
 
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-slate-500">
-          총 {trashQuery.data?.total ?? 0}건 / {page + 1} / {totalPages} 페이지
-        </p>
-        <div className="flex gap-2">
-          <Button type="button" disabled={page <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
-            <IconChevronLeft className="mr-1 h-4 w-4" aria-hidden />
-            이전
-          </Button>
-          <Button
-            type="button"
-            disabled={page + 1 >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            <IconChevronRight className="mr-1 h-4 w-4" aria-hidden />
-            다음
-          </Button>
-        </div>
-      </div>
+      <PaginationNumberBar
+        page={page}
+        totalPages={totalPages}
+        total={trashQuery.data?.total ?? 0}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

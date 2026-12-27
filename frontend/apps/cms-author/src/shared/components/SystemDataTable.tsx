@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
-import { cn,EmptyState, ErrorState, LoadingState } from '@sunset/ui';
+import { cn, EmptyState, ErrorState, Skeleton } from '@sunset/ui';
 import {
   type ColumnDef,
   type ColumnSizingState,
@@ -20,7 +20,9 @@ type SystemColumnMeta = Readonly<{
   align?: CellAlign;
 }>;
 
-function resolveCellAlign<TData>(columnDef: ColumnDef<TData, unknown>): CellAlign {
+function resolveCellAlign<TData>(
+  columnDef: ColumnDef<TData, unknown>,
+): CellAlign {
   const meta = (columnDef.meta as SystemColumnMeta | undefined) ?? undefined;
   if (meta?.align != null) {
     return meta.align;
@@ -71,7 +73,11 @@ type SystemDataTableProps<TData> = Readonly<{
   manualSorting?: boolean;
   /** 행이 없을 때 병합 셀에 표시 */
   emptyLabel?: string;
-  /** 로딩 중이면 빈 셀 대신 스피너+문구 표시 */
+  /** 빈 상태 보조 설명 (예: 검색 조건을 바꿔 보세요) */
+  emptyDescription?: string;
+  /** 빈 상태 다음 행동 버튼 (새로 만들기·필터 초기화 등) */
+  emptyAction?: ReactNode;
+  /** 로딩 중이면 빈 셀 대신 스켈레톤 행 표시 */
   loading?: boolean;
   /** 오류 문구. 있으면 빈 셀 대신 오류 상태 표시 */
   error?: string | null;
@@ -97,6 +103,8 @@ export function SystemDataTable<TData>({
   onSortingChange,
   manualSorting = false,
   emptyLabel = '데이터가 없습니다.',
+  emptyDescription,
+  emptyAction,
   loading = false,
   error = null,
   onRetry,
@@ -105,7 +113,10 @@ export function SystemDataTable<TData>({
 }: SystemDataTableProps<TData>) {
   const [internalSorting, setInternalSorting] = useState<SortingState>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [scrollHint, setScrollHint] = useState({ canLeft: false, canRight: false });
+  const [scrollHint, setScrollHint] = useState({
+    canLeft: false,
+    canRight: false,
+  });
   const [containerW, setContainerW] = useState(0);
 
   // 우측 열이 잘려 있을 때 가로 스크롤 가능함을 그림자·힌트로 알린다.
@@ -124,7 +135,8 @@ export function SystemDataTable<TData>({
     };
     sync();
     el.addEventListener('scroll', sync, { passive: true });
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync);
+    const ro =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(sync);
     ro?.observe(el);
     return () => {
       el.removeEventListener('scroll', sync);
@@ -134,9 +146,10 @@ export function SystemDataTable<TData>({
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
   const sorting = externalSorting ?? internalSorting;
   const handleSortingChange: OnChangeFn<SortingState> = (updaterOrValue) => {
-    const nextSorting = typeof updaterOrValue === 'function'
-      ? updaterOrValue(sorting)
-      : updaterOrValue;
+    const nextSorting =
+      typeof updaterOrValue === 'function'
+        ? updaterOrValue(sorting)
+        : updaterOrValue;
     if (onSortingChange != null) {
       onSortingChange(nextSorting);
       return;
@@ -147,7 +160,8 @@ export function SystemDataTable<TData>({
   /** data 참조가 렌더마다 바뀌면 table-core가 매번 setOptions → 상태 갱신 루프 유발 가능 */
   const tableData = useMemo(() => [...data], [data]);
 
-  const optionalGetRowId = getRowId === undefined || getRowId === null ? {} : { getRowId };
+  const optionalGetRowId =
+    getRowId === undefined || getRowId === null ? {} : { getRowId };
 
   const table = useReactTable({
     data: tableData,
@@ -170,27 +184,40 @@ export function SystemDataTable<TData>({
 
   // 컬럼 합계가 컨테이너보다 넓으면 비례 축소해 오른쪽 열이 잘리거나 내부 가로 스크롤이 생기지 않게 한다.
   const totalSize = table.getTotalSize();
-  const colScale = containerW > 0 && totalSize > containerW ? containerW / totalSize : 1;
+  const colScale =
+    containerW > 0 && totalSize > containerW ? containerW / totalSize : 1;
   // Grid header color is aligned with SystemFilterPanel header (bg-slate-700)
   /** 가로 정렬은 컬럼 `meta.align` · `resolveCellAlign`과 맞춤 */
   const thBase =
     'border-b-2 border-b-amber-500/70 bg-slate-800 px-2 py-2.5 text-[11px] font-bold uppercase tracking-wide text-white shadow-sm whitespace-nowrap';
   const thPosition = fillHeight ? 'sticky top-0 z-[1]' : 'relative';
   /** max-w-0: 셀 내 truncate/ellipsis가 컬럼 너비를 따르도록 (table-layout 고정과 함께 사용) */
-  let emptyCellState = <EmptyState compact title={emptyLabel} />;
-  if (loading) {
-    emptyCellState = <LoadingState compact />;
-  } else if (error) {
+  const leafColumnCount = Math.max(table.getVisibleLeafColumns().length, 1);
+  let emptyCellState = (
+    <EmptyState
+      compact
+      title={emptyLabel}
+      description={emptyDescription}
+      action={emptyAction}
+    />
+  );
+  if (error && !loading) {
     emptyCellState = <ErrorState compact title={error} onRetry={onRetry} />;
   }
   const tdBase =
     'max-w-0 overflow-hidden border-b border-slate-100 px-2 py-1 align-middle text-xs text-slate-800 whitespace-nowrap [&>*]:max-w-full [&>*]:overflow-hidden [&>*]:text-ellipsis';
+  const hasRows = table.getRowModel().rows.length > 0;
+  let bodyState: 'rows' | 'loading' | 'empty' = 'empty';
+  if (hasRows) bodyState = 'rows';
+  else if (loading) bodyState = 'loading';
 
   return (
     <div
       className={cn(
         'relative rounded-2xl border border-slate-200/90 bg-white shadow',
-        fillHeight ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'overflow-hidden',
+        fillHeight
+          ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
+          : 'overflow-hidden',
         className,
       )}
     >
@@ -218,8 +245,13 @@ export function SystemDataTable<TData>({
         )}
       >
         <table
+          aria-busy={loading || undefined}
           className="w-full table-fixed border-collapse text-left text-xs"
-          style={{ width: '100%', minWidth: '100%' }}
+          style={{
+            width: '100%',
+            // 좁은 화면에서 열이 뭉개지지 않도록 열 수에 비례한 최소 폭을 두고 가로 스크롤로 넘긴다.
+            minWidth: `${Math.min(40, leafColumnCount * 7)}rem`,
+          }}
         >
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -231,112 +263,179 @@ export function SystemDataTable<TData>({
                   const hText = headerTextClass(hAlign);
                   const hJustify = headerFlexJustify(hAlign);
                   const isSelectCol = header.column.id === 'select';
+                  let ariaSort: 'ascending' | 'descending' | 'none' | undefined;
+                  if (canSort) {
+                    ariaSort = 'none';
+                    if (sorted === 'asc') ariaSort = 'ascending';
+                    else if (sorted === 'desc') ariaSort = 'descending';
+                  }
+                  let sortTitle = '눌러서 정렬';
+                  if (sorted === 'asc')
+                    sortTitle = '오름차순 정렬 중 — 눌러서 내림차순으로';
+                  else if (sorted === 'desc')
+                    sortTitle = '내림차순 정렬 중 — 눌러서 정렬 해제';
                   return (
                     <th
                       key={header.id}
                       colSpan={header.colSpan}
-                      className={cn(thBase, thPosition, hText, isSelectCol ? 'px-1' : null)}
+                      aria-sort={ariaSort}
+                      className={cn(
+                        thBase,
+                        thPosition,
+                        hText,
+                        isSelectCol ? 'px-1' : null,
+                      )}
                       style={{ width: header.getSize() * colScale }}
                     >
-                    {header.isPlaceholder ? null : (
-                      <>
-                        <div className={cn('flex items-center gap-1', isSelectCol ? null : 'pr-1', hJustify)}>
-                          {canSort ? (
+                      {header.isPlaceholder ? null : (
+                        <>
+                          <div
+                            className={cn(
+                              'flex items-center gap-1',
+                              isSelectCol ? null : 'pr-1',
+                              hJustify,
+                            )}
+                          >
+                            {canSort ? (
+                              <button
+                                type="button"
+                                title={sortTitle}
+                                className={cn(
+                                  'inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-sm text-white transition-colors hover:text-white/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70',
+                                  hText,
+                                  hJustify,
+                                )}
+                                onClick={header.column.getToggleSortingHandler()}
+                              >
+                                {flexRender(
+                                  header.column.columnDef.header,
+                                  header.getContext(),
+                                )}
+                                <SortGlyph sorted={sorted} />
+                              </button>
+                            ) : (
+                              <span
+                                className={cn(
+                                  'inline-flex max-w-full whitespace-nowrap text-white',
+                                  hText,
+                                  hJustify,
+                                )}
+                              >
+                                {flexRender(
+                                  header.column.columnDef.header,
+                                  header.getContext(),
+                                )}
+                              </span>
+                            )}
+                          </div>
+                          {header.column.getCanResize() ? (
                             <button
                               type="button"
+                              tabIndex={-1}
+                              aria-label="컬럼 너비 조절"
+                              onMouseDown={header.getResizeHandler()}
+                              onTouchStart={header.getResizeHandler()}
                               className={cn(
-                                'inline-flex max-w-full items-center gap-1 whitespace-nowrap text-white hover:text-white/95',
-                                hText,
-                                hJustify,
+                                'absolute right-0 top-0 z-10 h-full w-1 cursor-col-resize touch-none select-none',
+                                'border-0 bg-transparent p-0 hover:bg-white/35',
+                                header.column.getIsResizing() && 'bg-white/45',
                               )}
-                              onClick={header.column.getToggleSortingHandler()}
-                            >
-                              {flexRender(header.column.columnDef.header, header.getContext())}
-                              <SortGlyph sorted={sorted} />
-                            </button>
-                          ) : (
-                            <span
-                              className={cn(
-                                'inline-flex max-w-full whitespace-nowrap text-white',
-                                hText,
-                                hJustify,
-                              )}
-                            >
-                              {flexRender(header.column.columnDef.header, header.getContext())}
-                            </span>
-                          )}
-                        </div>
-                        {header.column.getCanResize() ? (
-                          <button
-                            type="button"
-                            tabIndex={-1}
-                            aria-label="컬럼 너비 조절"
-                            onMouseDown={header.getResizeHandler()}
-                            onTouchStart={header.getResizeHandler()}
-                            className={cn(
-                              'absolute right-0 top-0 z-10 h-full w-1 cursor-col-resize touch-none select-none',
-                              'border-0 bg-transparent p-0 hover:bg-white/35',
-                              header.column.getIsResizing() && 'bg-white/45',
-                            )}
-                          />
-                        ) : null}
-                      </>
-                    )}
-                  </th>
-                );
-              })}
-            </tr>
-          ))}
-        </thead>
-        <tbody>
-          {table.getRowModel().rows.length > 0 ? (
-            table.getRowModel().rows.map((row, i) => (
-              <tr key={row.id} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50/80'}>
-                {row.getVisibleCells().map((cell) => {
-                  const align = resolveCellAlign(cell.column.columnDef);
-                  let tdAlignClass = 'text-left';
-                  if (align === 'right') {
-                    tdAlignClass = 'text-right';
-                  } else if (align === 'center') {
-                    tdAlignClass = 'text-center';
-                  }
-                  // 셀 안쪽 콘텐츠는 "전체 셀 폭" 기준으로 정렬되도록 w-full을 부여한다.
-                  // (mx-auto 기반 정렬은 inline/가변폭 콘텐츠에서 중앙이 어긋나 보일 수 있음)
-                  let contentAlignClass = 'w-full text-left';
-                  if (align === 'right') {
-                    contentAlignClass = 'w-full text-right';
-                  } else if (align === 'center') {
-                    contentAlignClass = 'w-full text-center';
-                  }
-                  const isSelectCol = cell.column.id === 'select';
-                  return (
-                  <td
-                    key={cell.id}
-                    className={cn(tdBase, tdAlignClass, isSelectCol ? 'px-1' : null)}
-                    style={{ width: cell.column.getSize() }}
-                  >
-                    <div
-                      className={cn('min-w-0 max-w-full', contentAlignClass)}
-                    >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </div>
-                  </td>
-                );
+                            />
+                          ) : null}
+                        </>
+                      )}
+                    </th>
+                  );
                 })}
               </tr>
-            ))
-          ) : (
-            <tr className="bg-white">
-              <td
-                colSpan={Math.max(table.getVisibleLeafColumns().length, 1)}
-                className={cn(tdBase, 'align-middle', fillHeight && 'min-h-[min(50vh,24rem)]')}
-              >
-                {emptyCellState}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+            ))}
+          </thead>
+          <tbody>
+            {bodyState === 'rows'
+              ? table.getRowModel().rows.map((row, i) => (
+                  <tr
+                    key={row.id}
+                    className={cn(
+                      'transition-colors hover:bg-amber-50/60',
+                      i % 2 === 0 ? 'bg-white' : 'bg-slate-50/80',
+                    )}
+                  >
+                    {row.getVisibleCells().map((cell) => {
+                      const align = resolveCellAlign(cell.column.columnDef);
+                      let tdAlignClass = 'text-left';
+                      if (align === 'right') {
+                        tdAlignClass = 'text-right';
+                      } else if (align === 'center') {
+                        tdAlignClass = 'text-center';
+                      }
+                      // 셀 안쪽 콘텐츠는 "전체 셀 폭" 기준으로 정렬되도록 w-full을 부여한다.
+                      // (mx-auto 기반 정렬은 inline/가변폭 콘텐츠에서 중앙이 어긋나 보일 수 있음)
+                      let contentAlignClass = 'w-full text-left';
+                      if (align === 'right') {
+                        contentAlignClass = 'w-full text-right';
+                      } else if (align === 'center') {
+                        contentAlignClass = 'w-full text-center';
+                      }
+                      const isSelectCol = cell.column.id === 'select';
+                      return (
+                        <td
+                          key={cell.id}
+                          className={cn(
+                            tdBase,
+                            tdAlignClass,
+                            isSelectCol ? 'px-1' : null,
+                          )}
+                          style={{ width: cell.column.getSize() }}
+                        >
+                          <div
+                            className={cn(
+                              'min-w-0 max-w-full',
+                              contentAlignClass,
+                            )}
+                          >
+                            {flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext(),
+                            )}
+                          </div>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))
+              : null}
+            {bodyState === 'loading'
+              ? Array.from({ length: 6 }, (_, r) => (
+                  <tr key={`skeleton-${r}`} className="bg-white" aria-hidden>
+                    {table.getVisibleLeafColumns().map((column, c) => (
+                      <td key={column.id} className={cn(tdBase, 'py-2.5')}>
+                        <Skeleton
+                          className={cn(
+                            'h-3.5',
+                            ['w-3/4', 'w-1/2', 'w-2/3', 'w-1/3'][(r + c) % 4],
+                          )}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              : null}
+            {bodyState === 'empty' ? (
+              <tr className="bg-white">
+                <td
+                  colSpan={leafColumnCount}
+                  className={cn(
+                    tdBase,
+                    'align-middle',
+                    fillHeight && 'min-h-[min(50vh,24rem)]',
+                  )}
+                >
+                  {emptyCellState}
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
       </div>
     </div>
   );

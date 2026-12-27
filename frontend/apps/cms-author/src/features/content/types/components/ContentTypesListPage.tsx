@@ -1,13 +1,16 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
 import { ContentTypePreviewModal } from '@/features/content/types/components/ContentTypePreviewModal';
 import type { ContentTypesSummary } from '@/features/content/types/types';
-import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import {
   IconCopy,
@@ -23,7 +26,18 @@ import {
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { apiFetchJson } from '@sunset/api-common';
-import { Button, Card, CardContent, cn, EmptyState, formatDateTimeDisplay,Input, LoadingState, Select } from '@sunset/ui';
+import {
+  Button,
+  Card,
+  CardContent,
+  cn,
+  EmptyState,
+  ErrorState,
+  formatDateTimeDisplay,
+  Input,
+  LoadingState,
+  Select,
+} from '@sunset/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 type StatusFilterTab = 'all' | 'ACTIVE' | 'INACTIVE' | 'DRAFT';
@@ -45,9 +59,12 @@ function toStatusLabel(status: string): string {
 }
 
 function statusBadgeClassName(status: string): string {
-  if (status === 'ACTIVE') return 'bg-blue-50 text-blue-700 ring-1 ring-blue-200/70';
-  if (status === 'INACTIVE') return 'bg-slate-100 text-slate-700 ring-1 ring-slate-200/70';
-  if (status === 'DRAFT') return 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/70';
+  if (status === 'ACTIVE')
+    return 'bg-blue-50 text-blue-700 ring-1 ring-blue-200/70';
+  if (status === 'INACTIVE')
+    return 'bg-slate-100 text-slate-700 ring-1 ring-slate-200/70';
+  if (status === 'DRAFT')
+    return 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/70';
   return 'bg-slate-100 text-slate-700 ring-1 ring-slate-200/70';
 }
 
@@ -74,17 +91,24 @@ function blockTypeListChipGlyph(blockType: string): string {
   }
 }
 
-function ContentTypeCardMainSection({ row }: Readonly<{ row: ContentTypesSummary }>) {
+function ContentTypeCardMainSection({
+  row,
+}: Readonly<{ row: ContentTypesSummary }>) {
   const types = row.blockTypes ?? [];
   const blockTotal = row.blockCount ?? types.length;
   const overflow =
-    row.blockCount != null && types.length < row.blockCount ? row.blockCount - types.length : 0;
-  const showEmptyHint = types.length === 0 && (row.blockCount == null || row.blockCount === 0);
+    row.blockCount != null && types.length < row.blockCount
+      ? row.blockCount - types.length
+      : 0;
+  const showEmptyHint =
+    types.length === 0 && (row.blockCount == null || row.blockCount === 0);
 
   return (
     <div className="mt-3 min-h-0 space-y-3">
       <div className="min-w-0">
-        <p className="text-base font-bold leading-snug tracking-tight text-slate-900">{row.name}</p>
+        <p className="text-base font-bold leading-snug tracking-tight text-slate-900">
+          {row.name}
+        </p>
         <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-600">
           {row.description != null && row.description.trim().length > 0
             ? row.description
@@ -95,8 +119,13 @@ function ContentTypeCardMainSection({ row }: Readonly<{ row: ContentTypesSummary
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
-            <IconNodes className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
-            <span className="text-xs font-medium text-slate-500">블록 구성</span>
+            <IconNodes
+              className="h-3.5 w-3.5 shrink-0 text-slate-400"
+              aria-hidden
+            />
+            <span className="text-xs font-medium text-slate-500">
+              블록 구성
+            </span>
           </div>
           <span className="shrink-0 text-xs tabular-nums text-slate-500">
             {blockTotal.toLocaleString('ko-KR')}개
@@ -108,7 +137,10 @@ function ContentTypeCardMainSection({ row }: Readonly<{ row: ContentTypesSummary
               key={t}
               className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700"
             >
-              <span className="select-none text-[11px] font-semibold leading-none text-slate-400" aria-hidden>
+              <span
+                className="select-none text-[11px] font-semibold leading-none text-slate-400"
+                aria-hidden
+              >
                 {blockTypeListChipGlyph(t)}
               </span>
               <span className="max-w-[12rem] truncate">{t}</span>
@@ -119,7 +151,11 @@ function ContentTypeCardMainSection({ row }: Readonly<{ row: ContentTypesSummary
               + {overflow}
             </span>
           ) : null}
-          {showEmptyHint ? <span className="text-xs text-slate-400">구성된 블록이 없습니다.</span> : null}
+          {showEmptyHint ? (
+            <span className="text-xs text-slate-400">
+              구성된 블록이 없습니다.
+            </span>
+          ) : null}
         </div>
       </div>
     </div>
@@ -148,18 +184,19 @@ function ContentTypeCard({
   onTrashClick,
 }: ContentTypeCardProps) {
   return (
-    <Card
-      className="group overflow-hidden border-slate-200/90 bg-white shadow-sm transition-shadow hover:shadow-md"
-    >
+    <Card className="group overflow-hidden border-slate-200/90 bg-white shadow-sm transition-shadow hover:shadow-md">
       <CardContent className="flex h-full flex-col p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div
               className={cn(
                 'flex size-10 items-center justify-center rounded-xl',
-                row.status === 'DRAFT' && 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/70',
-                row.status === 'ACTIVE' && 'bg-blue-50 text-blue-700 ring-1 ring-blue-200/70',
-                row.status === 'INACTIVE' && 'bg-slate-50 text-slate-600 ring-1 ring-slate-200',
+                row.status === 'DRAFT' &&
+                  'bg-amber-50 text-amber-700 ring-1 ring-amber-200/70',
+                row.status === 'ACTIVE' &&
+                  'bg-blue-50 text-blue-700 ring-1 ring-blue-200/70',
+                row.status === 'INACTIVE' &&
+                  'bg-slate-50 text-slate-600 ring-1 ring-slate-200',
                 !['ACTIVE', 'INACTIVE', 'DRAFT'].includes(row.status) &&
                   'bg-slate-50 text-slate-700 ring-1 ring-slate-200',
               )}
@@ -198,7 +235,12 @@ function ContentTypeCard({
           <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
             {row.linkedContentCount}건 템플릿 기반으로 제작됨
           </span>
-          <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', statusBadgeClassName(row.status))}>
+          <span
+            className={cn(
+              'rounded-full px-2.5 py-1 text-xs font-medium',
+              statusBadgeClassName(row.status),
+            )}
+          >
             {toStatusLabel(row.status)}
           </span>
         </div>
@@ -209,7 +251,10 @@ function ContentTypeCard({
           <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-slate-400">
             <IconRotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <time className="tabular-nums" dateTime={row.updatedAt}>
-              {formatDateTimeDisplay(row.updatedAt, { empty: '—', invalid: 'raw' })}
+              {formatDateTimeDisplay(row.updatedAt, {
+                empty: '—',
+                invalid: 'raw',
+              })}
             </time>
           </span>
           <div className="flex shrink-0 items-center gap-0.5">
@@ -237,7 +282,11 @@ function ContentTypeCard({
                     : 'cursor-not-allowed text-slate-300 opacity-45 hover:bg-transparent hover:text-slate-300',
                 )}
                 disabled={row.status !== 'DRAFT' || deletePending}
-                aria-label={row.status === 'DRAFT' ? '유형 영구 삭제' : '유형 삭제(초안에서만 사용 가능)'}
+                aria-label={
+                  row.status === 'DRAFT'
+                    ? '유형 영구 삭제'
+                    : '유형 삭제(초안에서만 사용 가능)'
+                }
                 title={
                   row.status === 'DRAFT'
                     ? undefined
@@ -309,10 +358,12 @@ export default function ContentTypesListPage() {
     return p.toString();
   }, [debouncedQuery, statusTab, sortBy]);
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['content-types', queryParams],
     queryFn: async () => {
-      const res = await apiFetchJson<ContentTypesSummary[]>(`/api/admin/content/types?${queryParams}`);
+      const res = await apiFetchJson<ContentTypesSummary[]>(
+        `/api/admin/content/types?${queryParams}`,
+      );
       if (!res.success) {
         throw new Error(res.message ?? '목록을 불러오지 못했습니다.');
       }
@@ -322,7 +373,9 @@ export default function ContentTypesListPage() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
-      const res = await apiFetchJson<null>(`/api/admin/content/types/${id}`, { method: 'DELETE' });
+      const res = await apiFetchJson<null>(`/api/admin/content/types/${id}`, {
+        method: 'DELETE',
+      });
       if (!res.success) {
         throw new Error(res.message ?? '삭제에 실패했습니다.');
       }
@@ -363,15 +416,22 @@ export default function ContentTypesListPage() {
 
   if (error instanceof Error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-        {error.message}
+      <div className="rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+        <ErrorState
+          title="콘텐츠 유형 목록을 불러오지 못했습니다."
+          onRetry={() => void refetch()}
+        />
       </div>
     );
   }
 
-  const emptyStateWrap = (message: string) => (
+  const emptyStateWrap = (message: string, action?: ReactNode) => (
     <div className="flex min-h-[12rem] w-full items-center justify-center">
-      <EmptyState title={message} />
+      <EmptyState
+        title={message}
+        description="콘텐츠 유형을 만들면 작성 화면에서 블록 구성을 재사용할 수 있습니다."
+        action={action}
+      />
     </div>
   );
 
@@ -384,11 +444,35 @@ export default function ContentTypesListPage() {
         </div>
       );
     }
-    if (rows.length === 0 && debouncedQuery.length === 0 && statusTab === 'all') {
-      return emptyStateWrap('등록된 유형이 없습니다.');
+    if (
+      rows.length === 0 &&
+      debouncedQuery.length === 0 &&
+      statusTab === 'all'
+    ) {
+      return emptyStateWrap(
+        '등록된 유형이 없습니다.',
+        canCreate ? (
+          <Button asChild size="sm">
+            <Link href="/admin/content/types/new">콘텐츠 유형 추가</Link>
+          </Button>
+        ) : null,
+      );
     }
     if (rows.length === 0) {
-      return emptyStateWrap('검색·필터 조건에 맞는 콘텐츠 유형이 없습니다.');
+      return emptyStateWrap(
+        '검색·필터 조건에 맞는 콘텐츠 유형이 없습니다.',
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setSearchQuery('');
+            setStatusTab('all');
+          }}
+        >
+          검색 초기화
+        </Button>,
+      );
     }
     return (
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -461,7 +545,10 @@ export default function ContentTypesListPage() {
                   );
                 })}
               </div>
-              <div className="hidden h-8 w-px shrink-0 bg-slate-200 sm:block" aria-hidden />
+              <div
+                className="hidden h-8 w-px shrink-0 bg-slate-200 sm:block"
+                aria-hidden
+              />
               <div className="flex shrink-0 items-center gap-2">
                 <label htmlFor="content-types-sort" className="sr-only">
                   정렬
@@ -486,7 +573,18 @@ export default function ContentTypesListPage() {
           'border-slate-200/90 bg-white shadow-sm ring-1 ring-slate-900/[0.04]',
         )}
       >
-        <CardContent className="p-4">{listBody}</CardContent>
+        <CardContent className="p-4">
+          {isLoading ? null : (
+            <p className="mb-3 text-sm text-slate-600" aria-live="polite">
+              총{' '}
+              <span className="font-semibold text-slate-800">
+                {rows.length}
+              </span>
+              건
+            </p>
+          )}
+          {listBody}
+        </CardContent>
       </Card>
     </div>
   );

@@ -2,16 +2,19 @@
 
 import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
-import { Loader2 } from 'lucide-react';
 
 import { EchartsPane } from '@/features/dashboard/components/charts/EchartsPane';
 import { StatsFilterPanel } from '@/features/stats/assets/components/StatsFilterPanel';
 import { StatsMetricCard } from '@/features/stats/assets/components/StatsMetricCard';
 import { useAssetsStatsData } from '@/features/stats/assets/hooks/use-assets-stats-data';
 import { useStatsFilters } from '@/features/stats/assets/hooks/useStatsFilters';
-import type { AssetsStatsFilterState, AssetsStatsOverview } from '@/features/stats/assets/types';
+import type {
+  AssetsStatsFilterState,
+  AssetsStatsOverview,
+} from '@/features/stats/assets/types';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 
+import { ErrorState, Skeleton, TableSkeleton } from '@sunset/ui';
 import type { ColumnDef } from '@tanstack/react-table';
 
 const INITIAL: AssetsStatsFilterState = {
@@ -48,12 +51,17 @@ function ellipsisLabel(value: string, max = CHART_LABEL_MAX): string {
 }
 
 function toMegabytes(bytes: number): string {
-  return (bytes / 1024 / 1024).toLocaleString('ko-KR', { maximumFractionDigits: 1 });
+  return (bytes / 1024 / 1024).toLocaleString('ko-KR', {
+    maximumFractionDigits: 1,
+  });
 }
 
 export function AssetsStatsPage() {
   const filter = useStatsFilters<AssetsStatsFilterState>({ initial: INITIAL });
-  const { query, canRead } = useAssetsStatsData(filter.applied, filter.searchSeq);
+  const { query, canRead } = useAssetsStatsData(
+    filter.applied,
+    filter.searchSeq,
+  );
   const data = query.data;
 
   const trendOption = useMemo<EChartsOption>(() => {
@@ -101,7 +109,10 @@ export function AssetsStatsPage() {
           type: 'pie',
           radius: ['52%', '72%'],
           center: ['33%', '52%'],
-          data: (data?.mimeDistribution ?? []).map((row) => ({ name: row.label, value: row.value })),
+          data: (data?.mimeDistribution ?? []).map((row) => ({
+            name: row.label,
+            value: row.value,
+          })),
           label: { show: false },
         },
       ],
@@ -111,7 +122,9 @@ export function AssetsStatsPage() {
   const templateUsageOption = useMemo<EChartsOption>(() => {
     const rows = data?.contentTemplateUsageDistribution ?? [];
     if (rows.length === 0) {
-      return buildNoDataChartOption('템플릿별 자산 사용 조회 데이터가 없습니다.');
+      return buildNoDataChartOption(
+        '템플릿별 자산 사용 조회 데이터가 없습니다.',
+      );
     }
     return {
       tooltip: { trigger: 'axis' },
@@ -139,7 +152,9 @@ export function AssetsStatsPage() {
   const taxonomyUsageOption = useMemo<EChartsOption>(() => {
     const rows = data?.contentTaxonomyGroupUsageDistribution ?? [];
     if (rows.length === 0) {
-      return buildNoDataChartOption('콘텐츠 분류 그룹별 자산 사용 조회 데이터가 없습니다.');
+      return buildNoDataChartOption(
+        '콘텐츠 분류 그룹별 자산 사용 조회 데이터가 없습니다.',
+      );
     }
     return {
       tooltip: { trigger: 'axis' },
@@ -164,40 +179,77 @@ export function AssetsStatsPage() {
     };
   }, [data]);
 
-  const columns: ColumnDef<AssetsStatsOverview['mimeRows'][number], unknown>[] = useMemo(
-    () => [
-      { id: 'no', header: 'No', size: 72, meta: { align: 'center' }, cell: (ctx) => ctx.row.index + 1 },
-      {
-        accessorKey: 'mimeType',
-        header: 'MIME',
-        cell: (ctx) => String(ctx.getValue()),
-      },
-      {
-        accessorKey: 'uploadCount',
-        header: '업로드',
-        meta: { align: 'right' },
-        cell: (ctx) => Number(ctx.getValue()).toLocaleString('ko-KR'),
-      },
-      {
-        accessorKey: 'totalSizeBytes',
-        header: '용량(MB)',
-        meta: { align: 'right' },
-        cell: (ctx) => toMegabytes(Number(ctx.getValue())),
-      },
-      {
-        accessorKey: 'trashCount',
-        header: '휴지통 이동',
-        meta: { align: 'right' },
-        cell: (ctx) => Number(ctx.getValue()).toLocaleString('ko-KR'),
-      },
-    ],
-    [],
-  );
+  const columns: ColumnDef<AssetsStatsOverview['mimeRows'][number], unknown>[] =
+    useMemo(
+      () => [
+        {
+          id: 'no',
+          header: 'No',
+          size: 72,
+          meta: { align: 'center' },
+          cell: (ctx) => ctx.row.index + 1,
+        },
+        {
+          accessorKey: 'mimeType',
+          header: 'MIME',
+          cell: (ctx) => String(ctx.getValue()),
+        },
+        {
+          accessorKey: 'uploadCount',
+          header: '업로드',
+          meta: { align: 'right' },
+          cell: (ctx) => Number(ctx.getValue()).toLocaleString('ko-KR'),
+        },
+        {
+          accessorKey: 'totalSizeBytes',
+          header: '용량(MB)',
+          meta: { align: 'right' },
+          cell: (ctx) => toMegabytes(Number(ctx.getValue())),
+        },
+        {
+          accessorKey: 'trashCount',
+          header: '휴지통 이동',
+          meta: { align: 'right' },
+          cell: (ctx) => Number(ctx.getValue()).toLocaleString('ko-KR'),
+        },
+      ],
+      [],
+    );
 
   if (query.isLoading && data == null) {
     return (
-      <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-slate-200 bg-white p-10">
-        <Loader2 className="h-7 w-7 animate-spin text-slate-400" aria-hidden />
+      <div
+        className="flex w-full flex-col gap-4 pb-6"
+        role="status"
+        aria-busy
+        aria-label="통계를 불러오는 중"
+      >
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div
+              key={i}
+              className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm"
+            >
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="mt-2 h-6 w-20" />
+            </div>
+          ))}
+        </div>
+        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow">
+          <TableSkeleton rows={6} columns={5} />
+        </div>
+      </div>
+    );
+  }
+
+  if (query.error && data == null) {
+    return (
+      <div className="rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+        <ErrorState
+          title="자산 통계를 불러오지 못했습니다."
+          description="기간 조건을 확인한 뒤 다시 시도해 주세요."
+          onRetry={() => void query.refetch()}
+        />
       </div>
     );
   }
@@ -209,7 +261,9 @@ export function AssetsStatsPage() {
         preset={filter.draft.preset}
         from={filter.draft.from}
         to={filter.draft.to}
-        onChangePreset={(v) => filter.setField('preset', v as AssetsStatsFilterState['preset'])}
+        onChangePreset={(v) =>
+          filter.setField('preset', v as AssetsStatsFilterState['preset'])
+        }
         onChangeFrom={(v) => filter.setField('from', v)}
         onChangeTo={(v) => filter.setField('to', v)}
         onSearch={filter.onSearch}
@@ -234,23 +288,47 @@ export function AssetsStatsPage() {
           <EchartsPane option={donutOption} className="mt-3" heightPx={260} />
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">콘텐츠 템플릿별 자산 사용 조회수</h2>
-          <p className="mt-0.5 text-xs text-slate-500">metadata 자산 참조 콘텐츠의 기간 조회수 합계</p>
-          <EchartsPane option={templateUsageOption} className="mt-3" heightPx={260} />
+          <h2 className="text-base font-semibold text-slate-900">
+            콘텐츠 템플릿별 자산 사용 조회수
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            metadata 자산 참조 콘텐츠의 기간 조회수 합계
+          </p>
+          <EchartsPane
+            option={templateUsageOption}
+            className="mt-3"
+            heightPx={260}
+          />
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">콘텐츠 분류 그룹별 자산 사용 조회수</h2>
-          <p className="mt-0.5 text-xs text-slate-500">자산 참조 콘텐츠 기준 분류 그룹별 조회수</p>
-          <EchartsPane option={taxonomyUsageOption} className="mt-3" heightPx={260} />
+          <h2 className="text-base font-semibold text-slate-900">
+            콘텐츠 분류 그룹별 자산 사용 조회수
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            자산 참조 콘텐츠 기준 분류 그룹별 조회수
+          </p>
+          <EchartsPane
+            option={taxonomyUsageOption}
+            className="mt-3"
+            heightPx={260}
+          />
         </div>
       </section>
 
       <section className="flex flex-col gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">MIME별 요약</h2>
-          <p className="mt-0.5 text-xs text-slate-500">업로드 수, 용량, 휴지통 이동 수</p>
+          <h2 className="text-base font-semibold text-slate-900">
+            MIME별 요약
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            업로드 수, 용량, 휴지통 이동 수
+          </p>
         </div>
-        <SystemDataTable data={data?.mimeRows ?? []} columns={columns} emptyLabel="조건에 맞는 데이터가 없습니다." />
+        <SystemDataTable
+          data={data?.mimeRows ?? []}
+          columns={columns}
+          emptyLabel="조건에 맞는 데이터가 없습니다."
+        />
       </section>
 
       {canRead ? null : (
@@ -261,4 +339,3 @@ export function AssetsStatsPage() {
     </div>
   );
 }
-

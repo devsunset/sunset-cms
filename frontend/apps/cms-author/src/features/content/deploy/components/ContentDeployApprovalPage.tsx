@@ -19,19 +19,38 @@ import {
   type DeployQueueFilterState,
   type DeployQueueRow,
 } from '@/features/content/deploy/types';
-import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
-import { DatetimeLocalField, SelectField, TextField as Field } from '@/shared/components/FilterControls';
-import { PaginationNumberBar, SystemGridToolbar } from '@/shared/components/ListPaging';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  DatetimeLocalField,
+  SelectField,
+  TextField as Field,
+} from '@/shared/components/FilterControls';
+import {
+  PaginationNumberBar,
+  SystemGridToolbar,
+} from '@/shared/components/ListPaging';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
-import { IconCheck, IconPencil, IconRotateCcw, IconSearch } from '@/shared/components/ui-icons';
+import {
+  IconCheck,
+  IconPencil,
+  IconRotateCcw,
+  IconSearch,
+} from '@/shared/components/ui-icons';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
-import { clampPageSize, DEFAULT_PAGE_SIZE, type PageSizeOption } from '@/shared/lib/pagination';
+import {
+  clampPageSize,
+  DEFAULT_PAGE_SIZE,
+  type PageSizeOption,
+} from '@/shared/lib/pagination';
 
 import { DeployApprovalReviewModal } from './DeployApprovalReviewModal';
 import { DeployQueueSummaryCards } from './DeployQueueSummaryCards';
 
-import { Button, cn,LoadingState } from '@sunset/ui';
+import { Button, cn } from '@sunset/ui';
 import type { SortingState } from '@tanstack/react-table';
 
 /** `/admin/content/deploy` — 발행·발행 취소 결재 큐 조회 */
@@ -44,13 +63,21 @@ export default function ContentDeployApprovalPage() {
 
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<PageSizeOption>(DEFAULT_PAGE_SIZE);
-  const [draft, setDraft] = useState<DeployQueueFilterState>(() => createDefaultDeployQueueFilters());
-  const [applied, setApplied] = useState<DeployQueueFilterState>(() => createDefaultDeployQueueFilters());
+  const [draft, setDraft] = useState<DeployQueueFilterState>(() =>
+    createDefaultDeployQueueFilters(),
+  );
+  const [applied, setApplied] = useState<DeployQueueFilterState>(() =>
+    createDefaultDeployQueueFilters(),
+  );
   const [searchSeq, setSearchSeq] = useState(0);
-  const [sorting, setSorting] = useState<SortingState>(DEFAULT_DEPLOY_QUEUE_SORT);
+  const [sorting, setSorting] = useState<SortingState>(
+    DEFAULT_DEPLOY_QUEUE_SORT,
+  );
   const [quickScope, setQuickScope] = useState<DeployQueueQuickScope>('ALL');
   const [deployModalOpen, setDeployModalOpen] = useState(false);
-  const [deployModalRequestId, setDeployModalRequestId] = useState<number | null>(null);
+  const [deployModalRequestId, setDeployModalRequestId] = useState<
+    number | null
+  >(null);
 
   const {
     data: summaryRes,
@@ -61,7 +88,16 @@ export default function ContentDeployApprovalPage() {
     data: listRes,
     isLoading: listLoading,
     error: listError,
-  } = useDeployQueueList(page, pageSize, applied, sorting, searchSeq, queryEnabled, quickScope);
+    refetch: refetchList,
+  } = useDeployQueueList(
+    page,
+    pageSize,
+    applied,
+    sorting,
+    searchSeq,
+    queryEnabled,
+    quickScope,
+  );
 
   useToastQueryError(summaryError, {
     title: '발행 결재 요약을 불러오지 못했습니다',
@@ -72,9 +108,13 @@ export default function ContentDeployApprovalPage() {
     enabled: queryEnabled,
   });
 
-  const summary = summaryRes?.success && summaryRes.data != null ? summaryRes.data : null;
+  const summary =
+    summaryRes?.success && summaryRes.data != null ? summaryRes.data : null;
   const listData = listRes?.success ? listRes.data : null;
-  const rows = useMemo((): readonly DeployQueueRow[] => listData?.items ?? [], [listData]);
+  const rows = useMemo(
+    (): readonly DeployQueueRow[] => listData?.items ?? [],
+    [listData],
+  );
   const total = listData?.total ?? 0;
   const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) || 1 : 1;
 
@@ -147,7 +187,9 @@ export default function ContentDeployApprovalPage() {
         return prev.requesterQuery ? { ...prev, requesterQuery: '' } : prev;
       }
       if (scope === 'MY_APPROVALS') {
-        return prev.approverNameQuery ? { ...prev, approverNameQuery: '' } : prev;
+        return prev.approverNameQuery
+          ? { ...prev, approverNameQuery: '' }
+          : prev;
       }
       return prev;
     });
@@ -156,7 +198,9 @@ export default function ContentDeployApprovalPage() {
         return prev.requesterQuery ? { ...prev, requesterQuery: '' } : prev;
       }
       if (scope === 'MY_APPROVALS') {
-        return prev.approverNameQuery ? { ...prev, approverNameQuery: '' } : prev;
+        return prev.approverNameQuery
+          ? { ...prev, approverNameQuery: '' }
+          : prev;
       }
       return prev;
     });
@@ -261,8 +305,13 @@ export default function ContentDeployApprovalPage() {
               그래서 xl 이상에서만 옆 칸(col4~6)에 두고, 그 전 구간에서는 통째로 다음 줄(전체 폭)로 내린다. */}
           <label className="flex w-full min-w-0 flex-col gap-1 text-xs md:col-span-3 lg:col-span-6 lg:col-start-1 xl:col-span-3 xl:col-start-4 xl:justify-self-end">
             {/* DatetimeLocalField(검색 필터)와 동일한 라벨 높이/구조로 끝선을 정렬한다. */}
-            <span className="flex items-start gap-1.5 opacity-0" aria-hidden="true">
-              <span className="min-w-0 flex-1 font-medium text-slate-600">액션</span>
+            <span
+              className="flex items-start gap-1.5 opacity-0"
+              aria-hidden="true"
+            >
+              <span className="min-w-0 flex-1 font-medium text-slate-600">
+                액션
+              </span>
             </span>
             {/* quick 버튼은 초기화 왼쪽, 검색은 마지막(우측).
                 버튼이 개별로 찢어져 래핑되지 않도록, sm 이상에서는 nowrap으로 한 덩어리 유지.
@@ -274,7 +323,8 @@ export default function ContentDeployApprovalPage() {
                   variant="outline"
                   className={cn(
                     'rounded-lg border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
-                    quickScope === 'MY_REQUESTS' && 'border-[#2156e1] bg-blue-50 text-blue-900',
+                    quickScope === 'MY_REQUESTS' &&
+                      'border-primary bg-blue-50 text-blue-900',
                   )}
                   onClick={() => applyQuickScope('MY_REQUESTS')}
                   title="요청자 조건은 초기화되고(요청자=본인), 나머지 검색 조건은 유지됩니다."
@@ -287,7 +337,8 @@ export default function ContentDeployApprovalPage() {
                   variant="outline"
                   className={cn(
                     'rounded-lg border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
-                    quickScope === 'MY_APPROVALS' && 'border-[#2156e1] bg-blue-50 text-blue-900',
+                    quickScope === 'MY_APPROVALS' &&
+                      'border-primary bg-blue-50 text-blue-900',
                   )}
                   onClick={() => applyQuickScope('MY_APPROVALS')}
                   title="승인자명 조건은 초기화되고(현재 결재 승인자=본인), 나머지 검색 조건은 유지됩니다."
@@ -306,7 +357,7 @@ export default function ContentDeployApprovalPage() {
                 </Button>
                 <Button
                   type="submit"
-                  className="rounded-lg shadow-sm !border-0 !bg-[#2156e1] !text-white hover:!bg-[#1a47c4] focus-visible:ring-[#2156e1]/50"
+                  className="rounded-lg !border-0 !bg-primary !text-primary-foreground shadow-sm hover:brightness-110 focus-visible:ring-ring/50"
                 >
                   <IconSearch className="mr-1 !text-white" />
                   검색
@@ -317,40 +368,41 @@ export default function ContentDeployApprovalPage() {
         </div>
       </SystemFilterPanel>
 
-      {listError ? null : (
-        <div className="flex flex-col gap-3">
-          <DeployQueueSummaryCards
-            data={summary}
-            loading={summaryLoading}
-            selectedStatus={applied.status}
-            onStatusPick={onSummaryStatusPick}
-          />
-          <SystemGridToolbar
-            className="mb-0 shrink-0"
-            pageSize={pageSize}
-            onPageSizeChange={onPageSizeChange}
-            page={page}
-            totalPages={totalPages}
-            total={total}
-            rowCount={rows.length}
-          />
-          {listLoading ? (
-            <div className="flex min-h-[12rem] items-center justify-center rounded-xl border border-slate-200/90 bg-white shadow-md">
-              <LoadingState />
-            </div>
-          ) : (
-            <SystemDataTable
-              data={rows}
-              columns={columns}
-              getRowId={getRowId}
-              emptyLabel="조건에 맞는 발행 신청이 없습니다."
-              manualSorting
-              sorting={sorting}
-              onSortingChange={onSortingChange}
-            />
-          )}
-        </div>
-      )}
+      <div className="flex flex-col gap-3">
+        <DeployQueueSummaryCards
+          data={summary}
+          loading={summaryLoading}
+          selectedStatus={applied.status}
+          onStatusPick={onSummaryStatusPick}
+        />
+        <SystemGridToolbar
+          className="mb-0 shrink-0"
+          pageSize={pageSize}
+          onPageSizeChange={onPageSizeChange}
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          rowCount={rows.length}
+        />
+        <SystemDataTable
+          data={rows}
+          columns={columns}
+          getRowId={getRowId}
+          loading={listLoading}
+          error={listError ? '발행 결재 목록을 불러오지 못했습니다.' : null}
+          onRetry={() => void refetchList()}
+          emptyLabel="조건에 맞는 발행 신청이 없습니다."
+          emptyDescription="콘텐츠에서 발행 신청을 하면 여기에 표시됩니다. 검색 조건을 바꿔 보세요."
+          emptyAction={
+            <Button type="button" variant="outline" size="sm" onClick={onReset}>
+              검색 초기화
+            </Button>
+          }
+          manualSorting
+          sorting={sorting}
+          onSortingChange={onSortingChange}
+        />
+      </div>
 
       <PaginationNumberBar
         className="shrink-0"

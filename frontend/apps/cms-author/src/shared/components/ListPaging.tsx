@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { RequiredMarker } from '@/shared/components/field-label';
 import {
@@ -17,7 +17,7 @@ import {
   PAGE_SIZE_OPTIONS,
 } from '@/shared/lib/pagination';
 
-import { Button, cn,Select } from '@sunset/ui';
+import { Button, cn, Select } from '@sunset/ui';
 
 type PageSizeSearchRowProps = Readonly<{
   onReset: () => void;
@@ -45,7 +45,9 @@ export function PageSizeSearchRow({
         {/* DatetimeLocalField(검색 필터)와 동일한 라벨 높이/구조로 끝선을 정렬한다. */}
         <span className="flex items-start gap-1.5 opacity-0" aria-hidden="true">
           <RequiredMarker required={false} size="xs" />
-          <span className="min-w-0 flex-1 font-medium text-slate-600">액션</span>
+          <span className="min-w-0 flex-1 font-medium text-slate-600">
+            액션
+          </span>
         </span>
         {/* 여백이 있으면 같은 줄, 부족하면 자연스럽게 다음 줄로 내려간다(겹침 방지). */}
         <div className="ml-auto flex w-max max-w-full flex-row flex-nowrap justify-end gap-2">
@@ -53,8 +55,9 @@ export function PageSizeSearchRow({
             type="button"
             variant="outline"
             className={cn(
-              'rounded-lg whitespace-nowrap',
-              isSystem && 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
+              'whitespace-nowrap rounded-lg',
+              isSystem &&
+                'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
             )}
             onClick={onReset}
           >
@@ -64,9 +67,9 @@ export function PageSizeSearchRow({
           <Button
             type="submit"
             className={cn(
-              'rounded-lg whitespace-nowrap shadow-sm',
+              'whitespace-nowrap rounded-lg shadow-sm',
               isSystem &&
-                '!border-0 !bg-[#2156e1] !text-white hover:!bg-[#1a47c4] focus-visible:ring-[#2156e1]/50',
+                '!border-0 !bg-primary !text-primary-foreground hover:brightness-110 focus-visible:ring-ring/50',
             )}
           >
             <IconSearch className={cn('mr-1', isSystem && '!text-white')} />
@@ -90,7 +93,8 @@ export function PageSizeSearchRow({
           variant="outline"
           className={cn(
             'rounded-lg',
-            isSystem && 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
+            isSystem &&
+              'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
           )}
           onClick={onReset}
         >
@@ -102,7 +106,7 @@ export function PageSizeSearchRow({
           className={cn(
             'rounded-lg shadow-sm',
             isSystem &&
-              '!border-0 !bg-[#2156e1] !text-white hover:!bg-[#1a47c4] focus-visible:ring-[#2156e1]/50',
+              '!border-0 !bg-primary !text-primary-foreground hover:brightness-110 focus-visible:ring-ring/50',
           )}
         >
           <IconSearch className={cn('mr-1', isSystem && '!text-white')} />
@@ -146,20 +150,28 @@ export function SystemGridToolbar({
   /** false면 「총 N건 · …」 요약 문구 숨김 */
   showResultSummary?: boolean;
 }>) {
-  const resolvedPageSizeOptions = pageSizeOptions != null && pageSizeOptions.length > 0
-    ? pageSizeOptions
-    : PAGE_SIZE_OPTIONS;
+  const resolvedPageSizeOptions =
+    pageSizeOptions != null && pageSizeOptions.length > 0
+      ? pageSizeOptions
+      : PAGE_SIZE_OPTIONS;
   const fallbackPageSize = resolvedPageSizeOptions[0];
   const safe = resolvedPageSizeOptions.includes(pageSize)
     ? pageSize
     : fallbackPageSize;
   const { from, to } = computeDisplayRange(page, pageSize, total, rowCount);
   return (
-    <div className={cn('mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2', className)}>
+    <div
+      className={cn(
+        'mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2',
+        className,
+      )}
+    >
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex flex-wrap items-center gap-2">
           {showPageSizeLabel ? (
-            <span className="text-xs font-medium text-slate-700">페이지당 건수</span>
+            <span className="text-xs font-medium text-slate-700">
+              페이지당 건수
+            </span>
           ) : null}
           <Select
             className="h-9 w-[4.5rem] shrink-0 rounded-md border border-slate-200/90 bg-white px-1 text-center text-sm tabular-nums text-slate-900 shadow-sm"
@@ -177,13 +189,19 @@ export function SystemGridToolbar({
         </div>
         {showResultSummary ? (
           <p className="text-sm text-slate-600" aria-live="polite">
-            총 <span className="font-semibold text-slate-800">{total}</span>건 · {from}–{to}번째 표시 · 페이지{' '}
-            <span className="font-semibold text-slate-800">{page + 1}</span> / {totalPages}
+            총 <span className="font-semibold text-slate-800">{total}</span>건 ·{' '}
+            {from}–{to}번째 표시 · 페이지{' '}
+            <span className="font-semibold text-slate-800">{page + 1}</span> /{' '}
+            {totalPages}
           </p>
         ) : null}
         {middleSlot}
       </div>
-      {rightSlot ? <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{rightSlot}</div> : null}
+      {rightSlot ? (
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          {rightSlot}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -214,7 +232,7 @@ export function PaginationNumberBar({
   const indices = computePageIndices(page, totalPages);
 
   const btnClass =
-    'inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-md border border-slate-200 bg-white px-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:pointer-events-none disabled:opacity-40';
+    'inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-md border border-slate-200 bg-white px-2 text-sm font-medium tabular-nums text-slate-700 shadow-sm transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40';
 
   const navClass =
     variant === 'toolbar'
@@ -223,69 +241,129 @@ export function PaginationNumberBar({
 
   const nav = (
     <nav className={navClass} aria-label="페이지 이동">
-        <button
-          type="button"
-          className={btnClass}
-          disabled={page <= 0}
-          onClick={() => onPageChange(0)}
-          aria-label="첫 페이지"
-        >
-          <IconChevronsLeft className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          className={btnClass}
-          disabled={page <= 0}
-          onClick={() => onPageChange(page - 1)}
-          aria-label="이전 페이지"
-        >
-          <IconChevronLeft className="h-4 w-4" />
-        </button>
-        {indices.map((idx) => {
-          const active = idx === page;
-          return (
-            <button
-              key={idx}
-              type="button"
-              className={`${btnClass} ${active ? 'border-blue-500 bg-blue-50 text-blue-900' : ''}`}
-              onClick={() => onPageChange(idx)}
-              aria-label={`${idx + 1}페이지`}
-              aria-current={active ? 'page' : undefined}
-            >
-              {idx + 1}
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          className={btnClass}
-          disabled={page >= totalPages - 1}
-          onClick={() => onPageChange(page + 1)}
-          aria-label="다음 페이지"
-        >
-          <IconChevronRight className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          className={btnClass}
-          disabled={page >= totalPages - 1}
-          onClick={() => onPageChange(totalPages - 1)}
-          aria-label="마지막 페이지"
-        >
-          <IconChevronsRight className="h-4 w-4" />
-        </button>
+      <button
+        type="button"
+        className={btnClass}
+        disabled={page <= 0}
+        onClick={() => onPageChange(0)}
+        aria-label="첫 페이지"
+      >
+        <IconChevronsLeft className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        className={btnClass}
+        disabled={page <= 0}
+        onClick={() => onPageChange(page - 1)}
+        aria-label="이전 페이지"
+      >
+        <IconChevronLeft className="h-4 w-4" />
+      </button>
+      {indices.map((idx) => {
+        const active = idx === page;
+        return (
+          <button
+            key={idx}
+            type="button"
+            className={`${btnClass} ${active ? 'border-primary bg-blue-50 font-bold text-blue-900 ring-1 ring-inset ring-primary/30' : ''}`}
+            onClick={() => onPageChange(idx)}
+            aria-label={`${idx + 1}페이지`}
+            aria-current={active ? 'page' : undefined}
+          >
+            {idx + 1}
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        className={btnClass}
+        disabled={page >= totalPages - 1}
+        onClick={() => onPageChange(page + 1)}
+        aria-label="다음 페이지"
+      >
+        <IconChevronRight className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        className={btnClass}
+        disabled={page >= totalPages - 1}
+        onClick={() => onPageChange(totalPages - 1)}
+        aria-label="마지막 페이지"
+      >
+        <IconChevronsRight className="h-4 w-4" />
+      </button>
     </nav>
   );
 
   if (variant === 'toolbar') {
-    return <div className={cn('flex shrink-0 items-center', className)}>{nav}</div>;
+    return (
+      <div className={cn('flex shrink-0 items-center', className)}>{nav}</div>
+    );
   }
 
   return (
     <div
-      className={cn('flex w-full shrink-0 flex-col items-center gap-3 border-t border-slate-200/80 pt-4', className)}
+      className={cn(
+        'flex w-full shrink-0 flex-wrap items-center justify-center gap-3 border-t border-slate-200/80 pt-4',
+        className,
+      )}
     >
       {nav}
+      {totalPages >= 10 ? (
+        <PageJumpForm
+          page={page}
+          totalPages={totalPages}
+          onPageChange={onPageChange}
+        />
+      ) : null}
     </div>
+  );
+}
+
+/** 페이지가 많을 때 번호를 직접 입력해 이동한다. 범위 밖 값은 가장 가까운 페이지로 맞춘다. */
+function PageJumpForm({
+  page,
+  totalPages,
+  onPageChange,
+}: Readonly<{
+  page: number;
+  totalPages: number;
+  onPageChange: (nextPageIndex: number) => void;
+}>) {
+  const [draft, setDraft] = useState('');
+  return (
+    <form
+      className="flex items-center gap-1.5 text-sm text-slate-600"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const parsed = Number.parseInt(draft, 10);
+        if (!Number.isFinite(parsed)) {
+          return;
+        }
+        const clamped = Math.min(Math.max(parsed, 1), totalPages);
+        onPageChange(clamped - 1);
+        setDraft('');
+      }}
+    >
+      <label htmlFor="pagination-jump" className="sr-only">
+        이동할 페이지 번호 (현재 {page + 1} / {totalPages}페이지)
+      </label>
+      <input
+        id="pagination-jump"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, ''))}
+        placeholder={String(page + 1)}
+        className="h-9 w-16 rounded-md border border-slate-200 bg-white px-2 text-center text-sm tabular-nums text-slate-800 shadow-sm transition-colors placeholder:text-slate-400 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      />
+      <span aria-hidden>/ {totalPages}</span>
+      <button
+        type="submit"
+        className="inline-flex h-9 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      >
+        이동
+      </button>
+    </form>
   );
 }

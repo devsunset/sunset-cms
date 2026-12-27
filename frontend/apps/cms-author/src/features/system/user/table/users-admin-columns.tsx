@@ -4,8 +4,15 @@ import type { AdminUserRow } from '@/features/system/user/types';
 import { TableCellText } from '@/shared/components/TableCellText';
 import { TruncateExpandCell } from '@/shared/components/TruncateExpandCell';
 import { descendingListNo } from '@/shared/lib/pagination';
-import { maskEmailForDisplay, maskPhoneForDisplay } from '@/shared/lib/pii-mask';
-import { codeLabel, codeLabelIfKnown } from '@/shared/lib/status-labels';
+import {
+  maskEmailForDisplay,
+  maskPhoneForDisplay,
+} from '@/shared/lib/pii-mask';
+import {
+  codeDescription,
+  codeLabel,
+  codeLabelIfKnown,
+} from '@/shared/lib/status-labels';
 
 import { formatDateTimeDisplay } from '@sunset/ui';
 import type { CellContext, ColumnDef } from '@tanstack/react-table';
@@ -33,7 +40,9 @@ function statusClass(status: string): string {
 
 function UserCellUsername(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
   const row = ctx.row.original;
-  const canOpenDetail = (ctx.column.columnDef.meta as { canOpenDetail?: boolean } | undefined)?.canOpenDetail === true;
+  const canOpenDetail =
+    (ctx.column.columnDef.meta as { canOpenDetail?: boolean } | undefined)
+      ?.canOpenDetail === true;
   if (!canOpenDetail) {
     return <TableCellText value={row.userId} emptyAlign="left" />;
   }
@@ -48,13 +57,24 @@ function UserCellUsername(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
 }
 
 function UserCellEmail(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
-  return <TruncateExpandCell text={maskEmailForDisplay(ctx.row.original.email)} />;
+  return (
+    <TruncateExpandCell text={maskEmailForDisplay(ctx.row.original.email)} />
+  );
 }
 
-function UserCellAccountStatus(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
+function UserCellAccountStatus(
+  ctx: Readonly<CellContext<AdminUserRow, unknown>>,
+) {
   const status = ctx.row.original.accountStatus;
   return (
-    <span className={`inline-flex max-w-full min-w-0 truncate rounded-full px-2 py-0.5 text-[11px] font-medium ${statusClass(status)}`} title={status}>
+    <span
+      className={`inline-flex min-w-0 max-w-full items-center gap-1.5 truncate rounded-full px-2 py-0.5 text-[11px] font-medium ${statusClass(status)}`}
+      title={codeDescription(status)}
+    >
+      <span
+        className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70"
+        aria-hidden
+      />
       {codeLabel(status)}
     </span>
   );
@@ -62,23 +82,58 @@ function UserCellAccountStatus(ctx: Readonly<CellContext<AdminUserRow, unknown>>
 
 function UserCellLastLogin(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
   const t = fmtIso(ctx.row.original.lastLoginAt);
-  return <span className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600" title={t === '—' ? undefined : t}>{t}</span>;
+  return (
+    <span
+      className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600"
+      title={t === '—' ? undefined : t}
+    >
+      {t}
+    </span>
+  );
 }
 function UserCellValidFrom(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
   const t = fmtIso(ctx.row.original.validFrom);
-  return <span className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600" title={t === '—' ? undefined : t}>{t}</span>;
+  return (
+    <span
+      className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600"
+      title={t === '—' ? undefined : t}
+    >
+      {t}
+    </span>
+  );
 }
 function UserCellValidUntil(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
   const t = fmtIso(ctx.row.original.validUntil);
-  return <span className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600" title={t === '—' ? undefined : t}>{t}</span>;
+  return (
+    <span
+      className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600"
+      title={t === '—' ? undefined : t}
+    >
+      {t}
+    </span>
+  );
 }
 function UserCellCreatedAt(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
   const t = fmtIso(ctx.row.original.createdAt);
-  return <span className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600" title={t === '—' ? undefined : t}>{t}</span>;
+  return (
+    <span
+      className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600"
+      title={t === '—' ? undefined : t}
+    >
+      {t}
+    </span>
+  );
 }
 function UserCellUpdatedAt(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
   const t = fmtIso(ctx.row.original.updatedAt);
-  return <span className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600" title={t === '—' ? undefined : t}>{t}</span>;
+  return (
+    <span
+      className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600"
+      title={t === '—' ? undefined : t}
+    >
+      {t}
+    </span>
+  );
 }
 
 type UsersAdminColumnsOptions = Readonly<{
@@ -89,7 +144,12 @@ type UsersAdminColumnsOptions = Readonly<{
   pageSize?: number;
 }>;
 
-export function buildUsersAdminColumns({ canOpenDetail, total, page, pageSize }: UsersAdminColumnsOptions): ColumnDef<AdminUserRow>[] {
+export function buildUsersAdminColumns({
+  canOpenDetail,
+  total,
+  page,
+  pageSize,
+}: UsersAdminColumnsOptions): ColumnDef<AdminUserRow>[] {
   return [
     {
       id: 'no',
@@ -97,7 +157,14 @@ export function buildUsersAdminColumns({ canOpenDetail, total, page, pageSize }:
       size: 60,
       cell: (ctx) => (
         <TableCellText
-          value={descendingListNo(total ?? 0, page ?? 0, pageSize ?? 0, ctx.row.index) ?? ctx.row.original.listNo}
+          value={
+            descendingListNo(
+              total ?? 0,
+              page ?? 0,
+              pageSize ?? 0,
+              ctx.row.index,
+            ) ?? ctx.row.original.listNo
+          }
         />
       ),
     },
@@ -113,29 +180,84 @@ export function buildUsersAdminColumns({ canOpenDetail, total, page, pageSize }:
       header: '사용자명',
       size: 120,
       meta: { align: 'left' as const },
-      cell: (ctx) => <TableCellText value={ctx.row.original.username} emptyAlign="left" />,
+      cell: (ctx) => (
+        <TableCellText value={ctx.row.original.username} emptyAlign="left" />
+      ),
     },
     { accessorKey: 'email', header: '이메일', size: 200, cell: UserCellEmail },
-    { accessorKey: 'accountStatus', header: '계정 상태', size: 120, meta: { align: 'center' as const }, cell: UserCellAccountStatus },
+    {
+      accessorKey: 'accountStatus',
+      header: '계정 상태',
+      size: 120,
+      meta: { align: 'center' as const },
+      cell: UserCellAccountStatus,
+    },
     {
       accessorKey: 'roleName',
       header: '역할명',
       size: 120,
       meta: { align: 'left' as const },
-      cell: (ctx) => <TableCellText value={codeLabelIfKnown(ctx.row.original.roleName)} emptyAlign="left" />,
+      cell: (ctx) => (
+        <TableCellText
+          value={codeLabelIfKnown(ctx.row.original.roleName)}
+          emptyAlign="left"
+        />
+      ),
     },
-    { accessorKey: 'departmentCode', header: '부서코드', size: 110, cell: (ctx) => <TableCellText value={ctx.row.original.departmentCode} /> },
-    { accessorKey: 'departmentName', header: '부서명', size: 120, cell: (ctx) => <TableCellText value={ctx.row.original.departmentName} /> },
+    {
+      accessorKey: 'departmentCode',
+      header: '부서코드',
+      size: 110,
+      cell: (ctx) => <TableCellText value={ctx.row.original.departmentCode} />,
+    },
+    {
+      accessorKey: 'departmentName',
+      header: '부서명',
+      size: 120,
+      cell: (ctx) => <TableCellText value={ctx.row.original.departmentName} />,
+    },
     {
       accessorKey: 'phone',
       header: '전화번호',
       size: 120,
-      cell: (ctx) => <TableCellText value={maskPhoneForDisplay(ctx.row.original.phone)} />,
+      cell: (ctx) => (
+        <TableCellText value={maskPhoneForDisplay(ctx.row.original.phone)} />
+      ),
     },
-    { accessorKey: 'lastLoginAt', header: '마지막 로그인', size: 160, meta: { align: 'center' as const }, cell: UserCellLastLogin },
-    { accessorKey: 'validFrom', header: '계정 유효 시작', size: 160, meta: { align: 'center' as const }, cell: UserCellValidFrom },
-    { accessorKey: 'validUntil', header: '계정 유효 종료', size: 160, meta: { align: 'center' as const }, cell: UserCellValidUntil },
-    { accessorKey: 'createdAt', header: '생성 시각', size: 160, meta: { align: 'center' as const }, cell: UserCellCreatedAt },
-    { accessorKey: 'updatedAt', header: '수정 시각', size: 160, meta: { align: 'center' as const }, cell: UserCellUpdatedAt },
+    {
+      accessorKey: 'lastLoginAt',
+      header: '마지막 로그인',
+      size: 160,
+      meta: { align: 'center' as const },
+      cell: UserCellLastLogin,
+    },
+    {
+      accessorKey: 'validFrom',
+      header: '계정 유효 시작',
+      size: 160,
+      meta: { align: 'center' as const },
+      cell: UserCellValidFrom,
+    },
+    {
+      accessorKey: 'validUntil',
+      header: '계정 유효 종료',
+      size: 160,
+      meta: { align: 'center' as const },
+      cell: UserCellValidUntil,
+    },
+    {
+      accessorKey: 'createdAt',
+      header: '생성 시각',
+      size: 160,
+      meta: { align: 'center' as const },
+      cell: UserCellCreatedAt,
+    },
+    {
+      accessorKey: 'updatedAt',
+      header: '수정 시각',
+      size: 160,
+      meta: { align: 'center' as const },
+      cell: UserCellUpdatedAt,
+    },
   ];
 }

@@ -17,16 +17,37 @@ import {
   type ExportDownloadLogFilterState,
   type ExportDownloadLogRow,
 } from '@/features/logs/audit/types';
-import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
 import { ExportReasonDialog } from '@/shared/components/ExportReasonDialog';
-import { DatetimeLocalField, SelectField, TextField as Field } from '@/shared/components/FilterControls';
-import { PageSizeSearchRow, PaginationNumberBar, SystemGridToolbar } from '@/shared/components/ListPaging';
+import {
+  DatetimeLocalField,
+  SelectField,
+  TextField as Field,
+} from '@/shared/components/FilterControls';
+import {
+  PageSizeSearchRow,
+  PaginationNumberBar,
+  SystemGridToolbar,
+} from '@/shared/components/ListPaging';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
-import { IconDownload, IconDownloadArchive } from '@/shared/components/ui-icons';
+import {
+  IconDownload,
+  IconDownloadArchive,
+} from '@/shared/components/ui-icons';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
-import { exportReasonDialogTitle, runExportPost } from '@/shared/lib/export-download';
-import { clampPageSize, DEFAULT_PAGE_SIZE, type PageSizeOption } from '@/shared/lib/pagination';
+import {
+  exportReasonDialogTitle,
+  runExportPost,
+} from '@/shared/lib/export-download';
+import {
+  clampPageSize,
+  DEFAULT_PAGE_SIZE,
+  type PageSizeOption,
+} from '@/shared/lib/pagination';
 
 import { Button } from '@sunset/ui';
 import type { SortingState } from '@tanstack/react-table';
@@ -35,18 +56,29 @@ import type { SortingState } from '@tanstack/react-table';
 export default function ExportDownloadLogsPage() {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<PageSizeOption>(DEFAULT_PAGE_SIZE);
-  const [draft, setDraft] = useState<ExportDownloadLogFilterState>(EMPTY_EXPORT_DOWNLOAD_FILTERS);
-  const [applied, setApplied] = useState<ExportDownloadLogFilterState>(EMPTY_EXPORT_DOWNLOAD_FILTERS);
+  const [draft, setDraft] = useState<ExportDownloadLogFilterState>(
+    EMPTY_EXPORT_DOWNLOAD_FILTERS,
+  );
+  const [applied, setApplied] = useState<ExportDownloadLogFilterState>(
+    EMPTY_EXPORT_DOWNLOAD_FILTERS,
+  );
   /** 검색·초기화 클릭 시 증가 → queryKey 변경으로 동일 조건도 재조회 */
   const [searchSeq, setSearchSeq] = useState(0);
   const [exportOpen, setExportOpen] = useState<'page' | 'all' | null>(null);
   const [sorting, setSorting] = useState<SortingState>([]);
 
   const { session } = useRbacSession();
-  const canExport = canPermission(session, 'DOWNLOAD_EXPORT_LOG', 'EXPORT_EXCEL');
+  const canExport = canPermission(
+    session,
+    'DOWNLOAD_EXPORT_LOG',
+    'EXPORT_EXCEL',
+  );
   const setActions = useSystemAdminHeaderSetActions();
 
-  const getRowId = useCallback((row: ExportDownloadLogRow) => String(row.id), []);
+  const getRowId = useCallback(
+    (row: ExportDownloadLogRow) => String(row.id),
+    [],
+  );
 
   const exportColumns = useMemo(() => buildExportDownloadLogColumns(), []);
 
@@ -58,11 +90,22 @@ export default function ExportDownloadLogsPage() {
     return { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' } as const;
   }, [sorting]);
 
-  const { data, isLoading, error } = useExportDownloadLogs(page, pageSize, applied, searchSeq, serverSort);
-  useToastQueryError(error, { title: '다운로드 이력 목록을 불러오지 못했습니다' });
+  const { data, isLoading, error, refetch } = useExportDownloadLogs(
+    page,
+    pageSize,
+    applied,
+    searchSeq,
+    serverSort,
+  );
+  useToastQueryError(error, {
+    title: '다운로드 이력 목록을 불러오지 못했습니다',
+  });
   const listData = data?.success ? data.data : null;
   /** `?? []` 매 렌더 새 배열 → TanStack Table 무한 갱신 방지 */
-  const rows = useMemo((): readonly ExportDownloadLogRow[] => listData?.items ?? [], [listData]);
+  const rows = useMemo(
+    (): readonly ExportDownloadLogRow[] => listData?.items ?? [],
+    [listData],
+  );
   const total = listData?.total ?? 0;
   const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) || 1 : 1;
 
@@ -83,7 +126,13 @@ export default function ExportDownloadLogsPage() {
           <IconDownload />
           다운로드
         </Button>
-        <Button type="button" variant="outline" size="sm" className="rounded-lg" onClick={() => setExportOpen('all')}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="rounded-lg"
+          onClick={() => setExportOpen('all')}
+        >
           <IconDownloadArchive />
           전체 다운로드
         </Button>
@@ -161,7 +210,12 @@ export default function ExportDownloadLogsPage() {
             onChange={(v) => setField('roleNameContains', v)}
             placeholder="부분 일치"
           />
-          <Field label="ID" value={draft.id} onChange={(v) => setField('id', v)} placeholder="숫자" />
+          <Field
+            label="ID"
+            value={draft.id}
+            onChange={(v) => setField('id', v)}
+            placeholder="숫자"
+          />
           <Field
             label="사용자 ID(로그인)"
             value={draft.userId}
@@ -219,35 +273,38 @@ export default function ExportDownloadLogsPage() {
         </div>
       </SystemFilterPanel>
 
-      {isLoading ? (
-        <div className="flex min-h-[12rem] items-center justify-center">
-          <p className="text-sm text-slate-500">불러오는 중...</p>
-        </div>
-      ) : null}
-      {!isLoading && !error ? (
-        <div className="flex flex-col gap-3">
-          <SystemGridToolbar
-            className="mb-0 shrink-0"
-            pageSize={pageSize}
-            onPageSizeChange={onPageSizeChange}
-            page={page}
-            totalPages={totalPages}
-            total={total}
-            rowCount={rows.length}
-          />
-          <SystemDataTable
-            data={rows}
-            columns={exportColumns}
-            getRowId={getRowId}
-            sorting={sorting}
-            onSortingChange={(next) => {
-              setPage(0);
-              setSorting(next);
-            }}
-            manualSorting
-          />
-        </div>
-      ) : null}
+      <div className="flex flex-col gap-3">
+        <SystemGridToolbar
+          className="mb-0 shrink-0"
+          pageSize={pageSize}
+          onPageSizeChange={onPageSizeChange}
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          rowCount={rows.length}
+        />
+        <SystemDataTable
+          data={rows}
+          columns={exportColumns}
+          getRowId={getRowId}
+          loading={isLoading}
+          error={error ? '다운로드 이력 목록을 불러오지 못했습니다.' : null}
+          onRetry={() => void refetch()}
+          emptyLabel="조건에 맞는 다운로드 이력이 없습니다."
+          emptyDescription="내보내기를 실행하면 이력이 여기에 쌓입니다. 검색 조건을 바꿔 보세요."
+          emptyAction={
+            <Button type="button" variant="outline" size="sm" onClick={onReset}>
+              검색 초기화
+            </Button>
+          }
+          sorting={sorting}
+          onSortingChange={(next) => {
+            setPage(0);
+            setSorting(next);
+          }}
+          manualSorting
+        />
+      </div>
 
       <PaginationNumberBar
         className="shrink-0"

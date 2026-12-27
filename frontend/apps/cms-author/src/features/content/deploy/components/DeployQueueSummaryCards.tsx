@@ -22,7 +22,16 @@ import { codeLabel } from '@/shared/lib/status-labels';
 
 import { cn } from '@sunset/ui';
 
-type Tone = 'slate' | 'amber' | 'sky' | 'emerald' | 'rose' | 'stone' | 'violet' | 'green' | 'orange';
+type Tone =
+  | 'slate'
+  | 'amber'
+  | 'sky'
+  | 'emerald'
+  | 'rose'
+  | 'stone'
+  | 'violet'
+  | 'green'
+  | 'orange';
 
 const TONE: Record<
   Tone,
@@ -79,7 +88,9 @@ const TONE_ENTRIES = Object.entries(TONE) as ReadonlyArray<
   readonly [Tone, Readonly<{ border: string; iconWrap: string; icon: string }>]
 >;
 
-function toneStyleOf(tone: Tone): Readonly<{ border: string; iconWrap: string; icon: string }> {
+function toneStyleOf(
+  tone: Tone,
+): Readonly<{ border: string; iconWrap: string; icon: string }> {
   const hit = TONE_ENTRIES.find(([key]) => key === tone);
   return hit?.[1] ?? TONE.slate;
 }
@@ -148,7 +159,9 @@ function SummaryMiniCard({
         <Icon className={cn('h-3.5 w-3.5', t.icon)} strokeWidth={2.25} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[10px] font-medium leading-snug text-slate-500">{label}</p>
+        <p className="truncate text-[10px] font-medium leading-snug text-slate-500">
+          {label}
+        </p>
         <p className="text-[15px] font-bold tabular-nums leading-tight tracking-tight text-slate-900">
           {value}
           <span className="text-[11px] font-semibold text-slate-600">건</span>
@@ -161,13 +174,18 @@ function SummaryMiniCard({
     'flex min-w-[6.75rem] flex-1 basis-[6.75rem] rounded-lg border-2 bg-white/95 p-2',
     'shadow-sm',
     t.border,
-    interactive && 'cursor-pointer transition hover:bg-slate-50/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2156e1]/40',
-    selected && 'ring-2 ring-[#2156e1]/50',
+    interactive &&
+      'cursor-pointer transition hover:bg-slate-50/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+    selected && 'ring-2 ring-ring/50',
   );
 
   if (interactive && onClick) {
     return (
-      <button type="button" onClick={onClick} className={cn(className, 'text-left font-sans')}>
+      <button
+        type="button"
+        onClick={onClick}
+        className={cn(className, 'text-left font-sans')}
+      >
         {body}
       </button>
     );
@@ -177,7 +195,17 @@ function SummaryMiniCard({
 }
 
 /** 전체 1 + 상태 8 */
-const SKELETON_KEYS = ['sk-t', 'sk-1', 'sk-2', 'sk-3', 'sk-4', 'sk-5', 'sk-6', 'sk-7', 'sk-8'] as const;
+const SKELETON_KEYS = [
+  'sk-t',
+  'sk-1',
+  'sk-2',
+  'sk-3',
+  'sk-4',
+  'sk-5',
+  'sk-6',
+  'sk-7',
+  'sk-8',
+] as const;
 
 function SummarySkeleton() {
   return (
@@ -218,11 +246,15 @@ export function DeployQueueSummaryCards({
   }
 
   const { total, countByStatus } = data;
-  const statusCodes = DEPLOY_QUEUE_STATUS_OPTIONS.filter((o) => o.value !== '').map((o) => o.value);
+  const statusCodes = DEPLOY_QUEUE_STATUS_OPTIONS.filter(
+    (o) => o.value !== '',
+  ).map((o) => o.value);
   const extra = Object.keys(countByStatus)
     .filter((k) => !statusCodes.includes(k))
     .sort((a, b) => a.localeCompare(b));
-  const countByStatusMap = new Map<string, number>(Object.entries(countByStatus));
+  const countByStatusMap = new Map<string, number>(
+    Object.entries(countByStatus),
+  );
   const interactive = onStatusPick != null;
 
   return (
@@ -235,11 +267,15 @@ export function DeployQueueSummaryCards({
           tone="slate"
           interactive={interactive}
           selected={interactive && selectedStatus === ''}
-          onClick={interactive && onStatusPick ? () => onStatusPick('') : undefined}
+          onClick={
+            interactive && onStatusPick ? () => onStatusPick('') : undefined
+          }
         />
         {statusCodes.map((code) => {
           const n = countByStatusMap.get(code) ?? 0;
-          const label = DEPLOY_QUEUE_STATUS_OPTIONS.find((o) => o.value === code)?.label ?? code;
+          const label =
+            DEPLOY_QUEUE_STATUS_OPTIONS.find((o) => o.value === code)?.label ??
+            code;
           const meta = iconMetaOf(code);
           return (
             <SummaryMiniCard
@@ -250,7 +286,11 @@ export function DeployQueueSummaryCards({
               tone={meta.tone}
               interactive={interactive}
               selected={interactive && selectedStatus === code}
-              onClick={interactive && onStatusPick ? () => onStatusPick(code) : undefined}
+              onClick={
+                interactive && onStatusPick
+                  ? () => onStatusPick(code)
+                  : undefined
+              }
             />
           );
         })}
@@ -266,7 +306,11 @@ export function DeployQueueSummaryCards({
               tone={meta.tone}
               interactive={interactive}
               selected={interactive && selectedStatus === code}
-              onClick={interactive && onStatusPick ? () => onStatusPick(code) : undefined}
+              onClick={
+                interactive && onStatusPick
+                  ? () => onStatusPick(code)
+                  : undefined
+              }
             />
           );
         })}

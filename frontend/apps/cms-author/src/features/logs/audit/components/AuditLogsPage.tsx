@@ -20,21 +20,43 @@ import {
   type AuditLogScopeParam,
   EMPTY_AUDIT_FILTERS,
 } from '@/features/logs/audit/types';
-import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
 import { ExportReasonDialog } from '@/shared/components/ExportReasonDialog';
-import { DatetimeLocalField, SelectField, TextField as Field } from '@/shared/components/FilterControls';
-import { PageSizeSearchRow, PaginationNumberBar, SystemGridToolbar } from '@/shared/components/ListPaging';
+import {
+  DatetimeLocalField,
+  SelectField,
+  TextField as Field,
+} from '@/shared/components/FilterControls';
+import {
+  PageSizeSearchRow,
+  PaginationNumberBar,
+  SystemGridToolbar,
+} from '@/shared/components/ListPaging';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconDownload, IconDownloadArchive, IconX } from '@/shared/components/ui-icons';
+import {
+  IconDownload,
+  IconDownloadArchive,
+  IconX,
+} from '@/shared/components/ui-icons';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
-import { exportReasonDialogTitle, runExportPost } from '@/shared/lib/export-download';
-import { clampPageSize, DEFAULT_PAGE_SIZE, type PageSizeOption } from '@/shared/lib/pagination';
+import {
+  exportReasonDialogTitle,
+  runExportPost,
+} from '@/shared/lib/export-download';
+import {
+  clampPageSize,
+  DEFAULT_PAGE_SIZE,
+  type PageSizeOption,
+} from '@/shared/lib/pagination';
 
 import { apiFetchJson } from '@sunset/api-common';
-import { Button, LoadingState } from '@sunset/ui';
+import { Button } from '@sunset/ui';
 import type { SortingState } from '@tanstack/react-table';
 
 type StackTraceModalState = Readonly<{
@@ -151,24 +173,56 @@ function AuditLogsFilters({
             options={AUDIT_RESOURCE_TYPE_OPTIONS}
           />
         )}
-        <Field label="리소스 ID" value={draft.resourceId} onChange={(v) => onSetField('resourceId', v)} />
+        <Field
+          label="리소스 ID"
+          value={draft.resourceId}
+          onChange={(v) => onSetField('resourceId', v)}
+        />
         {isAccess ? null : (
-          <Field label="리소스 슬러그" value={draft.resourceSlug} onChange={(v) => onSetField('resourceSlug', v)} />
+          <Field
+            label="리소스 슬러그"
+            value={draft.resourceSlug}
+            onChange={(v) => onSetField('resourceSlug', v)}
+          />
         )}
         {isAccess ? null : (
-          <Field label="요청 URI" value={draft.requestUri} onChange={(v) => onSetField('requestUri', v)} />
+          <Field
+            label="요청 URI"
+            value={draft.requestUri}
+            onChange={(v) => onSetField('requestUri', v)}
+          />
         )}
-        <Field label="클라이언트 IP" value={draft.clientIp} onChange={(v) => onSetField('clientIp', v)} />
-        <Field label="User-Agent" value={draft.userAgent} onChange={(v) => onSetField('userAgent', v)} />
+        <Field
+          label="클라이언트 IP"
+          value={draft.clientIp}
+          onChange={(v) => onSetField('clientIp', v)}
+        />
+        <Field
+          label="User-Agent"
+          value={draft.userAgent}
+          onChange={(v) => onSetField('userAgent', v)}
+        />
         <SelectField
           label="HTTP 응답 코드"
           value={draft.responseStatus}
           onChange={(v) => onSetField('responseStatus', v)}
           options={AUDIT_RESPONSE_STATUS_OPTIONS}
         />
-        <Field label="추적 ID" value={draft.traceId} onChange={(v) => onSetField('traceId', v)} />
-        <Field label="에러 코드" value={draft.errorCode} onChange={(v) => onSetField('errorCode', v)} />
-        <Field label="에러 메시지" value={draft.errorMessage} onChange={(v) => onSetField('errorMessage', v)} />
+        <Field
+          label="추적 ID"
+          value={draft.traceId}
+          onChange={(v) => onSetField('traceId', v)}
+        />
+        <Field
+          label="에러 코드"
+          value={draft.errorCode}
+          onChange={(v) => onSetField('errorCode', v)}
+        />
+        <Field
+          label="에러 메시지"
+          value={draft.errorMessage}
+          onChange={(v) => onSetField('errorMessage', v)}
+        />
         <PageSizeSearchRow
           variant="system"
           onReset={onReset}
@@ -180,20 +234,31 @@ function AuditLogsFilters({
   );
 }
 
-export default function AuditLogsPage({ variant = 'work' }: AuditLogsPageProps) {
-  const auditScope: AuditLogScopeParam = variant === 'access' ? 'ACCESS' : 'ALL';
+export default function AuditLogsPage({
+  variant = 'work',
+}: AuditLogsPageProps) {
+  const auditScope: AuditLogScopeParam =
+    variant === 'access' ? 'ACCESS' : 'ALL';
   const listFailTitle =
-    variant === 'access' ? '접근 로그 목록을 불러오지 못했습니다' : '감사 로그 목록을 불러오지 못했습니다';
+    variant === 'access'
+      ? '접근 로그 목록을 불러오지 못했습니다'
+      : '감사 로그 목록을 불러오지 못했습니다';
   const detailFailTitle =
-    variant === 'access' ? '접근 로그를 불러오지 못했습니다' : '감사 로그를 불러오지 못했습니다';
+    variant === 'access'
+      ? '접근 로그를 불러오지 못했습니다'
+      : '감사 로그를 불러오지 못했습니다';
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<PageSizeOption>(DEFAULT_PAGE_SIZE);
   const [draft, setDraft] = useState<AuditLogFilterState>(EMPTY_AUDIT_FILTERS);
-  const [applied, setApplied] = useState<AuditLogFilterState>(EMPTY_AUDIT_FILTERS);
+  const [applied, setApplied] =
+    useState<AuditLogFilterState>(EMPTY_AUDIT_FILTERS);
   /** 검색·초기화 클릭 시 증가 → queryKey 변경으로 동일 조건도 재조회 */
   const [searchSeq, setSearchSeq] = useState(0);
-  const [stackTraceModal, setStackTraceModal] = useState<StackTraceModalState | null>(null);
-  const [snapshotModal, setSnapshotModal] = useState<SnapshotModalState | null>(null);
+  const [stackTraceModal, setStackTraceModal] =
+    useState<StackTraceModalState | null>(null);
+  const [snapshotModal, setSnapshotModal] = useState<SnapshotModalState | null>(
+    null,
+  );
   const [snapshotLoading, setSnapshotLoading] = useState(false);
   const [exportOpen, setExportOpen] = useState<'page' | 'all' | null>(null);
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -218,7 +283,9 @@ export default function AuditLogsPage({ variant = 'work' }: AuditLogsPageProps) 
           responseText: '불러오는 중…',
         });
         try {
-          const r = await apiFetchJson<AuditLogRow>(`/api/admin/logs/audit-logs/${logId}`);
+          const r = await apiFetchJson<AuditLogRow>(
+            `/api/admin/logs/audit-logs/${logId}`,
+          );
           if (!r.success || r.data == null) {
             toast({
               title: detailFailTitle,
@@ -265,7 +332,13 @@ export default function AuditLogsPage({ variant = 'work' }: AuditLogsPageProps) 
           <IconDownload />
           다운로드
         </Button>
-        <Button type="button" variant="outline" size="sm" className="rounded-lg" onClick={() => setExportOpen('all')}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="rounded-lg"
+          onClick={() => setExportOpen('all')}
+        >
           <IconDownloadArchive />
           전체 다운로드
         </Button>
@@ -282,7 +355,7 @@ export default function AuditLogsPage({ variant = 'work' }: AuditLogsPageProps) 
     return { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' } as const;
   }, [sorting]);
 
-  const { data, isLoading, error } = useAuditLogs(
+  const { data, isLoading, error, refetch } = useAuditLogs(
     page,
     pageSize,
     applied,
@@ -348,35 +421,38 @@ export default function AuditLogsPage({ variant = 'work' }: AuditLogsPageProps) 
         onReset={onReset}
       />
 
-      {isLoading ? (
-        <div className="flex min-h-[12rem] items-center justify-center rounded-xl border border-slate-200/90 bg-white shadow-md">
-          <LoadingState />
-        </div>
-      ) : null}
-      {!isLoading && !error ? (
-        <div className="flex flex-col gap-3">
-          <SystemGridToolbar
-            className="mb-0 shrink-0"
-            pageSize={pageSize}
-            onPageSizeChange={onPageSizeChange}
-            page={page}
-            totalPages={totalPages}
-            total={total}
-            rowCount={rows.length}
-          />
-          <SystemDataTable
-            data={rows}
-            columns={auditColumns}
-            getRowId={getRowId}
-            sorting={sorting}
-            onSortingChange={(next) => {
-              setPage(0);
-              setSorting(next);
-            }}
-            manualSorting
-          />
-        </div>
-      ) : null}
+      <div className="flex flex-col gap-3">
+        <SystemGridToolbar
+          className="mb-0 shrink-0"
+          pageSize={pageSize}
+          onPageSizeChange={onPageSizeChange}
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          rowCount={rows.length}
+        />
+        <SystemDataTable
+          data={rows}
+          columns={auditColumns}
+          getRowId={getRowId}
+          loading={isLoading}
+          error={error ? `${listFailTitle}.` : null}
+          onRetry={() => void refetch()}
+          emptyLabel="조건에 맞는 로그가 없습니다."
+          emptyDescription="기간이나 검색 조건을 넓혀 보세요."
+          emptyAction={
+            <Button type="button" variant="outline" size="sm" onClick={onReset}>
+              검색 초기화
+            </Button>
+          }
+          sorting={sorting}
+          onSortingChange={(next) => {
+            setPage(0);
+            setSorting(next);
+          }}
+          manualSorting
+        />
+      </div>
 
       <PaginationNumberBar
         className="shrink-0"
@@ -396,7 +472,15 @@ export default function AuditLogsPage({ variant = 'work' }: AuditLogsPageProps) 
           const mode = exportOpen === 'page' ? 'PAGE' : 'FILTERED_ALL';
           await runExportPost(
             '/api/admin/logs/audit-logs/export',
-            buildAuditExportBody(mode, reason, page, pageSize, applied, auditScope, serverSort),
+            buildAuditExportBody(
+              mode,
+              reason,
+              page,
+              pageSize,
+              applied,
+              auditScope,
+              serverSort,
+            ),
           );
         }}
       />
@@ -410,7 +494,10 @@ export default function AuditLogsPage({ variant = 'work' }: AuditLogsPageProps) 
         {snapshotModal == null ? null : (
           <div className="flex max-h-[88vh] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-              <h2 id="audit-snapshot-title" className="text-sm font-semibold text-slate-900">
+              <h2
+                id="audit-snapshot-title"
+                className="text-sm font-semibold text-slate-900"
+              >
                 요청/응답 스냅샷 · 로그 #{snapshotModal.logId}
               </h2>
               <Button
@@ -427,7 +514,10 @@ export default function AuditLogsPage({ variant = 'work' }: AuditLogsPageProps) 
             </div>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
               <div className="flex min-h-0 flex-col gap-1">
-                <label htmlFor={`audit-req-${snapshotModal.logId}`} className="text-xs font-medium text-slate-600">
+                <label
+                  htmlFor={`audit-req-${snapshotModal.logId}`}
+                  className="text-xs font-medium text-slate-600"
+                >
                   요청
                 </label>
                 <textarea
@@ -439,7 +529,10 @@ export default function AuditLogsPage({ variant = 'work' }: AuditLogsPageProps) 
                 />
               </div>
               <div className="flex min-h-0 flex-col gap-1">
-                <label htmlFor={`audit-res-${snapshotModal.logId}`} className="text-xs font-medium text-slate-600">
+                <label
+                  htmlFor={`audit-res-${snapshotModal.logId}`}
+                  className="text-xs font-medium text-slate-600"
+                >
                   응답
                 </label>
                 <textarea
@@ -464,7 +557,10 @@ export default function AuditLogsPage({ variant = 'work' }: AuditLogsPageProps) 
         {stackTraceModal == null ? null : (
           <div className="flex max-h-[85vh] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-              <h2 id="audit-stacktrace-title" className="text-sm font-semibold text-slate-900">
+              <h2
+                id="audit-stacktrace-title"
+                className="text-sm font-semibold text-slate-900"
+              >
                 stack trace · 로그 #{stackTraceModal.logId}
               </h2>
               <Button

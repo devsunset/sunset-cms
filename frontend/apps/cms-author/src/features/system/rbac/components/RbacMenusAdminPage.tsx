@@ -6,8 +6,14 @@ import { useRouter } from 'next/navigation';
 import { MenuActionsMatrixModal } from '@/features/system/rbac/components/MenuActionsMatrixModal';
 import { MenuDescriptionDialog } from '@/features/system/rbac/components/MenuDescriptionDialog';
 import { RbacMenuMatrixSortableRow } from '@/features/system/rbac/components/RbacMenuMatrixSortableRow';
-import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
-import type { RbacMatrixResponseDto, RbacMenuItemDto } from '@/features/system/rbac/types';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
+import type {
+  RbacMatrixResponseDto,
+  RbacMenuItemDto,
+} from '@/features/system/rbac/types';
 import { menuSupportsExcelExport } from '@/features/system/rbac/utils/menuExcelExport';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
@@ -19,13 +25,17 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import {
+  arrayMove,
+  SortableContext,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
 
 type MenuWithId = RbacMenuItemDto & { id: number };
 import { useToast } from '@/shared/components/toast/ToastProvider';
 
 import { apiFetchJson } from '@sunset/api-common';
-import { cn } from '@sunset/ui';
+import { cn, EmptyState, ErrorState, Input, TableSkeleton } from '@sunset/ui';
 
 const th =
   'whitespace-nowrap border-b border-[#22313f] bg-[#2c3e50] px-2 py-2.5 text-center text-xs font-bold text-white';
@@ -41,6 +51,9 @@ export default function RbacMenusAdminPage() {
   const { push: toast } = useToast();
   const { session, loading: sessionLoading } = useRbacSession();
   const [matrix, setMatrix] = useState<RbacMatrixResponseDto | null>(null);
+  const [matrixLoading, setMatrixLoading] = useState(true);
+  const [matrixError, setMatrixError] = useState<string | null>(null);
+  const [menuKeyword, setMenuKeyword] = useState('');
   const [matrixBusy, setMatrixBusy] = useState(false);
   const [modalMenuId, setModalMenuId] = useState<number | null>(null);
   const [descMenuId, setDescMenuId] = useState<number | null>(null);
@@ -55,9 +68,13 @@ export default function RbacMenusAdminPage() {
   const canUpdate = canPermission(session, 'RBAC_ADMIN', 'UPDATE');
 
   const loadMatrix = useCallback(() => {
-    void apiFetchJson<RbacMatrixResponseDto>('/api/admin/system/rbac/matrix', { credentials: 'same-origin' })
+    setMatrixLoading(true);
+    void apiFetchJson<RbacMatrixResponseDto>('/api/admin/system/rbac/matrix', {
+      credentials: 'same-origin',
+    })
       .then((body) => {
         if (!body.success || !body.data) {
+          setMatrixError('메뉴·권한 매트릭스를 불러오지 못했습니다.');
           toast({
             title: '메뉴·권한 매트릭스를 불러오지 못했습니다',
             description: body.message ?? '매트릭스를 불러오지 못했습니다.',
@@ -65,15 +82,18 @@ export default function RbacMenusAdminPage() {
           });
           return;
         }
+        setMatrixError(null);
         setMatrix(body.data);
       })
-      .catch(() =>
+      .catch(() => {
+        setMatrixError('메뉴·권한 매트릭스를 불러오지 못했습니다.');
         toast({
           title: '메뉴·권한 매트릭스를 불러오지 못했습니다',
           description: '네트워크 오류로 매트릭스를 불러오지 못했습니다.',
           variant: 'destructive',
-        }),
-      );
+        });
+      })
+      .finally(() => setMatrixLoading(false));
   }, [toast]);
 
   useEffect(() => {
@@ -94,22 +114,35 @@ export default function RbacMenusAdminPage() {
     return m;
   }, [matrix]);
 
-  const toggleAccess = async (roleId: string, menuId: number, allowed: boolean) => {
+  const toggleAccess = async (
+    roleId: string,
+    menuId: number,
+    allowed: boolean,
+  ) => {
     if (!canUpdate) return;
-    const roleName = matrix?.roles.find((r) => r.id === roleId)?.name ?? String(roleId);
-    const menuName = matrix?.menus.find((m) => m.id === menuId)?.label ?? String(menuId);
+    const roleName =
+      matrix?.roles.find((r) => r.id === roleId)?.name ?? String(roleId);
+    const menuName =
+      matrix?.menus.find((m) => m.id === menuId)?.label ?? String(menuId);
     const actionText = allowed ? '허용' : '차단';
-    if (!(await confirmAction(`메뉴 접근 권한을 변경하시겠습니까?\n역할: ${roleName}\n메뉴: ${menuName}\n변경: ${actionText}`))) {
+    if (
+      !(await confirmAction(
+        `메뉴 접근 권한을 변경하시겠습니까?\n역할: ${roleName}\n메뉴: ${menuName}\n변경: ${actionText}`,
+      ))
+    ) {
       return;
     }
     setMatrixBusy(true);
     try {
-      const body = await apiFetchJson<unknown>('/api/admin/system/rbac/matrix/access', {
-        method: 'PATCH',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roleId, menuId, allowed }),
-      });
+      const body = await apiFetchJson<unknown>(
+        '/api/admin/system/rbac/matrix/access',
+        {
+          method: 'PATCH',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ roleId, menuId, allowed }),
+        },
+      );
       if (!body.success) {
         toast({
           title: '접근 권한 저장에 실패했습니다',
@@ -146,18 +179,29 @@ export default function RbacMenusAdminPage() {
     allowExport: boolean;
   }): Promise<boolean> => {
     if (!canUpdate) return false;
-    const roleName = matrix?.roles.find((r) => r.id === payload.roleId)?.name ?? String(payload.roleId);
-    const menuName = matrix?.menus.find((m) => m.id === payload.menuId)?.label ?? String(payload.menuId);
-    if (!(await confirmAction(`세부 액션 권한을 저장하시겠습니까?\n역할: ${roleName}\n메뉴: ${menuName}`))) {
+    const roleName =
+      matrix?.roles.find((r) => r.id === payload.roleId)?.name ??
+      String(payload.roleId);
+    const menuName =
+      matrix?.menus.find((m) => m.id === payload.menuId)?.label ??
+      String(payload.menuId);
+    if (
+      !(await confirmAction(
+        `세부 액션 권한을 저장하시겠습니까?\n역할: ${roleName}\n메뉴: ${menuName}`,
+      ))
+    ) {
       return false;
     }
     try {
-      const body = await apiFetchJson<unknown>('/api/admin/system/rbac/matrix/actions', {
-        method: 'PATCH',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      const body = await apiFetchJson<unknown>(
+        '/api/admin/system/rbac/matrix/actions',
+        {
+          method: 'PATCH',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        },
+      );
       if (!body.success) {
         toast({
           title: '세부 권한 저장에 실패했습니다',
@@ -210,7 +254,10 @@ export default function RbacMenusAdminPage() {
     }
   };
 
-  const menusForMatrix = useMemo(() => (matrix?.menus ?? []).filter((m) => m.enabled !== false), [matrix]);
+  const menusForMatrix = useMemo(
+    () => (matrix?.menus ?? []).filter((m) => m.enabled !== false),
+    [matrix],
+  );
 
   const groupBlocks = useMemo((): GroupBlock[] => {
     const map = new Map<string, RbacMenuItemDto[]>();
@@ -238,8 +285,30 @@ export default function RbacMenusAdminPage() {
     return blocks;
   }, [menusForMatrix]);
 
+  const visibleBlocks = useMemo((): GroupBlock[] => {
+    const kw = menuKeyword.trim().toLowerCase();
+    if (kw.length === 0) return groupBlocks;
+    return groupBlocks
+      .map((block) => ({
+        ...block,
+        menus: block.menus.filter(
+          (m) =>
+            m.label.toLowerCase().includes(kw) ||
+            (m.href ?? '').toLowerCase().includes(kw) ||
+            block.groupLabel.toLowerCase().includes(kw),
+        ),
+      }))
+      .filter((block) => block.menus.length > 0);
+  }, [groupBlocks, menuKeyword]);
+  const visibleMenuCount = useMemo(
+    () => visibleBlocks.reduce((sum, b) => sum + b.menus.length, 0),
+    [visibleBlocks],
+  );
+
   const handleDragEnd = async (event: DragEndEvent) => {
     if (!canUpdate) return;
+    // 검색 중에는 일부만 보이므로 순서 변경을 막는다(잘못된 순서 저장 방지).
+    if (menuKeyword.trim().length > 0) return;
     const { active, over } = event;
     if (!over || active.id === over.id) return;
     const activeId = Number(active.id);
@@ -260,17 +329,24 @@ export default function RbacMenusAdminPage() {
     if (oldIndex < 0 || newIndex < 0) return;
     const next = arrayMove(block.menus, oldIndex, newIndex);
     const ids = next.map((m) => m.id).filter((id): id is number => id != null);
-    if (!(await confirmAction(`메뉴 정렬 순서를 저장하시겠습니까?\n그룹: ${glActive}`))) {
+    if (
+      !(await confirmAction(
+        `메뉴 정렬 순서를 저장하시겠습니까?\n그룹: ${glActive}`,
+      ))
+    ) {
       return;
     }
 
     try {
-      const body = await apiFetchJson<unknown>('/api/admin/system/rbac/menus/reorder', {
-        method: 'PATCH',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ groupLabel: glActive, menuIdsInOrder: ids }),
-      });
+      const body = await apiFetchJson<unknown>(
+        '/api/admin/system/rbac/menus/reorder',
+        {
+          method: 'PATCH',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ groupLabel: glActive, menuIdsInOrder: ids }),
+        },
+      );
       if (!body.success) {
         toast({
           title: '메뉴 순서 저장에 실패했습니다',
@@ -316,7 +392,11 @@ export default function RbacMenusAdminPage() {
   }, [descMenuId, matrix]);
 
   if (sessionLoading) {
-    return <p className="text-sm text-slate-500">세션 확인 중…</p>;
+    return (
+      <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm">
+        <TableSkeleton rows={8} columns={6} />
+      </div>
+    );
   }
 
   if (!canRead) {
@@ -327,8 +407,52 @@ export default function RbacMenusAdminPage() {
 
   return (
     <div className="w-full space-y-5">
-      {matrix && (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="w-full max-w-xs">
+          <Input
+            type="search"
+            value={menuKeyword}
+            onChange={(e) => setMenuKeyword(e.target.value)}
+            placeholder="메뉴 이름·경로·그룹 검색"
+            aria-label="메뉴 검색"
+            className="h-9"
+          />
+        </div>
+        <p className="text-sm text-slate-600" aria-live="polite">
+          총{' '}
+          <span className="font-semibold text-slate-800">
+            {visibleMenuCount}
+          </span>
+          개 메뉴
+          {menuKeyword.trim().length > 0
+            ? ' (검색 중에는 순서 변경이 비활성화됩니다)'
+            : null}
+        </p>
+      </div>
+      {matrixLoading && matrix == null ? (
+        <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm">
+          <TableSkeleton rows={8} columns={6} />
+        </div>
+      ) : null}
+      {!matrixLoading && matrixError && matrix == null ? (
+        <div className="rounded-xl border border-slate-200/80 bg-white shadow-sm">
+          <ErrorState title={matrixError} onRetry={loadMatrix} />
+        </div>
+      ) : null}
+      {matrix && visibleBlocks.length === 0 ? (
+        <div className="rounded-xl border border-slate-200/80 bg-white shadow-sm">
+          <EmptyState
+            title="검색 조건에 맞는 메뉴가 없습니다."
+            description="메뉴 이름이나 경로의 일부로 검색해 보세요."
+          />
+        </div>
+      ) : null}
+      {matrix && visibleBlocks.length > 0 && (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
           <div
             className={cn(
               'overflow-x-auto rounded-xl border border-slate-200/80 bg-white shadow-sm',
@@ -353,10 +477,12 @@ export default function RbacMenusAdminPage() {
                 </tr>
               </thead>
               <tbody>
-                {groupBlocks.map((block) => (
+                {visibleBlocks.map((block) => (
                   <SortableContext
                     key={block.groupLabel}
-                    items={block.menus.map((m) => m.id).filter((id): id is number => id != null)}
+                    items={block.menus
+                      .map((m) => m.id)
+                      .filter((id): id is number => id != null)}
                     strategy={verticalListSortingStrategy}
                   >
                     {block.menus
@@ -409,7 +535,9 @@ export default function RbacMenusAdminPage() {
               prev
                 ? {
                     ...prev,
-                    menus: prev.menus.map((m) => (m.id === did ? { ...m, sidebarVisible } : m)),
+                    menus: prev.menus.map((m) =>
+                      m.id === did ? { ...m, sidebarVisible } : m,
+                    ),
                   }
                 : prev,
             );

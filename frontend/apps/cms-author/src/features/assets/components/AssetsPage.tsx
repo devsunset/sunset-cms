@@ -11,7 +11,14 @@
  *
  * API·쿼리스트링 의미는 `services/assets.ts`, React Query 키는 `hooks/useAssets.ts` 등과 대응한다.
  */
-import { type MouseEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  type MouseEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { useSetAdminHeadingOverride } from '@/features/admin-layout/context/AdminHeadingOverrideContext';
@@ -52,7 +59,11 @@ import { DocumentTypeIcon } from '@/features/assets/components/DocumentTypeIcon'
 import { formatBytes } from '@/features/assets/constants/asset-upload-policy';
 import { ASSETS_LIST_COPYWRITING } from '@/features/assets/constants/assets-list-copywriting';
 import { useAccessibleAssetGroups } from '@/features/assets/hooks/useAccessibleAssetGroups';
-import { useBulkAddAssetTags, useBulkDeleteAssets, useBulkRemoveAssetTags } from '@/features/assets/hooks/useAssetBulk';
+import {
+  useBulkAddAssetTags,
+  useBulkDeleteAssets,
+  useBulkRemoveAssetTags,
+} from '@/features/assets/hooks/useAssetBulk';
 import { useAssetFacets } from '@/features/assets/hooks/useAssetFacets';
 import { useAssetFolders } from '@/features/assets/hooks/useAssetFolders';
 import { useAssets } from '@/features/assets/hooks/useAssets';
@@ -70,9 +81,16 @@ import {
   type AssetResponse,
   type AssetUpdateRequest,
 } from '@/features/assets/types/Asset';
-import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
 import { TextField as FilterTextField } from '@/shared/components/FilterControls';
-import { PageSizeSearchRow, PaginationNumberBar, SystemGridToolbar } from '@/shared/components/ListPaging';
+import {
+  PageSizeSearchRow,
+  PaginationNumberBar,
+  SystemGridToolbar,
+} from '@/shared/components/ListPaging';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
 import { useToast } from '@/shared/components/toast/ToastProvider';
@@ -92,7 +110,7 @@ import { confirmAction } from '@/shared/lib/confirm-action';
 import { clampPageSize, type PageSizeOption } from '@/shared/lib/pagination';
 import { codeLabel } from '@/shared/lib/status-labels';
 
-import { Button, Input, Select } from '@sunset/ui';
+import { Button, ErrorState, Input, Select, TableSkeleton } from '@sunset/ui';
 import { useQueryClient } from '@tanstack/react-query';
 
 type ToastVariant = 'success' | 'warning' | 'destructive';
@@ -107,7 +125,9 @@ type ApprovalBadgeSpec = Readonly<{
   Icon: (p: Readonly<{ className?: string }>) => ReactNode;
 }>;
 
-function approvalBadgeSpec(statusRaw: string | null | undefined): ApprovalBadgeSpec {
+function approvalBadgeSpec(
+  statusRaw: string | null | undefined,
+): ApprovalBadgeSpec {
   const s = (statusRaw ?? '').trim().toUpperCase();
   if (s === 'APPROVED') {
     return {
@@ -144,10 +164,13 @@ function approvalBadgeSpec(statusRaw: string | null | undefined): ApprovalBadgeS
   };
 }
 
-function ApprovalStatusBadge(props: Readonly<{ status: string | null | undefined; size?: 'sm' | 'xs' }>) {
+function ApprovalStatusBadge(
+  props: Readonly<{ status: string | null | undefined; size?: 'sm' | 'xs' }>,
+) {
   const spec = approvalBadgeSpec(props.status);
   const size = props.size ?? 'sm';
-  const cls = size === 'xs' ? 'h-6 gap-1 px-2 text-[11px]' : 'h-7 gap-1.5 px-2.5 text-xs';
+  const cls =
+    size === 'xs' ? 'h-6 gap-1 px-2 text-[11px]' : 'h-7 gap-1.5 px-2.5 text-xs';
   return (
     <span
       className={`inline-flex items-center rounded-full border ${spec.className} ${cls} font-medium`}
@@ -190,7 +213,11 @@ function _computeSearchScopeDescription(
   const sc = ASSETS_LIST_COPYWRITING.search;
   if (showGroupNodes) {
     if (viewAllAllowed && groupSelection === GROUP_SELECTION_ALL) {
-      if (selectedYear != null || selectedMonth != null || selectedDay != null) {
+      if (
+        selectedYear != null ||
+        selectedMonth != null ||
+        selectedDay != null
+      ) {
         return sc.scopeAllGroupsWithDate;
       }
       return sc.scopeAllGroups;
@@ -248,7 +275,9 @@ function computeHasNarrowingFilters(input: {
     input.selectedYear != null ||
     input.selectedMonth != null ||
     input.selectedDay != null ||
-    (input.showGroupNodes && input.viewAllAllowed && input.groupSelection !== GROUP_SELECTION_ALL)
+    (input.showGroupNodes &&
+      input.viewAllAllowed &&
+      input.groupSelection !== GROUP_SELECTION_ALL)
   );
 }
 
@@ -311,9 +340,17 @@ function useSyncExpandedFolderTreeEffect(
       return;
     }
     setExpandedYear(latest);
-    const latestMonths = effectiveTree.years.find((y) => y.year === latest)?.months ?? [];
-    setExpandedMonth(latestMonths.length > 0 ? latestMonths.at(-1)?.month ?? '' : '');
-  }, [effectiveTree.latestYear, effectiveTree.years, setExpandedMonth, setExpandedYear]);
+    const latestMonths =
+      effectiveTree.years.find((y) => y.year === latest)?.months ?? [];
+    setExpandedMonth(
+      latestMonths.length > 0 ? (latestMonths.at(-1)?.month ?? '') : '',
+    );
+  }, [
+    effectiveTree.latestYear,
+    effectiveTree.years,
+    setExpandedMonth,
+    setExpandedYear,
+  ]);
 }
 
 function useAssetDetailFromUrlEffect(input: {
@@ -369,7 +406,10 @@ function useAssetDetailFromUrlEffect(input: {
         sp.delete('assetId');
         sp.delete('panel');
         const qs = sp.toString();
-        input.router.replace(qs.length > 0 ? `/admin/assets/list?${qs}` : '/admin/assets/list', { scroll: false });
+        input.router.replace(
+          qs.length > 0 ? `/admin/assets/list?${qs}` : '/admin/assets/list',
+          { scroll: false },
+        );
       });
     return () => {
       cancelled = true;
@@ -432,7 +472,9 @@ async function runBulkDeleteSelected(input: {
   if (!ok) return;
 
   try {
-    const res = await input.bulkDeleteMutation.mutateAsync(Array.from(input.selectedIds));
+    const res = await input.bulkDeleteMutation.mutateAsync(
+      Array.from(input.selectedIds),
+    );
     const failed = res.failed?.length ?? 0;
     if (failed > 0) {
       input.push({
@@ -441,7 +483,10 @@ async function runBulkDeleteSelected(input: {
         variant: 'destructive',
       });
     } else {
-      input.push({ title: `삭제 완료 (${res.succeededIds.length}개)`, variant: 'success' });
+      input.push({
+        title: `삭제 완료 (${res.succeededIds.length}개)`,
+        variant: 'success',
+      });
     }
     input.onClearSelection();
   } catch (e) {
@@ -462,7 +507,10 @@ async function saveAssetTagsReplaceMode(input: {
   readonly selectedAssetInPage: AssetResponse;
   readonly tagsText: string;
   readonly updateMutation: {
-    mutateAsync: (args: { id: number; body: AssetUpdateRequest }) => Promise<unknown>;
+    mutateAsync: (args: {
+      id: number;
+      body: AssetUpdateRequest;
+    }) => Promise<unknown>;
   };
   readonly setTagsModalOpen: (open: boolean) => void;
 }): Promise<void> {
@@ -517,8 +565,14 @@ async function saveAssetTagsBulkMode(input: {
   try {
     const res =
       input.tagsEditMode === 'remove'
-        ? await input.bulkRemoveTagsMutation.mutateAsync({ ids: input.ids, tags: input.tags })
-        : await input.bulkAddTagsMutation.mutateAsync({ ids: input.ids, tags: input.tags });
+        ? await input.bulkRemoveTagsMutation.mutateAsync({
+            ids: input.ids,
+            tags: input.tags,
+          })
+        : await input.bulkAddTagsMutation.mutateAsync({
+            ids: input.ids,
+            tags: input.tags,
+          });
     const failed = res.failed?.length ?? 0;
     if (failed > 0) {
       input.push({
@@ -527,7 +581,10 @@ async function saveAssetTagsBulkMode(input: {
         variant: 'destructive',
       });
     } else {
-      input.push({ title: `태그가 ${input.opLabel}되었습니다.`, variant: 'success' });
+      input.push({
+        title: `태그가 ${input.opLabel}되었습니다.`,
+        variant: 'success',
+      });
     }
     input.setTagsModalOpen(false);
   } catch (e) {
@@ -542,7 +599,12 @@ async function saveAssetTagsBulkMode(input: {
 type TreeDay = { year: string; month: string; day: string; count: number };
 type TreeMonth = { month: string; count: number; days: TreeDay[] };
 type TreeYear = { year: string; count: number; months: TreeMonth[] };
-type EffectiveTree = { years: TreeYear[]; latestYear: string; latestMonth: string; total: number };
+type EffectiveTree = {
+  years: TreeYear[];
+  latestYear: string;
+  latestMonth: string;
+  total: number;
+};
 
 /** 폴더 API 노드(그룹×날짜×건수)를 연→월→일 트리로 합산. `GROUP_SELECTION_ALL`이면 전체 그룹 합침. */
 
@@ -565,7 +627,12 @@ function buildEffectiveTree(
     if (cur) {
       byYMD.set(key, { ...cur, count: cur.count + (n.count ?? 0) });
     } else {
-      byYMD.set(key, { year: n.year, month: n.month, day: n.day, count: n.count ?? 0 });
+      byYMD.set(key, {
+        year: n.year,
+        month: n.month,
+        day: n.day,
+        count: n.count ?? 0,
+      });
     }
   }
 
@@ -579,13 +646,15 @@ function buildEffectiveTree(
 
   const years: TreeYear[] = [...yearsMap.entries()]
     .map(([year, monthsMap]) => {
-      const months: TreeMonth[] = [...monthsMap.entries()].map(([month, daysArr]) => {
-        const days = [...daysArr].sort((a, b) =>
-          (a.day ?? '').localeCompare(b.day ?? ''),
-        );
-        const monthCount = days.reduce((s, x) => s + x.count, 0);
-        return { month, count: monthCount, days };
-      });
+      const months: TreeMonth[] = [...monthsMap.entries()].map(
+        ([month, daysArr]) => {
+          const days = [...daysArr].sort((a, b) =>
+            (a.day ?? '').localeCompare(b.day ?? ''),
+          );
+          const monthCount = days.reduce((s, x) => s + x.count, 0);
+          return { month, count: monthCount, days };
+        },
+      );
 
       months.sort((a, b) => a.month.localeCompare(b.month));
       const yearCount = months.reduce((s, m) => s + m.count, 0);
@@ -596,7 +665,9 @@ function buildEffectiveTree(
   const lastYear = years.at(-1);
   const latestYear = lastYear?.year ?? '';
   const latestMonth =
-    lastYear != null && lastYear.months.length > 0 ? lastYear.months.at(-1)?.month ?? '' : '';
+    lastYear != null && lastYear.months.length > 0
+      ? (lastYear.months.at(-1)?.month ?? '')
+      : '';
 
   return { years, latestYear, latestMonth, total };
 }
@@ -614,7 +685,9 @@ function FolderTreeDayButton({
     <button
       type="button"
       className={`flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-xs ${
-        selected ? 'bg-blue-100 text-blue-700' : 'hover:bg-slate-50 text-slate-600'
+        selected
+          ? 'bg-blue-100 text-blue-700'
+          : 'text-slate-600 hover:bg-slate-50'
       }`}
       onClick={() => onSelect(day)}
     >
@@ -657,7 +730,11 @@ function FolderTreeMonthsList({
               onClick={() => onMonthHeaderClick(year, m.month)}
             >
               <span className="text-slate-700">{m.month}</span>
-              <span className={`${COUNT_BADGE_BASE} ${isExpanded ? COUNT_BADGE_ACTIVE : ''}`}>{m.count}</span>
+              <span
+                className={`${COUNT_BADGE_BASE} ${isExpanded ? COUNT_BADGE_ACTIVE : ''}`}
+              >
+                {m.count}
+              </span>
             </button>
             {isExpanded ? (
               <div className="mt-1 space-y-1 pl-2">
@@ -666,7 +743,9 @@ function FolderTreeMonthsList({
                     key={`${d.year}-${d.month}-${d.day}`}
                     day={d}
                     selected={
-                      selectedYear === d.year && selectedMonth === d.month && selectedDay === d.day
+                      selectedYear === d.year &&
+                      selectedMonth === d.month &&
+                      selectedDay === d.day
                     }
                     onSelect={onDaySelect}
                   />
@@ -713,7 +792,9 @@ function FolderTreeYearsList({
             onClick={() => onYearClick(y)}
           >
             <span className="font-medium">{y.year}</span>
-            <span className={`${COUNT_BADGE_BASE} ${expandedYear === y.year ? COUNT_BADGE_ACTIVE : ''}`}>
+            <span
+              className={`${COUNT_BADGE_BASE} ${expandedYear === y.year ? COUNT_BADGE_ACTIVE : ''}`}
+            >
               {y.count}
             </span>
           </button>
@@ -760,7 +841,9 @@ function AssetCard({
 }>) {
   const mimeLower = (asset.mimeType ?? '').toLowerCase();
   const isImage = mimeLower.startsWith('image/');
-  const [previewTier, setPreviewTier] = useState<'rendition' | 'original' | 'failed'>('rendition');
+  const [previewTier, setPreviewTier] = useState<
+    'rendition' | 'original' | 'failed'
+  >('rendition');
 
   useEffect(() => {
     setPreviewTier('rendition');
@@ -769,7 +852,9 @@ function AssetCard({
   const uploadWebpVariant = (() => {
     const raw = asset.technicalMetadata?.derivatives;
     if (!Array.isArray(raw)) return null;
-    const pickVariantByKey = (predicate: (key: string) => boolean): string | null => {
+    const pickVariantByKey = (
+      predicate: (key: string) => boolean,
+    ): string | null => {
       for (const item of raw) {
         if (typeof item !== 'object' || item === null) continue;
         const rec = item as { key?: unknown };
@@ -787,7 +872,11 @@ function AssetCard({
     for (const item of raw) {
       if (typeof item !== 'object' || item === null) continue;
       const rec = item as { kind?: unknown; key?: unknown };
-      if (rec.kind === 'upload_webp' && typeof rec.key === 'string' && rec.key.includes('/')) {
+      if (
+        rec.kind === 'upload_webp' &&
+        typeof rec.key === 'string' &&
+        rec.key.includes('/')
+      ) {
         const last = rec.key.split('/').pop();
         if (last != null && last.length > 0) return last;
       }
@@ -822,7 +911,11 @@ function AssetCard({
             {isImage && previewTier !== 'failed' ? (
               <picture>
                 {webpThumbUrl == null ? null : (
-                  <source type="image/webp" srcSet={webpThumbUrl} sizes={cardSizes} />
+                  <source
+                    type="image/webp"
+                    srcSet={webpThumbUrl}
+                    sizes={cardSizes}
+                  />
                 )}
                 {/* 세션 쿠키 기반 /api/admin/assets/... 프록시(302) 경로 — next/image 도메인 설정보다 단순 */}
                 <img
@@ -836,7 +929,8 @@ function AssetCard({
                   loading="lazy"
                   onError={() => {
                     if (previewTier === 'rendition') setPreviewTier('original');
-                    else if (previewTier === 'original') setPreviewTier('failed');
+                    else if (previewTier === 'original')
+                      setPreviewTier('failed');
                   }}
                 />
               </picture>
@@ -858,8 +952,12 @@ function AssetCard({
         </div>
 
         <div className="mt-3 text-left">
-          <h2 className="truncate text-sm font-medium">{asset.title?.trim() ? asset.title : asset.originalName}</h2>
-          <p className="mt-1 text-xs text-slate-500">{formatBytes(asset.fileSize)}</p>
+          <h2 className="truncate text-sm font-medium">
+            {asset.title?.trim() ? asset.title : asset.originalName}
+          </h2>
+          <p className="mt-1 text-xs text-slate-500">
+            {formatBytes(asset.fileSize)}
+          </p>
         </div>
       </button>
       <AssetSingleSelectionOverlay
@@ -875,7 +973,11 @@ function AssetCard({
 
 function AssetListLoadingSkeleton() {
   return (
-    <div className="space-y-2" aria-busy="true" aria-label="자산 목록을 불러오는 중">
+    <div
+      className="space-y-2"
+      aria-busy="true"
+      aria-label="자산 목록을 불러오는 중"
+    >
       {['a', 'b', 'c', 'd', 'e', 'f'].map((k) => (
         <div key={k} className="h-12 animate-pulse rounded-lg bg-slate-100" />
       ))}
@@ -891,7 +993,10 @@ function AssetGridLoadingSkeleton() {
       aria-label="자산 목록을 불러오는 중"
     >
       {['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((k) => (
-        <div key={k} className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm">
+        <div
+          key={k}
+          className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-sm"
+        >
           <div className="h-36 animate-pulse bg-slate-100" />
           <div className="space-y-2 p-3">
             <div className="h-3 w-[85%] animate-pulse rounded bg-slate-100" />
@@ -974,7 +1079,11 @@ function renderAssetGridSection(params: {
   emptyStateHint?: ReactNode;
 }): ReactNode {
   if (params.isLoading) {
-    return params.viewMode === 'list' ? <AssetListLoadingSkeleton /> : <AssetGridLoadingSkeleton />;
+    return params.viewMode === 'list' ? (
+      <AssetListLoadingSkeleton />
+    ) : (
+      <AssetGridLoadingSkeleton />
+    );
   }
   if (params.items.length === 0) {
     const narrowed = params.emptyListKind === 'narrowed';
@@ -987,14 +1096,18 @@ function renderAssetGridSection(params: {
         <p className="mt-1 text-xs text-slate-500">
           {narrowed ? empty.noMatchesSubtitle : empty.libraryEmptySubtitle}
         </p>
-        {params.emptyStateHint ? <div className="mt-4">{params.emptyStateHint}</div> : null}
+        {params.emptyStateHint ? (
+          <div className="mt-4">{params.emptyStateHint}</div>
+        ) : null}
       </div>
     );
   }
   if (params.viewMode === 'list') {
     return (
       <div className="space-y-2">
-        <div className={`${ASSET_LIST_ROW_GRID_CLASS} ${ASSET_LIST_HEADER_ROW_CLASS} min-w-0`}>
+        <div
+          className={`${ASSET_LIST_ROW_GRID_CLASS} ${ASSET_LIST_HEADER_ROW_CLASS} min-w-0`}
+        >
           <AssetListSortableColumnHeader
             label="제목"
             field="NAME"
@@ -1002,9 +1115,7 @@ function renderAssetGridSection(params: {
             sortDir={params.sortDir}
             onSort={params.onListHeaderSort}
           />
-          <div
-            className="flex min-h-8 min-w-0 items-center truncate text-xs font-medium text-slate-500"
-          >
+          <div className="flex min-h-8 min-w-0 items-center truncate text-xs font-medium text-slate-500">
             MIME
           </div>
           <AssetListSortableColumnHeader
@@ -1022,14 +1133,10 @@ function renderAssetGridSection(params: {
             sortDir={params.sortDir}
             onSort={params.onListHeaderSort}
           />
-          <div
-            className="flex min-h-8 min-w-0 items-center truncate text-xs font-medium text-slate-500"
-          >
+          <div className="flex min-h-8 min-w-0 items-center truncate text-xs font-medium text-slate-500">
             승인
           </div>
-          <div
-            className="flex min-h-8 min-w-0 items-center truncate text-xs font-medium text-slate-500"
-          >
+          <div className="flex min-h-8 min-w-0 items-center truncate text-xs font-medium text-slate-500">
             처리
           </div>
         </div>
@@ -1041,7 +1148,9 @@ function renderAssetGridSection(params: {
               selected={params.selectedIds.has(a.id)}
               onAssetActivate={params.onAssetActivate}
               suppressOpenClick={params.suppressOpenClick}
-              showSingleOverlay={params.selectedCount === 1 && params.selectedIds.has(a.id)}
+              showSingleOverlay={
+                params.selectedCount === 1 && params.selectedIds.has(a.id)
+              }
               onOpenDetailsFromRow={() => params.openDetail(a)}
               onDeleteSelectedForRow={() => params.onDeleteSelected()}
             />
@@ -1059,7 +1168,9 @@ function renderAssetGridSection(params: {
           selected={params.selectedIds.has(a.id)}
           onAssetActivate={params.onAssetActivate}
           suppressOpenClick={params.suppressOpenClick}
-          showSingleOverlay={params.selectedCount === 1 && params.selectedIds.has(a.id)}
+          showSingleOverlay={
+            params.selectedCount === 1 && params.selectedIds.has(a.id)
+          }
           onOpenDetailsFromCard={() => params.openDetail(a)}
           onDeleteSelectedForCard={() => params.onDeleteSelected()}
         />
@@ -1086,7 +1197,9 @@ function AssetListRow({
   onDeleteSelectedForRow: () => void | Promise<void>;
 }>) {
   const title = asset.title?.trim() ? asset.title : asset.originalName;
-  const processing = asset.processingState ? codeLabel(asset.processingState) : '—';
+  const processing = asset.processingState
+    ? codeLabel(asset.processingState)
+    : '—';
 
   return (
     <div className="relative w-full">
@@ -1105,7 +1218,10 @@ function AssetListRow({
       >
         <div className={`${ASSET_LIST_ROW_GRID_CLASS} min-w-0 pr-0`}>
           <div className="flex min-h-8 min-w-0 items-center overflow-hidden">
-            <span className="block w-full truncate text-sm font-medium leading-tight text-slate-900" title={title}>
+            <span
+              className="block w-full truncate text-sm font-medium leading-tight text-slate-900"
+              title={title}
+            >
               {title}
             </span>
           </div>
@@ -1155,22 +1271,41 @@ function AssetDeleteConfirmModal({
   const { push } = useToast();
 
   const isError = deleteMutation.isError;
-  useToastMutationError(isError, deleteMutation.error, { title: '삭제에 실패했습니다' });
+  useToastMutationError(isError, deleteMutation.error, {
+    title: '삭제에 실패했습니다',
+  });
 
   if (!open || asset == null) return null;
 
   return (
-    <ModalShell open={open} ariaLabelledBy="asset-delete-title" onClose={onClose} innerClassName="w-[min(100vw-2rem,26rem)]">
+    <ModalShell
+      open={open}
+      ariaLabelledBy="asset-delete-title"
+      onClose={onClose}
+      innerClassName="w-[min(100vw-2rem,26rem)]"
+    >
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
-        <h2 id="asset-delete-title" className="text-base font-semibold text-slate-900">
+        <h2
+          id="asset-delete-title"
+          className="text-base font-semibold text-slate-900"
+        >
           자산 삭제
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          <span className="font-medium text-slate-800">{asset.originalName}</span> 을(를) 삭제합니다. 되돌릴 수 없습니다.
+          <span className="font-medium text-slate-800">
+            {asset.originalName}
+          </span>{' '}
+          을(를) 삭제합니다. 되돌릴 수 없습니다.
         </p>
 
         <div className="mt-4 flex justify-end gap-2">
-          <Button variant="outline" size="sm" className="rounded-lg" onClick={onClose} disabled={deleteMutation.isPending}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-lg"
+            onClick={onClose}
+            disabled={deleteMutation.isPending}
+          >
             <IconX className="mr-1 h-4 w-4" aria-hidden />
             취소
           </Button>
@@ -1225,7 +1360,13 @@ function AssetGridEmptyStateHintView(
           <IconRotateCcw className="mr-1 h-4 w-4" aria-hidden />
           {ASSETS_LIST_COPYWRITING.filterReset.quickOnly}
         </Button>
-        <Button type="button" variant="outline" size="sm" className="rounded-lg" onClick={props.onFullReset}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="rounded-lg"
+          onClick={props.onFullReset}
+        >
           <IconRotateCcw className="mr-1 h-4 w-4" aria-hidden />
           {ASSETS_LIST_COPYWRITING.filterReset.fullReset}
         </Button>
@@ -1234,7 +1375,12 @@ function AssetGridEmptyStateHintView(
   }
   if (props.canCreate) {
     return (
-      <Button size="sm" className="rounded-lg" type="button" onClick={props.onOpenUpload}>
+      <Button
+        size="sm"
+        className="rounded-lg"
+        type="button"
+        onClick={props.onOpenUpload}
+      >
         <IconPlus className="mr-1 h-4 w-4" aria-hidden />
         {ASSETS_LIST_COPYWRITING.empty.firstAssetCta}
       </Button>
@@ -1269,7 +1415,11 @@ function AssetsPageStorageRail(
     onFolderMonthClick: (year: string, month: string) => void;
     onFolderDaySelect: (d: TreeDay) => void;
     onFolderYearClickForGroup: (groupCode: string, y: TreeYear) => void;
-    onFolderMonthClickForGroup: (groupCode: string, year: string, month: string) => void;
+    onFolderMonthClickForGroup: (
+      groupCode: string,
+      year: string,
+      month: string,
+    ) => void;
     onFolderDaySelectForGroup: (groupCode: string, d: TreeDay) => void;
   }>,
 ) {
@@ -1277,12 +1427,21 @@ function AssetsPageStorageRail(
     <aside className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
-          <h3 className="text-sm font-semibold tracking-tight text-slate-900">저장소</h3>
+          <h3 className="text-sm font-semibold tracking-tight text-slate-900">
+            저장소
+          </h3>
           {ASSETS_LIST_COPYWRITING.railStorage.intro.length > 0 ? (
-            <p className="mt-0.5 text-[11px] text-slate-500">{ASSETS_LIST_COPYWRITING.railStorage.intro}</p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              {ASSETS_LIST_COPYWRITING.railStorage.intro}
+            </p>
           ) : null}
         </div>
-        <Button variant="outline" size="sm" className="shrink-0 rounded-lg px-3" onClick={props.onResetSelection}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0 rounded-lg px-3"
+          onClick={props.onResetSelection}
+        >
           <IconRotateCcw className="mr-1 h-4 w-4" aria-hidden />
           전체
         </Button>
@@ -1322,13 +1481,20 @@ function AssetsPageStorageRail(
                 props.selectedMonth == null &&
                 props.selectedDay == null;
               return (
-                <div key={code} className="mt-2 border-t border-slate-100 pt-2 first:mt-0 first:border-t-0 first:pt-0">
+                <div
+                  key={code}
+                  className="mt-2 border-t border-slate-100 pt-2 first:mt-0 first:border-t-0 first:pt-0"
+                >
                   <div className="flex min-w-0 items-start gap-1">
                     <button
                       type="button"
                       className="mt-1 shrink-0 rounded-md p-1 text-slate-500 outline-none transition hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-ring"
                       aria-expanded={railExpanded}
-                      aria-label={railExpanded ? `${label} 하위 날짜 접기` : `${label} 하위 날짜 펼치기`}
+                      aria-label={
+                        railExpanded
+                          ? `${label} 하위 날짜 접기`
+                          : `${label} 하위 날짜 펼치기`
+                      }
                       onClick={() => {
                         props.onToggleGroupRailExpanded(code);
                       }}
@@ -1341,14 +1507,18 @@ function AssetsPageStorageRail(
                     <button
                       type="button"
                       className={`flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-ring ${
-                        groupRowActive ? 'bg-blue-50 text-blue-700' : 'text-slate-800 hover:bg-slate-50'
+                        groupRowActive
+                          ? 'bg-blue-50 text-blue-700'
+                          : 'text-slate-800 hover:bg-slate-50'
                       }`}
                       onClick={() => {
                         props.onSelectGroupFilterOnly(code);
                       }}
                     >
                       <span className="truncate font-medium">{label}</span>
-                      <span className={`${COUNT_BADGE_BASE} ${groupRowActive ? COUNT_BADGE_ACTIVE : ''}`}>
+                      <span
+                        className={`${COUNT_BADGE_BASE} ${groupRowActive ? COUNT_BADGE_ACTIVE : ''}`}
+                      >
                         {treeForGroup.total}
                       </span>
                     </button>
@@ -1427,7 +1597,10 @@ function useAssetsPageMainModel() {
   const { push } = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const safeSearchParams = useMemo<SearchParamsLike>(() => searchParams ?? new URLSearchParams(), [searchParams]);
+  const safeSearchParams = useMemo<SearchParamsLike>(
+    () => searchParams ?? new URLSearchParams(),
+    [searchParams],
+  );
   const deleteMutation = useDeleteAsset();
   const updateMutation = useUpdateAsset();
   const bulkDeleteMutation = useBulkDeleteAssets();
@@ -1441,14 +1614,18 @@ function useAssetsPageMainModel() {
   const viewAllAllowed = accessibleGroupsQuery.data?.viewAllAllowed ?? false;
   const showGroupNodes = accessibleCodes.length > 1;
   const canCreate =
-    canPermission(session, 'ASSET_EDIT', 'CREATE') || canPermission(session, 'ASSET', 'CREATE');
+    canPermission(session, 'ASSET_EDIT', 'CREATE') ||
+    canPermission(session, 'ASSET', 'CREATE');
   const canEdit =
-    canPermission(session, 'ASSET_EDIT', 'UPDATE') || canPermission(session, 'ASSET', 'UPDATE');
+    canPermission(session, 'ASSET_EDIT', 'UPDATE') ||
+    canPermission(session, 'ASSET', 'UPDATE');
   const canDelete =
-    canPermission(session, 'ASSET_TRASH', 'DELETE') || canPermission(session, 'ASSET', 'DELETE');
+    canPermission(session, 'ASSET_TRASH', 'DELETE') ||
+    canPermission(session, 'ASSET', 'DELETE');
   const canReadTrashNav = canPermission(session, 'ASSET_TRASH', 'READ');
 
-  const [groupSelection, setGroupSelection] = useState<string>(GROUP_SELECTION_ALL);
+  const [groupSelection, setGroupSelection] =
+    useState<string>(GROUP_SELECTION_ALL);
   const [selectedYear, setSelectedYear] = useState<string | null>(null);
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
@@ -1456,11 +1633,16 @@ function useAssetsPageMainModel() {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<PageSizeOption>(20);
 
-  const [filterDraft, setFilterDraft] = useState<AssetListSearchFilters>(EMPTY_ASSET_LIST_SEARCH_FILTERS);
-  const [filterApplied, setFilterApplied] = useState<AssetListSearchFilters>(EMPTY_ASSET_LIST_SEARCH_FILTERS);
+  const [filterDraft, setFilterDraft] = useState<AssetListSearchFilters>(
+    EMPTY_ASSET_LIST_SEARCH_FILTERS,
+  );
+  const [filterApplied, setFilterApplied] = useState<AssetListSearchFilters>(
+    EMPTY_ASSET_LIST_SEARCH_FILTERS,
+  );
   const syncFromUrlKey = safeSearchParams.toString();
   useEffect(() => {
-    const filters = readAssetListSearchFiltersFromSearchParams(safeSearchParams);
+    const filters =
+      readAssetListSearchFiltersFromSearchParams(safeSearchParams);
     setFilterDraft(filters);
     setFilterApplied(filters);
     applyAssetListTreeParamsFromSearchParams(safeSearchParams, {
@@ -1483,7 +1665,10 @@ function useAssetsPageMainModel() {
   const syncDetailUrl = useCallback(
     (assetId: number | null, tab: AssetDetailPanelTabKey) => {
       const qs = replaceListUrlWithDetailParams(safeSearchParams, assetId, tab);
-      router.replace(qs.length > 0 ? `/admin/assets/list?${qs}` : '/admin/assets/list', { scroll: false });
+      router.replace(
+        qs.length > 0 ? `/admin/assets/list?${qs}` : '/admin/assets/list',
+        { scroll: false },
+      );
     },
     [router, safeSearchParams],
   );
@@ -1501,9 +1686,12 @@ function useAssetsPageMainModel() {
     [showGroupNodes, updateQuery],
   );
 
-  const updateFilterDraft = useCallback((patch: Partial<AssetListSearchFilters>) => {
-    setFilterDraft((prev) => ({ ...prev, ...patch }));
-  }, []);
+  const updateFilterDraft = useCallback(
+    (patch: Partial<AssetListSearchFilters>) => {
+      setFilterDraft((prev) => ({ ...prev, ...patch }));
+    },
+    [],
+  );
 
   const onSearchFilters = useCallback(() => {
     setFilterApplied(filterDraft);
@@ -1538,11 +1726,16 @@ function useAssetsPageMainModel() {
   }, []);
 
   const [detailOpen, setDetailOpen] = useState(false);
-  const [selectedAsset, setSelectedAsset] = useState<AssetResponse | null>(null);
-  const [detailTab, setDetailTab] = useState<AssetDetailPanelTabKey>('metadata');
+  const [selectedAsset, setSelectedAsset] = useState<AssetResponse | null>(
+    null,
+  );
+  const [detailTab, setDetailTab] =
+    useState<AssetDetailPanelTabKey>('metadata');
   const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const [selectedIds, setSelectedIds] = useState<ReadonlySet<number>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<number>>(
+    new Set(),
+  );
   const selectedCount = selectedIds.size;
 
   const [viewMode, setViewMode] = useState<AssetListViewMode>('grid');
@@ -1563,7 +1756,9 @@ function useAssetsPageMainModel() {
   );
 
   const foldersQuery = useAssetFolders();
-  useToastQueryError(foldersQuery.error, { title: '폴더 트리를 불러오지 못했습니다' });
+  useToastQueryError(foldersQuery.error, {
+    title: '폴더 트리를 불러오지 못했습니다',
+  });
 
   const effectiveTree = useMemo(
     () => buildEffectiveTree(foldersQuery.data ?? [], groupSelection),
@@ -1576,7 +1771,11 @@ function useAssetsPageMainModel() {
   );
 
   const groupCodeToLabel = useMemo(
-    () => buildGroupCodeToLabelMap(accessibleGroupsQuery.data, foldersQuery.data ?? []),
+    () =>
+      buildGroupCodeToLabelMap(
+        accessibleGroupsQuery.data,
+        foldersQuery.data ?? [],
+      ),
     [accessibleGroupsQuery.data, foldersQuery.data],
   );
 
@@ -1584,14 +1783,20 @@ function useAssetsPageMainModel() {
   const [expandedYear, setExpandedYear] = useState<string>('');
   const [expandedMonth, setExpandedMonth] = useState<string>('');
 
-  const [expandedGroupCodesInRail, setExpandedGroupCodesInRail] = useState<ReadonlySet<string>>(
-    () => new Set(),
+  const [expandedGroupCodesInRail, setExpandedGroupCodesInRail] = useState<
+    ReadonlySet<string>
+  >(() => new Set());
+
+  useSyncExpandedFolderTreeEffect(
+    effectiveTree,
+    setExpandedYear,
+    setExpandedMonth,
   );
 
-  useSyncExpandedFolderTreeEffect(effectiveTree, setExpandedYear, setExpandedMonth);
-
   const groupCodeParam: string | undefined =
-    showGroupNodes && groupSelection !== GROUP_SELECTION_ALL ? groupSelection : undefined;
+    showGroupNodes && groupSelection !== GROUP_SELECTION_ALL
+      ? groupSelection
+      : undefined;
 
   const assetsQuery = useAssets({
     page,
@@ -1609,7 +1814,9 @@ function useAssetsPageMainModel() {
     sortBy,
     sortDir,
   });
-  useToastQueryError(assetsQuery.error, { title: '자산 목록을 불러오지 못했습니다' });
+  useToastQueryError(assetsQuery.error, {
+    title: '자산 목록을 불러오지 못했습니다',
+  });
 
   const facetsQuery = useAssetFacets({
     groupCode: groupCodeParam,
@@ -1623,7 +1830,9 @@ function useAssetsPageMainModel() {
     uploadedDateFrom: filterApplied.uploadedDateFrom,
     uploadedDateTo: filterApplied.uploadedDateTo,
   });
-  useToastQueryError(facetsQuery.error, { title: 'facet을 불러오지 못했습니다' });
+  useToastQueryError(facetsQuery.error, {
+    title: 'facet을 불러오지 못했습니다',
+  });
 
   const list = assetsQuery.data;
   const items = useMemo(() => list?.items ?? [], [list?.items]);
@@ -1675,19 +1884,37 @@ function useAssetsPageMainModel() {
   useEffect(() => {
     // 필터/페이지가 바뀌면 선택 상태는 초기화한다(다른 컨텍스트의 자산에 실수로 액션 방지).
     setSelectedIds(new Set());
-  }, [page, groupSelection, selectedYear, selectedMonth, selectedDay, filterApplied, sortBy, sortDir]);
+  }, [
+    page,
+    groupSelection,
+    selectedYear,
+    selectedMonth,
+    selectedDay,
+    filterApplied,
+    sortBy,
+    sortDir,
+  ]);
 
   useEffect(() => {
     // 폴더 선택이 바뀌면 목록 페이지 리셋
     setPage(0);
-  }, [groupSelection, selectedYear, selectedMonth, selectedDay, sortBy, sortDir]);
+  }, [
+    groupSelection,
+    selectedYear,
+    selectedMonth,
+    selectedDay,
+    sortBy,
+    sortDir,
+  ]);
 
   useEffect(() => {
     const d = accessibleGroupsQuery.data;
     if (!d || !accessibleGroupsQuery.isSuccess) return;
     if (d.viewAllAllowed) return;
     if (d.codes.length <= 1) return;
-    setGroupSelection((prev) => (prev === GROUP_SELECTION_ALL ? d.codes[0] : prev));
+    setGroupSelection((prev) =>
+      prev === GROUP_SELECTION_ALL ? d.codes[0] : prev,
+    );
   }, [accessibleGroupsQuery.data, accessibleGroupsQuery.isSuccess]);
 
   useEffect(() => {
@@ -1704,7 +1931,9 @@ function useAssetsPageMainModel() {
     const d = accessibleGroupsQuery.data;
     const allowAll = d?.viewAllAllowed ?? false;
     const codes = d?.codes ?? [];
-    const nextGs = allowAll ? GROUP_SELECTION_ALL : (codes[0] ?? GROUP_SELECTION_ALL);
+    const nextGs = allowAll
+      ? GROUP_SELECTION_ALL
+      : (codes[0] ?? GROUP_SELECTION_ALL);
     setGroupSelection(nextGs);
     setSelectedYear(null);
     setSelectedMonth(null);
@@ -1720,7 +1949,9 @@ function useAssetsPageMainModel() {
     const next = new URLSearchParams(safeSearchParams.toString());
     next.delete('upload');
     const qs = next.toString();
-    router.replace(qs.length > 0 ? `/admin/assets/list?${qs}` : '/admin/assets/list');
+    router.replace(
+      qs.length > 0 ? `/admin/assets/list?${qs}` : '/admin/assets/list',
+    );
   }, [router, safeSearchParams]);
 
   const openDetail = useCallback(
@@ -1793,7 +2024,9 @@ function useAssetsPageMainModel() {
 
   const [tagsModalOpen, setTagsModalOpen] = useState(false);
   const [tagsText, setTagsText] = useState('');
-  const [tagsEditMode, setTagsEditMode] = useState<'replace' | 'add' | 'remove'>('replace');
+  const [tagsEditMode, setTagsEditMode] = useState<
+    'replace' | 'add' | 'remove'
+  >('replace');
 
   useEffect(() => {
     if (!tagsModalOpen) return;
@@ -1812,13 +2045,23 @@ function useAssetsPageMainModel() {
       return;
     }
     if (selectedCount === 0) {
-      push({ title: '태그를 편집할 자산을 선택해 주세요.', variant: 'warning' });
+      push({
+        title: '태그를 편집할 자산을 선택해 주세요.',
+        variant: 'warning',
+      });
       return;
     }
 
-    if (selectedCount === 1 && selectedAssetInPage && tagsEditMode === 'replace') {
+    if (
+      selectedCount === 1 &&
+      selectedAssetInPage &&
+      tagsEditMode === 'replace'
+    ) {
       if (!selectedAssetInPage.altText?.trim()) {
-        push({ title: 'alt_text가 비어 있어 태그를 저장할 수 없습니다.', variant: 'warning' });
+        push({
+          title: 'alt_text가 비어 있어 태그를 저장할 수 없습니다.',
+          variant: 'warning',
+        });
         return;
       }
       const ok = await confirmAction(
@@ -1863,7 +2106,7 @@ function useAssetsPageMainModel() {
     setSelectedYear(y.year);
     setSelectedMonth(null);
     setSelectedDay(null);
-    setExpandedMonth(y.months.length > 0 ? y.months.at(-1)?.month ?? '' : '');
+    setExpandedMonth(y.months.length > 0 ? (y.months.at(-1)?.month ?? '') : '');
     pushFolderToUrl(groupSelection, y.year, null, null);
   };
 
@@ -1916,11 +2159,15 @@ function useAssetsPageMainModel() {
     setSelectedYear(y.year);
     setSelectedMonth(null);
     setSelectedDay(null);
-    setExpandedMonth(y.months.length > 0 ? y.months.at(-1)?.month ?? '' : '');
+    setExpandedMonth(y.months.length > 0 ? (y.months.at(-1)?.month ?? '') : '');
     pushFolderToUrl(groupCode, y.year, null, null);
   };
 
-  const handleFolderMonthClickForGroup = (groupCode: string, year: string, month: string) => {
+  const handleFolderMonthClickForGroup = (
+    groupCode: string,
+    year: string,
+    month: string,
+  ) => {
     setGroupSelection(groupCode);
     setExpandedMonth(month);
     setSelectedYear(year);
@@ -1964,17 +2211,26 @@ function useAssetsPageMainModel() {
     });
   }, [updateQuery]);
 
-  const onDraftFacetApprovalChange = useCallback((next: AssetFacetApprovalStatus) => {
-    updateFilterDraft({ approvalStatus: next });
-  }, [updateFilterDraft]);
+  const onDraftFacetApprovalChange = useCallback(
+    (next: AssetFacetApprovalStatus) => {
+      updateFilterDraft({ approvalStatus: next });
+    },
+    [updateFilterDraft],
+  );
 
-  const onDraftFacetFileTypeChange = useCallback((next: AssetFacetFileType) => {
-    updateFilterDraft({ fileType: next });
-  }, [updateFilterDraft]);
+  const onDraftFacetFileTypeChange = useCallback(
+    (next: AssetFacetFileType) => {
+      updateFilterDraft({ fileType: next });
+    },
+    [updateFilterDraft],
+  );
 
-  const onDraftFacetMimeTypeChange = useCallback((next: string | undefined) => {
-    updateFilterDraft({ mimeType: next });
-  }, [updateFilterDraft]);
+  const onDraftFacetMimeTypeChange = useCallback(
+    (next: string | undefined) => {
+      updateFilterDraft({ mimeType: next });
+    },
+    [updateFilterDraft],
+  );
 
   const onDraftFacetUploadedDateRangeChange = useCallback(
     (from: string | undefined, to: string | undefined) => {
@@ -2095,10 +2351,21 @@ function useAssetsPageMainModel() {
           updateQuery({ mimeType: undefined });
         },
         onClearUploadedRange: () => {
-          setFilterDraft((p) => ({ ...p, uploadedDateFrom: undefined, uploadedDateTo: undefined }));
-          setFilterApplied((p) => ({ ...p, uploadedDateFrom: undefined, uploadedDateTo: undefined }));
+          setFilterDraft((p) => ({
+            ...p,
+            uploadedDateFrom: undefined,
+            uploadedDateTo: undefined,
+          }));
+          setFilterApplied((p) => ({
+            ...p,
+            uploadedDateFrom: undefined,
+            uploadedDateTo: undefined,
+          }));
           setPage(0);
-          updateQuery({ uploadedDateFrom: undefined, uploadedDateTo: undefined });
+          updateQuery({
+            uploadedDateFrom: undefined,
+            uploadedDateTo: undefined,
+          });
         },
       }),
     [
@@ -2152,7 +2419,12 @@ function useAssetsPageMainModel() {
           pushFolderToUrl(groupSelection, selectedYear, selectedMonth, null);
         },
         onNavigateDayCrumb: () => {
-          pushFolderToUrl(groupSelection, selectedYear, selectedMonth, selectedDay);
+          pushFolderToUrl(
+            groupSelection,
+            selectedYear,
+            selectedMonth,
+            selectedDay,
+          );
         },
       }),
     [
@@ -2170,7 +2442,12 @@ function useAssetsPageMainModel() {
   );
 
   const assetGridEmptyListKind = useMemo(
-    () => computeAssetGridEmptyListKind(assetsQuery.isLoading, items.length, hasNarrowingFilters),
+    () =>
+      computeAssetGridEmptyListKind(
+        assetsQuery.isLoading,
+        items.length,
+        hasNarrowingFilters,
+      ),
     [assetsQuery.isLoading, items.length, hasNarrowingFilters],
   );
 
@@ -2334,11 +2611,13 @@ function useAssetsPageMainModel() {
     onSaveTags,
     marqueeSelection,
   };
-};
+}
 
 type AssetsPageMainViewModel = ReturnType<typeof useAssetsPageMainModel>;
 
-function AssetsPageMainViewToolbar({ model }: Readonly<{ model: AssetsPageMainViewModel }>) {
+function AssetsPageMainViewToolbar({
+  model,
+}: Readonly<{ model: AssetsPageMainViewModel }>) {
   const {
     facetsQuery,
     filterDraft,
@@ -2376,7 +2655,10 @@ function AssetsPageMainViewToolbar({ model }: Readonly<{ model: AssetsPageMainVi
         >
           <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
             <div className="min-w-0">
-              <h3 id="asset-search-q-heading" className="text-xs font-semibold text-slate-800">
+              <h3
+                id="asset-search-q-heading"
+                className="text-xs font-semibold text-slate-800"
+              >
                 {searchPanel.qHeading}
               </h3>
             </div>
@@ -2424,7 +2706,9 @@ function AssetsPageMainViewToolbar({ model }: Readonly<{ model: AssetsPageMainVi
   );
 }
 
-function AssetsPageMainListMain({ model }: Readonly<{ model: AssetsPageMainViewModel }>) {
+function AssetsPageMainListMain({
+  model,
+}: Readonly<{ model: AssetsPageMainViewModel }>) {
   const {
     activeFilterChips,
     selectedCount,
@@ -2440,65 +2724,70 @@ function AssetsPageMainListMain({ model }: Readonly<{ model: AssetsPageMainViewM
   const { containerRef, overlayStyle } = marqueeSelection;
 
   return (
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-x-hidden rounded-xl border border-slate-200/80 bg-white p-4">
-          <div className="shrink-0 space-y-4">
-          {activeFilterChips.length > 0 ? (
-            <div className="rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2 text-xs text-slate-600">
-              <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="적용 중인 필터">
-                {activeFilterChips.map((c) => (
-                  <li key={c.id} className="list-none">
-                    <button
-                      type="button"
-                      className="inline-flex max-w-full items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-                      onClick={c.onRemove}
-                    >
-                      <span className="truncate">{c.label}</span>
-                      <span className="sr-only">필터 제거</span>
-                      <span className="text-slate-400" aria-hidden="true">
-                        ×
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          {selectedCount > 0 ? (
-            <AssetSelectionActionBar
-              selectedIds={selectedIds}
-              assetsInPage={items}
-              onDelete={() => void onDeleteSelected()}
-              onOpenBulkTags={() => setTagsModalOpen(true)}
-              onClearSelection={() => setSelectedIds(new Set())}
-            />
-          ) : (
-            <div className="rounded-lg border border-dashed border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">
-              {ASSETS_LIST_COPYWRITING.selectionRail.hint}
-            </div>
-          )}
+    <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-x-hidden rounded-xl border border-slate-200/80 bg-white p-4">
+      <div className="shrink-0 space-y-4">
+        {activeFilterChips.length > 0 ? (
+          <div className="rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2 text-xs text-slate-600">
+            <ul
+              className="m-0 flex list-none flex-wrap gap-2 p-0"
+              aria-label="적용 중인 필터"
+            >
+              {activeFilterChips.map((c) => (
+                <li key={c.id} className="list-none">
+                  <button
+                    type="button"
+                    className="inline-flex max-w-full items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+                    onClick={c.onRemove}
+                  >
+                    <span className="truncate">{c.label}</span>
+                    <span className="sr-only">필터 제거</span>
+                    <span className="text-slate-400" aria-hidden="true">
+                      ×
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
+        ) : null}
 
-          <div ref={containerRef} className="relative min-h-0 flex-1">
-            {overlayStyle ? (
-              <div
-                className="pointer-events-none absolute z-[25] border border-blue-500/60 bg-blue-400/15"
-                style={{
-                  left: overlayStyle.left,
-                  top: overlayStyle.top,
-                  width: overlayStyle.width,
-                  height: overlayStyle.height,
-                }}
-                aria-hidden
-              />
-            ) : null}
-            <div className="flex-1">{assetGridSection}</div>
+        {selectedCount > 0 ? (
+          <AssetSelectionActionBar
+            selectedIds={selectedIds}
+            assetsInPage={items}
+            onDelete={() => void onDeleteSelected()}
+            onOpenBulkTags={() => setTagsModalOpen(true)}
+            onClearSelection={() => setSelectedIds(new Set())}
+          />
+        ) : (
+          <div className="rounded-lg border border-dashed border-slate-200 bg-white px-3 py-2 text-xs text-slate-500">
+            {ASSETS_LIST_COPYWRITING.selectionRail.hint}
           </div>
-        </main>
+        )}
+      </div>
+
+      <div ref={containerRef} className="relative min-h-0 flex-1">
+        {overlayStyle ? (
+          <div
+            className="pointer-events-none absolute z-[25] border border-blue-500/60 bg-blue-400/15"
+            style={{
+              left: overlayStyle.left,
+              top: overlayStyle.top,
+              width: overlayStyle.width,
+              height: overlayStyle.height,
+            }}
+            aria-hidden
+          />
+        ) : null}
+        <div className="flex-1">{assetGridSection}</div>
+      </div>
+    </main>
   );
 }
 
-function AssetsPageMainViewModals({ model }: Readonly<{ model: AssetsPageMainViewModel }>) {
+function AssetsPageMainViewModals({
+  model,
+}: Readonly<{ model: AssetsPageMainViewModel }>) {
   const {
     queryClient,
     canEdit,
@@ -2575,8 +2864,12 @@ function AssetsPageMainViewModals({ model }: Readonly<{ model: AssetsPageMainVie
             const qs = sp.toString();
             queryClient.invalidateQueries({ queryKey: assetsKeys.root() });
             queryClient.invalidateQueries({ queryKey: assetsKeys.folders() });
-            queryClient.invalidateQueries({ queryKey: assetsKeys.facetsRoot() });
-            router.push(qs.length > 0 ? `/admin/assets/list?${qs}` : '/admin/assets/list');
+            queryClient.invalidateQueries({
+              queryKey: assetsKeys.facetsRoot(),
+            });
+            router.push(
+              qs.length > 0 ? `/admin/assets/list?${qs}` : '/admin/assets/list',
+            );
           }}
         />
       ) : null}
@@ -2588,11 +2881,16 @@ function AssetsPageMainViewModals({ model }: Readonly<{ model: AssetsPageMainVie
         innerClassName="w-[min(100vw-2rem,30rem)]"
       >
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xl">
-          <h2 id="asset-tags-title" className="text-base font-semibold text-slate-900">
+          <h2
+            id="asset-tags-title"
+            className="text-base font-semibold text-slate-900"
+          >
             태그 편집
           </h2>
           <p className="mt-2 text-sm text-slate-600">
-            {selectedCount === 1 ? '쉼표로 구분해 입력하세요.' : `선택: ${selectedCount}개`}
+            {selectedCount === 1
+              ? '쉼표로 구분해 입력하세요.'
+              : `선택: ${selectedCount}개`}
           </p>
           {selectedCount > 1 ? (
             <div className="mt-3 flex items-center gap-2 text-sm">
@@ -2601,8 +2899,13 @@ function AssetsPageMainViewModals({ model }: Readonly<{ model: AssetsPageMainVie
                 className="h-10 rounded-lg border border-slate-200 bg-white px-2 text-sm outline-none focus:ring-2 focus:ring-ring"
                 aria-label="작업"
                 value={tagsEditMode}
-                onChange={(e) => setTagsEditMode(e.target.value as typeof tagsEditMode)}
-                disabled={bulkAddTagsMutation.isPending || bulkRemoveTagsMutation.isPending}
+                onChange={(e) =>
+                  setTagsEditMode(e.target.value as typeof tagsEditMode)
+                }
+                disabled={
+                  bulkAddTagsMutation.isPending ||
+                  bulkRemoveTagsMutation.isPending
+                }
               >
                 <option value="add">추가</option>
                 <option value="remove">삭제</option>
@@ -2615,7 +2918,9 @@ function AssetsPageMainViewModals({ model }: Readonly<{ model: AssetsPageMainVie
             onChange={(e) => setTagsText(e.target.value)}
             placeholder="banner, main"
             disabled={
-              updateMutation.isPending || bulkAddTagsMutation.isPending || bulkRemoveTagsMutation.isPending
+              updateMutation.isPending ||
+              bulkAddTagsMutation.isPending ||
+              bulkRemoveTagsMutation.isPending
             }
           />
           <div className="mt-4 flex justify-end gap-2">
@@ -2626,7 +2931,9 @@ function AssetsPageMainViewModals({ model }: Readonly<{ model: AssetsPageMainVie
               className="rounded-lg"
               onClick={() => setTagsModalOpen(false)}
               disabled={
-                updateMutation.isPending || bulkAddTagsMutation.isPending || bulkRemoveTagsMutation.isPending
+                updateMutation.isPending ||
+                bulkAddTagsMutation.isPending ||
+                bulkRemoveTagsMutation.isPending
               }
             >
               <IconX className="mr-1 h-4 w-4" aria-hidden />
@@ -2638,11 +2945,15 @@ function AssetsPageMainViewModals({ model }: Readonly<{ model: AssetsPageMainVie
               className="rounded-lg"
               onClick={() => void onSaveTags()}
               disabled={
-                updateMutation.isPending || bulkAddTagsMutation.isPending || bulkRemoveTagsMutation.isPending
+                updateMutation.isPending ||
+                bulkAddTagsMutation.isPending ||
+                bulkRemoveTagsMutation.isPending
               }
             >
               <IconSave className="mr-1 h-4 w-4" aria-hidden />
-              {updateMutation.isPending || bulkAddTagsMutation.isPending || bulkRemoveTagsMutation.isPending
+              {updateMutation.isPending ||
+              bulkAddTagsMutation.isPending ||
+              bulkRemoveTagsMutation.isPending
                 ? '저장 중…'
                 : '저장'}
             </Button>
@@ -2653,7 +2964,9 @@ function AssetsPageMainViewModals({ model }: Readonly<{ model: AssetsPageMainVie
   );
 }
 
-function AssetsPageMainView({ model }: Readonly<{ model: AssetsPageMainViewModel }>) {
+function AssetsPageMainView({
+  model,
+}: Readonly<{ model: AssetsPageMainViewModel }>) {
   const loading = model.assetsQuery.isLoading;
   const err = model.assetsQuery.error;
 
@@ -2664,8 +2977,16 @@ function AssetsPageMainView({ model }: Readonly<{ model: AssetsPageMainViewModel
         <div className="min-h-0 min-w-0">{model.leftRailContent}</div>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto">
           {loading ? (
-            <div className="flex min-h-[12rem] items-center justify-center rounded-xl border border-slate-200/80 bg-white">
-              <p className="text-sm text-slate-500">불러오는 중...</p>
+            <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow">
+              <TableSkeleton rows={8} columns={5} />
+            </div>
+          ) : null}
+          {!loading && err ? (
+            <div className="rounded-2xl border border-slate-200/90 bg-white shadow">
+              <ErrorState
+                title="자산 목록을 불러오지 못했습니다."
+                onRetry={() => void model.assetsQuery.refetch()}
+              />
             </div>
           ) : null}
           {!loading && !err ? (
@@ -2725,11 +3046,11 @@ function AssetsPageMain() {
   useEffect(() => {
     setHeadingOverride({
       label: '자산 조회',
-      description: '자산을 등록하고 조회, 수정합니다. 삭제된 자산은 삭제관리에서 복구·영구삭제하세요.',
+      description:
+        '자산을 등록하고 조회, 수정합니다. 삭제된 자산은 삭제관리에서 복구·영구삭제하세요.',
     });
     return () => setHeadingOverride(null);
   }, [setHeadingOverride]);
   const model = useAssetsPageMainModel();
   return <AssetsPageMainView model={model} />;
 }
-

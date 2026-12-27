@@ -2,16 +2,19 @@
 
 import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
-import { Loader2 } from 'lucide-react';
 
 import { EchartsPane } from '@/features/dashboard/components/charts/EchartsPane';
 import { StatsFilterPanel } from '@/features/stats/content-usage/components/StatsFilterPanel';
 import { StatsMetricCard } from '@/features/stats/content-usage/components/StatsMetricCard';
 import { useContentUsageStatsData } from '@/features/stats/content-usage/hooks/use-content-usage-stats-data';
 import { useStatsFilters } from '@/features/stats/content-usage/hooks/useStatsFilters';
-import type { ContentUsageStatsFilterState, ContentUsageStatsOverview } from '@/features/stats/content-usage/types';
+import type {
+  ContentUsageStatsFilterState,
+  ContentUsageStatsOverview,
+} from '@/features/stats/content-usage/types';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 
+import { ErrorState, Skeleton, TableSkeleton } from '@sunset/ui';
 import type { ColumnDef } from '@tanstack/react-table';
 
 const INITIAL: ContentUsageStatsFilterState = {
@@ -21,8 +24,24 @@ const INITIAL: ContentUsageStatsFilterState = {
   pathScope: 'ALL',
 };
 
-const REFERRER_COLORS = ['#2563eb', '#7c3aed', '#0ea5e9', '#14b8a6', '#22c55e', '#f59e0b', '#f97316'];
-const DEVICE_COLORS = ['#8b5cf6', '#ec4899', '#f97316', '#14b8a6', '#3b82f6', '#84cc16', '#ef4444'];
+const REFERRER_COLORS = [
+  '#2563eb',
+  '#7c3aed',
+  '#0ea5e9',
+  '#14b8a6',
+  '#22c55e',
+  '#f59e0b',
+  '#f97316',
+];
+const DEVICE_COLORS = [
+  '#8b5cf6',
+  '#ec4899',
+  '#f97316',
+  '#14b8a6',
+  '#3b82f6',
+  '#84cc16',
+  '#ef4444',
+];
 const MOBILE_COLORS = ['#06b6d4', '#4f46e5', '#94a3b8'];
 const CHART_LABEL_MAX = 18;
 
@@ -52,8 +71,13 @@ function ellipsisLabel(value: string, max = CHART_LABEL_MAX): string {
 }
 
 export function ContentUsageStatsPage() {
-  const filter = useStatsFilters<ContentUsageStatsFilterState>({ initial: INITIAL });
-  const { query, canRead } = useContentUsageStatsData(filter.applied, filter.searchSeq);
+  const filter = useStatsFilters<ContentUsageStatsFilterState>({
+    initial: INITIAL,
+  });
+  const { query, canRead } = useContentUsageStatsData(
+    filter.applied,
+    filter.searchSeq,
+  );
   const data = query.data;
 
   const trendOption = useMemo<EChartsOption>(() => {
@@ -93,7 +117,10 @@ export function ContentUsageStatsPage() {
           radius: ['52%', '72%'],
           center: ['33%', '52%'],
           color: REFERRER_COLORS,
-          data: (data?.referrerDistribution ?? []).map((row) => ({ name: row.label, value: row.value })),
+          data: (data?.referrerDistribution ?? []).map((row) => ({
+            name: row.label,
+            value: row.value,
+          })),
           label: { show: false },
         },
       ],
@@ -136,11 +163,17 @@ export function ContentUsageStatsPage() {
     if (explicit.length > 0) {
       return explicit;
     }
-    const fallback = new Map<string, { key: string; label: string; value: number }>();
+    const fallback = new Map<
+      string,
+      { key: string; label: string; value: number }
+    >();
     for (const row of data?.deviceDistribution ?? []) {
       const source = `${row.key} ${row.label}`.toLowerCase();
       const bucketKey =
-        source.includes('android') || source.includes('iphone') || source.includes('ipad') || source.includes('mobile')
+        source.includes('android') ||
+        source.includes('iphone') ||
+        source.includes('ipad') ||
+        source.includes('mobile')
           ? 'MOBILE'
           : 'PC';
       const bucketLabel = bucketKey === 'MOBILE' ? '모바일' : 'PC';
@@ -269,9 +302,18 @@ export function ContentUsageStatsPage() {
     };
   }, [data]);
 
-  const columns: ColumnDef<ContentUsageStatsOverview['topContentRows'][number], unknown>[] = useMemo(
+  const columns: ColumnDef<
+    ContentUsageStatsOverview['topContentRows'][number],
+    unknown
+  >[] = useMemo(
     () => [
-      { id: 'no', header: 'No', size: 72, meta: { align: 'center' }, cell: (ctx) => ctx.row.index + 1 },
+      {
+        id: 'no',
+        header: 'No',
+        size: 72,
+        meta: { align: 'center' },
+        cell: (ctx) => ctx.row.index + 1,
+      },
       {
         accessorKey: 'contentTitle',
         header: '콘텐츠',
@@ -295,8 +337,38 @@ export function ContentUsageStatsPage() {
 
   if (query.isLoading && data == null) {
     return (
-      <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-slate-200 bg-white p-10">
-        <Loader2 className="h-7 w-7 animate-spin text-slate-400" aria-hidden />
+      <div
+        className="flex w-full flex-col gap-4 pb-6"
+        role="status"
+        aria-busy
+        aria-label="통계를 불러오는 중"
+      >
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div
+              key={i}
+              className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm"
+            >
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="mt-2 h-6 w-20" />
+            </div>
+          ))}
+        </div>
+        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow">
+          <TableSkeleton rows={6} columns={5} />
+        </div>
+      </div>
+    );
+  }
+
+  if (query.error && data == null) {
+    return (
+      <div className="rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+        <ErrorState
+          title="콘텐츠 이용 통계를 불러오지 못했습니다."
+          description="기간 조건을 확인한 뒤 다시 시도해 주세요."
+          onRetry={() => void query.refetch()}
+        />
       </div>
     );
   }
@@ -308,7 +380,9 @@ export function ContentUsageStatsPage() {
         preset={filter.draft.preset}
         from={filter.draft.from}
         to={filter.draft.to}
-        onChangePreset={(v) => filter.setField('preset', v as ContentUsageStatsFilterState['preset'])}
+        onChangePreset={(v) =>
+          filter.setField('preset', v as ContentUsageStatsFilterState['preset'])
+        }
         onChangeFrom={(v) => filter.setField('from', v)}
         onChangeTo={(v) => filter.setField('to', v)}
         onSearch={filter.onSearch}
@@ -323,18 +397,30 @@ export function ContentUsageStatsPage() {
 
       <section className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">콘텐츠 조회 추이</h2>
-          <p className="mt-0.5 text-xs text-slate-500">선택 기간의 일별 콘텐츠 조회수</p>
+          <h2 className="text-base font-semibold text-slate-900">
+            콘텐츠 조회 추이
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            선택 기간의 일별 콘텐츠 조회수
+          </p>
           <EchartsPane option={trendOption} className="mt-3" heightPx={260} />
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">유입 경로 분포</h2>
-          <p className="mt-0.5 text-xs text-slate-500">조회수 기준 상위 유입 경로 비중</p>
+          <h2 className="text-base font-semibold text-slate-900">
+            유입 경로 분포
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            조회수 기준 상위 유입 경로 비중
+          </p>
           <EchartsPane option={donutOption} className="mt-3" heightPx={260} />
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm xl:col-span-2">
-          <h2 className="text-base font-semibold text-slate-900">접속 디바이스 분포</h2>
-          <p className="mt-0.5 text-xs text-slate-500">브라우저 분포와 모바일/PC 비중을 함께 제공합니다.</p>
+          <h2 className="text-base font-semibold text-slate-900">
+            접속 디바이스 분포
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            브라우저 분포와 모바일/PC 비중을 함께 제공합니다.
+          </p>
           <div className="mt-3 grid grid-cols-1 gap-4 xl:grid-cols-2">
             <div>
               <p className="mb-1 text-xs text-slate-500">브라우저별 비중</p>
@@ -347,26 +433,54 @@ export function ContentUsageStatsPage() {
           </div>
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">템플릿별 조회수</h2>
-          <p className="mt-0.5 text-xs text-slate-500">선택 기간 템플릿별 누적 조회수</p>
-          <EchartsPane option={templateOption} className="mt-3" heightPx={260} />
+          <h2 className="text-base font-semibold text-slate-900">
+            템플릿별 조회수
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            선택 기간 템플릿별 누적 조회수
+          </p>
+          <EchartsPane
+            option={templateOption}
+            className="mt-3"
+            heightPx={260}
+          />
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">콘텐츠 분류 그룹별 조회수</h2>
-          <p className="mt-0.5 text-xs text-slate-500">콘텐츠 분류 그룹 단위 조회수 비교</p>
-          <EchartsPane option={taxonomyGroupOption} className="mt-3" heightPx={260} />
+          <h2 className="text-base font-semibold text-slate-900">
+            콘텐츠 분류 그룹별 조회수
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            콘텐츠 분류 그룹 단위 조회수 비교
+          </p>
+          <EchartsPane
+            option={taxonomyGroupOption}
+            className="mt-3"
+            heightPx={260}
+          />
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm xl:col-span-2">
-          <h2 className="text-base font-semibold text-slate-900">콘텐츠 분류 경로별 조회수 Top 12</h2>
-          <p className="mt-0.5 text-xs text-slate-500">그룹 &gt; 1뎁스 &gt; 2뎁스 경로 기준 조회수 비교</p>
-          <EchartsPane option={taxonomyPathOption} className="mt-3" heightPx={320} />
+          <h2 className="text-base font-semibold text-slate-900">
+            콘텐츠 분류 경로별 조회수 Top 12
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            그룹 &gt; 1뎁스 &gt; 2뎁스 경로 기준 조회수 비교
+          </p>
+          <EchartsPane
+            option={taxonomyPathOption}
+            className="mt-3"
+            heightPx={320}
+          />
         </div>
       </section>
 
       <section className="flex flex-col gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">조회수 상위 콘텐츠</h2>
-          <p className="mt-0.5 text-xs text-slate-500">선택 기간 총 조회수 기준 순위</p>
+          <h2 className="text-base font-semibold text-slate-900">
+            조회수 상위 콘텐츠
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            선택 기간 총 조회수 기준 순위
+          </p>
         </div>
         <SystemDataTable
           data={data?.topContentRows ?? []}
@@ -383,4 +497,3 @@ export function ContentUsageStatsPage() {
     </div>
   );
 }
-

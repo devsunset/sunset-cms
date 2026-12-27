@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { actionTypeLabel, codeLabel, codeLabelIfKnown, hasCodeLabel } from './status-labels';
+import {
+  actionTypeLabel,
+  codeDescription,
+  codeLabel,
+  codeLabelIfKnown,
+  hasCodeLabel,
+} from './status-labels';
 
 describe('codeLabel', () => {
   it('주요 상태 코드를 한국어로 바꾼다', () => {
@@ -41,5 +47,20 @@ describe('actionTypeLabel', () => {
     expect(actionTypeLabel('ContentController#list')).toBe('목록 조회');
     expect(actionTypeLabel('UnknownController#frobnicate')).toBe('기타');
     expect(actionTypeLabel(null)).toBe('—');
+  });
+});
+
+describe('codeDescription', () => {
+  it('상태 코드의 뜻을 설명한다', () => {
+    expect(codeDescription('DRAFT')).toContain('초안');
+    expect(codeDescription('LOCKED')).toContain('잠긴');
+    expect(codeDescription('PENDING')).toContain('기다리는');
+  });
+
+  it('설명이 없는 코드·빈 값은 undefined다', () => {
+    expect(codeDescription('UPDATE')).toBeUndefined();
+    expect(codeDescription('UNKNOWN_CODE')).toBeUndefined();
+    expect(codeDescription(null)).toBeUndefined();
+    expect(codeDescription('')).toBeUndefined();
   });
 });
