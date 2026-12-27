@@ -94,7 +94,7 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
       <article className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
         <div className="rounded-lg border border-border bg-card text-card-foreground">
           <header className="border-b border-border px-6 py-4">
-            <h1 className="text-2xl font-semibold">{title}</h1>
+            <h1 className="break-keep text-3xl font-extrabold tracking-tight">{title}</h1>
           </header>
           <div className="overflow-x-hidden px-6 py-4">
             {await articleBodyFromDraft(blocks, title, sanitize)}
@@ -114,7 +114,7 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
       {beforeCard}
       <div className="rounded-lg border border-border bg-card text-card-foreground">
         <header className="border-b border-border px-6 py-4">
-          <h1 className="text-2xl font-semibold">{title}</h1>
+          <h1 className="break-keep text-3xl font-extrabold tracking-tight">{title}</h1>
           {metaLabel ? <p className="text-sm text-muted-foreground">{metaLabel}</p> : null}
         </header>
         <div className="overflow-x-hidden px-6 py-4">{body}</div>

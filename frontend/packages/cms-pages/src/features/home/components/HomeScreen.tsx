@@ -21,7 +21,7 @@ export function HomeScreen({ bindingParams }: ScreenProps) {
   return (
     <div className="space-y-8">
       <section className="py-12 text-center">
-        <h1 className="mb-4 text-4xl font-bold tracking-tight">{title}</h1>
+        <h1 className="break-keep text-3xl font-extrabold tracking-tight text-slate-900">{title}</h1>
         <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
           최신 게시 콘텐츠를 확인하세요.
         </p>

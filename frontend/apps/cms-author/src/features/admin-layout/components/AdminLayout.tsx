@@ -620,7 +620,7 @@ export function AdminLayout({ children, userLabel, userRole }: AdminLayoutProps)
                 collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2.5'
               } ${
                 active
-                  ? 'bg-blue-600/25 text-white shadow-sm ring-1 ring-blue-500/30'
+                  ? 'bg-blue-600/30 text-white shadow-md ring-1 ring-blue-400/50'
                   : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
               }`}
             >
@@ -696,10 +696,10 @@ export function AdminLayout({ children, userLabel, userRole }: AdminLayoutProps)
   );
 
   return (
-    <div className="flex h-[100dvh] min-h-0 overflow-hidden bg-slate-100/90 dark:bg-slate-950">
+    <div className="flex h-[100dvh] min-h-0 overflow-hidden bg-background dark:bg-slate-950">
       <aside
         id="admin-sidebar"
-        className={`hidden min-h-0 shrink-0 flex-col overflow-hidden border-r border-slate-800/80 bg-[#0f172a] text-slate-200 transition-[width] duration-200 ease-in-out md:flex ${
+        className={`hidden min-h-0 shrink-0 flex-col overflow-hidden border-r border-slate-800/80 bg-[hsl(var(--sunset-ink))] shadow-[inset_-1px_0_0_hsl(var(--sunset-amber)/0.25)] text-slate-200 transition-[width] duration-200 ease-in-out md:flex ${
           effectiveCollapsed ? 'w-[4.5rem]' : 'w-64'
         }`}
       >
@@ -757,7 +757,7 @@ export function AdminLayout({ children, userLabel, userRole }: AdminLayoutProps)
             aria-label="메뉴 닫기"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-hidden bg-[#0f172a] text-slate-200 shadow-2xl">
+          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-hidden bg-[hsl(var(--sunset-ink))] shadow-[inset_-1px_0_0_hsl(var(--sunset-amber)/0.25)] text-slate-200 shadow-2xl">
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-700/80 px-4 py-4">
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold tracking-wider text-white">Sunset</p>

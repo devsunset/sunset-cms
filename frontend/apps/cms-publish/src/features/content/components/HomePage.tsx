@@ -14,7 +14,7 @@ export default async function HomePage() {
   return (
     <div className="space-y-8">
       <section className="py-12 text-center">
-        <h1 className="mb-4 text-4xl font-bold tracking-tight">
+        <h1 className="break-keep text-3xl font-extrabold tracking-tight">
           Sunset CMS
         </h1>
         <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
@@ -55,12 +55,12 @@ export default async function HomePage() {
                 href={buildPublishedContentListHref(c)}
               >
                 <Card className="h-full transition-shadow hover:shadow-lg">
-                  <CardHeader>
+                  <CardHeader className="p-5 pb-2">
                     <CardTitle className="line-clamp-2 text-lg">
                       {c.title}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="p-5 pt-0">
                     {contentSummary(c.metadata) ? (
                       <p className="line-clamp-3 text-sm text-muted-foreground">
                         {contentSummary(c.metadata)}

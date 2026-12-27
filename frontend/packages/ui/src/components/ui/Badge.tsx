@@ -5,7 +5,7 @@ import { cn } from '../../lib/utils';
 
 /** 상태 표시용 배지. 영문 코드 대신 한국어 라벨을 넣어 쓴다. */
 const badgeVariants = cva(
-  'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium leading-5 shadow-sm',
+  'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold leading-5 shadow-sm',
   {
     variants: {
       variant: {

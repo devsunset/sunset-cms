@@ -58,7 +58,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'text-muted-foreground h-12 px-4 text-left align-middle font-medium [&:has([role=checkbox])]:pr-0',
+      'bg-muted/70 text-foreground/80 h-11 px-4 text-left align-middle text-xs font-bold uppercase tracking-wide [&:has([role=checkbox])]:pr-0',
       className,
     )}
     {...props}

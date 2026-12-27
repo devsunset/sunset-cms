@@ -106,6 +106,7 @@ export function SystemDataTable<TData>({
   const [internalSorting, setInternalSorting] = useState<SortingState>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollHint, setScrollHint] = useState({ canLeft: false, canRight: false });
+  const [containerW, setContainerW] = useState(0);
 
   // 우측 열이 잘려 있을 때 가로 스크롤 가능함을 그림자·힌트로 알린다.
   useEffect(() => {
@@ -114,6 +115,7 @@ export function SystemDataTable<TData>({
       return;
     }
     const sync = () => {
+      setContainerW(el.clientWidth);
       const max = el.scrollWidth - el.clientWidth;
       setScrollHint({
         canLeft: el.scrollLeft > 4,
@@ -166,10 +168,13 @@ export function SystemDataTable<TData>({
     ...optionalGetRowId,
   });
 
+  // 컬럼 합계가 컨테이너보다 넓으면 비례 축소해 오른쪽 열이 잘리거나 내부 가로 스크롤이 생기지 않게 한다.
+  const totalSize = table.getTotalSize();
+  const colScale = containerW > 0 && totalSize > containerW ? containerW / totalSize : 1;
   // Grid header color is aligned with SystemFilterPanel header (bg-slate-700)
   /** 가로 정렬은 컬럼 `meta.align` · `resolveCellAlign`과 맞춤 */
   const thBase =
-    'border-b border-slate-800/90 bg-slate-700 px-2 py-2 text-[11px] font-bold text-white shadow-sm whitespace-nowrap';
+    'border-b-2 border-b-amber-500/70 bg-slate-800 px-2 py-2.5 text-[11px] font-bold uppercase tracking-wide text-white shadow-sm whitespace-nowrap';
   const thPosition = fillHeight ? 'sticky top-0 z-[1]' : 'relative';
   /** max-w-0: 셀 내 truncate/ellipsis가 컬럼 너비를 따르도록 (table-layout 고정과 함께 사용) */
   let emptyCellState = <EmptyState compact title={emptyLabel} />;
@@ -179,12 +184,12 @@ export function SystemDataTable<TData>({
     emptyCellState = <ErrorState compact title={error} onRetry={onRetry} />;
   }
   const tdBase =
-    'max-w-0 border-b border-slate-100 px-2 py-1 align-middle text-xs text-slate-800 whitespace-nowrap';
+    'max-w-0 overflow-hidden border-b border-slate-100 px-2 py-1 align-middle text-xs text-slate-800 whitespace-nowrap [&>*]:max-w-full [&>*]:overflow-hidden [&>*]:text-ellipsis';
 
   return (
     <div
       className={cn(
-        'relative rounded-xl border border-slate-200/90 bg-white shadow-md',
+        'relative rounded-2xl border border-slate-200/90 bg-white shadow',
         fillHeight ? 'flex min-h-0 flex-1 flex-col overflow-hidden' : 'overflow-hidden',
         className,
       )}
@@ -214,7 +219,7 @@ export function SystemDataTable<TData>({
       >
         <table
           className="w-full table-fixed border-collapse text-left text-xs"
-          style={{ width: table.getTotalSize(), minWidth: '100%' }}
+          style={{ width: '100%', minWidth: '100%' }}
         >
           <thead>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -231,7 +236,7 @@ export function SystemDataTable<TData>({
                       key={header.id}
                       colSpan={header.colSpan}
                       className={cn(thBase, thPosition, hText, isSelectCol ? 'px-1' : null)}
-                      style={{ width: header.getSize() }}
+                      style={{ width: header.getSize() * colScale }}
                     >
                     {header.isPlaceholder ? null : (
                       <>

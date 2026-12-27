@@ -150,7 +150,7 @@ export default function RequestAccountPage() {
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden bg-slate-100">
       <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_85%_55%_at_50%_-8%,rgba(56,189,248,0.14),transparent_52%),radial-gradient(ellipse_70%_45%_at_100%_15%,rgba(99,102,241,0.1),transparent_48%),linear-gradient(180deg,#f1f5f9_0%,#e2e8f0_100%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_85%_55%_at_50%_-8%,rgba(245,158,11,0.16),transparent_52%),radial-gradient(ellipse_70%_45%_at_100%_15%,rgba(228,87,46,0.10),transparent_48%),linear-gradient(180deg,#F7F2E9_0%,#EFE7D8_100%)]"
         aria-hidden
       />
       <div className="relative mx-auto flex min-h-[100dvh] max-w-3xl flex-col justify-center px-4 py-6 sm:px-6 sm:py-8">

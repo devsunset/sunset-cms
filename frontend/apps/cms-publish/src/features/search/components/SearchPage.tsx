@@ -146,7 +146,7 @@ export default function SearchPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
-      <h1 className="text-3xl font-bold">검색</h1>
+      <h1 className="break-keep text-3xl font-extrabold tracking-tight">검색</h1>
 
       <form onSubmit={handleSearch} className="flex w-full items-center gap-2">
         <div className="min-w-0 flex-1">
@@ -222,7 +222,7 @@ export default function SearchPage() {
                 key={String(item.id ?? idx)}
                 className="transition-shadow hover:shadow-md"
               >
-                <CardHeader className="pb-2">
+                <CardHeader className="p-5 pb-2">
                   <CardTitle className="line-clamp-2 text-lg">
                     {(() => {
                       const title = item.title
@@ -244,7 +244,7 @@ export default function SearchPage() {
                   </CardTitle>
                 </CardHeader>
                 {item.body && (
-                  <CardContent>
+                  <CardContent className="p-5 pt-0">
                     <p className="line-clamp-3 text-sm text-muted-foreground">
                       {stripHtml(String(item.body))}
                     </p>

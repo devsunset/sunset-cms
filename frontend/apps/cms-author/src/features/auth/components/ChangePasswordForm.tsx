@@ -73,9 +73,9 @@ export function ChangePasswordForm() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#02070f] text-white">
+    <div className="relative min-h-screen overflow-hidden bg-[#0B1120] text-white">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_27%_45%,rgba(86,177,226,0.34),rgba(2,7,15,0)_47%),radial-gradient(ellipse_at_62%_58%,rgba(51,126,192,0.24),rgba(2,7,15,0)_56%),linear-gradient(180deg,#030914_0%,#02070f_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_27%_45%,rgba(245,158,11,0.30),rgba(11,17,32,0)_47%),radial-gradient(ellipse_at_62%_58%,rgba(228,87,46,0.22),rgba(11,17,32,0)_56%),linear-gradient(180deg,#141C30_0%,#0B1120_100%)]" />
       </div>
 
       <a
@@ -85,7 +85,7 @@ export function ChangePasswordForm() {
         className="absolute right-20 top-6 inline-flex items-center text-white/95 hover:text-white"
         title="Sunset"
       >
-        <Image src="/sunset-logo.svg" alt="Sunset" width={97} height={40} priority />
+        <Image src="/sunset-logo.svg" alt="Sunset" width={132} height={40} priority />
       </a>
 
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[520px] items-center px-4 py-10">

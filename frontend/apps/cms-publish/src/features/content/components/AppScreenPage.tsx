@@ -12,7 +12,7 @@ export default function AppScreenPage({
   }
   return (
     <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <h1 className="text-2xl font-semibold">화면 모듈 연결</h1>
+      <h1 className="break-keep text-3xl font-extrabold tracking-tight">화면 모듈 연결</h1>
       <p className="mt-3 text-sm text-muted-foreground">
         이 경로는 콘텐츠 상세가 아니라 기능 화면으로 연결된 노드입니다.
       </p>

@@ -90,17 +90,17 @@ export default function PopupModal() {
       <button
         type="button"
         aria-label="팝업 닫기"
-        className="absolute inset-0 bg-black/50"
+        className="absolute inset-0 bg-[hsl(var(--sunset-ink)/0.62)] backdrop-blur-[2px]"
         onClick={() => closeCurrent(false)}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={current.title}
-        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-lg bg-background shadow-xl"
+        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-card shadow-xl ring-1 ring-amber-500/20"
       >
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
-          <h2 className="min-w-0 truncate text-base font-semibold">{current.title}</h2>
+          <h2 className="min-w-0 truncate text-base font-extrabold tracking-tight">{current.title}</h2>
           <button
             ref={closeButtonRef}
             type="button"
@@ -137,7 +137,7 @@ export default function PopupModal() {
           )}
           <button
             type="button"
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground shadow-md hover:brightness-110"
             onClick={() => closeCurrent(false)}
           >
             닫기

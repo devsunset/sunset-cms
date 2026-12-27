@@ -13,7 +13,8 @@
     "./themes/menu2.css": "./src/styles/themes/menu2.css",
     "./themes/menu3.css": "./src/styles/themes/menu3.css",
     "./themes/menu4.css": "./src/styles/themes/menu4.css",
-    "./themes/menu5.css": "./src/styles/themes/menu5.css"
+    "./themes/menu5.css": "./src/styles/themes/menu5.css",
+    "./sunset-design.css": "./src/styles/sunset-design.css"
   },
   "scripts": {
     "lint": "echo \"lint via root eslint\""

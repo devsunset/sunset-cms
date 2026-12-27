@@ -70,7 +70,7 @@ export function ModalShell({
           type="button"
           aria-hidden="true"
           tabIndex={-1}
-          className="absolute inset-0 bg-black/50"
+          className="absolute inset-0 bg-[hsl(var(--sunset-ink)/0.62)] backdrop-blur-[2px]"
           onClick={onClose}
         />
         <div className={cn('relative', innerClassName)}>{children}</div>

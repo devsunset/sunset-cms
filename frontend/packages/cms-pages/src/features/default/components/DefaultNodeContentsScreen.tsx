@@ -12,7 +12,7 @@ export function DefaultNodeContentsScreen(props: DefaultNodeContentsProps) {
   return (
     <section className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
       <header className="mb-4 border-b border-slate-200 pb-3">
-        <h1 className="text-2xl font-semibold text-slate-900">{model.title}</h1>
+        <h1 className="break-keep text-3xl font-extrabold tracking-tight text-slate-900">{model.title}</h1>
         <p className="mt-1 text-sm text-slate-500">하위 콘텐츠 {model.total}건</p>
       </header>
       {model.listError ? (

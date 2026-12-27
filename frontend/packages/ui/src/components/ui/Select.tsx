@@ -650,7 +650,7 @@ const Select = React.forwardRef<HTMLInputElement, SelectProps>(
           aria-required={required || undefined}
           data-value={currentValue}
           className={cn(
-            'border-input bg-background ring-offset-background flex h-10 max-w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm text-slate-900 shadow-sm transition-colors',
+            'border-input bg-card ring-offset-background flex h-10 max-w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm font-medium text-slate-900 shadow-[inset_0_1px_2px_hsl(var(--sunset-shadow)/0.06)] transition-colors',
             'focus-visible:ring-ring hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
             'disabled:cursor-not-allowed disabled:opacity-50',
             open && 'ring-ring ring-2 ring-offset-2',
@@ -714,7 +714,7 @@ const Select = React.forwardRef<HTMLInputElement, SelectProps>(
                 id={listboxId}
                 role="listbox"
                 aria-label={ariaLabel ?? derivedLabel}
-                className="fixed z-[130] overflow-y-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg ring-1 ring-slate-900/5"
+                className="fixed z-[130] overflow-y-auto rounded-xl border border-border bg-popover py-1 shadow-lg ring-1 ring-slate-900/5"
                 style={{
                   top: position.top,
                   left: position.left,

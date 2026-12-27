@@ -1,15 +1,15 @@
-/** 대시보드 차트 시리즈 색(라이트 UI 기준) */
+/** Sunset "Dusk Ledger" 차트 시리즈 색: 앰버·코랄·잉크·플럼·뮤트 틸 순환 */
 const CHART_COLORS = [
-  '#3b82f6',
-  '#6366f1',
-  '#8b5cf6',
-  '#0ea5e9',
-  '#14b8a6',
-  '#22c55e',
-  '#eab308',
-  '#f97316',
-  '#ef4444',
-  '#64748b',
+  '#D95F1E',
+  '#2E3A5C',
+  '#E8A33D',
+  '#6650A3',
+  '#2F7E79',
+  '#8A9A3B',
+  '#C2432B',
+  '#5D7FA3',
+  '#A663A1',
+  '#7E6F58',
 ] as const;
 
 export function chartColorAt(i: number): string {

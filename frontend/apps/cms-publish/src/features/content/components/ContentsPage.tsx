@@ -16,7 +16,7 @@ export default async function ContentsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold">전체 콘텐츠</h1>
+      <h1 className="break-keep text-3xl font-extrabold tracking-tight">전체 콘텐츠</h1>
 
       {hasContents && (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -27,10 +27,10 @@ export default async function ContentsPage() {
             return (
               <Link key={c.id} href={href}>
                 <Card className="h-full transition-shadow hover:shadow-lg">
-                  <CardHeader>
+                  <CardHeader className="p-5 pb-2">
                     <CardTitle className="line-clamp-2 text-lg">{c.title}</CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="p-5 pt-0">
                     {summary ? (
                       <p className="line-clamp-3 text-sm text-muted-foreground">{summary}</p>
                     ) : null}

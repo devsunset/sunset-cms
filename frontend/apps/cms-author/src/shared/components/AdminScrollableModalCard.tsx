@@ -27,10 +27,10 @@ export function AdminScrollableModalCard({
 }: AdminScrollableModalCardProps) {
   return (
     <div
-      className={`flex w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl ${maxHeightClassName}`}
+      className={`flex w-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xl ring-1 ring-amber-500/15 ${maxHeightClassName}`}
     >
-      <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3">
-        <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+      <div className="flex shrink-0 items-center justify-between border-b border-slate-200/80 bg-slate-50/80 px-5 py-3.5">
+        <h3 className="text-base font-extrabold tracking-tight text-slate-900">{title}</h3>
         <button
           type="button"
           className="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"

@@ -29,7 +29,7 @@ function PageTitle({
   const heading = (
     <Heading
       className={cn(
-        'min-w-0 truncate text-2xl font-semibold tracking-tight text-slate-900',
+        'min-w-0 truncate text-2xl font-extrabold tracking-tight text-slate-900',
         titleClassName,
       )}
     >

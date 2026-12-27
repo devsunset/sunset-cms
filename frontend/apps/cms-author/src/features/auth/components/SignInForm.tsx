@@ -246,13 +246,13 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
   };
 
   return (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-[#02070f] text-white">
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-[hsl(var(--sunset-ink))] text-white">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_27%_45%,rgba(86,177,226,0.34),rgba(2,7,15,0)_47%),radial-gradient(ellipse_at_62%_58%,rgba(51,126,192,0.24),rgba(2,7,15,0)_56%),linear-gradient(180deg,#030914_0%,#02070f_100%)]" />
-        <div className="absolute left-[43%] top-[54%] h-[76rem] w-[76rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-200/20" />
-        <div className="absolute left-[43%] top-[54%] h-[50rem] w-[50rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-200/25" />
-        <div className="absolute left-[43%] top-[54%] h-[30rem] w-[30rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-100/20 shadow-[0_0_125px_rgba(56,189,248,0.3)]" />
-        <div className="absolute left-[43%] top-[54%] h-[20rem] w-[20rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-100/20" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_27%_45%,rgba(245,158,11,0.30),rgba(11,17,32,0)_47%),radial-gradient(ellipse_at_62%_58%,rgba(228,87,46,0.22),rgba(11,17,32,0)_56%),linear-gradient(180deg,#141C30_0%,#0B1120_100%)]" />
+        <div className="absolute left-[43%] top-[54%] h-[76rem] w-[76rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-200/20" />
+        <div className="absolute left-[43%] top-[54%] h-[50rem] w-[50rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-200/25" />
+        <div className="absolute left-[43%] top-[54%] h-[30rem] w-[30rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-100/20 shadow-[0_0_125px_rgba(245,158,11,0.30)]" />
+        <div className="absolute left-[43%] top-[54%] h-[20rem] w-[20rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-100/20" />
       </div>
 
       <a
@@ -262,13 +262,13 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
         className="absolute right-4 top-4 inline-flex items-center text-white/95 hover:text-white sm:right-10 sm:top-6"
         title="Sunset"
       >
-        <Image src="/sunset-logo.svg" alt="Sunset" width={97} height={40} priority />
+        <Image src="/sunset-logo.svg" alt="Sunset" width={132} height={40} priority />
       </a>
 
       <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 items-center justify-center px-4 pb-8 pt-20 sm:py-10">
-        <div className="mx-auto grid w-full max-w-[980px] grid-cols-1 items-stretch overflow-hidden border border-white/10 bg-black/40 shadow-2xl lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="mx-auto grid w-full max-w-[980px] grid-cols-1 items-stretch overflow-hidden rounded-3xl border border-white/15 bg-black/40 shadow-2xl ring-1 ring-amber-400/20 lg:grid-cols-[1.1fr_0.9fr]">
           <section className="p-8 lg:p-10">
-            <h1 className="max-w-[20ch] text-[32px] font-light leading-[1.15] text-slate-100 sm:text-[40px]">
+            <h1 className="max-w-[20ch] text-[32px] font-extrabold leading-[1.15] text-slate-100 sm:text-[40px]">
               Sunset에 오신 것을
               <br />
               환영합니다
@@ -279,7 +279,7 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
           </section>
 
           <section className="flex h-full min-h-0 flex-col items-center border-t border-white/10 bg-black/20 p-8 lg:border-l lg:border-t-0 lg:p-10">
-            <p className="mb-4 w-full shrink-0 text-center text-xl font-light text-slate-100">로그인</p>
+            <p className="mb-4 w-full shrink-0 text-center text-xl font-bold text-slate-100">로그인</p>
             <form
               method="post"
               onSubmit={handleSubmit(onSubmit)}
@@ -294,7 +294,7 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                     id="username"
                     autoComplete="username"
                     placeholder="아이디를 입력하세요"
-                    className="h-8 w-full rounded-none border-slate-300/70 bg-black/35 px-2.5 py-1.5 text-sm text-white placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-blue-500"
+                    className="h-11 w-full rounded-lg border-white/25 bg-white/10 px-3 py-2 shadow-inner text-sm text-white placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-amber-400"
                     {...register('userId')}
                   />
                   {errors.userId && <p className="mt-1 text-xs text-red-300">{errors.userId.message}</p>}
@@ -308,13 +308,13 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                     type="password"
                     autoComplete="current-password"
                     placeholder="비밀번호를 입력하세요"
-                    className="h-8 w-full rounded-none border-slate-300/70 bg-black/35 px-2.5 py-1.5 text-sm text-white placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-blue-500"
+                    className="h-11 w-full rounded-lg border-white/25 bg-white/10 px-3 py-2 shadow-inner text-sm text-white placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-amber-400"
                     {...register('password')}
                   />
                   {errors.password && <p className="mt-1 text-xs text-red-300">{errors.password.message}</p>}
                 </div>
                 <div className="flex shrink-0 justify-center pt-1.5">
-                  <Button type="submit" className="h-8 min-w-[7.5rem] rounded-sm bg-blue-700 px-4 text-sm text-white hover:bg-blue-600" disabled={loading}>
+                  <Button type="submit" className="h-11 min-w-[9rem] rounded-lg bg-primary px-5 text-sm font-bold text-primary-foreground shadow-md hover:brightness-110" disabled={loading}>
                     {loading ? '로그인 중…' : '로그인'}
                   </Button>
                 </div>
@@ -324,7 +324,7 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                   asChild
                   variant="outline"
                   size="sm"
-                  className="h-9 min-w-[8.5rem] rounded-sm border border-white/20 bg-white/[0.06] px-4 text-xs font-medium text-sky-200 shadow-sm backdrop-blur-sm transition-colors hover:border-sky-400/45 hover:bg-sky-500/10 hover:text-white"
+                  className="h-9 min-w-[8.5rem] rounded-lg border border-white/25 bg-white/[0.06] px-4 text-xs font-medium text-amber-100 shadow-sm backdrop-blur-sm transition-colors hover:border-amber-400/50 hover:bg-amber-500/10 hover:text-white"
                 >
                   <Link href="/request-account" className="inline-flex items-center justify-center gap-1.5 no-underline">
                     <IconPlus className="h-3.5 w-3.5 opacity-90" aria-hidden />

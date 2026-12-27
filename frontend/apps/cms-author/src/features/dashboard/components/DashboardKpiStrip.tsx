@@ -26,7 +26,7 @@ function KpiCard(props: KpiCardProps) {
   return (
     <div
       className={cn(
-        'rounded-xl border border-slate-200 bg-white p-3 shadow-sm',
+        'rounded-2xl border border-slate-200/80 bg-white p-4 shadow',
         props.muted && 'opacity-70',
       )}
     >
@@ -74,7 +74,7 @@ export function DashboardKpiStrip(
   const ok = props.canDashboard;
   if (!ok) {
     return (
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 [&>*:last-child]:col-span-2 lg:grid-cols-5 lg:[&>*:last-child]:col-span-1">
         <KpiCard title="콘텐츠 전체" value="—" icon={FileText} iconBgClassName="bg-slate-400" muted />
         <KpiCard title="자산 전체" value="—" icon={ImageIcon} iconBgClassName="bg-slate-400" muted />
         <KpiCard title="사용자수" value="—" icon={Users} iconBgClassName="bg-slate-400" muted />
@@ -85,7 +85,7 @@ export function DashboardKpiStrip(
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 [&>*:last-child]:col-span-2 lg:grid-cols-5 lg:[&>*:last-child]:col-span-1">
       <KpiCard
         title="콘텐츠 전체"
         value={props.totalContents ?? '—'}
