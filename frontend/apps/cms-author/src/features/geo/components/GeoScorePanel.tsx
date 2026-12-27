@@ -559,11 +559,6 @@ export function GeoScorePanel() {
                         >
                           {detail.readiness.ready ? '배포 가능' : '배포 불가'}
                         </span>
-                        {detail.readiness.mode ? (
-                          <span className="text-xs text-slate-500">
-                            모드: {detail.readiness.mode}
-                          </span>
-                        ) : null}
                       </div>
                       {detail.readiness.issues.length === 0 ? (
                         <p className="text-sm text-slate-600">
