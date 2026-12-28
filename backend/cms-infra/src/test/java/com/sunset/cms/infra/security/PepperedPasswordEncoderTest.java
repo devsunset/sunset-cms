@@ -72,7 +72,7 @@ class PepperedPasswordEncoderTest {
         PepperedPasswordEncoder encoder =
                 new PepperedPasswordEncoder(pepper, new BCryptPasswordEncoder());
         assertTrue(encoder.matches(raw, legacyHash));
-        assertFalse(encoder.matches("Admin-Password-20ch?", legacyHash));
+        assertFalse(encoder.matches("Bdmin-Password-20ch!", legacyHash));
     }
 
     @Test

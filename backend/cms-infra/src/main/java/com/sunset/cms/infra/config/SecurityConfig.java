@@ -33,7 +33,7 @@ import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.web.util.matcher.RegexRequestMatcher;
-import org.springframework.security.web.authentication.preauth.x509.SubjectDnX509PrincipalExtractor;
+import org.springframework.security.authentication.BadCredentialsException;
 
 /**
  * Spring Security <b>전역</b> 설정(웹 보안 필터 체인, 메서드 보안, 비밀번호 인코더).
@@ -127,11 +127,18 @@ public class SecurityConfig {
                         .contentTypeOptions(Customizer.withDefaults())
                         .referrerPolicy(ref -> ref.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                 )
-                .x509(x509 -> {
-                    SubjectDnX509PrincipalExtractor extractor = new SubjectDnX509PrincipalExtractor();
-                    extractor.setSubjectDnRegex("CN=(.*?)(?:,|$)");
-                    x509.x509PrincipalExtractor(extractor);
-                })
+                .x509(x509 -> x509.x509PrincipalExtractor(cert -> {
+                    // 인증서 subject DN에서 CN을 principal로 추출한다(기존 subjectPrincipalRegex와 동일 규칙).
+                    String subjectDn = cert.getSubjectX500Principal()
+                            .getName(javax.security.auth.x500.X500Principal.RFC2253);
+                    java.util.regex.Matcher matcher =
+                            java.util.regex.Pattern.compile("CN=(.*?)(?:,|$)").matcher(subjectDn);
+                    if (!matcher.find()) {
+                        throw new BadCredentialsException(
+                                "No matching pattern was found in the subject DN: " + subjectDn);
+                    }
+                    return matcher.group(1);
+                }))
                 .authorizeHttpRequests(auth -> auth
                         // sendError(400 등)의 ERROR 디스패치가 /error에서 anyRequest 인증에
                         // 걸리면 공개 엔드포인트의 원래 오류가 401로 가려진다.

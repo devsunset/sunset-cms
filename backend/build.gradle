@@ -52,8 +52,8 @@ subprojects {
         useJUnitPlatform()
         testLogging {
             events 'failed'
-            exceptionFormat 'full'
-            showStackTraces true
+            exceptionFormat = 'full'
+            showStackTraces = true
         }
     }
 }
