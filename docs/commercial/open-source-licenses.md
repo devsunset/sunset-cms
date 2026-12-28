@@ -22,7 +22,7 @@
    - Redis `7-alpine`은 실제로 7.4.x(RSALv2/SSPLv1, 소스 공개형)라
      BSD가 아니다. 번들 판매·SaaS 제공 시 제한 검토가 필요하고,
      BSD인 Valkey로 교체하는 편이 단순하다.
-   - Elasticsearch 8.17.2 기본 배포판은 Elastic License 2.0이다.
+   - Elasticsearch 9.6.0 기본 배포판은 Elastic License 2.0이다.
      Elasticsearch 자체를 관리형 서비스로 제공하는 것은 금지된다.
    - 오브젝트 스토리지는 MinIO가 아니라 **pgsty/silo**(MinIO 포크,
      AGPL-3.0-or-later)다. 무수정 별도 프로세스 사용은 가능하지만
@@ -44,7 +44,7 @@
 
 ## 2. 백엔드 (Gradle)
 
-버전 근거: `backend/gradle.properties`의 Spring Boot 3.5.14 BOM이
+버전 근거: `backend/gradle.properties`의 Spring Boot 4.2.1 BOM이
 대부분의 버전을 관리하고, 일부만 모듈 `build.gradle`에 고정돼 있다.
 Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 
@@ -52,13 +52,13 @@ Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 
 | 의존성 | 선언 위치 | 버전 | 라이선스 | 비고 |
 |--------|-----------|------|----------|------|
-| Spring Boot/Framework/Security/Session/Data Redis/AOP/Mail/Actuator, Micrometer | 전 모듈 | BOM 3.5.14 | Apache-2.0 | 고지 동봉 |
+| Spring Boot/Framework/Security/Session/Data Redis/AOP/Mail/Actuator, Micrometer | 전 모듈 | BOM 4.2.1 | Apache-2.0 | 고지 동봉 |
 | Jackson databind | common/infra/worker | BOM | Apache-2.0 | |
 | MyBatis Spring Boot Starter | infra 외 | 3.0.4 고정 | Apache-2.0 | MyBatis 본체 포함 |
 | PostgreSQL JDBC | infra/author/publish/worker | BOM | BSD-2-Clause | |
 | Flyway core + database-postgresql | infra | BOM (문서상 11.7.x) | Apache-2.0 | Teams 유료 기능 미사용 전제 |
 | AWS SDK for Java v2 (S3) | infra | BOM 2.29.51 | Apache-2.0 | |
-| Elasticsearch Java Client + REST client | infra/worker | 8.17.2 고정 | Apache-2.0 | 서버 라이선스와 별개(4절) |
+| Elasticsearch Java Client + REST client | infra/worker | 9.6.0 고정 | Apache-2.0 | 서버 라이선스와 별개(4절) |
 | springdoc-openapi (Swagger UI 포함) | infra/author/publish | 2.8.4 고정 | Apache-2.0 | Swagger UI 자산 포함 |
 | Apache POI poi-ooxml | author | 5.2.5 고정 | Apache-2.0 | 전이로 XMLBeans 등 Apache-2.0 |
 | TwelveMonkeys imageio-webp | author | 3.12.0 고정 | BSD-3-Clause | jar에 라이선스 본문이 없을 수 있어 고지 파일에 본문 포함 필요 |
@@ -154,9 +154,9 @@ Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 |--------|-----------|----------|----------------------|
 | `docker.io/library/postgres:17-alpine` | PostgreSQL 17 | PostgreSQL License (허용형) + Alpine 베이스의 GPL 컴포넌트(busybox 등) | 고지 동봉. 이미지 자체를 고객 레지스트리에 미러링하면 GPL 컴포넌트의 소스 제공 의무가 생기므로, 공식 이미지 풀(pull) 방식이 단순 |
 | `docker.io/library/redis:7-alpine` | **7.4.x** (CI 로그에서 7.4.12 확인) | **RSALv2 또는 SSPLv1** (7.4부터 BSD 아님, OSI 비승인 소스 공개형) | RSALv2는 소프트웨어 자체의 상용화·관리형 서비스 제공을 금지. CMS 번들로 판매하거나 SaaS 내부 부품으로 쓰는 형태가 어디까지 허용되는지 **법률 검토 필요**. 권고: BSD-3-Clause인 Valkey로 교체하거나, Redis 8(AGPLv3 선택 가능)로 올리고 AGPL 의무를 수용하거나, 상용 라이선스 구매 |
-| `docker.elastic.co/elasticsearch/elasticsearch:8.17.2` | 8.17.2 | 기본 배포판 **Elastic License 2.0** (소스는 SSPL/AGPLv3/ELv2 중 선택 가능하나 Elastic 배포 바이너리는 ELv2) | ELv2 금지 사항: Elasticsearch를 관리형 서비스로 제공, 라이선스 키 우회, 고지 제거. CMS 내부 검색 부품으로 무수정 사용하는 형태는 일반적으로 허용 범위로 보이나 **법률 검토 필요**. 대안: Apache-2.0인 OpenSearch |
+| `docker.elastic.co/elasticsearch/elasticsearch:9.6.0` | 9.6.0 | 기본 배포판 **Elastic License 2.0** (소스는 SSPL/AGPLv3/ELv2 중 선택 가능하나 Elastic 배포 바이너리는 ELv2) | ELv2 금지 사항: Elasticsearch를 관리형 서비스로 제공, 라이선스 키 우회, 고지 제거. CMS 내부 검색 부품으로 무수정 사용하는 형태는 일반적으로 허용 범위로 보이나 **법률 검토 필요**. 대안: Apache-2.0인 OpenSearch |
 | `docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z` | Silo (MinIO 포크) | **AGPL-3.0-or-later** | 무수정 별도 프로세스로 S3 API만 쓰는 형태는 CMS 코드에 AGPL이 전파되지 않는 것으로 보는 것이 일반적이나 확정은 법률 검토. 이미지 재배포 시 라이선스 본문+대응 소스 제공. 수정해서 네트워크로 제공하면 그 사용자에게 수정 소스 제공. "MinIO" 상표 사용 금지(문서 표기도 Silo로 정정 필요) |
-| `eclipse-temurin:21-jdk-alpine` (빌드), `21-jre-alpine` (런타임) | OpenJDK 21 | GPL-2.0-with-Classpath-Exception + Alpine GPL 컴포넌트 | 클래스패스 예외로 애플리케이션 코드에 GPL 전파 없음. JRE 재배포 시 고지+소스 제공 제안 |
+| `eclipse-temurin:25-jdk-alpine` (빌드), `25-jre-alpine` (런타임) | OpenJDK 25 | GPL-2.0-with-Classpath-Exception + Alpine GPL 컴포넌트 | 클래스패스 예외로 애플리케이션 코드에 GPL 전파 없음. JRE 재배포 시 고지+소스 제공 제안 |
 | `node:26-alpine` | Node.js 26 | MIT (+동봉 의존성 각종) + Alpine GPL 컴포넌트 | 고지 동봉 |
 | GitHub Actions (checkout/setup-java/setup-node/upload-artifact) | v4 | MIT | 빌드 전용, 납품물 미포함 |
 

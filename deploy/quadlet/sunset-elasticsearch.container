@@ -5,7 +5,7 @@ Requires=sunset-network.service
 
 [Container]
 ContainerName=sunset-elasticsearch
-Image=docker.elastic.co/elasticsearch/elasticsearch:8.17.2
+Image=docker.elastic.co/elasticsearch/elasticsearch:9.6.0
 Network=sunset.network
 Environment=discovery.type=single-node
 Environment=xpack.security.enabled=true

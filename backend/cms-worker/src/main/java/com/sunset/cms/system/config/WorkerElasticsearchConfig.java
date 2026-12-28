@@ -2,15 +2,15 @@ package com.sunset.cms.system.config;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.json.jackson.JacksonJsonpMapper;
-import co.elastic.clients.transport.rest_client.RestClientTransport;
+import co.elastic.clients.transport.rest5_client.Rest5ClientTransport;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.apache.http.HttpHost;
-import org.apache.http.auth.AuthScope;
-import org.apache.http.auth.UsernamePasswordCredentials;
-import org.apache.http.impl.client.BasicCredentialsProvider;
-import org.elasticsearch.client.RestClient;
+import org.apache.hc.core5.http.HttpHost;
+import org.apache.hc.client5.http.auth.AuthScope;
+import org.apache.hc.client5.http.auth.UsernamePasswordCredentials;
+import org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider;
+import co.elastic.clients.transport.rest5_client.low_level.Rest5Client;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -42,11 +42,11 @@ public class WorkerElasticsearchConfig {
     /**
      * Elasticsearch REST Low Level 클라이언트.
      *
-     * @return 호스트·포트·스킴이 반영된 {@link RestClient}
+     * @return 호스트·포트·스킴이 반영된 {@link Rest5Client}
      */
     @Bean
-    public RestClient restClient() {
-        var builder = RestClient.builder(new HttpHost(host, port, scheme));
+    public Rest5Client restClient() {
+        var builder = Rest5Client.builder(new HttpHost(scheme, host, port));
         if (password != null && !password.isBlank()) {
             BasicCredentialsProvider credentialsProvider = new BasicCredentialsProvider();
             credentialsProvider.setCredentials(
@@ -68,11 +68,11 @@ public class WorkerElasticsearchConfig {
      * @return {@link ElasticsearchClient}
      */
     @Bean
-    public ElasticsearchClient elasticsearchClient(RestClient restClient) {
+    public ElasticsearchClient elasticsearchClient(Rest5Client restClient) {
         ObjectMapper mapper = new ObjectMapper();
         mapper.registerModule(new JavaTimeModule());
         mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        RestClientTransport transport = new RestClientTransport(restClient, new JacksonJsonpMapper(mapper));
+        Rest5ClientTransport transport = new Rest5ClientTransport(restClient, new JacksonJsonpMapper(mapper));
         return new ElasticsearchClient(transport);
     }
 }

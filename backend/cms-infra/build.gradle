@@ -21,7 +21,7 @@ dependencies {
     api 'org.flywaydb:flyway-database-postgresql'
 
     // AWS SDK S3
-    api platform('software.amazon.awssdk:bom:2.29.51')
+    api platform('software.amazon.awssdk:bom:2.61.7')
     api 'software.amazon.awssdk:s3'
 
     // Elasticsearch
@@ -40,13 +40,13 @@ dependencies {
 
 
     // OWASP Java Encoder: XSS 방어 (파라미터 + JSON body)
-    api 'org.owasp.encoder:encoder:1.3.1'
+    api 'org.owasp.encoder:encoder:1.6.0'
 
     // HTML sanitizer (rich text body)
     api 'org.jsoup:jsoup:1.24.1'
 
     // Spring AOP (감사 로그 Aspect)
-    api 'org.springframework.boot:spring-boot-starter-aop'
+    api 'org.springframework.boot:spring-boot-starter-aspectj'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

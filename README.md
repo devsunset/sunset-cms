@@ -89,13 +89,13 @@
 
 | 구분 | 기술 |
 |------|------|
-| **Language** | Java 21 (Gradle toolchain 강제) |
-| **Framework** | Spring Boot **3.5.14** (Web, Validation, Security, AOP) |
+| **Language** | Java 25 (Gradle toolchain 강제) |
+| **Framework** | Spring Boot **4.2.1** (Web, Validation, Security, AOP) |
 | **Persistence** | **MyBatis Spring Boot Starter 3.0.4**, PostgreSQL (JSONB, Array), 커스텀 TypeHandler |
 | **보안** | Spring Security 6.3+ (Role Hierarchy, Method Security, x509/mTLS), PepperedPasswordEncoder(BCrypt+Pepper), 환경 변수/Secret 주입 |
 | **세션** | Spring Session (Redis / JDBC 듀얼 모드) |
 | **캐시** | Redis (Spring Cache 추상화, 버전 관리) |
-| **검색** | Elasticsearch Java API Client **8.17.2** |
+| **검색** | Elasticsearch Java API Client **9.6.0** |
 | **스케줄링** | Quartz (PostgreSQL 잡 스토어, 클러스터 지원) |
 | **API 문서** | springdoc-openapi **2.8.4** (Swagger UI) |
 | **파일 저장** | S3 / Local 추상화, WebP4J + ImageIO |
@@ -110,7 +110,7 @@
 |------|------|
 | `cms-common` | 공유 DTO(`ApiResponse`, `SearchResult`), `ErrorCode`, 커스텀 검증, 유틸리티 |
 | `cms-infra` | Security, MyBatis, Redis, Elasticsearch, 감사, 스토리지 설정 |
-| `cms-api-author` | 관리자 API (39개 컨트롤러) - 콘텐츠 CRUD, 인증, 자산, 사용자, RBAC, 감사, 배포 등 |
+| `cms-api-author` | 관리자 API (44개 컨트롤러) - 콘텐츠 CRUD, 인증, 자산, 사용자, RBAC, 감사, 배포 등 |
 | `cms-api-publish` | 공개 API (읽기 전용) - 콘텐츠 조회, 검색, 자산 다운로드, 히트 수집 |
 | `cms-api-interface` | 외부 연동 계약 전용 모듈(현재 엔드포인트 없음, 인증 방식 결정 전 추가 금지) |
 | `cms-worker` | 백그라운드 작업 - 배포 파이프라인(Quartz), 히트 집계(Redis Streams), 히트 롤업, 메일 |
@@ -153,7 +153,7 @@
 
 ### 로컬 인프라 (Podman Compose)
 
-**PostgreSQL 17**, **Redis 7.4** (`redis:7-alpine`), **Elasticsearch 8.17.2**, **Silo** (`pgsty/silo`, MinIO 호환 S3 스토리지). 각 이미지의 라이선스는 `docs/commercial/open-source-licenses.md`를 보세요.
+**PostgreSQL 17**, **Redis 7.4** (`redis:7-alpine`), **Elasticsearch 9.6.0**, **Silo** (`pgsty/silo`, MinIO 호환 S3 스토리지). 각 이미지의 라이선스는 `docs/commercial/open-source-licenses.md`를 보세요.
 DB 스키마는 author 백엔드 기동 시 Flyway 마이그레이션(`backend/cms-infra/src/main/resources/db/migration/`)으로 자동 적용됩니다. 절차는 `docs/operations/database-migration.md`를 참고하세요.
 
 ---

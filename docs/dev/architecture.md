@@ -2,13 +2,13 @@
 
 > 현행화 기준: 2026-04-29 (main)
 >
-> - 백엔드 Controller는 Author 39개, Publish 6개, Interface 1개(총 46개) 기준입니다.
+> - 백엔드 Controller는 Author 44개, Publish 7개, Interface 0개(총 51개, 2026-12-28 재실측) 기준입니다.
 > - Controller 전역 Swagger(OpenAPI) 어노테이션 정비가 완료된 상태입니다.
 > - 공개 콘텐츠 캐시(`cms:pub:*`) 및 검색 재색인 운영 경로는 본 문서의 12, 13장을 최신으로 유지합니다.
 
 ## 1. 시스템 개요
 
-Sunset CMS는 엔터프라이즈급 콘텐츠 관리 시스템으로, **백엔드(Spring Boot 3.5 / Java 21)**와 **프론트엔드(Next.js 15 / React 18)** 기반의 멀티 모듈 아키텍처로 구성되어 있습니다.
+Sunset CMS는 엔터프라이즈급 콘텐츠 관리 시스템으로, **백엔드(Spring Boot 4.2 / Java 25)**와 **프론트엔드(Next.js 16 / React 19)** 기반의 멀티 모듈 아키텍처로 구성되어 있습니다.
 
 ### 핵심 특징
 
@@ -32,7 +32,7 @@ Sunset CMS는 엔터프라이즈급 콘텐츠 관리 시스템으로, **백엔�
 │   │ API Routes (Proxy)   │     │   │ API Routes (Proxy)       │   │
 │   └──────────┬───────────┘     │   └──────────┬───────────────┘   │
 ├──────────────┼─────────────────┼──────────────┼───────────────────┤
-│              │   Backend (Spring Boot 3.5 / Java 21)               │
+│              │   Backend (Spring Boot 4.2 / Java 25)               │
 │   ┌──────────▼───────────┐     │   ┌──────────▼───────────────┐   │
 │   │  cms-api-author      │     │   │  cms-api-publish          │   │
 │   │  (관리자 API)         │     │   │  (공개 API, 읽기 전용)     │   │
@@ -79,7 +79,7 @@ cms-api-interface─┘
 |------|------|------|
 | **cms-common** | 공유 DTO, 예외, 유틸리티 | `ApiResponse<T>`, `BusinessException`, `ErrorCode` |
 | **cms-infra** | 인프라 설정 (보안, DB, 캐시, 검색, 감사) | Spring Security, MyBatis, Redis, Elasticsearch |
-| **cms-api-author** | 관리자용 REST API (CRUD + 워크플로) | 36개 컨트롤러, 인증 필수 |
+| **cms-api-author** | 관리자용 REST API (CRUD + 워크플로) | 44개 컨트롤러, 인증 필수 |
 | **cms-api-publish** | 공개용 읽기 전용 API | 콘텐츠 조회, 검색, 자산 다운로드 |
 | **cms-api-interface** | 외부 연동 API | B2B, 웹훅, 서드파티 연동 |
 | **cms-worker** | 백그라운드 작업 | Quartz 스케줄러, 배포/히트집계/메일 |
@@ -115,11 +115,11 @@ frontend/packages/
 
 | 카테고리 | 기술 |
 |----------|------|
-| **언어/런타임** | Java 21 (Toolchain 강제) |
-| **프레임워크** | Spring Boot 3.5.14, Spring Security 6.3+ |
+| **언어/런타임** | Java 25 (Toolchain 강제) |
+| **프레임워크** | Spring Boot 4.2.1, Spring Security 7.2+ |
 | **데이터 접근** | MyBatis 3.0.4 (JPA 미사용) |
 | **데이터베이스** | PostgreSQL (JSONB, Array 활용) |
-| **검색 엔진** | Elasticsearch 8.17.2 |
+| **검색 엔진** | Elasticsearch 9.6.0 |
 | **캐시/세션** | Redis (Spring Cache + Spring Session) |
 | **스케줄링** | Quartz (PostgreSQL 잡 스토어) |
 | **API 문서** | SpringDoc OpenAPI 3.0 (Swagger UI) |

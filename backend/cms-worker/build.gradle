@@ -9,7 +9,7 @@ version = '0.0.1-SNAPSHOT'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
@@ -22,9 +22,9 @@ dependencyManagement {
         mavenBom "org.springframework.boot:spring-boot-dependencies:${springBootVersion}"
     }
     dependencies {
-        dependency 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.4'
-        dependency 'net.logstash.logback:logstash-logback-encoder:7.4'
-        dependency 'co.elastic.clients:elasticsearch-java:8.17.2'
+        dependency 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
+        dependency 'net.logstash.logback:logstash-logback-encoder:9.0'
+        dependency 'co.elastic.clients:elasticsearch-java:9.6.0'
     }
 }
 
@@ -42,7 +42,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 
     implementation 'co.elastic.clients:elasticsearch-java'
-    implementation 'org.elasticsearch.client:elasticsearch-rest-client'
+    implementation 'co.elastic.clients:elasticsearch-rest5-client'
 
     implementation 'com.fasterxml.jackson.core:jackson-databind'
 

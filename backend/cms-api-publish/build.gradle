@@ -26,7 +26,7 @@ dependencies {
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui'
 
     // 구조화 로깅 (prod JSON)
-    implementation 'net.logstash.logback:logstash-logback-encoder:7.4'
+    implementation 'net.logstash.logback:logstash-logback-encoder:9.0'
 
     // Test
     testImplementation 'org.springframework.boot:spring-boot-starter-test'

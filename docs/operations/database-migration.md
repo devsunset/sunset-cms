@@ -12,7 +12,7 @@ Flyway 마이그레이션으로 전환했다. 이 문서는 설계 결정과 환
 | V2 | `V2__quartz_schema.sql` — 구 01-quartz-schema.sql(Quartz JDBC JobStore, `CMS_QRTZ_*`) |
 | V3 | `V3__audit_log_logged.sql` — 기존 DB의 감사 로그 UNLOGGED→LOGGED 전환(신규 DB에서는 no-op) |
 | V4 | `V4__geo_core.sql` — GEO 점수 이력·인용 추적·AI 생성 이력 테이블과 GEO 권한/메뉴 시드 |
-| 의존성 | `cms-infra`에 `org.flywaydb:flyway-core` + `flyway-database-postgresql`. 버전은 Spring Boot BOM(3.5.14)이 관리한다(Flyway 11.7.x). Boot 3.5에는 `spring-boot-starter-flyway`가 없으므로(Boot 4에서 도입) 선언하지 않는다 |
+| 의존성 | `cms-infra`에 `org.flywaydb:flyway-core` + `flyway-database-postgresql`. 버전은 Spring Boot BOM(4.2.1)이 관리한다(Flyway 12.11.x) |
 | 이력 테이블 | `flyway_schema_history`(기본 스키마) |
 
 `backend/sql/` 원본은 삭제했다. 마이그레이션 파일이 단일 출처이며, 같은 DDL을 두 곳에

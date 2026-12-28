@@ -29,7 +29,7 @@ full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 - `podman compose` 명령 사용 가능 여부 확인: `podman compose version`
 - Elasticsearch용 호스트 설정: `vm.max_map_count`를 262144 이상으로 설정
   (Linux: `sudo sysctl -w vm.max_map_count=262144`. Windows/macOS는 Podman 머신 안에서 설정)
-- 호스트에서 직접 개발할 경우 Java 21, Node.js 26 LTS (CI·컨테이너 이미지 기준)
+- 호스트에서 직접 개발할 경우 Java 25, Node.js 26 LTS (CI·컨테이너 이미지 기준)
 
 ## 전체 스택 실행
 
