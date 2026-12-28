@@ -35,15 +35,20 @@ test.describe('실백엔드 권한·세션 화면', () => {
     await expect(page.getByRole('link', { name: /계정 추가/ })).toHaveCount(0);
   });
 
-  test('AUTHOR 콘텐츠 화면에 새 콘텐츠 버튼이 있다', async ({ page }) => {
+  test('AUTHOR 콘텐츠 화면에 콘텐츠 제작 버튼이 있다', async ({ page }) => {
     await login(page, 'qa-author');
     await page.goto('/admin/content/contents');
-    await expect(page.getByRole('button', { name: '새 콘텐츠', exact: true }).first()).toBeVisible();
+    // 실백엔드는 목록이 비어 있지 않아 빈 상태의 '새 콘텐츠' 버튼이 없다.
+    // 노드 행의 '콘텐츠 제작'이 실제 생성 진입점이다.
+    await expect(page.getByRole('button', { name: '콘텐츠 제작', exact: true }).first()).toBeVisible();
   });
 
   test('관리자 메뉴에 사용자 관리가 보이고 목록이 조회된다', async ({ page }) => {
     await login(page, 'admin');
-    await expect(page.locator('#admin-sidebar-nav a[href="/admin/system/users"]')).toBeAttached();
+    // 그룹 헤더 링크도 같은 href라 메뉴 항목 텍스트로 좁힌다.
+    await expect(
+      page.locator('#admin-sidebar-nav a[href="/admin/system/users"]').filter({ hasText: '사용자 관리' }),
+    ).toBeAttached();
     await page.goto('/admin/system/users');
     await expect(page.getByText('qa-viewer')).toBeVisible();
   });
