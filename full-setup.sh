@@ -303,10 +303,7 @@ env_is_complete() {
 }
 BUILD_ENV_FILE="$ENV_FILE"
 BUILD_ENV_TMP=""
-cleanup_build_env() {
-  [ -n "$BUILD_ENV_TMP" ] && rm -f "$BUILD_ENV_TMP"
-}
-trap cleanup_build_env EXIT
+trap 'if [ -n "$BUILD_ENV_TMP" ]; then rm -f "$BUILD_ENV_TMP"; fi' EXIT
 if ! env_is_complete; then
   if [ "$DRY_RUN" = "1" ]; then
     info "[dry-run] 기존 $ENV_FILE 가 없거나 비어 있어 빌드 전용 임시 env(자리표시자 값)를 사용합니다."
