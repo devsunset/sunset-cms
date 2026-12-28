@@ -9,7 +9,7 @@ const Table = React.forwardRef<
   <div className="relative w-full overflow-auto">
     <table
       ref={ref}
-      className={cn('w-full caption-bottom text-sm', className)}
+      className={cn('w-full min-w-[36rem] caption-bottom text-sm', className)}
       {...props}
     />
   </div>
@@ -58,7 +58,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'bg-muted/70 text-foreground/80 h-11 px-4 text-left align-middle text-xs font-bold uppercase tracking-wide [&:has([role=checkbox])]:pr-0',
+      'bg-muted/70 text-foreground/80 h-11 whitespace-nowrap px-4 text-left align-middle text-xs font-bold uppercase tracking-wide [&:has([role=checkbox])]:pr-0',
       className,
     )}
     {...props}
@@ -72,7 +72,10 @@ const TableCell = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn('p-4 align-middle [&:has([role=checkbox])]:pr-0', className)}
+    className={cn(
+      'p-4 align-middle [overflow-wrap:anywhere] [&:has([role=checkbox])]:pr-0 [&_button]:shrink-0 [&_button]:whitespace-nowrap',
+      className,
+    )}
     {...props}
   />
 ));

@@ -42,16 +42,27 @@ export function usePosts() {
   const [editingGroupId, setEditingGroupId] = useState<number | null>(null);
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
 
-  const load = useCallback(async (postFilters?: Readonly<{ groupCode?: string; title?: string; status?: string }>) => {
-    const [groupRes, postRes] = await Promise.all([fetchPostGroups(), fetchPosts(postFilters)]);
-    if (groupRes.success && groupRes.data != null) {
-      setGroups(groupRes.data);
-    }
-    if (postRes.success && postRes.data != null) {
-      setPosts(postRes.data);
-    }
-    return { groupRes, postRes };
-  }, []);
+  const load = useCallback(
+    async (
+      postFilters?: Readonly<{
+        groupCode?: string;
+        title?: string;
+        status?: string;
+        sortBy?: string;
+        sortDir?: string;
+      }>,
+    ) => {
+      const [groupRes, postRes] = await Promise.all([fetchPostGroups(), fetchPosts(postFilters)]);
+      if (groupRes.success && groupRes.data != null) {
+        setGroups(groupRes.data);
+      }
+      if (postRes.success && postRes.data != null) {
+        setPosts(postRes.data);
+      }
+      return { groupRes, postRes };
+    },
+    [],
+  );
 
   const saveGroup = async (): Promise<ApiResponse<boolean>> => {
     if (!isValidPostGroupCode(groupForm.groupCode)) {

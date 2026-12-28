@@ -23,9 +23,9 @@
 | 결재 라인·배포 신청/승인/반려/취소/예약 | 동작 | `ApprovalLineController`, `DeployController`(8), `DeployService` | 실행(CI) 라인 설정→신청→승인, 단위테스트(`DeployService*Test`) |
 | 배포 전 검사(SEO/GEO 경고) | 동작 | `GeoPublishReadinessService`, 경고만 기록하고 배포 차단 없음 | 실행(CI) `/deploy/check`, 단위테스트(`GeoDeployCheckTest` 등) |
 | 워커 발행 파이프라인(Quartz 5초) | 동작 | `worker/schedule/ContentDeployDaemon.java`, `ContentDeployProcessor` | 실행(CI) 승인→공개, 워커 중단/복구 시나리오 |
-| 자산 DAM(업로드/버전/휴지통/렌디션) | 동작 | `AssetController`(40), `StorageController` | 정적 + 단위테스트(`RenditionEnginePolicyTest`). 실스토리지 업로드는 미검증 |
+| 자산 DAM(업로드/버전/휴지통/렌디션/분류) | 동작 | `AssetController`(40), `StorageController`, `AssetCategoryController`(분류 CRUD·검색·서버 정렬, 자산 `category_id` 연결·상세 지정·목록 필터, 연결 자산 삭제 차단, V8 메뉴) | 정적 + 단위테스트(`RenditionEnginePolicyTest`, `AssetCategoryServiceTest`). 실스토리지 업로드·분류 화면 실행은 미검증 |
 | 사용자/권한/메뉴 RBAC 관리 | 동작 | `AdminUserController`, `RbacAdminController`, `RbacSessionController` | 실행(CI) VIEWER 거부, 단위테스트(`PermBeanTest`, `RbacPermissionServiceTest`) |
-| 그룹(테넌트) 소속 | **부분** | 공통 코드 `TENANT_GROUP` + 사용자 생성/수정 `groupIds` 매핑, `AssetController /accessible-groups`. 전용 그룹 관리 화면·컨트롤러 없음 | 정적. README 표기를 부분 구현으로 정정함 |
+| 그룹(테넌트) 소속 | 동작 | 전용 화면 `/admin/system/groups` + `TenantGroupController`(목록/등록/수정/삭제/정렬/구성원 추가·제거·기본 그룹 지정/그룹 추가 권한 `cms_group_permission` — `@perm.has`·RBAC 세션 메뉴에 합산, 설정은 GROUP_COMPANY+RBAC_ADMIN UPDATE), 자산 저장소 그룹 `ASSET_TENANT_GROUP` 동기화, 사용 중 삭제 차단. 공통 코드 `TENANT_GROUP` + 사용자 `groupIds` 매핑, `AssetController /accessible-groups` | 정적 + 단위테스트(`TenantGroupServiceTest`). 실행 검증은 통합 QA에서 수행 |
 | 계정 신청/승인 | 동작 | `PublicAccountRequestController`, `AccountRequestAdminController`, author `/request-account` | 정적 |
 | 감사 로그/접근 로그/내보내기 로그 | 동작 | `AuditLogController`, `logs/export/controller/*`(6), XLSX 내보내기 | 정적 |
 | 알림 인박스/템플릿 | 동작 | `NotificationController`(6), `NotificationTemplateAdminController` | 정적. 메일은 SMTP 미설정 시 로깅 어댑터(발송 안 함) — `system/mail/config/MailConfiguration.java` |

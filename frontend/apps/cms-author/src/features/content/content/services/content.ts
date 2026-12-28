@@ -300,14 +300,22 @@ export async function getPendingContents(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const { searchParams } = new URL(req.url);
-  const page = searchParams.get('page') ?? '0';
-  const size = searchParams.get('size') ?? '10';
-  const res = await fetch(`${AUTHOR_API_URL}/api/content/contents/workflow/pending?page=${page}&size=${size}`, {
-    headers: {
-      Cookie: authorSessionCookie,
-      ...forwardBrowserUaFromRequest(req),
+  const upstream = new URLSearchParams();
+  upstream.set('page', searchParams.get('page') ?? '0');
+  upstream.set('size', searchParams.get('size') ?? '10');
+  for (const key of ['q', 'sortBy', 'sortDir'] as const) {
+    const value = searchParams.get(key)?.trim();
+    if (value != null && value.length > 0) upstream.set(key, value);
+  }
+  const res = await fetch(
+    `${AUTHOR_API_URL}/api/content/contents/workflow/pending?${upstream.toString()}`,
+    {
+      headers: {
+        Cookie: authorSessionCookie,
+        ...forwardBrowserUaFromRequest(req),
+      },
     },
-  });
+  );
   const data = await parseRouteJson(res, 'content.getPendingContents');
   if (!res.ok) {
     return NextResponse.json(toErrorPayload(data, res.status), { status: res.status });

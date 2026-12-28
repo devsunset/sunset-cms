@@ -5,6 +5,7 @@ import { use } from 'react';
 import {
   PreviewCenteredStatus,
   PreviewContentLayout,
+  PreviewErrorStatus,
   PreviewViewportShell,
 } from '@/features/content/content/components/PreviewViewportShell';
 import {
@@ -50,7 +51,7 @@ export default function ContentLiveMasterPreviewPage({ params }: ContentLiveMast
   if (validId <= 0) {
     return (
       <PreviewViewportShell>
-        <PreviewCenteredStatus>유효하지 않은 콘텐츠입니다.</PreviewCenteredStatus>
+        <PreviewErrorStatus message="유효하지 않은 콘텐츠입니다." />
       </PreviewViewportShell>
     );
   }
@@ -65,7 +66,7 @@ export default function ContentLiveMasterPreviewPage({ params }: ContentLiveMast
   if (error != null || content == null) {
     return (
       <PreviewViewportShell>
-        <PreviewCenteredStatus>콘텐츠 미리보기를 표시할 수 없습니다.</PreviewCenteredStatus>
+        <PreviewErrorStatus />
       </PreviewViewportShell>
     );
   }

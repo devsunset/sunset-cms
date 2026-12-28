@@ -7,6 +7,37 @@ import { Monitor, Smartphone } from 'lucide-react';
 
 import { cn } from '@sunset/ui';
 
+/** 미리보기 오류·빈 상태: 안내 + 복귀 버튼(빈 화면 방지) */
+export function PreviewErrorStatus(
+  props: Readonly<{ message?: string }>,
+) {
+  return (
+    <PreviewCenteredStatus>
+      <p className="break-keep text-base font-semibold text-foreground">
+        {props.message ?? '콘텐츠 미리보기를 표시할 수 없습니다.'}
+      </p>
+      <p className="mt-2 break-keep text-sm text-muted-foreground">
+        콘텐츠가 삭제됐거나 접근 권한이 없을 수 있습니다. 목록에서 다시 선택해 주세요.
+      </p>
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+        <button
+          type="button"
+          onClick={() => globalThis.history.back()}
+          className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+        >
+          이전 화면으로
+        </button>
+        <a
+          href="/admin/content/contents"
+          className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          콘텐츠 목록으로
+        </a>
+      </div>
+    </PreviewCenteredStatus>
+  );
+}
+
 /** iframe 내부 전용 — 뷰포트 폭이 좁아져 `md:` 분기가 발행·퍼블과 동일하게 동작 */
 export const PREVIEW_EMBED_QUERY = 'previewEmbed';
 
@@ -62,15 +93,17 @@ export function PreviewViewportShell({ children }: Readonly<{ children: ReactNod
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header
-        className="sticky top-0 z-30 flex h-11 shrink-0 items-center justify-end gap-1 border-b border-border bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80"
+        className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80"
         role="toolbar"
         aria-label="미리보기 화면 크기"
       >
+        <span className="text-sm font-semibold text-foreground">미리보기</span>
+        <div className="flex items-center gap-1">
         <button
           type="button"
           onClick={() => setMode('web')}
           className={cn(
-            'inline-flex h-9 w-9 items-center justify-center rounded-md border transition-colors',
+            'inline-flex h-9 w-[5.5rem] items-center justify-center gap-1.5 rounded-md border text-sm font-medium transition-colors',
             mode === 'web'
               ? 'border-primary bg-primary/10 text-primary'
               : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -78,13 +111,14 @@ export function PreviewViewportShell({ children }: Readonly<{ children: ReactNod
           aria-label="웹(데스크톱) 너비로 미리보기"
           aria-pressed={mode === 'web'}
         >
-          <Monitor className="h-5 w-5" aria-hidden />
+          <Monitor className="h-[18px] w-[18px] shrink-0" aria-hidden />
+          웹
         </button>
         <button
           type="button"
           onClick={() => setMode('mobile')}
           className={cn(
-            'inline-flex h-9 w-9 items-center justify-center rounded-md border transition-colors',
+            'inline-flex h-9 w-[5.5rem] items-center justify-center gap-1.5 rounded-md border text-sm font-medium transition-colors',
             mode === 'mobile'
               ? 'border-primary bg-primary/10 text-primary'
               : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -92,8 +126,10 @@ export function PreviewViewportShell({ children }: Readonly<{ children: ReactNod
           aria-label="모바일 너비로 미리보기"
           aria-pressed={mode === 'mobile'}
         >
-          <Smartphone className="h-5 w-5" aria-hidden />
+          <Smartphone className="h-[18px] w-[18px] shrink-0" aria-hidden />
+          모바일
         </button>
+        </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col">
         {mode === 'web' ? (
@@ -101,7 +137,7 @@ export function PreviewViewportShell({ children }: Readonly<{ children: ReactNod
         ) : (
           <iframe
             title="모바일 미리보기"
-            className="mx-auto block h-[calc(100vh-2.75rem)] w-[390px] max-w-full rounded-lg border border-border bg-background shadow-sm"
+            className="mx-auto block h-[calc(100vh-3rem)] w-[390px] max-w-full rounded-lg border border-border bg-background shadow-sm"
             src={embedSrc}
           />
         )}

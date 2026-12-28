@@ -25,7 +25,7 @@ export function StudioCanvasOutlineModal({
 }: StudioCanvasOutlineModalProps) {
   return (
     <ModalShell open={open} onClose={onClose} ariaLabelledBy="studio-canvas-outline-title" innerClassName="w-full max-w-md">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+      <div className="max-h-[min(92dvh,56rem)] min-w-0 overflow-y-auto overscroll-contain scroll-pb-8 rounded-xl border border-slate-200 bg-white p-4 pb-8 shadow-xl sm:p-6 sm:pb-8">
         <header className="mb-4 flex items-start justify-between gap-2">
           <div>
             <h2 id="studio-canvas-outline-title" className="text-base font-semibold text-slate-900">
@@ -47,7 +47,7 @@ export function StudioCanvasOutlineModal({
             </svg>
           </button>
         </header>
-        <ul className="max-h-[min(24rem,55vh)] overflow-y-auto rounded-lg border border-slate-100 bg-slate-50/90 p-1">
+        <ul className="max-h-[min(24rem,55vh)] overflow-y-auto overscroll-contain scroll-pb-4 rounded-lg border border-slate-100 bg-slate-50/90 p-1 pb-2">
           {blocks.map((block, index) => {
             const def = getBlockDefinition(block.type);
             const label = def?.label ?? block.type;

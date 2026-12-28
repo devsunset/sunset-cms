@@ -39,7 +39,9 @@ public class PopupService {
                 CommonUtil.blankToNull(filter.dismissPolicy()),
                 filter.dismissDays(),
                 filter.priority(),
-                filter.active());
+                filter.active(),
+                CommonUtil.blankToNull(filter.sortBy()),
+                CommonUtil.blankToNull(filter.sortDir()));
         List<PopupRow> rows = popupMapper.selectPopups(normalized);
         return rows != null ? rows : List.of();
     }

@@ -35,6 +35,8 @@ type PostListFilter = Readonly<{
   groupCode?: string;
   title?: string;
   status?: string;
+  sortBy?: string;
+  sortDir?: string;
 }>;
 
 export async function fetchPosts(filters?: PostListFilter) {

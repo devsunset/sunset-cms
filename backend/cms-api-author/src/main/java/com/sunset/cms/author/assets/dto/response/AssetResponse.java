@@ -39,5 +39,7 @@ public record AssetResponse(
         LocalDateTime deletedAt,
         String deletedBy,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        Long categoryId,
+        String categoryName
 ) {}

@@ -20,6 +20,9 @@ public interface RbacMapper {
 
     List<String> selectPermissionKeys(@Param("roleId") String roleId);
 
+    /** 사용 중(enabled)인 소속 그룹(멤버십+레거시 기본 그룹)의 추가 권한 키. */
+    List<String> selectGroupPermissionKeys(@Param("userId") String userId);
+
     List<CmsMenuRow> selectEnabledMenusOrdered();
 
     /** 사이드바: 역할별 메뉴 접근 허용된 항목만 */

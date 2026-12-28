@@ -300,7 +300,7 @@ export function LexicalBodyEditor({
 
   return (
     <div
-      className="min-w-0 overflow-visible rounded-md border border-input bg-background px-3 py-2"
+      className="min-w-0 max-w-full overflow-visible rounded-md border border-input bg-background px-3 py-2"
       data-testid="lexical-body-editor"
     >
       <LexicalComposer
@@ -358,7 +358,7 @@ export function LexicalBodyEditor({
           ) : (
             <RichTextPlugin
               contentEditable={
-                <ContentEditable className="lexical-editor min-h-48 w-full min-w-0 border-0 bg-transparent px-1 py-1 text-left [direction:ltr] [writing-mode:horizontal-tb] outline-none" />
+                <ContentEditable className="lexical-editor min-h-48 w-full min-w-0 max-w-full break-words border-0 bg-transparent px-1 py-1 text-left [direction:ltr] [writing-mode:horizontal-tb] outline-none" />
               }
               placeholder={<div className="pointer-events-none px-1 py-1 text-sm text-muted-foreground">본문을 입력하세요.</div>}
               ErrorBoundary={LexicalErrorBoundary}

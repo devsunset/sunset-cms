@@ -21,15 +21,15 @@ export function HomeScreen({ bindingParams }: ScreenProps) {
   return (
     <div className="space-y-8">
       <section className="py-12 text-center">
-        <h1 className="break-keep text-3xl font-extrabold tracking-tight text-slate-900">{title}</h1>
-        <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
+        <h1 className="break-keep text-3xl font-extrabold tracking-tight text-foreground">{title}</h1>
+        <p className="mx-auto mt-2 max-w-2xl text-lg text-muted-foreground">
           최신 게시 콘텐츠를 확인하세요.
         </p>
-        <div className="mt-4 flex justify-center gap-4">
-          <Link href={withPublicPathSuffix('/contents')} className="text-primary hover:underline">
-            전체 보기
-          </Link>
-          <Link href={withPublicPathSuffix('/search')} className="text-primary hover:underline">
+        <div className="mt-5 flex justify-center">
+          <Link
+            href={withPublicPathSuffix('/search')}
+            className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-card px-5 text-sm font-semibold text-card-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+          >
             검색
           </Link>
         </div>

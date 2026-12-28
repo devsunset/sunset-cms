@@ -62,7 +62,8 @@ export function AdminHeaderUserMenu({ userLabel }: AdminHeaderUserMenuProps) {
     <div className="relative" ref={wrapRef}>
       <button
         type="button"
-        className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-left transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 sm:px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+        className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-left transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 sm:px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+        aria-label={`${label} 계정 메뉴`}
         aria-expanded={open}
         aria-haspopup="menu"
         id="admin-header-user-trigger"

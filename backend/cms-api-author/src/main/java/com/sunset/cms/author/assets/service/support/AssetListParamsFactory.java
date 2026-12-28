@@ -73,7 +73,8 @@ public final class AssetListParamsFactory {
                 modifiedFromTs,
                 modifiedToTs,
                 normalizedSortBy,
-                normalizedSortDir);
+                normalizedSortDir,
+                filter.categoryId());
     }
 
     private static String normalizeSortBy(String raw) {

@@ -11,6 +11,7 @@ import { DatetimeLocalField, FILTER_CONTROL_CLASS } from '@/shared/components/Fi
 import { ReadonlyStat } from '@/shared/components/ReadonlyStat';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { confirmAction } from '@/shared/lib/confirm-action';
+import { codeLabel } from '@/shared/lib/status-labels';
 
 import { apiFetchJson } from '@sunset/api-common';
 import { Button, cn, formatDateTimeDisplay,Input, Select } from '@sunset/ui';
@@ -21,6 +22,34 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 type AccountRequestDetailPageProps = Readonly<{
   id: number;
 }>;
+
+/** groupIds가 숫자 배열이 아닌 객체 배열로 와도 id·표시명을 뽑는다([object Object] 방지) */
+function normalizeGroupRef(raw: unknown): { id: number | null; label: string | null } {
+  if (typeof raw === 'number' && Number.isFinite(raw)) return { id: raw, label: null };
+  if (typeof raw === 'string' && raw.trim() !== '' && Number.isFinite(Number(raw))) {
+    return { id: Number(raw), label: null };
+  }
+  if (raw != null && typeof raw === 'object') {
+    const rec = raw as Record<string, unknown>;
+    const idRaw = rec.groupId ?? rec.id;
+    const id = typeof idRaw === 'number' ? idRaw : Number(idRaw);
+    let code = '';
+    if (typeof rec.groupCode === 'string') {
+      code = rec.groupCode;
+    } else if (typeof rec.code === 'string') {
+      code = rec.code;
+    }
+    let name = '';
+    if (typeof rec.groupName === 'string') {
+      name = rec.groupName;
+    } else if (typeof rec.name === 'string') {
+      name = rec.name;
+    }
+    const label = [code, name].filter((v) => v.trim() !== '').join(' ');
+    return { id: Number.isFinite(id) ? id : null, label: label === '' ? null : label };
+  }
+  return { id: null, label: null };
+}
 
 function toDatetimeLocalValue(iso: string | null | undefined): string {
   if (!iso) {
@@ -64,7 +93,7 @@ function AccountRequestDetailReadonlyCard({
         서버에 저장된 신청 내용입니다. 승인 시 아래 “입력·관리” 영역에서 값을 조정할 수 있습니다.
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <ReadonlyStat label="상태" value={detail.status} />
+        <ReadonlyStat label="상태" value={codeLabel(detail.status)} />
         <ReadonlyStat label="사용자ID" value={detail.requestedUserid} />
         <ReadonlyStat label="사용자명" value={detail.username ?? '—'} />
         <ReadonlyStat label="이메일" value={detail.email} />
@@ -436,7 +465,11 @@ export default function AccountRequestDetailPage({ id }: AccountRequestDetailPag
       setDepartmentId(detail.departmentId == null ? '' : String(detail.departmentId));
       setValidFrom(toDatetimeLocalValue(detail.validFrom));
       setValidUntil(toDatetimeLocalValue(detail.validUntil));
-      setGroupIds([...(detail.groupIds ?? [])]);
+      setGroupIds(
+        (detail.groupIds ?? [])
+          .map((g) => normalizeGroupRef(g).id)
+          .filter((id): id is number => id != null),
+      );
       setDefaultGroupId(detail.defaultGroupId ?? null);
     }
   }, [detail]);
@@ -466,9 +499,12 @@ export default function AccountRequestDetailPage({ id }: AccountRequestDetailPag
 
   const groupLabels = useMemo(() => {
     if (detail != null && (detail.groupIds?.length ?? 0) > 0) {
-      const names = (detail.groupIds ?? []).map((gid) => {
-        const g = tenantGroups.find((t) => t.id === gid);
-        return g == null ? String(gid) : `${g.code} ${g.name}`;
+      const names = (detail.groupIds ?? []).map((raw) => {
+        const ref = normalizeGroupRef(raw);
+        const g = ref.id == null ? undefined : tenantGroups.find((t) => t.id === ref.id);
+        if (g != null) return `${g.code} ${g.name}`;
+        if (ref.label != null) return ref.label;
+        return ref.id == null ? '—' : String(ref.id);
       });
       return names.join(', ');
     }

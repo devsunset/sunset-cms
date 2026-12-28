@@ -19,6 +19,7 @@ export type AssetListSearchFilters = Readonly<{
   approvalStatus: UrlSyncApprovalStatus;
   uploadedDateFrom: string | undefined;
   uploadedDateTo: string | undefined;
+  categoryId: string | undefined;
 }>;
 
 export const EMPTY_ASSET_LIST_SEARCH_FILTERS: AssetListSearchFilters = {
@@ -28,6 +29,7 @@ export const EMPTY_ASSET_LIST_SEARCH_FILTERS: AssetListSearchFilters = {
   approvalStatus: undefined,
   uploadedDateFrom: undefined,
   uploadedDateTo: undefined,
+  categoryId: undefined,
 };
 
 // --- URL 쿼리 문자열 헬퍼(빈 문자열은 undefined로 정규화) ---
@@ -46,6 +48,7 @@ export function readAssetListSearchFiltersFromSearchParams(searchParams: SearchP
     approvalStatus: (readOptionalParam(searchParams, 'approvalStatus') as UrlSyncApprovalStatus) ?? undefined,
     uploadedDateFrom: readOptionalParam(searchParams, 'uploadedDateFrom'),
     uploadedDateTo: readOptionalParam(searchParams, 'uploadedDateTo'),
+    categoryId: readOptionalParam(searchParams, 'categoryId'),
   };
 }
 
@@ -129,6 +132,8 @@ export function buildActiveFilterChips(input: {
   readonly onClearFileType: () => void;
   readonly onClearMime: () => void;
   readonly onClearUploadedRange: () => void;
+  readonly categoryLabel?: string | null;
+  readonly onClearCategory?: () => void;
 }): ActiveFilterChip[] {
   const chips: ActiveFilterChip[] = [];
   if (input.appliedQ.trim().length > 0) {
@@ -136,6 +141,13 @@ export function buildActiveFilterChips(input: {
       id: 'q',
       label: `검색: "${input.appliedQ.trim()}"`,
       onRemove: input.onClearSearch,
+    });
+  }
+  if (input.categoryLabel != null && input.categoryLabel.length > 0 && input.onClearCategory != null) {
+    chips.push({
+      id: 'category',
+      label: `자산 분류: ${input.categoryLabel}`,
+      onRemove: input.onClearCategory,
     });
   }
   if (input.showGroupNodes && input.viewAllAllowed && input.groupSelection !== GROUP_SELECTION_ALL) {

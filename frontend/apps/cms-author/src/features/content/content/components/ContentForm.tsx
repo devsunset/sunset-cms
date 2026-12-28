@@ -102,8 +102,8 @@ function Modal({ open, title, onClose, children, maxWidthClass = 'max-w-4xl' }: 
 
   return (
     <ModalShell open={open} ariaLabelledBy="content-form-modal-title" onClose={onClose} innerClassName={`w-full ${maxWidthClass}`}>
-      <div className="max-h-[90vh] overflow-y-auto rounded-lg border border-border bg-background p-6 shadow-lg">
-        <div className="mb-4 flex items-center justify-between gap-4">
+      <div className="max-h-[min(92dvh,56rem)] min-w-0 overflow-y-auto overscroll-contain scroll-pb-8 rounded-lg border border-border bg-background p-4 pb-8 shadow-lg sm:p-6 sm:pb-8">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 id="content-form-modal-title" className="text-lg font-semibold text-slate-900">
               {title}
@@ -258,7 +258,7 @@ function ContentFormCardToolbar({
       {isEditExistingContent ? null : (
         <div className="min-w-0">
           <CardTitle>{newContentCardTitle}</CardTitle>
-          <p className="mt-1 text-sm text-muted-foreground">{contentTitleLine}</p>
+          <p className="mt-1 text-sm text-muted-foreground [word-break:keep-all]">{contentTitleLine}</p>
         </div>
       )}
       <div className={actionsClassName}>
@@ -581,7 +581,7 @@ export function ContentForm({
         open={propertiesOpen}
         onClose={() => setPropertiesOpen(false)}
         title={
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex min-w-0 flex-wrap items-center gap-2">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#2c3e50] text-white">
               <SettingsIcon />
             </span>

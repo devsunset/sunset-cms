@@ -10,7 +10,7 @@ function BannerBody({ banner }: Readonly<{ banner: PublicBanner }>) {
         <img
           src={banner.imageUrl}
           alt={banner.title}
-          className="h-auto w-full rounded-md object-cover"
+          className="h-auto w-full object-cover"
           loading="lazy"
         />
       ) : null}
@@ -41,7 +41,7 @@ export default async function BannerSlot({ placement }: Readonly<{ placement: st
     <section aria-label="배너" className="mb-6 space-y-3">
       {banners.map((banner) => {
         const className =
-          'block overflow-hidden rounded-md border border-border bg-card text-card-foreground';
+          'block overflow-hidden rounded-lg border border-border bg-card text-card-foreground';
         return banner.linkUrl ? (
           <a
             key={banner.id}

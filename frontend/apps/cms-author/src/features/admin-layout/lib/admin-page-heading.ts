@@ -67,6 +67,11 @@ const STATIC_HEADINGS_FULL: readonly { href: string; label: string; description:
     description: '공통코드를 관리합니다.',
   },
   {
+    href: '/admin/system/groups',
+    label: '그룹(테넌트) 관리',
+    description: '사용자 소속과 자산 저장소를 나누는 그룹(테넌트)을 관리합니다.',
+  },
+  {
     href: '/admin/site/seo-geo-settings',
     label: 'SEO/GEO 메타 설정',
     description: 'SEO/GEO 메타 정책 및 robots/ai/llm/sitemap 설정을 관리합니다.',

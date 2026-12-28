@@ -10,7 +10,10 @@ import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.infra.security.UserPrincipal;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -30,6 +33,10 @@ import org.springframework.stereotype.Service;
  * {@link #syncRolePermissionsFromMenuMatrix(String)}가 즉시 무효화하고, 다른 인스턴스/직접 DB 변경은
  * TTL({@code cms.rbac.permission-cache-ttl-seconds}, 기본 60초) 안에 반영된다.
  * TTL이 없으면 권한 회수가 재기동 전까지 반영되지 않는 보안 문제가 있었다.</p>
+ *
+ * <p>그룹(테넌트) 추가 권한({@code cms_group_permission})은 사용자별로 같은 TTL 캐시에
+ * 보관한다. 그룹 권한·구성원을 같은 인스턴스에서 바꾸면 그룹 관리 서비스가
+ * {@link #evictGroupPermissionCache()}로 즉시 무효화한다.</p>
  */
 @Service
 /**
@@ -49,6 +56,7 @@ public class RbacPermissionService {
     private final Duration cacheTtl;
     private final Clock clock;
     private final ConcurrentHashMap<String, CachedPermissions> permissionCache = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, CachedPermissions> groupPermissionCache = new ConcurrentHashMap<>();
 
     @Autowired
     public RbacPermissionService(
@@ -104,6 +112,48 @@ public class RbacPermissionService {
         }
     }
 
+    private Set<String> groupPermissionKeys(String userId) {
+        Instant now = clock.instant();
+        CachedPermissions cached = groupPermissionCache.get(userId);
+        if (cached != null && now.isBefore(cached.expiresAt())) {
+            return cached.keys();
+        }
+        List<String> list = rbacMapper.selectGroupPermissionKeys(userId);
+        Set<String> loaded = list == null || list.isEmpty()
+                ? Set.of()
+                : Collections.unmodifiableSet(new HashSet<>(list));
+        groupPermissionCache.put(userId, new CachedPermissions(loaded, now.plus(cacheTtl)));
+        return loaded;
+    }
+
+    /** 소속 그룹(사용 중인 그룹만)이 부여한 추가 권한 보유 여부. */
+    public boolean hasGroupPermission(String userId, String resourceCode, String action) {
+        if (userId == null || userId.isBlank() || resourceCode == null || resourceCode.isBlank()
+                || action == null || action.isBlank()) {
+            return false;
+        }
+        return groupPermissionKeys(userId).contains(resourceCode + ":" + action);
+    }
+
+    public List<String> listGroupPermissionKeys(String userId) {
+        if (userId == null || userId.isBlank()) {
+            return List.of();
+        }
+        return groupPermissionKeys(userId).stream().sorted().toList();
+    }
+
+    /** 그룹 권한·구성원 변경 후 같은 인스턴스에 즉시 반영하기 위한 무효화(전체). */
+    public void evictGroupPermissionCache() {
+        groupPermissionCache.clear();
+    }
+
+    /** 특정 사용자의 그룹 소속 변경 후 무효화. */
+    public void evictGroupPermissionCacheForUser(String userId) {
+        if (userId != null) {
+            groupPermissionCache.remove(userId);
+        }
+    }
+
     /**
      * cms_role_menu_access / cms_role_menu_action 기준으로 cms_role_permission을 재구성한다.
      */
@@ -150,11 +200,55 @@ public class RbacPermissionService {
         if (roleId == null || roleId.isBlank()) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "역할 정보가 없습니다.");
         }
-        return new RbacSessionResponse(listMenusForRole(roleId), listPermissionKeys(roleId), superAdmin);
+        Set<String> groupKeys = principal.userId() == null || principal.userId().isBlank()
+                ? Set.of()
+                : groupPermissionKeys(principal.userId());
+        Set<String> allKeys = new HashSet<>(permissionKeys(roleId));
+        allKeys.addAll(groupKeys);
+        return new RbacSessionResponse(
+                listMenusForSession(roleId, groupKeys),
+                allKeys.stream().sorted().toList(),
+                superAdmin);
     }
 
     public List<RbacMenuItemResponse> listMenusForRole(String roleId) {
-        List<CmsMenuRow> rows = rbacMapper.selectMenusForRoleAccessible(roleId);
+        return toMenuItems(rbacMapper.selectMenusForRoleAccessible(roleId));
+    }
+
+    /**
+     * 세션 메뉴: 역할 메뉴 접근에 더해, 그룹 추가 권한이 메뉴 진입 조건
+     * (resource_code + required_action)을 충족하면 그 메뉴도 노출한다.
+     * 권한만 있고 메뉴가 안 보이면 화면 진입이 막히는 반쪽 상태가 된다.
+     */
+    private List<RbacMenuItemResponse> listMenusForSession(String roleId, Set<String> groupKeys) {
+        Map<Long, CmsMenuRow> byId = new LinkedHashMap<>();
+        List<CmsMenuRow> roleRows = rbacMapper.selectMenusForRoleAccessible(roleId);
+        if (roleRows != null) {
+            for (CmsMenuRow row : roleRows) {
+                if (row.enabled()) {
+                    byId.put(row.id(), row);
+                }
+            }
+        }
+        if (!groupKeys.isEmpty()) {
+            List<CmsMenuRow> allRows = rbacMapper.selectAllMenusForAdmin();
+            if (allRows != null) {
+                for (CmsMenuRow row : allRows) {
+                    if (row.enabled() && row.sidebarVisible()
+                            && groupKeys.contains(row.resourceCode() + ":" + row.requiredAction())) {
+                        byId.putIfAbsent(row.id(), row);
+                    }
+                }
+            }
+        }
+        List<CmsMenuRow> merged = new ArrayList<>(byId.values());
+        merged.sort(Comparator.comparingInt(CmsMenuRow::groupSortOrder)
+                .thenComparingInt(CmsMenuRow::sortOrder)
+                .thenComparing(CmsMenuRow::id));
+        return toMenuItems(merged);
+    }
+
+    private List<RbacMenuItemResponse> toMenuItems(List<CmsMenuRow> rows) {
         if (rows == null || rows.isEmpty()) {
             return List.of();
         }

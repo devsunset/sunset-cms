@@ -218,4 +218,47 @@ class RbacPermissionServiceTest {
         assertThat(menus.get(0).description()).isEmpty();
         assertThat(menus.get(0).matchMode()).isEqualTo("PREFIX");
     }
+
+    @Test
+    void groupPermissionKeysAreCachedUntilEvicted() {
+        when(rbacMapper.selectGroupPermissionKeys("user1"))
+                .thenReturn(List.of("CONTENT:UPDATE"))
+                .thenReturn(List.of());
+
+        assertThat(service.hasGroupPermission("user1", "CONTENT", "UPDATE")).isTrue();
+        assertThat(service.hasGroupPermission("user1", "CONTENT", "UPDATE")).isTrue();
+        verify(rbacMapper, times(1)).selectGroupPermissionKeys("user1");
+
+        service.evictGroupPermissionCache();
+        assertThat(service.hasGroupPermission("user1", "CONTENT", "UPDATE")).isFalse();
+        assertThat(service.hasGroupPermission(" ", "CONTENT", "UPDATE")).isFalse();
+    }
+
+    @Test
+    void resolveSessionMergesGroupPermissionKeysAndMenus() {
+        UserPrincipal principal = new UserPrincipal("user1", "사용자", "ROLE_VIEWER", "VIEWER", false);
+        UsernamePasswordAuthenticationToken authentication =
+                new UsernamePasswordAuthenticationToken(principal, null, List.of());
+        when(rbacMapper.selectPermissionKeys("VIEWER")).thenReturn(List.of("DASHBOARD:READ"));
+        when(rbacMapper.selectGroupPermissionKeys("user1"))
+                .thenReturn(List.of("CONTENT:READ", "CONTENT:UPDATE"));
+        when(rbacMapper.selectMenusForRoleAccessible("VIEWER")).thenReturn(List.of(
+                new CmsMenuRow(1L, "대시보드", 1, 1, "대시보드", "/dashboard", "icon", "",
+                        true, true, "DASHBOARD", "READ", "EXACT", false)));
+        when(rbacMapper.selectAllMenusForAdmin()).thenReturn(List.of(
+                new CmsMenuRow(1L, "대시보드", 1, 1, "대시보드", "/dashboard", "icon", "",
+                        true, true, "DASHBOARD", "READ", "EXACT", false),
+                new CmsMenuRow(2L, "콘텐츠 관리", 2, 1, "콘텐츠 목록", "/contents", "icon", "",
+                        true, true, "CONTENT", "READ", "PREFIX", false),
+                new CmsMenuRow(3L, "시스템 관리", 6, 1, "사용자 관리", "/users", "icon", "",
+                        true, true, "USER_ADMIN", "READ", "PREFIX", false)));
+
+        RbacSessionResponse response = service.resolveSession(authentication, false);
+
+        // 그룹 권한 키가 세션에 합쳐지고, 진입 조건을 충족한 메뉴만 추가로 노출된다.
+        assertThat(response.permissionKeys())
+                .containsExactly("CONTENT:READ", "CONTENT:UPDATE", "DASHBOARD:READ");
+        assertThat(response.menus()).extracting(RbacMenuItemResponse::href)
+                .containsExactly("/dashboard", "/contents");
+    }
 }

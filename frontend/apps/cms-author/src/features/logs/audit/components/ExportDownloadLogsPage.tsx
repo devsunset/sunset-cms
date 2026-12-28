@@ -115,7 +115,7 @@ export default function ExportDownloadLogsPage() {
       return;
     }
     setActions(
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2">
         <Button
           type="button"
           variant="outline"
@@ -124,7 +124,7 @@ export default function ExportDownloadLogsPage() {
           onClick={() => setExportOpen('page')}
         >
           <IconDownload />
-          다운로드
+          <span className="whitespace-nowrap">다운로드</span>
         </Button>
         <Button
           type="button"
@@ -134,7 +134,7 @@ export default function ExportDownloadLogsPage() {
           onClick={() => setExportOpen('all')}
         >
           <IconDownloadArchive />
-          전체 다운로드
+          <span className="whitespace-nowrap"><span className="hidden sm:inline">전체 </span>다운로드</span>
         </Button>
       </div>,
     );

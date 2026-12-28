@@ -26,8 +26,9 @@ public class TagService {
     private final TagMapper tagMapper;
 
     @Transactional(readOnly = true)
-    public List<TagRow> list(String keyword, String displayLabel, Boolean active, Boolean excluded) {
-        List<TagRow> rows = tagMapper.selectTags(keyword, displayLabel, active, excluded);
+    public List<TagRow> list(String keyword, String displayLabel, Boolean active, Boolean excluded,
+            String sortBy, String sortDir) {
+        List<TagRow> rows = tagMapper.selectTags(keyword, displayLabel, active, excluded, sortBy, sortDir);
         return rows != null ? rows : List.of();
     }
 

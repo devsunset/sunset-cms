@@ -36,7 +36,9 @@ public class BannerService {
                 CommonUtil.blankToNull(filter.linkUrl()),
                 CommonUtil.blankToNull(filter.targetWindow()),
                 filter.sortOrder(),
-                filter.active());
+                filter.active(),
+                CommonUtil.blankToNull(filter.sortBy()),
+                CommonUtil.blankToNull(filter.sortDir()));
         List<BannerRow> rows = bannerMapper.selectBanners(normalized);
         return rows != null ? rows : List.of();
     }

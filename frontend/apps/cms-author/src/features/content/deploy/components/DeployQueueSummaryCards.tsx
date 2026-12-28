@@ -159,7 +159,7 @@ function SummaryMiniCard({
         <Icon className={cn('h-3.5 w-3.5', t.icon)} strokeWidth={2.25} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[10px] font-medium leading-snug text-slate-500">
+        <p className="break-keep text-[11px] font-medium leading-snug text-slate-500" title={label}>
           {label}
         </p>
         <p className="text-[15px] font-bold tabular-nums leading-tight tracking-tight text-slate-900">
@@ -171,7 +171,7 @@ function SummaryMiniCard({
   );
 
   const className = cn(
-    'flex min-w-[6.75rem] flex-1 basis-[6.75rem] rounded-lg border-2 bg-white/95 p-2',
+    'flex h-full w-full min-w-0 rounded-lg border-2 bg-white/95 p-2',
     'shadow-sm',
     t.border,
     interactive &&
@@ -205,16 +205,17 @@ const SKELETON_KEYS = [
   'sk-6',
   'sk-7',
   'sk-8',
+  'sk-9',
 ] as const;
 
 function SummarySkeleton() {
   return (
     <SummaryPanel>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {SKELETON_KEYS.map((k) => (
           <div
             key={k}
-            className="h-[52px] min-w-[6.75rem] flex-1 basis-[6.75rem] animate-pulse rounded-lg border border-slate-200/90 bg-white/70"
+            className="h-[52px] animate-pulse rounded-lg border border-slate-200/90 bg-white/70"
           />
         ))}
       </div>
@@ -259,7 +260,7 @@ export function DeployQueueSummaryCards({
 
   return (
     <SummaryPanel>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
         <SummaryMiniCard
           label="전체 (검색 조건)"
           value={total}

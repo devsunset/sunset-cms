@@ -286,7 +286,7 @@ function PickerSortAndActions(props: Readonly<{
 }>) {
   return (
     <div className="mt-3 flex flex-wrap items-end gap-2">
-      <div className="w-[10rem]">
+      <div className="min-w-0 flex-1 basis-36">
         <label htmlFor="tcm-pick-link-filter" className="mb-0.5 block text-[11px] font-medium text-slate-600">
           연결유무
         </label>
@@ -302,7 +302,7 @@ function PickerSortAndActions(props: Readonly<{
           <option value="mapped">연결</option>
         </Select>
       </div>
-      <div className="w-[10rem]">
+      <div className="min-w-0 flex-1 basis-36">
         <label htmlFor="tcm-pick-sort-by" className="mb-0.5 block text-[11px] font-medium text-slate-600">
           정렬
         </label>
@@ -320,7 +320,7 @@ function PickerSortAndActions(props: Readonly<{
           ))}
         </Select>
       </div>
-      <div className="w-[10rem]">
+      <div className="min-w-0 flex-1 basis-36">
         <label htmlFor="tcm-pick-sort-dir" className="mb-0.5 block text-[11px] font-medium text-slate-600">
           순서
         </label>
@@ -335,7 +335,7 @@ function PickerSortAndActions(props: Readonly<{
           <option value="asc">오름차순</option>
         </Select>
       </div>
-      <div className="ml-auto flex items-end gap-2">
+      <div className="ml-auto flex flex-wrap items-end justify-end gap-2">
         <Button type="button" size="sm" variant="outline" disabled={props.disabled} onClick={props.onReset}>
           <IconRotateCcw className="mr-1 h-4 w-4" /> 초기화
         </Button>
@@ -833,7 +833,7 @@ export default function TaxonomyContentMappingPanel(props: TaxonomyContentMappin
               <span className="ml-1 text-slate-400">[{props.selectedNode.code}]</span>
             </p>
           ) : (
-            <p className="mt-0.5 text-xs text-slate-500">왼쪽 트리에서 분류를 선택하세요.</p>
+            <p className="mt-0.5 text-xs text-slate-500">분류 트리에서 분류를 선택하세요.</p>
           )}
         </div>
 

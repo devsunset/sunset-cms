@@ -313,18 +313,18 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                   />
                   {errors.password && <p role="alert" className="mt-1 text-xs text-red-300">{errors.password.message}</p>}
                 </div>
-                <div className="flex shrink-0 justify-center pt-1.5">
-                  <Button type="submit" className="h-11 min-w-[9rem] rounded-lg bg-primary px-5 text-sm font-bold text-primary-foreground shadow-md hover:brightness-110" disabled={loading}>
+                <div className="shrink-0 pt-1.5">
+                  <Button type="submit" className="h-11 w-full rounded-lg bg-primary px-5 text-sm font-bold text-primary-foreground shadow-md hover:brightness-110" disabled={loading}>
                     {loading ? '로그인 중…' : '로그인'}
                   </Button>
                 </div>
               </div>
-              <div className="mt-auto flex shrink-0 justify-center pb-1 pt-6">
+              <div className="mt-auto w-full max-w-[18rem] shrink-0 pb-1 pt-6">
                 <Button
                   asChild
                   variant="outline"
                   size="sm"
-                  className="h-9 min-w-[8.5rem] rounded-lg border border-white/25 bg-white/[0.06] px-4 text-xs font-medium text-amber-100 shadow-sm backdrop-blur-sm transition-colors hover:border-amber-400/50 hover:bg-amber-500/10 hover:text-white"
+                  className="h-9 w-full rounded-lg border border-white/25 bg-white/[0.06] px-4 text-xs font-medium text-amber-100 shadow-sm backdrop-blur-sm transition-colors hover:border-amber-400/50 hover:bg-amber-500/10 hover:text-white"
                 >
                   <Link href="/request-account" className="inline-flex items-center justify-center gap-1.5 no-underline">
                     <IconPlus className="h-3.5 w-3.5 opacity-90" aria-hidden />

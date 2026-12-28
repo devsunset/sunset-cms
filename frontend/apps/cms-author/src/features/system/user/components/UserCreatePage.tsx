@@ -275,7 +275,7 @@ export default function UserCreatePage() {
               )}
             </div>
 
-            <div className="sm:col-span-2">
+            <div>
               <label className="flex flex-col gap-1" htmlFor="c-dept">
                 <FormFieldLabel required={false} className="text-sm font-medium text-slate-700">
                   부서
@@ -307,8 +307,8 @@ export default function UserCreatePage() {
             />
 
             <div className="sm:col-span-2 rounded-lg border border-dashed border-slate-300 bg-slate-50/80 p-3">
-              <p className="text-sm font-medium text-slate-700">그룹 멤버십</p>
-              <p className="mt-1 text-xs text-slate-500">복수 선택 가능, 기본 그룹 1개를 지정합니다.</p>
+              <p className="pl-[1.125rem] text-sm font-medium text-slate-700">그룹 멤버십</p>
+              <p className="mt-1 pl-[1.125rem] text-xs text-slate-500">복수 선택 가능, 기본 그룹 1개를 지정합니다.</p>
               <div className="mt-2 space-y-2">
                 {(enabledGroups ?? []).map((g) => {
                   const checked = draft.groupIds.includes(g.id);

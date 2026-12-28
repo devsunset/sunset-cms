@@ -2106,6 +2106,7 @@ public class AssetService {
         String nextCreatorTool = resolveNextCreatorTool(request, existing);
         String nextApproval = resolveNextApprovalStatus(request, existing, isSuperAdmin);
         String nextProcessing = resolveNextProcessingState(request, existing, isSuperAdmin);
+        Long nextCategoryId = resolveNextCategoryId(request, existing);
 
         AssetResponse updated = assetMapper.updateAndReturn(
                 new AssetUpdateParams(
@@ -2120,7 +2121,8 @@ public class AssetService {
                         nextApproval,
                         nextProcessing,
                         nextCustom,
-                        principal.userId()));
+                        principal.userId(),
+                        nextCategoryId));
 
         if (updated != null) {
             Integer max = assetMapper.findMaxAssetMetadataChangeNo(id);
@@ -2134,6 +2136,7 @@ public class AssetService {
             snap.put("technicalMetadata", updated.technicalMetadata() == null ? Map.of() : updated.technicalMetadata());
             snap.put("approvalStatus", updated.approvalStatus());
             snap.put("processingState", updated.processingState());
+            snap.put("categoryId", updated.categoryId());
             assetMapper.insertAssetMetadataHistory(id, nextNo, snap, "update", principal.userId());
         }
 
@@ -2554,6 +2557,27 @@ public class AssetService {
             throw new BusinessException(ErrorCode.ACCESS_DENIED, "처리 상태 변경은 슈퍼 관리자만 가능합니다.");
         }
         return normalizeProcessingState(request.processingState());
+    }
+
+    /**
+     * 분류 지정 규칙: clearCategory=true면 해제, categoryId가 있으면 활성 분류인지 검증 후 지정,
+     * 둘 다 없으면 기존 분류 유지. 이미 연결된 분류가 비활성화돼도 다른 수정은 막지 않는다.
+     */
+    private Long resolveNextCategoryId(AssetUpdateRequest request, AssetResponse existing) {
+        if (Boolean.TRUE.equals(request.clearCategory())) {
+            return null;
+        }
+        if (request.categoryId() == null) {
+            return existing.categoryId();
+        }
+        if (request.categoryId().equals(existing.categoryId())) {
+            return existing.categoryId();
+        }
+        if (assetMapper.countActiveAssetCategory(request.categoryId()) <= 0) {
+            throw new BusinessException(
+                    ErrorCode.INVALID_INPUT, "존재하지 않거나 사용 중지된 자산 분류입니다.");
+        }
+        return request.categoryId();
     }
 
     /** 휴지통으로 이동(소프트 삭제). */

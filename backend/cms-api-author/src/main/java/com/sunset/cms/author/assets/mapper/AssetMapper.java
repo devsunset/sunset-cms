@@ -60,6 +60,9 @@ public interface AssetMapper {
 
     AssetResponse findById(@Param("id") Long id);
 
+    /** 자산에 새로 지정 가능한(존재하고 활성) 분류인지 확인한다. */
+    long countActiveAssetCategory(@Param("categoryId") Long categoryId);
+
     /** storageUuid(32 hex)가 포함된 file_key로 자산 1건 조회. */
     AssetStorageUuidRow findByStorageUuid(@Param("storageUuid") String storageUuid);
 

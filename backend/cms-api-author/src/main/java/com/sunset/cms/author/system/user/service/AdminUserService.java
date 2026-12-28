@@ -14,6 +14,7 @@ import com.sunset.cms.author.system.user.dto.response.AdminUserListItemResponse;
 import com.sunset.cms.author.auth.mapper.AuthMapper;
 import com.sunset.cms.author.auth.port.PasswordResetNotificationPort;
 import com.sunset.cms.author.auth.service.CompliantTemporaryPasswordGenerator;
+import com.sunset.cms.author.system.rbac.service.RbacPermissionService;
 import com.sunset.cms.author.system.user.mapper.CmsUserAdminMapper;
 import com.sunset.cms.common.dto.response.SearchResult;
 import com.sunset.cms.common.exception.BusinessException;
@@ -68,6 +69,7 @@ public class AdminUserService {
     private final CompliantTemporaryPasswordGenerator compliantTemporaryPasswordGenerator;
     private final PasswordResetNotificationPort passwordResetNotificationPort;
     private final Validator validator;
+    private final RbacPermissionService rbacPermissionService;
 
     public AdminUserService(
             CmsUserAdminMapper cmsUserAdminMapper,
@@ -75,13 +77,15 @@ public class AdminUserService {
             PasswordEncoder passwordEncoder,
             CompliantTemporaryPasswordGenerator compliantTemporaryPasswordGenerator,
             PasswordResetNotificationPort passwordResetNotificationPort,
-            Validator validator) {
+            Validator validator,
+            RbacPermissionService rbacPermissionService) {
         this.cmsUserAdminMapper = cmsUserAdminMapper;
         this.authMapper = authMapper;
         this.passwordEncoder = passwordEncoder;
         this.compliantTemporaryPasswordGenerator = compliantTemporaryPasswordGenerator;
         this.passwordResetNotificationPort = passwordResetNotificationPort;
         this.validator = validator;
+        this.rbacPermissionService = rbacPermissionService;
     }
 
     public AdminUserDetailResponse getByUserId(String userId) {
@@ -478,6 +482,8 @@ public class AdminUserService {
             cmsUserAdminMapper.insertUserGroup(userId, groupId, isDefault);
         }
         cmsUserAdminMapper.updateUserGroupId(userId, defaultGroupId);
+        // 소속이 바뀌면 그룹 추가 권한 판정도 즉시 바뀌어야 한다.
+        rbacPermissionService.evictGroupPermissionCacheForUser(userId);
     }
 
     private static List<Long> normalizeGroupIds(List<Long> rawGroupIds) {

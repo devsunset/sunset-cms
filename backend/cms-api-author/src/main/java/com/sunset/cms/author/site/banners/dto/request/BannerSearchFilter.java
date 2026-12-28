@@ -14,4 +14,6 @@ public record BannerSearchFilter(
         String linkUrl,
         String targetWindow,
         Integer sortOrder,
-        Boolean active) {}
+        Boolean active,
+        String sortBy,
+        String sortDir) {}

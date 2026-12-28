@@ -27,7 +27,35 @@
             <if test="bio != null">AND LOWER(a.bio) LIKE CONCAT('%', LOWER(#{bio}), '%')</if>
             <if test="active != null">AND a.active = #{active}</if>
         </where>
-        ORDER BY a.active DESC, a.display_name ASC, a.id ASC
+        <!-- 전체 데이터 기준 정렬: 화면 컬럼만 화이트리스트로 허용하고, 없으면 기존 기본 순서를 유지한다. -->
+        <choose>
+            <when test="sortBy == 'displayName'">
+                ORDER BY a.display_name
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, a.id ASC
+            </when>
+            <when test="sortBy == 'organization'">
+                ORDER BY a.organization
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, a.id ASC
+            </when>
+            <when test="sortBy == 'positionName'">
+                ORDER BY a.position_name
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, a.id ASC
+            </when>
+            <when test="sortBy == 'bio'">
+                ORDER BY a.bio
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, a.id ASC
+            </when>
+            <when test="sortBy == 'active'">
+                ORDER BY a.active
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, a.id ASC
+            </when>
+            <otherwise>ORDER BY a.active DESC, a.display_name ASC, a.id ASC</otherwise>
+        </choose>
     </select>
     <select id="findAuthor" resultType="com.sunset.cms.author.site.authors.dto.row.AuthorRow">
         SELECT a.id,

@@ -260,7 +260,7 @@ function UserDetailForm({
               required
               {...textFieldFormLabel}
             />
-            <div className="sm:col-span-2">
+            <div>
               <TextField
                 label="이메일"
                 value={draft.email}
@@ -289,6 +289,12 @@ function UserDetailForm({
                     onFieldChange('accountStatus', e.target.value)
                   }
                 >
+                  {draft.accountStatus !== '' &&
+                  !statusOptions.some((o) => o.value === draft.accountStatus) ? (
+                    <option value={draft.accountStatus}>
+                      {draft.accountStatus}
+                    </option>
+                  ) : null}
                   {statusOptions.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
@@ -319,6 +325,15 @@ function UserDetailForm({
                     required
                     onChange={(e) => onFieldChange('roleId', e.target.value)}
                   >
+                    {draft.roleId === '' ? (
+                      <option value="">선택</option>
+                    ) : null}
+                    {draft.roleId !== '' &&
+                    !roleOptions.some((r) => String(r.id) === draft.roleId) ? (
+                      <option value={draft.roleId}>
+                        {data.roleName || draft.roleId}
+                      </option>
+                    ) : null}
                     {roleOptions.map((r) => (
                       <option key={r.id} value={String(r.id)}>
                         {r.label} ({r.name})
@@ -361,6 +376,15 @@ function UserDetailForm({
                   }
                 >
                   <option value="">(미지정)</option>
+                  {draft.departmentId !== '' &&
+                  !(departmentOptions ?? []).some(
+                    (d) => String(d.id) === draft.departmentId,
+                  ) ? (
+                    <option value={draft.departmentId}>
+                      {data.departmentName ?? draft.departmentId}
+                      {data.departmentCode ? ` (${data.departmentCode})` : ''}
+                    </option>
+                  ) : null}
                   {(departmentOptions ?? []).map((d) => (
                     <option key={d.id} value={String(d.id)}>
                       {d.name} ({d.code})
@@ -381,10 +405,10 @@ function UserDetailForm({
 
             {isSuper ? (
               <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/80 p-3 sm:col-span-2">
-                <p className="text-sm font-medium text-slate-700">
+                <p className="pl-[1.125rem] text-sm font-medium text-slate-700">
                   그룹 멤버십
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 pl-[1.125rem] text-xs text-slate-500">
                   복수 선택 가능, 기본 그룹 1개를 지정합니다.
                 </p>
                 <div className="mt-2 space-y-2">

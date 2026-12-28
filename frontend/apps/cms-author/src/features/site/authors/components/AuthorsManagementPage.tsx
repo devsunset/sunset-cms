@@ -43,7 +43,7 @@ import { normalizeApiResponse } from '@/shared/lib/normalize-api-response';
 import type { CrudField } from '@/shared/types/crud-field';
 
 import { Button, Select } from '@sunset/ui';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
 
 type Row = Record<string, unknown>;
 
@@ -254,6 +254,12 @@ export default function AuthorsManagementPage() {
   const [mappedPostsTitle, setMappedPostsTitle] = useState('');
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
+  const [sorting, setSorting] = useState<SortingState>([]);
+  // 정렬은 현재 페이지가 아니라 전체 데이터를 기준으로 서버에서 수행한다.
+  const serverSort = useMemo(() => {
+    const first = sorting[0];
+    return first == null ? null : { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' };
+  }, [sorting]);
   const [form, setForm] = useState<Record<string, string>>(
     fields.reduce<Record<string, string>>((acc, field) => {
       acc[field.key] = clearFieldValue(field);
@@ -276,7 +282,7 @@ export default function AuthorsManagementPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = normalizeApiResponse<readonly Row[]>(await api.list(filters));
+      const res = normalizeApiResponse<readonly Row[]>(await api.list({ ...filters, ...(serverSort ?? {}) }));
       if (!res.success || res.data == null) {
         setListError('작성자 목록을 불러오지 못했습니다.');
         toast({
@@ -291,7 +297,7 @@ export default function AuthorsManagementPage() {
     } finally {
       setLoading(false);
     }
-  }, [api, filters, toast]);
+  }, [api, filters, serverSort, toast]);
 
   useEffect(() => {
     void load();
@@ -428,7 +434,7 @@ export default function AuthorsManagementPage() {
 
   useEffect(() => {
     setPage(0);
-  }, [filters, pageSize]);
+  }, [filters, pageSize, sorting]);
 
   const columns = useMemo<ColumnDef<Row, unknown>[]>(
     () => [
@@ -524,6 +530,9 @@ export default function AuthorsManagementPage() {
           <SystemDataTable
             data={pageRows}
             columns={columns}
+            sorting={sorting}
+            onSortingChange={setSorting}
+            manualSorting
             loading={loading}
             error={listError}
             onRetry={() => void load()}

@@ -1083,15 +1083,15 @@ export function LexicalPlaygroundToolbar({
 
   return (
     <div
-      className="relative z-20 mb-2 border-b border-slate-200 bg-white pb-2 pt-1"
+      className="relative z-20 mb-2 min-w-0 max-w-full border-b border-slate-200 bg-white pb-2 pt-1"
       data-testid="lexical-toolbar"
       style={HORIZONTAL_TEXT_STYLE}
     >
-      {/* 가로 스크롤은 래퍼에서만 처리(드롭다운/팝오버 클리핑 방지) */}
-      <div className="overflow-x-auto overflow-y-visible">
+      {/* 좁은 폭(모달·390px)에서는 오른쪽이 잘리지 않도록 줄바꿈한다. 드롭다운은 포털이라 클리핑 없음. */}
+      <div className="min-w-0 max-w-full">
         <div
           ref={toolbarRef}
-          className="relative flex min-h-10 w-max min-w-full flex-nowrap items-center gap-0.5 overflow-visible [writing-mode:horizontal-tb]"
+          className="relative flex min-h-10 w-full min-w-0 flex-wrap items-center gap-x-0.5 gap-y-1 overflow-visible [writing-mode:horizontal-tb]"
           style={HORIZONTAL_TEXT_STYLE}
         >
       <button
@@ -1210,7 +1210,7 @@ export function LexicalPlaygroundToolbar({
 
       <ToolbarDivider />
 
-      <div className="inline-flex h-8 items-center overflow-hidden rounded-md border border-slate-200 bg-white">
+      <div className="inline-flex h-8 shrink-0 items-center overflow-hidden rounded-md border border-slate-200 bg-white">
         <button
           type="button"
           className="flex h-8 w-8 items-center justify-center text-slate-600 hover:bg-slate-100"
@@ -1653,7 +1653,7 @@ export function LexicalPlaygroundToolbar({
         </PortalPanel>
       </div>
 
-      <div className="ml-auto flex items-center gap-2 pl-2">
+      <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">
         <button
           type="button"
           className="inline-flex h-8 shrink-0 items-center rounded-md border border-slate-200 bg-white px-2 text-sm font-medium text-slate-800 hover:bg-slate-50"

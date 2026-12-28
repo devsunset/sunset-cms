@@ -530,8 +530,8 @@ export function DeployWizardModal({ open, onClose, onSubmitted, mode, contentIds
       ariaLabelledBy="deploy-wizard-title"
       innerClassName="w-[min(100vw-2rem,50rem)] max-w-[calc(100vw-2rem)]"
     >
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+      <div className="flex max-h-[min(92dvh,56rem)] min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+        <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
           <div className="min-w-0">
             <h2 id="deploy-wizard-title" className="text-sm font-semibold text-slate-900">
               {mode === 'CANCEL' ? '콘텐츠 발행 취소 요청' : '콘텐츠 발행 승인 요청'}
@@ -543,7 +543,7 @@ export function DeployWizardModal({ open, onClose, onSubmitted, mode, contentIds
           </Button>
         </div>
 
-        <div className="px-5 py-4">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain scroll-pb-8 px-5 pb-8 pt-4">
           <StepHeader mode={mode} step={step} />
 
           {mode === 'DEPLOY' && step === 1 ? (

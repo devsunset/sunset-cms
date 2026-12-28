@@ -666,13 +666,53 @@
         </trim>
     </select>
 
+    <!-- 승인 대기 검색 조건: 제목·슬러그·작성자·정확한 ID -->
+    <sql id="pendingApprovalWhere">
+        WHERE ar.workflow_status = 'PENDING_APPROVAL'
+            <if test="q != null and q != ''">
+                AND (
+                    COALESCE(ar.title, c.title) ILIKE CONCAT('%', #{q}, '%')
+                    OR COALESCE(ar.slug, c.slug) ILIKE CONCAT('%', #{q}, '%')
+                    OR COALESCE(au.username, au.userid, c.author_id) ILIKE CONCAT('%', #{q}, '%')
+                    OR CAST(c.id AS TEXT) = #{q}
+                )
+            </if>
+    </sql>
+
     <select id="findPendingApprovals" resultMap="contentResult">
         SELECT
             <include refid="contentProjection"/>
         FROM cms_content c
                  JOIN cms_content_revision ar ON ar.id = c.active_revision_id
-        WHERE ar.workflow_status = 'PENDING_APPROVAL'
-        ORDER BY ar.updated_at DESC
+                 LEFT JOIN cms_user au ON au.userid = c.author_id
+        <include refid="pendingApprovalWhere"/>
+        <!-- 전체 데이터 기준 정렬: 화면에서 고를 수 있는 기준만 화이트리스트로 허용한다. -->
+        <choose>
+            <when test="sortBy == 'title'">
+                ORDER BY COALESCE(ar.title, c.title)
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, c.id ASC
+            </when>
+            <when test="sortBy == 'author'">
+                ORDER BY COALESCE(au.username, au.userid, c.author_id)
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, c.id ASC
+            </when>
+            <when test="sortBy == 'createdAt'">
+                ORDER BY c.created_at
+                <choose><when test="sortDir == 'asc' or sortDir == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>
+                , c.id DESC
+            </when>
+            <when test="sortBy == 'id'">
+                ORDER BY c.id
+                <choose><when test="sortDir == 'asc' or sortDir == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>
+            </when>
+            <otherwise>
+                ORDER BY ar.updated_at
+                <choose><when test="sortDir == 'asc' or sortDir == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>
+                , c.id DESC
+            </otherwise>
+        </choose>
         LIMIT #{limit} OFFSET #{offset}
     </select>
 
@@ -680,7 +720,8 @@
         SELECT COUNT(*)
         FROM cms_content c
                  JOIN cms_content_revision ar ON ar.id = c.active_revision_id
-        WHERE ar.workflow_status = 'PENDING_APPROVAL'
+                 LEFT JOIN cms_user au ON au.userid = c.author_id
+        <include refid="pendingApprovalWhere"/>
     </select>
 
     <select id="countBySlugAndSiteNodeExcludingId" resultType="long">

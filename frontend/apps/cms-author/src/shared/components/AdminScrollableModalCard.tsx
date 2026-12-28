@@ -40,7 +40,9 @@ export function AdminScrollableModalCard({
           <IconX className="h-5 w-5" />
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">{children}</div>
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain scroll-pb-8 px-4 pb-8 pt-3">
+        {children}
+      </div>
       {footer == null ? null : (
         <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-100 bg-white px-4 py-3">
           {footer}

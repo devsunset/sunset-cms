@@ -46,8 +46,10 @@ public class TagController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String displayLabel,
             @RequestParam(required = false) Boolean active,
-            @RequestParam(required = false) Boolean excluded) {
-        return ResponseEntity.ok(ApiResponse.ok(tagService.list(keyword, displayLabel, active, excluded)));
+            @RequestParam(required = false) Boolean excluded,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDir) {
+        return ResponseEntity.ok(ApiResponse.ok(tagService.list(keyword, displayLabel, active, excluded, sortBy, sortDir)));
     }
 
     @Operation(summary = "태그 상세 조회", description = "태그 ID로 상세 정보를 조회한다.")

@@ -7,7 +7,8 @@ import type { RbacAction, RbacSessionDto } from '@/features/system/rbac/types';
 import { apiFetchJson } from '@sunset/api-common';
 import { useQuery } from '@tanstack/react-query';
 
-const RBAC_SESSION_QUERY_KEY = ['rbac-session'] as const;
+/** 그룹 구성원·권한 변경 후 세션 권한·메뉴를 다시 받기 위해 무효화에 사용한다. */
+export const RBAC_SESSION_QUERY_KEY = ['rbac-session'] as const;
 
 export function useRbacSession(): Readonly<{
   session: RbacSessionDto | null;

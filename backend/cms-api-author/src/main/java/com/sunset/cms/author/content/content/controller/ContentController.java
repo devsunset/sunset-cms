@@ -163,13 +163,18 @@ public class ContentController {
                 sortDir))));
     }
 
-    @Operation(summary = "승인 대기 큐 조회", description = "workflow_status=PENDING_APPROVAL 상태만 최신순으로 조회합니다.")
+    @Operation(summary = "승인 대기 큐 조회",
+            description = "workflow_status=PENDING_APPROVAL 상태만 조회합니다. q는 제목·슬러그·작성자·ID 검색, "
+                    + "sortBy는 title/updatedAt/createdAt/id/author 화이트리스트, 기본은 상신 최신순입니다.")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping("/workflow/pending")
     public ResponseEntity<ApiResponse<SearchResult<ContentResponse>>> findPendingApprovals(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.ok(contentService.findPendingApprovals(page, size)));
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(value = "q", required = false) String q,
+            @RequestParam(value = "sortBy", required = false) String sortBy,
+            @RequestParam(value = "sortDir", required = false) String sortDir) {
+        return ResponseEntity.ok(ApiResponse.ok(contentService.findPendingApprovals(page, size, q, sortBy, sortDir)));
     }
 
     @Operation(summary = "콘텐츠 수정", description = "null 또는 생략된 필드는 기존 값 유지(부분 수정).")

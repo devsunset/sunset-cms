@@ -18,7 +18,9 @@ public interface TagMapper {
             @Param("keyword") String keyword,
             @Param("displayLabel") String displayLabel,
             @Param("active") Boolean active,
-            @Param("excluded") Boolean excluded);
+            @Param("excluded") Boolean excluded,
+            @Param("sortBy") String sortBy,
+            @Param("sortDir") String sortDir);
 
     TagRow findTag(@Param("id") long id);
 

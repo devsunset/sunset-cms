@@ -11,6 +11,8 @@ import { type Dispatch, type SetStateAction, useEffect, useMemo, useState } from
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 
+import { fetchAssetCategories } from '@/features/assets/categories/services/asset-categories';
+import type { AssetCategoryItem } from '@/features/assets/categories/types';
 import { AssetVersionPanelSection } from '@/features/assets/components/AssetVersionPanelSection';
 import { formatBytes } from '@/features/assets/constants/asset-upload-policy';
 import { useAssetMetadataSchema } from '@/features/assets/hooks/useAssetMetadataSchema';
@@ -215,6 +217,9 @@ function AssetPinnedKeyInfoSection({
   setDescription,
   altText,
   setAltText,
+  categoryId,
+  setCategoryId,
+  assetCategories,
 }: Readonly<{
   asset: AssetResponse;
   canEdit: boolean;
@@ -225,6 +230,9 @@ function AssetPinnedKeyInfoSection({
   setDescription: (v: string) => void;
   altText: string;
   setAltText: (v: string) => void;
+  categoryId: string;
+  setCategoryId: (v: string) => void;
+  assetCategories: readonly AssetCategoryItem[];
 }>) {
   const [keyInfoOpen, setKeyInfoOpen] = useState(false);
   const [resolvedDim, setResolvedDim] = useState<Readonly<{ w: number; h: number }> | null>(null);
@@ -335,6 +343,36 @@ function AssetPinnedKeyInfoSection({
               disabled={!canEdit || updatePending}
             />
             <p className="mt-1 text-right text-xs text-slate-500">{altText.trim().length} / 500</p>
+          </div>
+
+          <div className="rounded-lg border border-slate-200 bg-white p-2.5">
+            <label htmlFor={`asset-category-${asset.id}`} className={kvLabelClass}>
+              자산 분류
+            </label>
+            <Select
+              id={`asset-category-${asset.id}`}
+              className="mt-1 h-9 w-full rounded-md border border-slate-200 px-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              disabled={!canEdit || updatePending}
+            >
+              <option value="">미분류</option>
+              {assetCategories.map((category) => (
+                <option
+                  key={category.id}
+                  value={String(category.id)}
+                  disabled={!category.active && String(category.id) !== categoryId}
+                >
+                  {category.active ? category.name : `${category.name} (미사용)`}
+                </option>
+              ))}
+              {categoryId.length > 0 &&
+              !assetCategories.some((category) => String(category.id) === categoryId) ? (
+                <option value={categoryId}>
+                  {asset.categoryName ?? `분류 #${categoryId}`}
+                </option>
+              ) : null}
+            </Select>
           </div>
         </div>
       </div>
@@ -928,6 +966,7 @@ function useSyncAssetFormState(params: {
   setTagsText: (v: string) => void;
   setApprovalStatus: (v: string) => void;
   setProcessingState: (v: string) => void;
+  setCategoryId: (v: string) => void;
   setTechnicalJsonText: (v: string) => void;
   setCustomJsonText: (v: string) => void;
   setSchemaCustomDraft: (v: Record<string, unknown>) => void;
@@ -946,6 +985,7 @@ function useSyncAssetFormState(params: {
     setTagsText,
     setApprovalStatus,
     setProcessingState,
+    setCategoryId,
     setTechnicalJsonText,
     setCustomJsonText,
     setSchemaCustomDraft,
@@ -964,6 +1004,7 @@ function useSyncAssetFormState(params: {
     setTagsText((asset.tags ?? []).join(', '));
     setApprovalStatus(asset.approvalStatus ?? 'PENDING');
     setProcessingState(asset.processingState ?? 'PROCESSED');
+    setCategoryId(asset.categoryId == null ? '' : String(asset.categoryId));
     setTechnicalJsonText(JSON.stringify(asset.technicalMetadata ?? {}, null, 2));
     setCustomJsonText(JSON.stringify(asset.customMetadata ?? {}, null, 2));
     setSchemaCustomDraft({});
@@ -983,6 +1024,7 @@ function useSyncAssetFormState(params: {
     setTagsText,
     setApprovalStatus,
     setProcessingState,
+    setCategoryId,
     setTechnicalJsonText,
     setCustomJsonText,
     setSchemaCustomDraft,
@@ -1330,6 +1372,7 @@ function buildUpdateRequestBody(params: {
   customJsonText: string;
   approvalStatus: string;
   processingState: string;
+  categoryId: string;
 }): { body: AssetUpdateRequest; errorMessage: string | null } {
   const tags = parseTagsInput(params.tagsText);
   const body: AssetUpdateRequest = {
@@ -1337,6 +1380,11 @@ function buildUpdateRequestBody(params: {
     title: params.title.trim(),
     description: params.description,
     tags,
+    categoryId:
+      params.categoryId.trim().length > 0
+        ? Number.parseInt(params.categoryId, 10)
+        : null,
+    clearCategory: params.categoryId.trim().length === 0,
   };
 
   if (!params.isSuperAdmin) {
@@ -1885,6 +1933,28 @@ export function AssetDetailsPanel({
   const [tagsText, setTagsText] = useState('');
   const [approvalStatus, setApprovalStatus] = useState('PENDING');
   const [processingState, setProcessingState] = useState('PROCESSED');
+  const [categoryId, setCategoryId] = useState('');
+  const [assetCategories, setAssetCategories] = useState<
+    readonly AssetCategoryItem[]
+  >([]);
+  useEffect(() => {
+    if (!open || asset == null) return;
+    let active = true;
+    void (async () => {
+      try {
+        const res = await fetchAssetCategories();
+        if (active && res.success && Array.isArray(res.data)) {
+          setAssetCategories(res.data);
+        }
+      } catch {
+        // 목록을 못 불러와도 현재 분류 값은 그대로 유지해 저장 시 사라지지 않는다.
+        if (active) setAssetCategories([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [open, asset]);
   const [technicalJsonText, setTechnicalJsonText] = useState('{}');
   const [customJsonText, setCustomJsonText] = useState('{}');
   const [entered, setEntered] = useState(false);
@@ -1904,6 +1974,7 @@ export function AssetDetailsPanel({
     setTagsText,
     setApprovalStatus,
     setProcessingState,
+    setCategoryId,
     setTechnicalJsonText,
     setCustomJsonText,
     setSchemaCustomDraft,
@@ -2008,6 +2079,7 @@ export function AssetDetailsPanel({
       customJsonText,
       approvalStatus,
       processingState,
+      categoryId,
     });
     if (errorMessage != null) {
       push({ title: errorMessage, variant: 'destructive' });
@@ -2069,6 +2141,9 @@ export function AssetDetailsPanel({
               setDescription={setDescription}
               altText={altText}
               setAltText={setAltText}
+              categoryId={categoryId}
+              setCategoryId={setCategoryId}
+              assetCategories={assetCategories}
             />
 
             <AssetResizeDerivativeSection
@@ -2193,7 +2268,7 @@ export function AssetDetailsPanel({
                   width={1920}
                   height={1080}
                   unoptimized
-                  className="h-auto w-auto max-h-full max-w-full object-contain"
+                  className="h-auto w-auto max-h-full max-w-full object-contain text-transparent"
                   onError={() => setPreviewFailed(true)}
                 />
               )}

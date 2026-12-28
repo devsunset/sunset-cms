@@ -318,7 +318,7 @@ export function ContentTemplateLoadModal({
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={orderedList.map((it) => it.id)} strategy={verticalListSortingStrategy}>
             <ul
-              className="divide-y divide-slate-100 overflow-y-auto overscroll-y-contain"
+              className="divide-y divide-slate-100 overflow-y-auto overscroll-y-contain scroll-pb-4 pb-2"
               style={{ maxHeight: listMaxHeight }}
             >
               {orderedList.map((row) => {
@@ -353,7 +353,7 @@ export function ContentTemplateLoadModal({
         ariaLabelledBy="content-template-load-title"
         innerClassName="w-full max-w-lg"
       >
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+        <div className="max-h-[min(92dvh,56rem)] min-w-0 overflow-y-auto overscroll-contain scroll-pb-8 rounded-xl border border-slate-200 bg-white p-4 pb-8 shadow-xl sm:p-6 sm:pb-8">
           <header className="mb-4 flex items-start justify-between gap-2">
             <div>
               <h2 id="content-template-load-title" className="text-base font-semibold text-slate-900">

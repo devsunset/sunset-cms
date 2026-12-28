@@ -80,8 +80,11 @@ public class PostController {
             @RequestParam(required = false) String groupCode,
             @RequestParam(required = false) String title,
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) Integer viewCount) {
-        return ResponseEntity.ok(ApiResponse.ok(postService.listPosts(groupCode, title, status, viewCount)));
+            @RequestParam(required = false) Integer viewCount,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDir) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                postService.listPosts(groupCode, title, status, viewCount, sortBy, sortDir)));
     }
 
     @Operation(summary = "게시물 상세 조회", description = "게시물 ID로 상세 정보를 조회한다.")

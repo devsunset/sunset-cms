@@ -49,9 +49,9 @@ export function StatsMetricCard({ card }: Readonly<{ card: StatsKpiCard }>) {
         tone.ring,
       )}
     >
-      <div className="min-w-0 space-y-1">
-        <p className="truncate whitespace-nowrap text-xs font-medium text-slate-500">{card.title}</p>
-        <p className="text-3xl font-bold leading-none tracking-tight text-slate-900">{card.value}</p>
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="break-keep text-xs font-medium leading-snug text-slate-500">{card.title}</p>
+        <p className="break-all text-[clamp(1.375rem,5vw,1.875rem)] font-bold leading-none tracking-tight text-slate-900">{card.value}</p>
       </div>
       <div
         className={cn(

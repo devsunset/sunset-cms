@@ -247,9 +247,9 @@ export default function ContentTypesEditorPage({ contentTypeId }: ContentTypesEd
           />
         </Suspense>
       )}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-base">
+      <Card className="min-w-0">
+        <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+          <CardTitle className="min-w-0 text-base [word-break:keep-all]">
             {isEdit ? '콘텐츠 유형 편집' : '콘텐츠 유형 등록'}
           </CardTitle>
           <button
@@ -273,8 +273,8 @@ export default function ContentTypesEditorPage({ contentTypeId }: ContentTypesEd
           </button>
         </CardHeader>
         {metaPanelOpen ? (
-          <CardContent id="content-type-meta-panel" className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
+          <CardContent id="content-type-meta-panel" className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="ct-name">
                 이름 <span className="text-red-500">*</span>
               </Label>
@@ -287,7 +287,7 @@ export default function ContentTypesEditorPage({ contentTypeId }: ContentTypesEd
                 placeholder="표시 이름"
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label htmlFor="ct-status">상태</Label>
               <Select
                 id="ct-status"
@@ -302,7 +302,7 @@ export default function ContentTypesEditorPage({ contentTypeId }: ContentTypesEd
                 ))}
               </Select>
             </div>
-            <div className="space-y-1.5 sm:col-span-2">
+            <div className="min-w-0 space-y-1.5 sm:col-span-2">
               <Label htmlFor="ct-desc">
                 설명 <span className="text-red-500">*</span>
               </Label>

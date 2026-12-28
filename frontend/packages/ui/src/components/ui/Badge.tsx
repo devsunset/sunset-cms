@@ -9,7 +9,7 @@ import { cn } from '../../lib/utils';
  * `dot`을 켜면 라벨 앞에 상태 색 점이 붙어 목록에서 빠르게 훑을 수 있다.
  */
 const badgeVariants = cva(
-  'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold leading-5 shadow-sm',
+  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold leading-5 shadow-sm',
   {
     variants: {
       variant: {

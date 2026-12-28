@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   canPermission,
@@ -13,7 +13,7 @@ import {
 } from '@/shared/hooks/useUnsavedChangesGuard';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
-import { Badge, PanelSkeleton } from '@sunset/ui';
+import { Badge, ErrorState, PanelSkeleton } from '@sunset/ui';
 
 type ApiResponse<T> = Readonly<{
   success: boolean;
@@ -153,6 +153,14 @@ export default function SeoGeoSettingsPage() {
   const dirty = isFormDirty(form, savedForm);
   useUnsavedChangesGuard(dirty && !saving);
   const [message, setMessage] = useState<string | null>(null);
+  const [messageIsError, setMessageIsError] = useState(false);
+  /** 설정을 한 번도 불러오지 못한 상태. 기본값 폼을 실제 설정처럼 보여주지 않기 위함이다. */
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const showMessage = useCallback((text: string | null, isError = false) => {
+    setMessage(text);
+    setMessageIsError(isError);
+  }, []);
 
   const validationMessage = useMemo(() => {
     const chunkSize = Number.parseInt(form.sitemapChunkSize, 10);
@@ -171,37 +179,36 @@ export default function SeoGeoSettingsPage() {
     return null;
   }, [form]);
 
-  useEffect(() => {
-    let active = true;
-    const run = async () => {
-      setLoading(true);
-      setMessage(null);
+  const loadConfig = useCallback(async () => {
+    setLoading(true);
+    showMessage(null);
+    try {
       const res = await fetch(
         `/api/admin/site/seo-geo-settings?siteKey=${encodeURIComponent(siteKey)}`,
         {
           cache: 'no-store',
         },
       );
-      const body = (await res.json()) as ApiResponse<SeoConfigResponse>;
-      if (!active) {
+      const body = (await res.json().catch(() => null)) as ApiResponse<SeoConfigResponse> | null;
+      if (!res.ok || body == null || !body.success) {
+        setLoadError(body?.message ?? '설정을 불러오지 못했습니다.');
         return;
       }
-      if (!res.ok || !body.success) {
-        setMessage(body.message ?? '설정을 불러오지 못했습니다.');
-        setLoading(false);
-        return;
-      }
+      setLoadError(null);
       setVersion(body.data.version ?? 1);
       const loadedForm = toFormState(body.data.configJson ?? {});
       setForm(loadedForm);
       setSavedForm(loadedForm);
+    } catch {
+      setLoadError('설정을 불러오지 못했습니다. 네트워크 연결을 확인해 주세요.');
+    } finally {
       setLoading(false);
-    };
-    void run();
-    return () => {
-      active = false;
-    };
-  }, [siteKey]);
+    }
+  }, [showMessage, siteKey]);
+
+  useEffect(() => {
+    void loadConfig();
+  }, [loadConfig]);
 
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -209,11 +216,15 @@ export default function SeoGeoSettingsPage() {
 
   const save = async () => {
     if (!canUpdate) {
-      setMessage('저장 권한이 없습니다.');
+      showMessage('저장 권한이 없습니다.', true);
+      return;
+    }
+    if (loadError != null || savedForm == null) {
+      showMessage('현재 설정을 불러오지 못해 저장할 수 없습니다. 먼저 다시 불러와 주세요.', true);
       return;
     }
     if (validationMessage != null) {
-      setMessage(validationMessage);
+      showMessage(validationMessage, true);
       return;
     }
     const confirmed = await confirmAction(
@@ -223,40 +234,44 @@ export default function SeoGeoSettingsPage() {
       return;
     }
     setSaving(true);
-    setMessage(null);
-    const payload = {
-      siteKey,
-      expectedVersion: version,
-      configJson: buildConfigJson(form),
-    };
-    const res = await fetch('/api/admin/site/seo-geo-settings', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const body = (await res.json()) as ApiResponse<SeoConfigResponse>;
-    if (!res.ok || !body.success) {
+    showMessage(null);
+    try {
+      const payload = {
+        siteKey,
+        expectedVersion: version,
+        configJson: buildConfigJson(form),
+      };
+      const res = await fetch('/api/admin/site/seo-geo-settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const body = (await res.json().catch(() => null)) as ApiResponse<SeoConfigResponse> | null;
+      if (!res.ok || body == null || !body.success) {
+        showMessage(body?.message ?? '저장에 실패했습니다.', true);
+        return;
+      }
+      setVersion(body.data.version ?? version);
+      const nextForm = toFormState(body.data.configJson ?? {});
+      setForm(nextForm);
+      setSavedForm(nextForm);
+      showMessage(
+        '저장되었습니다. worker가 sitemap index/분할 sitemap/robots/ai/llm을 갱신합니다.',
+      );
+    } catch {
+      showMessage('저장 요청에 실패했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.', true);
+    } finally {
       setSaving(false);
-      setMessage(body.message ?? '저장에 실패했습니다.');
-      return;
     }
-    setVersion(body.data.version ?? version);
-    const nextForm = toFormState(body.data.configJson ?? {});
-    setForm(nextForm);
-    setSavedForm(nextForm);
-    setSaving(false);
-    setMessage(
-      '저장되었습니다. worker가 sitemap index/분할 sitemap/robots/ai/llm을 갱신합니다.',
-    );
   };
 
   const applyDefaultSettings = () => {
     if (!canUpdate) {
-      setMessage('수정 권한이 없습니다.');
+      showMessage('수정 권한이 없습니다.', true);
       return;
     }
     setForm(DEFAULT_FORM);
-    setMessage(
+    showMessage(
       'Default 설정을 입력폼에 반영했습니다. 필요한 값으로 수정 후 저장하세요.',
     );
   };
@@ -272,6 +287,18 @@ export default function SeoGeoSettingsPage() {
     return (
       <div className="rounded-xl border bg-white p-6 text-sm text-slate-600">
         조회 권한이 없습니다.
+      </div>
+    );
+  }
+  if (loadError != null && savedForm == null) {
+    // 불러오지 못한 설정을 기본값 폼으로 보여주면 그대로 저장해 실제 설정을 덮을 수 있다.
+    return (
+      <div className="rounded-xl border bg-white p-4">
+        <ErrorState
+          title={loadError}
+          description="현재 설정을 확인하지 못해 편집 화면을 열지 않았습니다. 다시 시도해 주세요."
+          onRetry={() => void loadConfig()}
+        />
       </div>
     );
   }
@@ -398,7 +425,17 @@ export default function SeoGeoSettingsPage() {
       {validationMessage != null && (
         <p className="text-xs text-rose-600">{validationMessage}</p>
       )}
-      {message != null && <p className="text-xs text-slate-700">{message}</p>}
+      {loadError != null && savedForm != null ? (
+        <ErrorState compact title={loadError} onRetry={() => void loadConfig()} />
+      ) : null}
+      {message != null && (
+        <p
+          role={messageIsError ? 'alert' : undefined}
+          className={messageIsError ? 'text-xs font-medium text-rose-700' : 'text-xs text-slate-700'}
+        >
+          {message}
+        </p>
+      )}
     </div>
   );
 }

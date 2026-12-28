@@ -32,7 +32,9 @@ public interface PostMapper {
             @Param("groupCode") String groupCode,
             @Param("title") String title,
             @Param("status") String status,
-            @Param("viewCount") Integer viewCount);
+            @Param("viewCount") Integer viewCount,
+            @Param("sortBy") String sortBy,
+            @Param("sortDir") String sortDir);
 
     PostRow findPost(@Param("id") long id);
 

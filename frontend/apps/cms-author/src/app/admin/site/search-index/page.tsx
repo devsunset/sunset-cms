@@ -6,7 +6,7 @@ import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useR
 import { IconCheck, IconRotateCcw } from '@/shared/components/ui-icons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
-import { EmptyState, formatDateTimeDisplay,LoadingState } from '@sunset/ui';
+import { EmptyState, ErrorState, formatDateTimeDisplay, LoadingState } from '@sunset/ui';
 
 type ReindexResponse = Readonly<{
   totalPublished: number;
@@ -44,13 +44,39 @@ export default function SearchIndexPage() {
   const canUpdate = canPermission(session, 'RBAC_ADMIN', 'UPDATE');
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [messageIsError, setMessageIsError] = useState(false);
   const [result, setResult] = useState<ReindexResponse | null>(null);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyRows, setHistoryRows] = useState<readonly ReindexHistoryRow[]>([]);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+
+  const showMessage = useCallback((text: string | null, isError = false) => {
+    setMessage(text);
+    setMessageIsError(isError);
+  }, []);
+
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    try {
+      const res = await fetch(`/api/admin/site/search/reindex-history?limit=${HISTORY_LIMIT}`, { cache: 'no-store' });
+      const body = (await res.json().catch(() => null)) as ApiResponse<ReindexHistoryRow[]> | null;
+      if (!res.ok || body == null || !body.success) {
+        // 실패를 빈 이력으로 위장하지 않는다. 기존 행이 있으면 그대로 두고 오류만 알린다.
+        setHistoryError(body?.message ?? '실행 이력을 불러오지 못했습니다.');
+        return;
+      }
+      setHistoryError(null);
+      setHistoryRows(Array.isArray(body.data) ? body.data : []);
+    } catch {
+      setHistoryError('실행 이력을 불러오지 못했습니다. 네트워크 연결을 확인해 주세요.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
 
   const runReindex = async (recreateIndex: boolean) => {
     if (!canUpdate) {
-      setMessage('실행 권한이 없습니다.');
+      showMessage('실행 권한이 없습니다.', true);
       return;
     }
     const ok = await confirmAction(
@@ -61,36 +87,29 @@ export default function SearchIndexPage() {
     if (!ok) return;
 
     setRunning(true);
-    setMessage(null);
+    showMessage(null);
     setResult(null);
-    const res = await fetch('/api/admin/site/search/reindex-all', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ recreateIndex }),
-    });
-    const body = (await res.json()) as ApiResponse<ReindexResponse>;
-    setRunning(false);
-    if (!res.ok || !body.success) {
-      setMessage(body.message ?? '전체 재색인 실행에 실패했습니다.');
-      return;
+    try {
+      const res = await fetch('/api/admin/site/search/reindex-all', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recreateIndex }),
+      });
+      const body = (await res.json().catch(() => null)) as ApiResponse<ReindexResponse> | null;
+      if (!res.ok || body == null || !body.success) {
+        showMessage(body?.message ?? '전체 재색인 실행에 실패했습니다.', true);
+        return;
+      }
+      setResult(body.data);
+      showMessage('전체 재색인을 완료했습니다.');
+      // 이력 갱신 실패는 loadHistory가 오류 상태로 표시한다(성공 메시지와 별개).
+      await loadHistory();
+    } catch {
+      showMessage('전체 재색인 요청에 실패했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.', true);
+    } finally {
+      setRunning(false);
     }
-    setResult(body.data);
-    setMessage('전체 재색인을 완료했습니다.');
-    await loadHistory();
   };
-
-  const loadHistory = useCallback(async () => {
-    setHistoryLoading(true);
-    const res = await fetch(`/api/admin/site/search/reindex-history?limit=${HISTORY_LIMIT}`, { cache: 'no-store' });
-    const body = (await res.json()) as ApiResponse<ReindexHistoryRow[]>;
-    if (!res.ok || !body.success) {
-      setHistoryRows([]);
-      setHistoryLoading(false);
-      return;
-    }
-    setHistoryRows(body.data ?? []);
-    setHistoryLoading(false);
-  }, []);
 
   useEffect(() => {
     void loadHistory();
@@ -132,7 +151,14 @@ export default function SearchIndexPage() {
         </div>
       </div>
 
-      {message == null ? null : <p className="text-xs text-slate-700">{message}</p>}
+      {message == null ? null : (
+        <p
+          role={messageIsError ? 'alert' : undefined}
+          className={messageIsError ? 'text-xs font-medium text-rose-700' : 'text-xs text-slate-700'}
+        >
+          {message}
+        </p>
+      )}
       {result == null ? null : (
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
           <p>totalPublished: {result.totalPublished}</p>
@@ -147,8 +173,24 @@ export default function SearchIndexPage() {
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-slate-900">재색인 실행 이력 (최근 {HISTORY_LIMIT}건)</h3>
         {historyLoading ? <LoadingState compact title="이력을 불러오는 중…" /> : null}
-        {!historyLoading && historyRows.length === 0 ? (
-          <EmptyState compact title="실행 이력이 없습니다." description="재색인을 실행하면 여기에 기록됩니다." />
+        {!historyLoading && historyError != null ? (
+          <ErrorState
+            compact
+            title={historyError}
+            description={
+              historyRows.length > 0
+                ? '아래 이력은 마지막으로 불러온 내용입니다. 다시 시도해 최신 이력을 확인해 주세요.'
+                : undefined
+            }
+            onRetry={() => void loadHistory()}
+          />
+        ) : null}
+        {!historyLoading && historyError == null && historyRows.length === 0 ? (
+          <EmptyState
+            compact
+            title="실행 이력이 없습니다."
+            description="재색인을 실행하면 여기에 기록됩니다."
+          />
         ) : null}
         {!historyLoading && historyRows.length > 0 ? (
           <div className="overflow-x-auto rounded-lg border border-slate-200">

@@ -73,9 +73,9 @@ export function BlockEditorModal({ block, open, onClose, onSave }: BlockEditorMo
       ariaLabelledBy="studio-block-editor-title"
       innerClassName={modalSize === 'lg' ? 'w-full max-w-6xl' : 'w-full max-w-xl'}
     >
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+      <div className="flex max-h-[min(92dvh,56rem)] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
         <StudioImageAssetPickerProvider>
-        <header className="mb-4 flex items-start justify-between gap-2">
+        <header className="flex shrink-0 items-start justify-between gap-2 border-b border-slate-100 px-4 py-4 sm:px-6">
           <div>
             <h2 id="studio-block-editor-title" className="text-base font-semibold text-slate-900">
               {label} 설정
@@ -96,6 +96,7 @@ export function BlockEditorModal({ block, open, onClose, onSave }: BlockEditorMo
           </button>
         </header>
 
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain scroll-pb-8 px-4 pb-8 pt-4 sm:px-6">
         <CmsBlockEditor
           key={block.id}
           block={block}
@@ -111,7 +112,8 @@ export function BlockEditorModal({ block, open, onClose, onSave }: BlockEditorMo
           }
         />
 
-        <footer className="mt-6 flex justify-end gap-2">
+        </div>
+        <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:px-6">
           <Button type="button" variant="outline" size="sm" title="취소" onClick={requestClose}>
             <IconX />
             취소

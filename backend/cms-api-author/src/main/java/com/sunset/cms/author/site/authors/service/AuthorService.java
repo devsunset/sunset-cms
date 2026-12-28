@@ -33,14 +33,18 @@ public class AuthorService {
             String positionName,
             String profileImageUrl,
             String bio,
-            Boolean active) {
+            Boolean active,
+            String sortBy,
+            String sortDir) {
         List<AuthorRow> rows = authorMapper.selectAuthors(
                 CommonUtil.blankToNull(displayName),
                 CommonUtil.blankToNull(organization),
                 CommonUtil.blankToNull(positionName),
                 CommonUtil.blankToNull(profileImageUrl),
                 CommonUtil.blankToNull(bio),
-                active);
+                active,
+                CommonUtil.blankToNull(sortBy),
+                CommonUtil.blankToNull(sortDir));
         return rows != null ? rows : List.of();
     }
 

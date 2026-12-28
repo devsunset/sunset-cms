@@ -31,7 +31,7 @@ import { codeLabel } from '@/shared/lib/status-labels';
 
 import { LexicalBodyEditor } from '@sunset/cms-blocks';
 import { Button } from '@sunset/ui';
-import type { ColumnDef } from '@tanstack/react-table';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
 
 const initialPostFilters = {
   title: '',
@@ -83,6 +83,12 @@ export default function PostsManagementPage() {
   const [selectedGroupCode, setSelectedGroupCode] = useState('');
   const [postPage, setPostPage] = useState(0);
   const [postPageSize, setPostPageSize] = useState(10);
+  const [sorting, setSorting] = useState<SortingState>([]);
+  // 정렬은 현재 페이지가 아니라 전체 데이터를 기준으로 서버에서 수행한다.
+  const serverSort = useMemo(() => {
+    const first = sorting[0];
+    return first == null ? null : { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' };
+  }, [sorting]);
   const [listError, setListError] = useState<string | null>(null);
   const [listLoading, setListLoading] = useState(false);
 
@@ -93,6 +99,7 @@ export default function PostsManagementPage() {
         groupCode: selectedGroupCode,
         title: postFilters.title,
         status: postFilters.status,
+        ...(serverSort ?? {}),
       });
       if (!groupRes.success || groupRes.data == null) {
         toast({
@@ -114,7 +121,7 @@ export default function PostsManagementPage() {
     } finally {
       setListLoading(false);
     }
-  }, [load, postFilters.status, postFilters.title, selectedGroupCode, toast]);
+  }, [load, postFilters.status, postFilters.title, selectedGroupCode, serverSort, toast]);
 
   useEffect(() => {
     void loadWithToast();
@@ -289,7 +296,7 @@ export default function PostsManagementPage() {
 
   useEffect(() => {
     setPostPage(0);
-  }, [postFilters, postPageSize, selectedGroupCode]);
+  }, [postFilters, postPageSize, selectedGroupCode, sorting]);
 
   useEffect(() => {
     if (groups.length === 0) {
@@ -467,6 +474,9 @@ export default function PostsManagementPage() {
           <SystemDataTable
             data={pagedPosts}
             columns={postColumns}
+            sorting={sorting}
+            onSortingChange={setSorting}
+            manualSorting
             loading={listLoading}
             error={listError}
             onRetry={() => void loadWithToast()}

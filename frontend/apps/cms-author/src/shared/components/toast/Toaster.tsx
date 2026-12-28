@@ -44,7 +44,7 @@ export function Toaster() {
             <button
               type="button"
               onClick={() => dismiss(t.id)}
-              className="rounded px-2 py-1 text-xs opacity-70 hover:opacity-100"
+              className="shrink-0 whitespace-nowrap rounded px-2 py-1 text-xs opacity-70 hover:opacity-100"
               aria-label="알림 닫기"
             >
               닫기

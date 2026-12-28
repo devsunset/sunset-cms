@@ -82,27 +82,30 @@ export function ChangePasswordForm() {
         href="https://www.sunset.com/"
         target="_blank"
         rel="noreferrer"
-        className="absolute right-20 top-6 inline-flex items-center text-white/95 hover:text-white"
+        className="absolute right-4 top-4 sm:right-10 sm:top-6 inline-flex items-center text-white/95 hover:text-white"
         title="Sunset"
       >
         <Image src="/sunset-logo.svg" alt="Sunset" width={132} height={40} priority />
       </a>
 
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[520px] items-center px-4 py-10">
-        <div className="w-full border border-white/10 bg-black/40 p-8 shadow-2xl">
-          <h1 className="text-xl font-light text-slate-100">비밀번호 변경</h1>
-          <p className="mt-2 text-sm text-slate-400">
+        <div className="w-full overflow-hidden rounded-3xl border border-white/15 bg-black/40 p-8 shadow-2xl ring-1 ring-amber-400/20 lg:p-10">
+          <h1 className="text-center text-xl font-bold text-slate-100">비밀번호 변경</h1>
+          <p className="mt-3 break-keep text-center text-sm leading-relaxed text-slate-300">
             임시 비밀번호로 로그인했습니다. 비밀번호 복잡도 규칙(10~20자, 대·소문자·숫자·특수문자 등)을 만족하는 새 비밀번호를
             설정하세요.
           </p>
           <form method="post" onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-3">
             <div>
+              <label htmlFor="currentPassword" className="mb-1 block text-left text-xs font-medium text-slate-200">
+                현재 비밀번호(임시)
+              </label>
               <Input
                 id="currentPassword"
                 type="password"
                 autoComplete="current-password"
                 placeholder="현재 비밀번호(임시)"
-                className="h-10 rounded-none border-slate-300/70 bg-black/35 text-white placeholder:text-slate-400"
+                className="h-11 w-full rounded-lg border-white/25 bg-white/10 px-3 py-2 shadow-inner text-sm text-white placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-amber-400"
                 aria-required="true" aria-invalid={!!errors.currentPassword} {...register('currentPassword')}
               />
               {errors.currentPassword && (
@@ -110,33 +113,39 @@ export function ChangePasswordForm() {
               )}
             </div>
             <div>
+              <label htmlFor="newPassword" className="mb-1 block text-left text-xs font-medium text-slate-200">
+                새 비밀번호
+              </label>
               <Input
                 id="newPassword"
                 type="password"
                 autoComplete="new-password"
                 placeholder="새 비밀번호"
-                className="h-10 rounded-none border-slate-300/70 bg-black/35 text-white placeholder:text-slate-400"
+                className="h-11 w-full rounded-lg border-white/25 bg-white/10 px-3 py-2 shadow-inner text-sm text-white placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-amber-400"
                 aria-required="true" aria-invalid={!!errors.newPassword} {...register('newPassword')}
               />
               {errors.newPassword && <p role="alert" className="mt-1 text-xs text-red-300">{errors.newPassword.message}</p>}
             </div>
             <div>
+              <label htmlFor="confirmPassword" className="mb-1 block text-left text-xs font-medium text-slate-200">
+                새 비밀번호 확인
+              </label>
               <Input
                 id="confirmPassword"
                 type="password"
                 autoComplete="new-password"
                 placeholder="새 비밀번호 확인"
-                className="h-10 rounded-none border-slate-300/70 bg-black/35 text-white placeholder:text-slate-400"
+                className="h-11 w-full rounded-lg border-white/25 bg-white/10 px-3 py-2 shadow-inner text-sm text-white placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-amber-400"
                 aria-required="true" aria-invalid={!!errors.confirmPassword} {...register('confirmPassword')}
               />
               {errors.confirmPassword && (
                 <p role="alert" className="mt-1 text-xs text-red-300">{errors.confirmPassword.message}</p>
               )}
             </div>
-            <div className="mt-2 flex justify-center">
+            <div className="pt-1.5">
               <Button
                 type="submit"
-                className="h-9 rounded-sm bg-blue-700 px-5 text-white hover:bg-blue-600"
+                className="h-11 w-full rounded-lg bg-primary px-5 text-sm font-bold text-primary-foreground shadow-md hover:brightness-110"
                 disabled={loading}
               >
                 {loading ? '처리 중…' : '비밀번호 저장'}

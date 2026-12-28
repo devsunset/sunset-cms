@@ -50,10 +50,13 @@ public class BannerController {
             @RequestParam(required = false) String linkUrl,
             @RequestParam(required = false) String targetWindow,
             @RequestParam(required = false) Integer sortOrder,
-            @RequestParam(required = false) Boolean active) {
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDir) {
         return ResponseEntity.ok(ApiResponse.ok(
                 bannerService.list(new BannerSearchFilter(
-                        title, placementCode, imageUrl, bodyHtml, linkUrl, targetWindow, sortOrder, active))));
+                        title, placementCode, imageUrl, bodyHtml, linkUrl, targetWindow, sortOrder, active,
+                        sortBy, sortDir))));
     }
 
     @Operation(summary = "배너 상세 조회", description = "배너 ID로 상세 정보를 조회한다.")

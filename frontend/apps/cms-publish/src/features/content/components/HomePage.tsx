@@ -20,11 +20,11 @@ export default async function HomePage() {
         <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
           최신 게시 콘텐츠를 확인하세요.
         </p>
-        <div className="mt-4 flex justify-center gap-4">
-          <Link href={withPublicPathSuffix('/contents')} className="text-primary hover:underline">
-            전체 보기
-          </Link>
-          <Link href={withPublicPathSuffix('/search')} className="text-primary hover:underline">
+        <div className="mt-5 flex justify-center">
+          <Link
+            href={withPublicPathSuffix('/search')}
+            className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-card px-5 text-sm font-semibold text-card-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+          >
             검색
           </Link>
         </div>
@@ -53,8 +53,9 @@ export default async function HomePage() {
               <Link
                 key={c.id}
                 href={buildPublishedContentListHref(c)}
+                className="block h-full"
               >
-                <Card className="h-full transition-shadow hover:shadow-lg">
+                <Card className="h-full rounded-lg transition-shadow hover:shadow-lg">
                   <CardHeader className="p-5 pb-2">
                     <CardTitle className="line-clamp-2 text-lg">
                       {c.title}

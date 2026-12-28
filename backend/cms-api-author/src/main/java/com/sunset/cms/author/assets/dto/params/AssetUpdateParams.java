@@ -21,5 +21,6 @@ public record AssetUpdateParams(
         String approvalStatus,
         String processingState,
         Map<String, Object> customMetadata,
-        String lastModifiedBy
+        String lastModifiedBy,
+        Long categoryId
 ) {}

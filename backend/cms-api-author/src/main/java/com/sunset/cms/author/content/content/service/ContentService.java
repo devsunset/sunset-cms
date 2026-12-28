@@ -305,15 +305,16 @@ public class ContentService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<ContentResponse> findPendingApprovals(int page, int size) {
+    public SearchResult<ContentResponse> findPendingApprovals(
+            int page, int size, String q, String sortBy, String sortDir) {
         page = CommonUtil.normalizePage(page);
         size = CommonUtil.normalizePageSize(size, MAX_PAGE_SIZE, 20);
-        List<ContentResponse> items = contentMapper.findPendingApprovals(page * size, size);
-        long total = contentMapper.countPendingApprovals();
-        if (items == null || items.isEmpty()) {
-            return SearchResult.of(0L, page, size, List.of());
-        }
-        return SearchResult.of(total, page, size, items);
+        String keyword = CommonUtil.blankToNull(q);
+        List<ContentResponse> items = contentMapper.findPendingApprovals(
+                page * size, size, keyword, CommonUtil.blankToNull(sortBy), CommonUtil.blankToNull(sortDir));
+        long total = contentMapper.countPendingApprovals(keyword);
+        // 검색 결과 전체 건수는 현재 페이지가 비어도 그대로 알려야 페이지네이션이 깨지지 않는다.
+        return SearchResult.of(total, page, size, items != null ? items : List.of());
     }
 
     @Transactional

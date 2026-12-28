@@ -23,8 +23,26 @@ import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
 import { runWithGlobalLoading } from '@/shared/lib/global-loading-store';
 import { useTransitionGlobalLoading } from '@/shared/lib/use-transition-global-loading';
 
-import { Button, EmptyState, ErrorState, TableSkeleton } from '@sunset/ui';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  formatDateTimeDisplay,
+  Input,
+  TableSkeleton,
+} from '@sunset/ui';
 import { useQueryClient } from '@tanstack/react-query';
+
+type PendingSortKey = 'updatedAt-desc' | 'updatedAt-asc' | 'title-asc' | 'author-asc';
+
+const PENDING_SORT_OPTIONS: ReadonlyArray<
+  Readonly<{ key: PendingSortKey; label: string; sortBy: string; sortDir: 'asc' | 'desc' }>
+> = [
+  { key: 'updatedAt-desc', label: '상신 최신순', sortBy: 'updatedAt', sortDir: 'desc' },
+  { key: 'updatedAt-asc', label: '상신 오래된순', sortBy: 'updatedAt', sortDir: 'asc' },
+  { key: 'title-asc', label: '제목순', sortBy: 'title', sortDir: 'asc' },
+  { key: 'author-asc', label: '작성자순', sortBy: 'author', sortDir: 'asc' },
+];
 
 export default function PendingApprovalsPage() {
   const queryClient = useQueryClient();
@@ -35,6 +53,12 @@ export default function PendingApprovalsPage() {
   useTransitionGlobalLoading(isPending);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
+  const [searchDraft, setSearchDraft] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortKey, setSortKey] = useState<PendingSortKey>('updatedAt-desc');
+  const activeSort =
+    PENDING_SORT_OPTIONS.find((option) => option.key === sortKey) ??
+    PENDING_SORT_OPTIONS[0];
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectComment, setRejectComment] = useState('');
@@ -54,7 +78,20 @@ export default function PendingApprovalsPage() {
   const { data, error, isLoading, refetch } = usePendingApprovalList(
     page,
     pageSize,
+    { q: searchQuery, sortBy: activeSort.sortBy, sortDir: activeSort.sortDir },
   );
+
+  const applySearch = () => {
+    setSearchQuery(searchDraft.trim());
+    setPage(0);
+    setSelectedIds([]);
+  };
+  const resetSearch = () => {
+    setSearchDraft('');
+    setSearchQuery('');
+    setPage(0);
+    setSelectedIds([]);
+  };
   useToastQueryError(error, { title: '승인 대기 목록을 불러오지 못했습니다' });
 
   const items = data?.success ? (data.data?.items ?? []) : [];
@@ -236,6 +273,58 @@ export default function PendingApprovalsPage() {
           ) : null}
         </div>
 
+        <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <label className="sr-only" htmlFor="pending-approval-search">
+              승인 대기 검색
+            </label>
+            <Input
+              id="pending-approval-search"
+              value={searchDraft}
+              onChange={(event) => setSearchDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  applySearch();
+                }
+              }}
+              placeholder="제목·슬러그·작성자·ID로 검색"
+              className="min-w-0 flex-1"
+            />
+            <Button type="button" size="sm" onClick={applySearch}>
+              검색
+            </Button>
+            {searchQuery.length > 0 ? (
+              <Button type="button" variant="outline" size="sm" onClick={resetSearch}>
+                초기화
+              </Button>
+            ) : null}
+          </div>
+          <div
+            className="flex shrink-0 items-center gap-1"
+            role="group"
+            aria-label="승인 대기 정렬"
+          >
+            {PENDING_SORT_OPTIONS.map((option) => (
+              <Button
+                key={option.key}
+                type="button"
+                size="sm"
+                variant={sortKey === option.key ? 'default' : 'outline'}
+                aria-pressed={sortKey === option.key}
+                className="flex-1 whitespace-nowrap lg:flex-none"
+                onClick={() => {
+                  setSortKey(option.key);
+                  setPage(0);
+                  setSelectedIds([]);
+                }}
+              >
+                {option.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+
         <SystemGridToolbar
           pageSize={pageSize}
           pageSizeOptions={[10, 20, 50]}
@@ -258,7 +347,19 @@ export default function PendingApprovalsPage() {
             onRetry={() => void refetch()}
           />
         ) : null}
-        {!isLoading && !error && items.length === 0 ? (
+        {!isLoading && !error && items.length === 0 && searchQuery.length > 0 ? (
+          <EmptyState
+            compact
+            title="검색 결과가 없습니다."
+            description={`'${searchQuery}'에 맞는 승인 대기 콘텐츠가 없습니다.`}
+            action={
+              <Button type="button" variant="outline" size="sm" onClick={resetSearch}>
+                검색 초기화
+              </Button>
+            }
+          />
+        ) : null}
+        {!isLoading && !error && items.length === 0 && searchQuery.length === 0 ? (
           <EmptyState
             compact
             title="승인 대기 중인 콘텐츠가 없습니다."
@@ -296,6 +397,11 @@ export default function PendingApprovalsPage() {
                     #{item.id} {item.title}
                   </span>
                 )}
+                <span className="text-xs text-slate-500">
+                  {item.workflowStatusActorUsername ?? item.authorId}
+                  {' · '}
+                  {formatDateTimeDisplay(item.updatedAt)}
+                </span>
               </div>
               <div className="flex gap-1">
                 <Button

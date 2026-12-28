@@ -92,7 +92,9 @@ type SystemDataTableProps<TData> = Readonly<{
 }>;
 
 /**
- * 시스템 관리 목록 공통: 컬럼 리사이즈·헤더 클릭 정렬(현재 로드된 페이지 기준).
+ * 시스템 관리 목록 공통: 컬럼 리사이즈·헤더 클릭 정렬.
+ * 페이지네이션된 목록은 `manualSorting` + 외부 `sorting`으로 서버 정렬(전체 데이터 기준)을 쓰고,
+ * 전체 행을 한 번에 받는 목록만 내부 정렬을 쓴다.
  * 가로 스크롤은 부모 `overflow-x-auto`로 처리.
  */
 export function SystemDataTable<TData>({
@@ -117,8 +119,6 @@ export function SystemDataTable<TData>({
     canLeft: false,
     canRight: false,
   });
-  const [containerW, setContainerW] = useState(0);
-
   // 우측 열이 잘려 있을 때 가로 스크롤 가능함을 그림자·힌트로 알린다.
   useEffect(() => {
     const el = scrollRef.current;
@@ -126,7 +126,6 @@ export function SystemDataTable<TData>({
       return;
     }
     const sync = () => {
-      setContainerW(el.clientWidth);
       const max = el.scrollWidth - el.clientWidth;
       setScrollHint({
         canLeft: el.scrollLeft > 4,
@@ -182,14 +181,13 @@ export function SystemDataTable<TData>({
     ...optionalGetRowId,
   });
 
-  // 컬럼 합계가 컨테이너보다 넓으면 비례 축소해 오른쪽 열이 잘리거나 내부 가로 스크롤이 생기지 않게 한다.
+  // 열 너비는 정의된 크기를 그대로 지킨다. 컨테이너보다 넓으면 열을 압축하지 않고
+  // 표 최소 너비를 컬럼 합계로 잡아 내부 가로 스크롤로 넘긴다(헤더 겹침·말줄임 방지).
   const totalSize = table.getTotalSize();
-  const colScale =
-    containerW > 0 && totalSize > containerW ? containerW / totalSize : 1;
   // Grid header color is aligned with SystemFilterPanel header (bg-slate-700)
   /** 가로 정렬은 컬럼 `meta.align` · `resolveCellAlign`과 맞춤 */
   const thBase =
-    'border-b-2 border-b-amber-500/70 bg-slate-800 px-2 py-2.5 text-[11px] font-bold uppercase tracking-wide text-white shadow-sm whitespace-nowrap';
+    'overflow-hidden border-b-2 border-b-amber-500/70 bg-slate-800 px-2 py-2.5 text-[11px] font-bold uppercase tracking-wide text-white shadow-sm whitespace-nowrap';
   const thPosition = fillHeight ? 'sticky top-0 z-[1]' : 'relative';
   /** max-w-0: 셀 내 truncate/ellipsis가 컬럼 너비를 따르도록 (table-layout 고정과 함께 사용) */
   const leafColumnCount = Math.max(table.getVisibleLeafColumns().length, 1);
@@ -205,7 +203,7 @@ export function SystemDataTable<TData>({
     emptyCellState = <ErrorState compact title={error} onRetry={onRetry} />;
   }
   const tdBase =
-    'max-w-0 overflow-hidden border-b border-slate-100 px-2 py-1 align-middle text-xs text-slate-800 whitespace-nowrap [&>*]:max-w-full [&>*]:overflow-hidden [&>*]:text-ellipsis';
+    'max-w-0 overflow-hidden border-b border-slate-100 px-2 py-1 align-middle text-xs text-slate-800 whitespace-nowrap [&>*]:max-w-full [&>*]:overflow-hidden [&>*]:text-ellipsis [&_button]:shrink-0 [&_button]:whitespace-nowrap';
   const hasRows = table.getRowModel().rows.length > 0;
   let bodyState: 'rows' | 'loading' | 'empty' = 'empty';
   if (hasRows) bodyState = 'rows';
@@ -228,15 +226,10 @@ export function SystemDataTable<TData>({
         />
       ) : null}
       {scrollHint.canRight ? (
-        <>
-          <div
-            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-slate-900/20 to-transparent"
-            aria-hidden
-          />
-          <span className="pointer-events-none absolute bottom-2 right-2 z-10 rounded-full bg-slate-900/75 px-2 py-0.5 text-[10px] font-medium text-white">
-            가로로 스크롤 →
-          </span>
-        </>
+        <div
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-slate-900/20 to-transparent"
+          aria-hidden
+        />
       ) : null}
       <div
         ref={scrollRef}
@@ -249,8 +242,8 @@ export function SystemDataTable<TData>({
           className="w-full table-fixed border-collapse text-left text-xs"
           style={{
             width: '100%',
-            // 좁은 화면에서 열이 뭉개지지 않도록 열 수에 비례한 최소 폭을 두고 가로 스크롤로 넘긴다.
-            minWidth: `${Math.min(40, leafColumnCount * 7)}rem`,
+            // 좁은 화면에서 열이 뭉개지지 않도록 컬럼 너비 합계를 최소 폭으로 두고 가로 스크롤로 넘긴다.
+            minWidth: totalSize,
           }}
         >
           <thead>
@@ -285,7 +278,7 @@ export function SystemDataTable<TData>({
                         hText,
                         isSelectCol ? 'px-1' : null,
                       )}
-                      style={{ width: header.getSize() * colScale }}
+                      style={{ width: header.getSize() }}
                     >
                       {header.isPlaceholder ? null : (
                         <>
@@ -426,7 +419,7 @@ export function SystemDataTable<TData>({
                   colSpan={leafColumnCount}
                   className={cn(
                     tdBase,
-                    'align-middle',
+                    'whitespace-normal align-middle [&>*]:overflow-visible [&>*]:text-clip',
                     fillHeight && 'min-h-[min(50vh,24rem)]',
                   )}
                 >
@@ -437,6 +430,23 @@ export function SystemDataTable<TData>({
           </tbody>
         </table>
       </div>
+      {scrollHint.canLeft || scrollHint.canRight ? (
+        // 안내 알약은 마지막 행을 덮지 않도록 표 아래 전용 띠에 둔다.
+        // 끝까지 스크롤해도 띠 높이는 유지해 레이아웃이 튀지 않게 한다.
+        <div
+          className="flex shrink-0 items-center justify-end border-t border-slate-100 px-2 py-1.5"
+          aria-hidden={!scrollHint.canRight}
+        >
+          <span
+            className={cn(
+              'max-w-full whitespace-nowrap rounded-full bg-slate-900/75 px-2 py-0.5 text-[10px] font-medium text-white',
+              !scrollHint.canRight && 'invisible',
+            )}
+          >
+            가로로 스크롤 →
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }

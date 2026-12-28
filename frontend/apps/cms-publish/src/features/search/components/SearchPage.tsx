@@ -220,7 +220,7 @@ export default function SearchPage() {
             {items.map((item: SearchItem, idx: number) => (
               <Card
                 key={String(item.id ?? idx)}
-                className="transition-shadow hover:shadow-md"
+                className="rounded-lg transition-shadow hover:shadow-md"
               >
                 <CardHeader className="p-5 pb-2">
                   <CardTitle className="line-clamp-2 text-lg">

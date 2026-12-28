@@ -31,6 +31,7 @@ export function useAssets(params: {
   createdAtTo?: string;
   modifiedAtFrom?: string;
   modifiedAtTo?: string;
+  categoryId?: number;
   sortBy?: 'UPLOADED_DATE' | 'CREATED_AT' | 'MODIFIED_AT' | 'NAME' | 'FILE_SIZE';
   sortDir?: 'ASC' | 'DESC';
 }) {

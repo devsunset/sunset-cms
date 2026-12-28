@@ -50,7 +50,7 @@ export function PageSizeSearchRow({
           </span>
         </span>
         {/* 여백이 있으면 같은 줄, 부족하면 자연스럽게 다음 줄로 내려간다(겹침 방지). */}
-        <div className="ml-auto flex w-max max-w-full flex-row flex-nowrap justify-end gap-2">
+        <div className="ml-auto grid w-full max-w-full grid-cols-2 gap-2 sm:w-max sm:min-w-[13rem]">
           <Button
             type="button"
             variant="outline"
@@ -162,14 +162,14 @@ export function SystemGridToolbar({
   return (
     <div
       className={cn(
-        'mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2',
+        'mb-2 flex flex-col gap-x-4 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between',
         className,
       )}
     >
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 sm:flex-1">
         <div className="flex flex-wrap items-center gap-2">
           {showPageSizeLabel ? (
-            <span className="text-xs font-medium text-slate-700">
+            <span className="whitespace-nowrap text-xs font-medium text-slate-700">
               페이지당 건수
             </span>
           ) : null}
@@ -188,7 +188,7 @@ export function SystemGridToolbar({
           </Select>
         </div>
         {showResultSummary ? (
-          <p className="text-sm text-slate-600" aria-live="polite">
+          <p className="whitespace-nowrap break-keep text-sm text-slate-600" aria-live="polite">
             총 <span className="font-semibold text-slate-800">{total}</span>건 ·{' '}
             {from}–{to}번째 표시 · 페이지{' '}
             <span className="font-semibold text-slate-800">{page + 1}</span> /{' '}
@@ -198,7 +198,7 @@ export function SystemGridToolbar({
         {middleSlot}
       </div>
       {rightSlot ? (
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
           {rightSlot}
         </div>
       ) : null}

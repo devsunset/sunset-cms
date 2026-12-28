@@ -256,7 +256,7 @@ export default function RequestAccountPage() {
                 ) : null}
               </div>
 
-              <div className="space-y-1 sm:col-span-2">
+              <div className="space-y-1 sm:min-w-0">
                 <FieldLabel htmlFor="ra-role" required className="text-sm font-medium text-slate-700">
                   역할
                 </FieldLabel>
@@ -281,7 +281,7 @@ export default function RequestAccountPage() {
                 ) : null}
               </div>
 
-              <div className="space-y-1 sm:col-span-2">
+              <div className="space-y-1 sm:min-w-0">
                 <FieldLabel htmlFor="ra-dept" required={false} className="text-sm font-medium text-slate-700">
                   부서
                 </FieldLabel>
@@ -301,8 +301,8 @@ export default function RequestAccountPage() {
               </div>
 
               <div className="space-y-2 sm:col-span-2 rounded-lg border border-slate-200 p-3">
-                <p className="text-sm font-medium text-slate-700">그룹 멤버십</p>
-                <p className="text-xs text-slate-500">복수 선택 가능, 기본 그룹 1개를 지정합니다.</p>
+                <p className="pl-[1.125rem] text-sm font-medium text-slate-700">그룹 멤버십</p>
+                <p className="pl-[1.125rem] text-xs text-slate-500">복수 선택 가능, 기본 그룹 1개를 지정합니다.</p>
                 <div className="space-y-2">
                   {(tenantGroups ?? []).map((g) => {
                     const checked = groupIds.includes(g.id);
@@ -403,12 +403,12 @@ export default function RequestAccountPage() {
               </div>
             </form>
 
-            <div className="mt-4 flex justify-center border-t border-slate-100 pt-4">
+            <div className="mt-4 border-t border-slate-100 pt-4">
               <Button
                 asChild
                 variant="outline"
                 size="sm"
-                className="rounded-full border-slate-300/90 bg-slate-50/80 px-5 text-xs text-slate-700 shadow-sm hover:bg-slate-100"
+                className="h-10 w-full rounded-lg border-slate-300/90 bg-slate-50/80 px-5 text-xs text-slate-700 shadow-sm hover:bg-slate-100"
               >
                 <Link href="/login" className="inline-flex items-center justify-center gap-1.5 no-underline">
                   로그인으로 돌아가기

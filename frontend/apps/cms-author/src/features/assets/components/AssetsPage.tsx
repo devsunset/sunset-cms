@@ -22,6 +22,8 @@ import {
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { useSetAdminHeadingOverride } from '@/features/admin-layout/context/AdminHeadingOverrideContext';
+import { fetchAssetCategories } from '@/features/assets/categories/services/asset-categories';
+import type { AssetCategoryItem } from '@/features/assets/categories/types';
 import {
   AssetUploadWizard,
   GROUP_SELECTION_ALL,
@@ -85,7 +87,10 @@ import {
   canPermission,
   useRbacSession,
 } from '@/features/system/rbac/hooks/useRbacSession';
-import { TextField as FilterTextField } from '@/shared/components/FilterControls';
+import {
+  SelectField as FilterSelectField,
+  TextField as FilterTextField,
+} from '@/shared/components/FilterControls';
 import {
   PageSizeSearchRow,
   PaginationNumberBar,
@@ -234,6 +239,7 @@ function countFacetActiveFilters(input: {
   readonly mimeType: string | undefined;
   readonly uploadedDateFrom: string | undefined;
   readonly uploadedDateTo: string | undefined;
+  readonly categoryId: string | undefined;
 }): number {
   let n = 0;
   if (input.approvalStatus != null) {
@@ -248,6 +254,9 @@ function countFacetActiveFilters(input: {
   if (input.uploadedDateFrom != null || input.uploadedDateTo != null) {
     n += 1;
   }
+  if (input.categoryId != null && input.categoryId.length > 0) {
+    n += 1;
+  }
   return n;
 }
 
@@ -258,6 +267,7 @@ function computeHasNarrowingFilters(input: {
   readonly approvalStatus: UrlSyncApprovalStatus;
   readonly uploadedDateFrom: string | undefined;
   readonly uploadedDateTo: string | undefined;
+  readonly categoryId: string | undefined;
   readonly selectedYear: string | null;
   readonly selectedMonth: string | null;
   readonly selectedDay: string | null;
@@ -272,6 +282,7 @@ function computeHasNarrowingFilters(input: {
     input.approvalStatus != null ||
     input.uploadedDateFrom != null ||
     input.uploadedDateTo != null ||
+    (input.categoryId != null && input.categoryId.length > 0) ||
     input.selectedYear != null ||
     input.selectedMonth != null ||
     input.selectedDay != null ||
@@ -924,8 +935,9 @@ function AssetCard({
                       ? webpThumbUrl
                       : `/api/admin/assets/${asset.id}/original`
                   }
-                  alt={asset.altText ?? asset.title ?? asset.originalName}
-                  className="h-36 w-full object-cover"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-36 w-full object-cover text-transparent"
                   loading="lazy"
                   onError={() => {
                     if (previewTier === 'rendition') setPreviewTier('original');
@@ -1639,6 +1651,32 @@ function useAssetsPageMainModel() {
   const [filterApplied, setFilterApplied] = useState<AssetListSearchFilters>(
     EMPTY_ASSET_LIST_SEARCH_FILTERS,
   );
+  const [assetCategories, setAssetCategories] = useState<
+    readonly AssetCategoryItem[]
+  >([]);
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const res = await fetchAssetCategories();
+        if (active && res.success && Array.isArray(res.data)) {
+          setAssetCategories(res.data);
+        }
+      } catch {
+        // 분류 목록을 못 불러와도 URL categoryId 필터 자체는 그대로 동작한다.
+        if (active) setAssetCategories([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+  const appliedCategoryId = useMemo(() => {
+    const raw = filterApplied.categoryId?.trim();
+    if (raw == null || raw.length === 0) return undefined;
+    const parsed = Number.parseInt(raw, 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+  }, [filterApplied.categoryId]);
   const syncFromUrlKey = safeSearchParams.toString();
   useEffect(() => {
     const filters =
@@ -1703,6 +1741,7 @@ function useAssetsPageMainModel() {
       approvalStatus: filterDraft.approvalStatus,
       uploadedDateFrom: filterDraft.uploadedDateFrom,
       uploadedDateTo: filterDraft.uploadedDateTo,
+      categoryId: filterDraft.categoryId,
     });
   }, [filterDraft, updateQuery]);
 
@@ -1717,6 +1756,7 @@ function useAssetsPageMainModel() {
       approvalStatus: undefined,
       uploadedDateFrom: undefined,
       uploadedDateTo: undefined,
+      categoryId: undefined,
     });
   }, [updateQuery]);
 
@@ -1811,6 +1851,7 @@ function useAssetsPageMainModel() {
     approvalStatus: filterApplied.approvalStatus,
     uploadedDateFrom: filterApplied.uploadedDateFrom,
     uploadedDateTo: filterApplied.uploadedDateTo,
+    categoryId: appliedCategoryId,
     sortBy,
     sortDir,
   });
@@ -1829,6 +1870,7 @@ function useAssetsPageMainModel() {
     approvalStatus: filterApplied.approvalStatus,
     uploadedDateFrom: filterApplied.uploadedDateFrom,
     uploadedDateTo: filterApplied.uploadedDateTo,
+    categoryId: appliedCategoryId,
   });
   useToastQueryError(facetsQuery.error, {
     title: 'facet을 불러오지 못했습니다',
@@ -2192,6 +2234,7 @@ function useAssetsPageMainModel() {
       approvalStatus: undefined,
       uploadedDateFrom: undefined,
       uploadedDateTo: undefined,
+      categoryId: undefined,
     }));
     setFilterApplied((prev) => ({
       ...prev,
@@ -2200,6 +2243,7 @@ function useAssetsPageMainModel() {
       approvalStatus: undefined,
       uploadedDateFrom: undefined,
       uploadedDateTo: undefined,
+      categoryId: undefined,
     }));
     setPage(0);
     updateQuery({
@@ -2208,6 +2252,7 @@ function useAssetsPageMainModel() {
       approvalStatus: undefined,
       uploadedDateFrom: undefined,
       uploadedDateTo: undefined,
+      categoryId: undefined,
     });
   }, [updateQuery]);
 
@@ -2258,6 +2303,7 @@ function useAssetsPageMainModel() {
         mimeType: filterApplied.mimeType,
         uploadedDateFrom: filterApplied.uploadedDateFrom,
         uploadedDateTo: filterApplied.uploadedDateTo,
+        categoryId: filterApplied.categoryId,
       }),
     [
       filterApplied.approvalStatus,
@@ -2265,6 +2311,7 @@ function useAssetsPageMainModel() {
       filterApplied.mimeType,
       filterApplied.uploadedDateFrom,
       filterApplied.uploadedDateTo,
+      filterApplied.categoryId,
     ],
   );
 
@@ -2277,6 +2324,7 @@ function useAssetsPageMainModel() {
         approvalStatus: filterApplied.approvalStatus,
         uploadedDateFrom: filterApplied.uploadedDateFrom,
         uploadedDateTo: filterApplied.uploadedDateTo,
+        categoryId: filterApplied.categoryId,
         selectedYear,
         selectedMonth,
         selectedDay,
@@ -2291,6 +2339,7 @@ function useAssetsPageMainModel() {
       filterApplied.approvalStatus,
       filterApplied.uploadedDateFrom,
       filterApplied.uploadedDateTo,
+      filterApplied.categoryId,
       selectedYear,
       selectedMonth,
       selectedDay,
@@ -2316,6 +2365,17 @@ function useAssetsPageMainModel() {
         mimeType: filterApplied.mimeType,
         uploadedDateFrom: filterApplied.uploadedDateFrom,
         uploadedDateTo: filterApplied.uploadedDateTo,
+        categoryLabel:
+          appliedCategoryId == null
+            ? null
+            : (assetCategories.find((c) => c.id === appliedCategoryId)?.name ??
+              `#${appliedCategoryId}`),
+        onClearCategory: () => {
+          setFilterDraft((prev) => ({ ...prev, categoryId: undefined }));
+          setFilterApplied((prev) => ({ ...prev, categoryId: undefined }));
+          setPage(0);
+          updateQuery({ categoryId: undefined });
+        },
         facetsData: facetsQuery.data,
         toInclusiveYmd: toInclusiveYmdOrUndefined,
         onClearSearch: () => {
@@ -2375,6 +2435,8 @@ function useAssetsPageMainModel() {
       filterApplied.mimeType,
       filterApplied.uploadedDateFrom,
       filterApplied.uploadedDateTo,
+      appliedCategoryId,
+      assetCategories,
       showGroupNodes,
       viewAllAllowed,
       groupSelection,
@@ -2558,6 +2620,7 @@ function useAssetsPageMainModel() {
     filterDraft,
     updateFilterDraft,
     filterApplied,
+    assetCategories,
     toInclusiveYmdOrUndefined,
     onDraftFacetApprovalChange,
     onDraftFacetFileTypeChange,
@@ -2622,6 +2685,7 @@ function AssetsPageMainViewToolbar({
     facetsQuery,
     filterDraft,
     updateFilterDraft,
+    assetCategories,
     facetActiveCount,
     onSearchFilters,
     onResetFilters,
@@ -2663,14 +2727,32 @@ function AssetsPageMainViewToolbar({
               </h3>
             </div>
           </div>
-          <FilterTextField
-            label={searchPanel.qHeading}
-            labelSpanClassName="sr-only"
-            value={filterDraft.q}
-            onChange={(v) => updateFilterDraft({ q: v })}
-            placeholder={ASSETS_LIST_COPYWRITING.search.placeholder}
-            autoComplete="off"
-          />
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <FilterTextField
+              label={searchPanel.qHeading}
+              labelSpanClassName="sr-only"
+              value={filterDraft.q}
+              onChange={(v) => updateFilterDraft({ q: v })}
+              placeholder={ASSETS_LIST_COPYWRITING.search.placeholder}
+              autoComplete="off"
+            />
+            <FilterSelectField
+              label="자산 분류"
+              value={filterDraft.categoryId ?? ''}
+              onChange={(v) =>
+                updateFilterDraft({ categoryId: v.length > 0 ? v : undefined })
+              }
+              options={[
+                { value: '', label: '전체 분류' },
+                ...assetCategories.map((category) => ({
+                  value: String(category.id),
+                  label: category.active
+                    ? category.name
+                    : `${category.name} (미사용)`,
+                })),
+              ]}
+            />
+          </div>
         </section>
 
         <section

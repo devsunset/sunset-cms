@@ -21,7 +21,9 @@ public interface AuthorMapper {
             @Param("positionName") String positionName,
             @Param("profileImageUrl") String profileImageUrl,
             @Param("bio") String bio,
-            @Param("active") Boolean active);
+            @Param("active") Boolean active,
+            @Param("sortBy") String sortBy,
+            @Param("sortDir") String sortDir);
 
     AuthorRow findAuthor(@Param("id") long id);
 

@@ -19,6 +19,7 @@ type KpiCardProps = Readonly<{
   iconBgClassName: string;
   loading?: boolean;
   muted?: boolean;
+  className?: string;
 }>;
 
 function KpiCard(props: KpiCardProps) {
@@ -26,24 +27,25 @@ function KpiCard(props: KpiCardProps) {
   return (
     <div
       className={cn(
-        'rounded-2xl border border-slate-200/80 bg-white p-4 shadow',
+        'rounded-2xl border border-slate-200/80 bg-white p-3 shadow sm:p-4',
         props.muted && 'opacity-70',
+        props.className,
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-slate-600">{props.title}</p>
+        <div className="min-w-0 flex-1">
+          <p className="break-keep text-[13px] font-semibold leading-snug text-slate-600">{props.title}</p>
           <div className="mt-1.5 flex items-baseline gap-2">
             {props.loading ? (
               <Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-hidden />
             ) : (
-              <p className="text-[30px] font-bold leading-none tabular-nums tracking-tight text-slate-900">{props.value}</p>
+              <p className="break-all text-[clamp(1.375rem,5vw,1.875rem)] font-bold leading-none tabular-nums tracking-tight text-slate-900">{props.value}</p>
             )}
           </div>
         </div>
         <div
           className={cn(
-            'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white',
+            'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white sm:h-10 sm:w-10',
             props.iconBgClassName,
           )}
         >
@@ -74,7 +76,7 @@ export function DashboardKpiStrip(
   const ok = props.canDashboard;
   if (!ok) {
     return (
-      <div className="grid grid-cols-2 gap-3 [&>*:last-child]:col-span-2 lg:grid-cols-5 lg:[&>*:last-child]:col-span-1">
+      <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-5 [&>*]:col-span-2 lg:[&>*]:col-span-1 [&>*:last-child]:col-start-2 sm:[&>*:last-child]:col-start-auto sm:[&>*:nth-child(4)]:col-start-2 lg:[&>*:nth-child(4)]:col-start-auto">
         <KpiCard title="콘텐츠 전체" value="—" icon={FileText} iconBgClassName="bg-slate-400" muted />
         <KpiCard title="자산 전체" value="—" icon={ImageIcon} iconBgClassName="bg-slate-400" muted />
         <KpiCard title="사용자수" value="—" icon={Users} iconBgClassName="bg-slate-400" muted />
@@ -85,7 +87,7 @@ export function DashboardKpiStrip(
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3 [&>*:last-child]:col-span-2 lg:grid-cols-5 lg:[&>*:last-child]:col-span-1">
+    <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-5 [&>*]:col-span-2 lg:[&>*]:col-span-1 [&>*:last-child]:col-start-2 sm:[&>*:last-child]:col-start-auto sm:[&>*:nth-child(4)]:col-start-2 lg:[&>*:nth-child(4)]:col-start-auto">
       <KpiCard
         title="콘텐츠 전체"
         value={props.totalContents ?? '—'}

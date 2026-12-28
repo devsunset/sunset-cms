@@ -63,9 +63,14 @@ public interface ContentMapper {
 
     long countAll(@Param("f") ContentListFilterParams filter);
 
-    List<ContentResponse> findPendingApprovals(@Param("offset") int offset, @Param("limit") int limit);
+    List<ContentResponse> findPendingApprovals(
+            @Param("offset") int offset,
+            @Param("limit") int limit,
+            @Param("q") String q,
+            @Param("sortBy") String sortBy,
+            @Param("sortDir") String sortDir);
 
-    long countPendingApprovals();
+    long countPendingApprovals(@Param("q") String q);
 
     /** 동일 site_node(부모 경로) 범위에서 슬러그 중복 여부. siteNodeId가 null이면 site_node_id IS NULL인 행끼리만 비교. */
     long countBySlugAndSiteNodeExcludingId(

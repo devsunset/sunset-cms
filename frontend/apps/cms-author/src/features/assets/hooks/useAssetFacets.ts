@@ -26,6 +26,7 @@ export function useAssetFacets(params: {
   createdAtTo?: string;
   modifiedAtFrom?: string;
   modifiedAtTo?: string;
+  categoryId?: number;
 }) {
   return useQuery({
     queryKey: assetsKeys.facets(params),

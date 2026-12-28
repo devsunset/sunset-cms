@@ -83,6 +83,7 @@ type AssetFacetFilterParams = Readonly<{
   createdAtTo?: string;
   modifiedAtFrom?: string;
   modifiedAtTo?: string;
+  categoryId?: number;
 }>;
 
 type AssetListParams = AssetFacetFilterParams &
@@ -111,6 +112,7 @@ function appendAssetFilterSearchParams(sp: URLSearchParams, params: AssetFacetFi
     ['createdAtTo', params.createdAtTo],
     ['modifiedAtFrom', params.modifiedAtFrom],
     ['modifiedAtTo', params.modifiedAtTo],
+    ['categoryId', params.categoryId],
   ];
   for (const [key, value] of pairs) {
     if (value != null && `${value}`.length > 0) {

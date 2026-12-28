@@ -139,11 +139,11 @@ function useContentStudioHeaderActions(params: Readonly<{
     const workflowStatusCode = (content.workflowStatus ?? '').trim();
 
     setHeaderActions(
-      <div className="flex max-w-[min(100%,56rem)] flex-wrap items-center justify-end gap-2">
+      <div className="flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-start gap-2 [word-break:keep-all] sm:max-w-[22rem] sm:justify-end md:max-w-[24rem] lg:max-w-[30rem] xl:max-w-[56rem]">
         {(deployApprovalPills ?? []).map((p) => (
           <output
             key={`${p.label}:${p.className}`}
-            className={`m-0 inline-flex h-8 shrink-0 items-center justify-center rounded-full px-3 text-[11px] font-semibold ring-1 ring-inset shadow-sm ${p.className}`}
+            className={`m-0 inline-flex h-8 shrink-0 items-center whitespace-nowrap justify-center rounded-full px-3 text-[11px] font-semibold ring-1 ring-inset shadow-sm ${p.className}`}
             aria-label={`발행요청 정보: ${p.label}`}
             title={`발행요청 정보: ${p.label}`}
           >
@@ -152,7 +152,7 @@ function useContentStudioHeaderActions(params: Readonly<{
         ))}
         <output
           id="content-workflow-status-display"
-          className={`m-0 inline-flex h-8 max-w-full shrink-0 items-center justify-center rounded-full px-3 text-[11px] font-semibold ring-1 ring-inset shadow-sm ${workflowStatusBadgeClassName(
+          className={`m-0 inline-flex h-8 max-w-full shrink-0 items-center whitespace-nowrap justify-center rounded-full px-3 text-[11px] font-semibold ring-1 ring-inset shadow-sm ${workflowStatusBadgeClassName(
             workflowStatusCode,
           )}`}
           aria-label={`콘텐츠 워크플로 상태: ${workflowStatusLabel(workflowStatusCode)}`}
@@ -164,7 +164,7 @@ function useContentStudioHeaderActions(params: Readonly<{
             type="button"
             variant="outline"
             size="sm"
-            className="h-9 shrink-0"
+            className="h-9 shrink-0 whitespace-nowrap"
             disabled={isPending}
             onClick={openDeployWizardAfterApprovalCheck}
           >
@@ -177,7 +177,7 @@ function useContentStudioHeaderActions(params: Readonly<{
             type="button"
             variant="outline"
             size="sm"
-            className="h-9 shrink-0"
+            className="h-9 shrink-0 whitespace-nowrap"
             disabled={isPending || !isPublished}
             title={isPublished ? undefined : '발행(PUBLISHED) 상태에서만 발행 취소를 신청할 수 있습니다.'}
             onClick={openCancelWizardAfterApprovalCheck}
@@ -190,7 +190,7 @@ function useContentStudioHeaderActions(params: Readonly<{
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 shrink-0"
+          className="h-9 shrink-0 whitespace-nowrap"
           disabled={isPending}
           onClick={() => {
             openContentDiffInWindow(id);
@@ -204,7 +204,7 @@ function useContentStudioHeaderActions(params: Readonly<{
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 shrink-0"
+          className="h-9 shrink-0 whitespace-nowrap"
           disabled={isPending}
           onClick={openProperties}
           aria-label="페이지 속성 및 메타정보"
@@ -216,7 +216,7 @@ function useContentStudioHeaderActions(params: Readonly<{
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 shrink-0"
+          className="h-9 shrink-0 whitespace-nowrap"
           disabled={isPending}
           data-testid="content-form-preview"
           onClick={openPreview}
@@ -929,7 +929,7 @@ export default function EditContentStudioPage({ params }: EditContentStudioPageP
                   <Button
                     type="button"
                     variant="destructive"
-                    className="h-9 shrink-0"
+                    className="h-9 shrink-0 whitespace-nowrap"
                     disabled={isPending || isDeleteBlockedByPublished || isDeleteBlockedByDeployApproval}
                     title={(() => {
                       if (isDeleteBlockedByDeployApproval) {
@@ -951,7 +951,7 @@ export default function EditContentStudioPage({ params }: EditContentStudioPageP
                 {canContentUpdate ? (
                   <Button
                     type="submit"
-                    className="h-9 shrink-0"
+                    className="h-9 shrink-0 whitespace-nowrap"
                     disabled={isPending || isSaveBlockedByDeployApproval}
                     data-testid="content-form-submit"
                     title={isSaveBlockedByDeployApproval ? (saveBlockedReason ?? '저장할 수 없습니다') : '저장하기'}

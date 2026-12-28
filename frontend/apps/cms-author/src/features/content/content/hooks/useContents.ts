@@ -156,12 +156,36 @@ export function useContentListWithNodeFilter(
   });
 }
 
-export function usePendingApprovalList(page = 0, size = 10) {
+export type PendingApprovalListOptions = Readonly<{
+  /** 제목·슬러그·작성자·ID 검색어 */
+  q?: string;
+  sortBy?: string;
+  sortDir?: ServerSortDirection;
+}>;
+
+export function usePendingApprovalList(
+  page = 0,
+  size = 10,
+  options?: PendingApprovalListOptions,
+) {
   const qp = new URLSearchParams();
   qp.set('page', String(page));
   qp.set('size', String(size));
+  const q = options?.q?.trim() ?? '';
+  if (q.length > 0) qp.set('q', q);
+  if (options?.sortBy != null && options.sortBy.length > 0) {
+    qp.set('sortBy', options.sortBy);
+    qp.set('sortDir', options.sortDir ?? 'desc');
+  }
   return useQuery({
-    queryKey: ['author-contents-pending', page, size],
+    queryKey: [
+      'author-contents-pending',
+      page,
+      size,
+      q,
+      options?.sortBy ?? '',
+      options?.sortDir ?? '',
+    ],
     queryFn: () =>
       apiFetchJson<SearchResult<ContentResponse>>(
         `/api/admin/content/contents/workflow/pending?${qp.toString()}`,

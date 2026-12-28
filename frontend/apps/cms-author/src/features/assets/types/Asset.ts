@@ -49,6 +49,9 @@ export interface AssetResponse {
   /** 업로드 기준일(표시·필터에 사용, 형식은 API 계약 따름) */
   uploadedDate: string;
   deleted: boolean;
+  /** 자산 분류 ID. null이면 미분류 */
+  categoryId?: number | null;
+  categoryName?: string | null;
   deletedAt: string | null;
   deletedBy: number | null;
   createdAt: string;
@@ -96,6 +99,10 @@ export interface AssetUpdateRequest {
   approvalStatus?: string | null;
   processingState?: string | null;
   customMetadata?: Record<string, unknown> | null;
+  /** 지정할 분류 ID. 생략하면 기존 분류 유지 */
+  categoryId?: number | null;
+  /** true면 분류 해제 */
+  clearCategory?: boolean | null;
 }
 
 export const assetAltTextSchema = z

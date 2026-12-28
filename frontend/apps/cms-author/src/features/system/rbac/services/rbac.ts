@@ -156,16 +156,8 @@ export function matchMenuPath(pathname: string, menu: RbacMenuItemDto): boolean 
  * 사이드바에서 맨 위에 오는 단일 링크의 href (`groupMenusForShell` 정렬과 동일).
  * 로그인/루트 진입 시 첫 허용 메뉴 랜딩에 사용한다.
  */
-/**
- * 자산 분류 관리(`/admin/assets/categories/manage`)는 백엔드에 분류 CRUD API가 없어
- * (AssetController에 categories 엔드포인트 없음, folders/accessible-groups는 조회 전용)
- * 플레이스홀더 화면만 있었다. 반쪽 기능을 노출하지 않도록 사이드바에서 제외한다.
- * 백엔드 API가 생기면 이 필터를 제거하면 된다.
- */
-const HIDDEN_SHELL_MENU_HREFS = new Set(['/admin/assets/categories/manage']);
-
 function visibleShellMenus(menus: readonly RbacMenuItemDto[]): RbacMenuItemDto[] {
-  return menus.filter((m) => !HIDDEN_SHELL_MENU_HREFS.has(m.href.trim()));
+  return [...menus];
 }
 
 export function getFirstSidebarMenuHref(menus: readonly RbacMenuItemDto[]): string | null {

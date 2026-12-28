@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import {
   PreviewCenteredStatus,
   PreviewContentLayout,
+  PreviewErrorStatus,
   PreviewViewportShell,
 } from '@/features/content/content/components/PreviewViewportShell';
 import {
@@ -73,7 +74,7 @@ export default function PopupContentRevisionPreviewPage({ params }: PopupContent
   if (error != null || content == null) {
     return (
       <PreviewViewportShell>
-        <PreviewCenteredStatus>콘텐츠 미리보기를 표시할 수 없습니다.</PreviewCenteredStatus>
+        <PreviewErrorStatus />
       </PreviewViewportShell>
     );
   }

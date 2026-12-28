@@ -38,7 +38,7 @@ function NotificationBellButton({
   return (
     <button
       type="button"
-      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
       aria-label={unreadCount > 0 ? `알림, 미확인 ${unreadCount}개` : '알림'}
       title={unreadCount > 0 ? `미확인 알림 ${unreadCount}개` : '알림'}
       onClick={onClick}
@@ -1111,6 +1111,13 @@ export function AdminLayout({
     return g?.title ?? null;
   }, [pathname, navGroups]);
 
+  // 펼친 그룹이 길어 현재 메뉴가 사이드바 스크롤 영역 아래로 밀리면 보이게 당긴다.
+  useEffect(() => {
+    document
+      .querySelector('#admin-sidebar-nav [aria-current="page"]')
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [pathname, navGroups, effectiveCollapsed]);
+
   /** 사이드바/드로어 공용 메뉴 렌더. 권한 메뉴(session.menus)를 그대로 사용한다. */
   const renderSidebarNav = (
     collapsed: boolean,
@@ -1150,6 +1157,7 @@ export function AdminLayout({
             <Link
               href={item.href}
               onClick={onNavigate}
+              aria-current={active ? 'page' : undefined}
               title={collapsed ? item.label : undefined}
               className={`flex items-center rounded-lg text-sm font-medium transition-colors ${
                 collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2.5'
@@ -1163,7 +1171,7 @@ export function AdminLayout({
               {collapsed ? (
                 <span className="sr-only">{item.label}</span>
               ) : (
-                item.label
+                <span className="min-w-0 truncate">{item.label}</span>
               )}
             </Link>
           </li>
@@ -1292,7 +1300,8 @@ export function AdminLayout({
           id="admin-sidebar-nav"
           aria-label="관리자 메뉴"
           className={cn(
-            'scrollbar-none min-h-0 flex-1 space-y-6 overflow-y-auto py-4',
+            // 스크롤바를 숨기면 하단 메뉴가 잘린 것처럼 보이므로 얇은 스크롤바를 그대로 둔다.
+            'min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain py-4',
             effectiveCollapsed ? 'px-2' : 'px-3',
           )}
         >
@@ -1328,7 +1337,7 @@ export function AdminLayout({
               </div>
               <button
                 type="button"
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-500/55 bg-slate-800/95 px-2 py-1.5 text-sm font-medium text-slate-100 hover:bg-slate-700 hover:text-white"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-500/55 bg-slate-800/95 px-2 py-1.5 text-sm font-medium text-slate-100 hover:bg-slate-700 hover:text-white"
                 aria-label="메뉴 닫기"
                 onClick={() => setDrawerOpen(false)}
               >
@@ -1338,7 +1347,7 @@ export function AdminLayout({
             </div>
             <nav
               aria-label="관리자 메뉴"
-              className="scrollbar-none min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-4"
+              className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-3 py-4"
             >
               {renderSidebarNav(false, 'admin-drawer', () =>
                 setDrawerOpen(false),
@@ -1353,7 +1362,7 @@ export function AdminLayout({
         <header className="sticky top-0 z-40 flex h-14 w-full shrink-0 items-center gap-1 border-b border-slate-200/80 bg-white/95 px-2 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:border-slate-800 dark:bg-slate-900/95 sm:px-4 md:px-6">
           <button
             type="button"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white lg:hidden"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white lg:hidden"
             aria-label="메뉴 열기"
             aria-expanded={drawerOpen}
             onClick={() => setDrawerOpen(true)}
@@ -1376,7 +1385,7 @@ export function AdminLayout({
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <button
               type="button"
-              className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white sm:inline-flex"
+              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white sm:inline-flex"
               aria-label="키보드 단축키 안내 열기"
               title="키보드 단축키 (?)"
               onClick={() => setShortcutHelpOpen(true)}

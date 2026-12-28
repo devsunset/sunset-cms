@@ -134,4 +134,15 @@ class PermBeanTest {
     void canAccessUserDeniesUnauthenticated() {
         assertThat(permBean.canAccessUser("user1")).isFalse();
     }
+
+    @Test
+    void hasAllowsGroupPermissionWhenRoleLacksIt() {
+        authenticateAs("user1", "ROLE_VIEWER", "VIEWER");
+        when(rbacPermissionService.hasPermission("VIEWER", "CONTENT", "UPDATE")).thenReturn(false);
+        when(rbacPermissionService.hasGroupPermission("user1", "CONTENT", "UPDATE")).thenReturn(true);
+        when(rbacPermissionService.hasGroupPermission("user1", "CONTENT", "DELETE")).thenReturn(false);
+
+        assertThat(permBean.has("CONTENT", "UPDATE")).isTrue();
+        assertThat(permBean.has("CONTENT", "DELETE")).isFalse();
+    }
 }

@@ -25,8 +25,8 @@ export default async function ContentsPage() {
             const summary = contentSummary(c.metadata);
             const date = formatPublicDate(c.publishedAt ?? c.createdAt);
             return (
-              <Link key={c.id} href={href}>
-                <Card className="h-full transition-shadow hover:shadow-lg">
+              <Link key={c.id} href={href} className="block h-full">
+                <Card className="h-full rounded-lg transition-shadow hover:shadow-lg">
                   <CardHeader className="p-5 pb-2">
                     <CardTitle className="line-clamp-2 text-lg">{c.title}</CardTitle>
                   </CardHeader>

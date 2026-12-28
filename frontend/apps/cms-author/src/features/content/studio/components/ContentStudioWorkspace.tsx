@@ -219,15 +219,16 @@ function replaceBlockByIdDeep(blocks: readonly StudioBlock[], id: string, next: 
 
 function StudioPaletteExpandRail({ onExpand }: Readonly<{ onExpand: () => void }>) {
   return (
-    <div className="flex h-full min-h-[12rem] flex-col items-center rounded-xl border border-slate-200 bg-white py-3 shadow-sm">
+    <div className="flex min-h-0 flex-row items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm xl:h-full xl:min-h-[12rem] xl:flex-col xl:justify-start xl:px-0 xl:py-3">
+      <span className="text-sm font-semibold text-slate-900 [word-break:keep-all] xl:sr-only">컴포넌트</span>
       <button
         type="button"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100"
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100"
         title="컴포넌트 패널 펼치기"
         aria-label="컴포넌트 패널 펼치기"
         onClick={onExpand}
       >
-        <IconChevronRight className="h-4 w-4" aria-hidden />
+        <IconChevronRight className="h-4 w-4 rotate-90 xl:rotate-0" aria-hidden />
       </button>
     </div>
   );
@@ -651,14 +652,16 @@ export function ContentStudioWorkspace({
       >
         {canvasFullscreen ? (
           <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 p-4">
-            <div className="min-h-0 flex-1">
+            <div className="min-h-0 flex-1 overflow-y-auto">
               <div
                 className={cn(
-                  'grid min-h-0 h-full flex-1 gap-4',
-                  paletteCollapsed ? 'grid-cols-[2.75rem_minmax(0,1fr)]' : 'grid-cols-[18rem_minmax(0,1fr)]',
+                  'grid min-h-0 h-full flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-4 xl:grid-rows-1',
+                  paletteCollapsed
+                    ? 'xl:grid-cols-[2.75rem_minmax(0,1fr)]'
+                    : 'xl:grid-cols-[18rem_minmax(0,1fr)]',
                 )}
               >
-                <div className="min-h-0">
+                <div className="min-h-0 min-w-0 max-xl:max-h-[15rem] max-xl:overflow-y-auto">
                   {paletteCollapsed ? (
                     <div className="flex min-h-0 h-full flex-col">
                       <StudioPaletteExpandRail
@@ -717,12 +720,12 @@ export function ContentStudioWorkspace({
           <div className="flex h-full min-h-0 flex-1 flex-col">
             <div
               className={cn(
-                'grid h-full min-h-0 flex-1 grid-cols-1 gap-4',
+                'grid h-full min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-4 xl:grid-rows-1',
                 paletteCollapsed ? 'xl:grid-cols-[2.75rem_minmax(0,1fr)]' : 'xl:grid-cols-[18rem_minmax(0,1fr)]',
               )}
             >
-              <div className="flex min-h-0 flex-col overflow-y-auto xl:max-h-full">
-                <div className={cn('flex min-h-0 flex-1 flex-col', paletteCollapsed && 'xl:hidden')}>
+              <div className="flex min-h-0 min-w-0 flex-col overflow-y-auto max-xl:max-h-[15rem] xl:max-h-full">
+                <div className={cn('flex min-h-0 flex-1 flex-col', paletteCollapsed && 'hidden')}>
                   <BlockPalette
                     paletteOrder={paletteOrder}
                     searchQuery={paletteSearchQuery}
@@ -734,7 +737,7 @@ export function ContentStudioWorkspace({
                   />
                 </div>
                 {paletteCollapsed ? (
-                  <div className="hidden min-h-0 flex-1 xl:block">
+                  <div className="min-h-0 flex-1">
                     <StudioPaletteExpandRail
                       onExpand={() => {
                         setPaletteCollapsed(false);
@@ -743,7 +746,7 @@ export function ContentStudioWorkspace({
                   </div>
                 ) : null}
               </div>
-              <div className="flex h-full min-h-0 flex-col max-xl:min-h-[34rem]">
+              <div className="flex h-full min-h-0 min-w-0 flex-col max-xl:min-h-[34rem]">
                 <StudioCanvas
                   blocks={blocks}
                   footerActions={canvasFooterActions}

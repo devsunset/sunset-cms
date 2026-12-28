@@ -85,13 +85,14 @@ function TemplateNameCell({
   onSelect,
   interactive,
 }: TemplateNameCellProps) {
+  const displayName = row.templateName?.trim() ? row.templateName : '—';
   if (!interactive) {
     return (
       <span
         className="block max-w-full truncate text-left font-medium text-slate-800"
-        title={row.templateName}
+        title={displayName === '—' ? undefined : displayName}
       >
-        {row.templateName}
+        {displayName}
       </span>
     );
   }
@@ -99,10 +100,10 @@ function TemplateNameCell({
     <button
       type="button"
       className="block max-w-full truncate text-left font-medium text-blue-700 underline decoration-blue-600 underline-offset-2 hover:text-blue-900"
-      title={row.templateName}
+      title={displayName === '—' ? undefined : displayName}
       onClick={() => onSelect(row)}
     >
-      {row.templateName}
+      {displayName}
     </button>
   );
 }
@@ -269,8 +270,8 @@ export default function NotificationTemplatesPage() {
     if (q.length === 0) return rows;
     return rows.filter(
       (r) =>
-        r.templateCode.toLowerCase().includes(q) ||
-        r.templateName.toLowerCase().includes(q),
+        (r.templateCode ?? '').toLowerCase().includes(q) ||
+        (r.templateName ?? '').toLowerCase().includes(q),
     );
   }, [keyword, rows]);
   const [loading, setLoading] = useState(false);
@@ -302,7 +303,15 @@ export default function NotificationTemplatesPage() {
         return;
       }
       setListError(null);
-      setRows(r.data);
+      setRows(
+        (Array.isArray(r.data) ? r.data : []).map((row) => ({
+          ...row,
+          templateCode: row.templateCode ?? '',
+          templateName: row.templateName ?? '',
+          titleTpl: row.titleTpl ?? '',
+          bodyTpl: row.bodyTpl ?? '',
+        })),
+      );
     } catch (e) {
       setListError('템플릿 목록을 불러오지 못했습니다.');
       toast({

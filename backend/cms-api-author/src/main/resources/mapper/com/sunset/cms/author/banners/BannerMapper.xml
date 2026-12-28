@@ -18,7 +18,35 @@
             <if test="filter.sortOrder != null">AND sort_order = #{filter.sortOrder}</if>
             <if test="filter.active != null">AND active = #{filter.active}</if>
         </where>
-        ORDER BY placement_code ASC, active DESC, sort_order ASC, updated_at DESC, id DESC
+        <!-- 전체 데이터 기준 정렬: 화면 컬럼만 화이트리스트로 허용하고, 없으면 기존 기본 순서를 유지한다. -->
+        <choose>
+            <when test="filter.sortBy == 'title'">
+                ORDER BY title
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'placementCode'">
+                ORDER BY placement_code
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'targetWindow'">
+                ORDER BY target_window
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'sortOrder'">
+                ORDER BY sort_order
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'active'">
+                ORDER BY active
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <otherwise>ORDER BY placement_code ASC, active DESC, sort_order ASC, updated_at DESC, id DESC</otherwise>
+        </choose>
     </select>
     <select id="findBanner" resultType="com.sunset.cms.author.site.banners.dto.row.BannerRow">
         SELECT id, title, placement_code AS placementCode, image_url AS imageUrl, body_html AS bodyHtml, link_url AS linkUrl,

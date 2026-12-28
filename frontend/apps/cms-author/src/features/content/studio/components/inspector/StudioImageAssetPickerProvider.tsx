@@ -222,7 +222,7 @@ function StudioImageAssetPickerModal({
       ariaLabelledBy="studio-image-asset-picker-title"
       innerClassName="flex max-h-[min(90dvh,720px)] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
     >
-      <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex shrink-0 flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 id="studio-image-asset-picker-title" className="text-base font-semibold text-slate-900">
             이미지 자산 선택
@@ -241,9 +241,9 @@ function StudioImageAssetPickerModal({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">{mainBody}</div>
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain scroll-pb-8 p-4 pb-8">{mainBody}</div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-white px-4 py-3">
         <p className="text-xs text-slate-500">
           {total > 0 ? (
             <>

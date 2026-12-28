@@ -58,6 +58,9 @@
             <if test="filter.deptCode != null and filter.deptCode != ''">
                 AND a.dept_code = #{filter.deptCode}
             </if>
+            <if test="filter.categoryId != null">
+                AND a.category_id = #{filter.categoryId}
+            </if>
             <if test="filter.q != null and filter.q != ''">
                 AND (
                     a.original_name ILIKE ('%' || #{filter.q} || '%')
@@ -131,6 +134,9 @@
         </if>
         <if test="filter.deptCode != null and filter.deptCode != ''">
             AND a.dept_code = #{filter.deptCode}
+        </if>
+        <if test="filter.categoryId != null">
+            AND a.category_id = #{filter.categoryId}
         </if>
         <if test="filter.q != null and filter.q != ''">
             AND (
@@ -591,6 +597,8 @@
             <arg column="deleted_by" javaType="java.lang.String"/>
             <arg column="created_at" javaType="java.time.LocalDateTime"/>
             <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+            <arg column="category_id" javaType="java.lang.Long"/>
+            <arg column="category_name" javaType="java.lang.String"/>
         </constructor>
     </resultMap>
 
@@ -690,7 +698,9 @@
             a.deleted_at::timestamp AS deleted_at,
             a.deleted_by,
             a.created_at::timestamp AS created_at,
-            a.updated_at::timestamp AS updated_at
+            a.updated_at::timestamp AS updated_at,
+            a.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = a.category_id) AS category_name
         FROM cms_asset a
         JOIN cms_common_code_item g ON a.group_id = g.id
         JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
@@ -798,7 +808,9 @@
             a.deleted_at::timestamp AS deleted_at,
             a.deleted_by,
             a.created_at::timestamp AS created_at,
-            a.updated_at::timestamp AS updated_at
+            a.updated_at::timestamp AS updated_at,
+            a.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = a.category_id) AS category_name
         FROM cms_asset a
         JOIN cms_common_code_item g ON a.group_id = g.id
         JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
@@ -868,7 +880,7 @@
                 id, group_id, dept_code, file_key, original_name, title, description, mime_type,
                 file_size, width, height, tags, alt_text, checksum_sha256, technical_metadata,
                 metadata_updated_at, creator_tool, approval_status, processing_state, last_modified_by,
-                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at
+                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at, category_id
         )
         SELECT
             ins.id,
@@ -898,7 +910,9 @@
             ins.deleted_at::timestamp AS deleted_at,
             ins.deleted_by,
             ins.created_at::timestamp AS created_at,
-            ins.updated_at::timestamp AS updated_at
+            ins.updated_at::timestamp AS updated_at,
+            ins.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = ins.category_id) AS category_name
         FROM ins
         JOIN cms_common_code_item g ON ins.group_id = g.id
         JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
@@ -933,11 +947,20 @@
             a.deleted_at::timestamp AS deleted_at,
             a.deleted_by,
             a.created_at::timestamp AS created_at,
-            a.updated_at::timestamp AS updated_at
+            a.updated_at::timestamp AS updated_at,
+            a.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = a.category_id) AS category_name
         FROM cms_asset a
         JOIN cms_common_code_item g ON a.group_id = g.id
         JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
         WHERE a.id = #{id}
+    </select>
+
+    <select id="countActiveAssetCategory" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_asset_category
+        WHERE id = #{categoryId}
+          AND active = TRUE
     </select>
 
     <select id="findByStorageUuid" resultType="com.sunset.cms.author.assets.dto.row.AssetStorageUuidRow">
@@ -1153,13 +1176,14 @@
                 processing_state = #{params.processingState},
                 last_modified_by = #{params.lastModifiedBy},
                 custom_metadata = #{params.customMetadata, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+                category_id = #{params.categoryId},
                 updated_at = NOW()
             WHERE id = #{params.id}
             RETURNING
                 id, group_id, dept_code, file_key, original_name, title, description, mime_type,
                 file_size, width, height, tags, alt_text, checksum_sha256, technical_metadata,
                 metadata_updated_at, creator_tool, approval_status, processing_state, last_modified_by,
-                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at
+                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at, category_id
         )
         SELECT
             upd.id,
@@ -1189,7 +1213,9 @@
             upd.deleted_at::timestamp AS deleted_at,
             upd.deleted_by,
             upd.created_at::timestamp AS created_at,
-            upd.updated_at::timestamp AS updated_at
+            upd.updated_at::timestamp AS updated_at,
+            upd.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = upd.category_id) AS category_name
         FROM upd
         JOIN cms_common_code_item g ON upd.group_id = g.id
         JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
@@ -1216,7 +1242,7 @@
                 id, group_id, dept_code, file_key, original_name, title, description, mime_type,
                 file_size, width, height, tags, alt_text, checksum_sha256, technical_metadata,
                 metadata_updated_at, creator_tool, approval_status, processing_state, last_modified_by,
-                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at
+                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at, category_id
         )
         SELECT
             upd.id,
@@ -1246,7 +1272,9 @@
             upd.deleted_at::timestamp AS deleted_at,
             upd.deleted_by,
             upd.created_at::timestamp AS created_at,
-            upd.updated_at::timestamp AS updated_at
+            upd.updated_at::timestamp AS updated_at,
+            upd.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = upd.category_id) AS category_name
         FROM upd
         JOIN cms_common_code_item g ON upd.group_id = g.id
         JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
@@ -1280,7 +1308,7 @@
                 id, group_id, dept_code, file_key, original_name, title, description, mime_type,
                 file_size, width, height, tags, alt_text, checksum_sha256, technical_metadata,
                 metadata_updated_at, creator_tool, approval_status, processing_state, last_modified_by,
-                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at
+                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at, category_id
         )
         SELECT
             upd.id,
@@ -1310,7 +1338,9 @@
             upd.deleted_at::timestamp AS deleted_at,
             upd.deleted_by,
             upd.created_at::timestamp AS created_at,
-            upd.updated_at::timestamp AS updated_at
+            upd.updated_at::timestamp AS updated_at,
+            upd.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = upd.category_id) AS category_name
         FROM upd
         JOIN cms_common_code_item g ON upd.group_id = g.id
         JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
@@ -1362,7 +1392,7 @@
                 id, group_id, dept_code, file_key, original_name, title, description, mime_type,
                 file_size, width, height, tags, alt_text, checksum_sha256, technical_metadata,
                 metadata_updated_at, creator_tool, approval_status, processing_state, last_modified_by,
-                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at
+                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at, category_id
         )
         SELECT
             upd.id,
@@ -1392,7 +1422,9 @@
             upd.deleted_at::timestamp AS deleted_at,
             upd.deleted_by,
             upd.created_at::timestamp AS created_at,
-            upd.updated_at::timestamp AS updated_at
+            upd.updated_at::timestamp AS updated_at,
+            upd.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = upd.category_id) AS category_name
         FROM upd
         JOIN cms_common_code_item g ON upd.group_id = g.id
         JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'

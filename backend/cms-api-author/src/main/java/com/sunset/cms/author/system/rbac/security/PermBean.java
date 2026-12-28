@@ -36,7 +36,9 @@ public class PermBean {
         if (isSuperAdmin(principal)) {
             return true;
         }
-        return rbacPermissionService.hasPermission(principal.roleId(), resourceCode, action);
+        // 역할 권한에 더해 소속 그룹(사용 중인 그룹)의 추가 권한도 허용한다.
+        return rbacPermissionService.hasPermission(principal.roleId(), resourceCode, action)
+                || rbacPermissionService.hasGroupPermission(principal.userId(), resourceCode, action);
     }
 
     /**

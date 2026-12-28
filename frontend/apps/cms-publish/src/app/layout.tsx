@@ -78,7 +78,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
               <div className="ml-auto shrink-0 sm:ml-0 sm:justify-self-end">
                 <Link
                   href={withPublicPathSuffix('/search')}
-                  className="inline-flex items-center justify-center text-amber-100 hover:text-amber-300"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-amber-100 transition-colors hover:bg-white/10 hover:text-amber-300"
                   aria-label="검색"
                   title="검색"
                 >

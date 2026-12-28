@@ -17,4 +17,6 @@ public record PopupSearchFilter(
         String dismissPolicy,
         Integer dismissDays,
         Integer priority,
-        Boolean active) {}
+        Boolean active,
+        String sortBy,
+        String sortDir) {}

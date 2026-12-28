@@ -58,24 +58,65 @@ function applySunsetChartTheme(option: EChartsOption, dark: boolean): EChartsOpt
     return series.map((s) => {
       const r = asRec(s);
       if (r.type === 'pie') {
+        const prevLabel = asRec(r.label);
         return {
           ...r,
           avoidLabelOverlap: true,
-          label: { ...asRec(r.label), color: labelColor, fontSize: 11 },
-          labelLine: { ...asRec(r.labelLine), lineStyle: { color: axisLine } },
+          // 도넛 라벨이 캔버스 가장자리에서 잘리지 않게 폭 제한+줄바꿈, 연결선 짧게
+          label: {
+            ...prevLabel,
+            color: labelColor,
+            fontSize: 11,
+            overflow: 'break',
+            width: 72,
+            lineHeight: 14,
+          },
+          labelLine: {
+            ...asRec(r.labelLine),
+            length: 8,
+            length2: 6,
+            lineStyle: { color: axisLine },
+          },
         };
+      }
+      // 막대/선 라벨의 하드코딩 색(#334155 등)이 다크 모드에서 묻히지 않게 통일
+      if (r.label != null && typeof r.label === 'object') {
+        return { ...r, label: { ...asRec(r.label), color: labelColor } };
       }
       return r;
     });
   };
   const grid = asRec(option.grid);
+  const legend = asRec(option.legend);
+  // 상단 범례가 y축 최상단 숫자와 겹치지 않게 그리드 상단 여백 확보
+  const legendAtTop =
+    option.legend != null &&
+    legend.bottom == null &&
+    legend.orient !== 'vertical' &&
+    (typeof legend.top !== 'number' || legend.top <= 8);
+  const legendMinTop = legendAtTop ? 40 : 0;
+  const gridTop =
+    typeof grid.top === 'number' ? Math.max(grid.top, legendMinTop) : grid.top;
+  const title = asRec(option.title);
   return {
     ...option,
     textStyle: { color: labelColor, ...asRec(option.textStyle) },
+    // 차트 제목·소제목 하드코딩 색이 다크 모드에서 안 보이는 문제 방지
+    title: option.title
+      ? {
+          ...title,
+          textStyle: { ...asRec(title.textStyle), color: dark ? '#F3EAD8' : '#0F172A' },
+          subtextStyle: { ...asRec(title.subtextStyle), color: labelColor },
+        }
+      : option.title,
     legend: option.legend
-      ? { ...asRec(option.legend), textStyle: { color: labelColor, fontSize: 11 } }
+      ? {
+          ...legend,
+          type: legend.type ?? (legendAtTop ? 'scroll' : undefined),
+          textStyle: { color: labelColor, fontSize: 11 },
+        }
       : option.legend,
-    grid: option.grid ? { ...grid, containLabel: true } : option.grid,
+    grid: option.grid ? { ...grid, top: gridTop, containLabel: true } : option.grid,
     xAxis: fixAxis(option.xAxis) as EChartsOption['xAxis'],
     yAxis: fixAxis(option.yAxis) as EChartsOption['yAxis'],
     series: fixSeries(option.series) as EChartsOption['series'],

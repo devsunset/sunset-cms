@@ -12,7 +12,30 @@
             <if test="active != null">AND active = #{active}</if>
             <if test="excluded != null">AND excluded = #{excluded}</if>
         </where>
-        ORDER BY active DESC, excluded ASC, normalized_keyword ASC, id ASC
+        <!-- 전체 데이터 기준 정렬: 화면 컬럼만 화이트리스트로 허용하고, 없으면 기존 기본 순서를 유지한다. -->
+        <choose>
+            <when test="sortBy == 'keyword'">
+                ORDER BY normalized_keyword
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="sortBy == 'displayLabel'">
+                ORDER BY display_label
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="sortBy == 'active'">
+                ORDER BY active
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="sortBy == 'excluded'">
+                ORDER BY excluded
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <otherwise>ORDER BY active DESC, excluded ASC, normalized_keyword ASC, id ASC</otherwise>
+        </choose>
     </select>
     <select id="findTag" resultType="com.sunset.cms.author.site.tags.dto.row.TagRow">
         SELECT id, keyword, display_label AS displayLabel, normalized_keyword AS normalizedKeyword, active, excluded, updated_at AS updatedAt

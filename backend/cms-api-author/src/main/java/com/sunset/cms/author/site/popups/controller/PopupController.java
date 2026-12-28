@@ -53,7 +53,9 @@ public class PopupController {
             @RequestParam(required = false) String dismissPolicy,
             @RequestParam(required = false) Integer dismissDays,
             @RequestParam(required = false) Integer priority,
-            @RequestParam(required = false) Boolean active) {
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDir) {
         return ResponseEntity.ok(
                 ApiResponse.ok(popupService.list(new PopupSearchFilter(
                         title,
@@ -66,7 +68,9 @@ public class PopupController {
                         dismissPolicy,
                         dismissDays,
                         priority,
-                        active))));
+                        active,
+                        sortBy,
+                        sortDir))));
     }
 
     @Operation(summary = "팝업 상세 조회", description = "팝업 ID로 상세 정보를 조회한다.")

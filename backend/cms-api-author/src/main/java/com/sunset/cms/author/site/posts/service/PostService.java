@@ -60,9 +60,11 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public List<PostRow> listPosts(String groupCode, String title, String status, Integer viewCount) {
+    public List<PostRow> listPosts(String groupCode, String title, String status, Integer viewCount,
+            String sortBy, String sortDir) {
         List<PostRow> rows = postMapper.selectPosts(
-                CommonUtil.blankToNull(groupCode), CommonUtil.blankToNull(title), CommonUtil.blankToNull(status), viewCount);
+                CommonUtil.blankToNull(groupCode), CommonUtil.blankToNull(title), CommonUtil.blankToNull(status),
+                viewCount, CommonUtil.blankToNull(sortBy), CommonUtil.blankToNull(sortDir));
         return rows != null ? rows : List.of();
     }
 

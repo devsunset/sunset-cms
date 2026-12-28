@@ -2,7 +2,7 @@
 
 import { Search } from 'lucide-react';
 
-import { IconChevronLeft, IconPlus } from '@/shared/components/ui-icons';
+import { IconChevronLeft, IconChevronUp, IconPlus } from '@/shared/components/ui-icons';
 
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { listBlockDefinitions } from '@sunset/cms-blocks';
@@ -164,20 +164,23 @@ export function BlockPalette({
   const q = searchQuery.trim().toLowerCase();
   const visibleDefs = finalDefs.filter((def) => paletteDefMatchesQuery(def, q));
   return (
-    <aside className="h-full rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+    <aside className="min-h-full min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
       <div className="mb-2 flex items-start justify-between gap-2">
-        <h2 className="min-w-0 text-sm font-semibold text-slate-900">컴포넌트</h2>
+        <h2 className="min-w-0 shrink-0 whitespace-nowrap text-sm font-semibold text-slate-900 [word-break:keep-all]">
+          컴포넌트
+        </h2>
         {onCollapse ? (
           <button
             type="button"
-            className="hidden shrink-0 rounded-md border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100 xl:inline-flex"
+            className="inline-flex shrink-0 rounded-md border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100"
             title="패널 접기"
             aria-label="컴포넌트 패널 접기"
             onClick={() => {
               onCollapse();
             }}
           >
-            <IconChevronLeft className="h-4 w-4" aria-hidden />
+            <IconChevronUp className="h-4 w-4 xl:hidden" aria-hidden />
+            <IconChevronLeft className="hidden h-4 w-4 xl:block" aria-hidden />
           </button>
         ) : null}
       </div>
@@ -205,9 +208,9 @@ export function BlockPalette({
           <Search className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
         </span>
       </div>
-      <div className="space-y-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
         {visibleDefs.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-3 py-4 text-center text-xs text-slate-500">
+          <p className="col-span-full rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-3 py-4 text-center text-xs text-slate-500">
             검색 결과가 없습니다.
           </p>
         ) : (

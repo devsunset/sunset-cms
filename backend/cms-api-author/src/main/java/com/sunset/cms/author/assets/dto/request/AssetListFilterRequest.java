@@ -26,7 +26,8 @@ public record AssetListFilterRequest(
         String sortBy,
         String sortDir,
         Integer page,
-        Integer size) {
+        Integer size,
+        Long categoryId) {
 
     public int pageOrDefault() {
         return page != null && page >= 0 ? page : 0;
@@ -66,6 +67,7 @@ public record AssetListFilterRequest(
                 sortBy,
                 sortDir,
                 p,
-                s);
+                s,
+                categoryId);
     }
 }

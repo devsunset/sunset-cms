@@ -79,7 +79,30 @@
             <if test="status != null">AND LOWER(p.status) LIKE CONCAT('%', LOWER(#{status}), '%')</if>
             <if test="viewCount != null">AND p.view_count = #{viewCount}</if>
         </where>
-        ORDER BY p.updated_at DESC, p.id DESC
+        <!-- 전체 데이터 기준 정렬: 화면 컬럼만 화이트리스트로 허용하고, 없으면 기존 기본 순서를 유지한다. -->
+        <choose>
+            <when test="sortBy == 'title'">
+                ORDER BY p.title
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, p.id ASC
+            </when>
+            <when test="sortBy == 'groupName'">
+                ORDER BY g.group_name
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, p.id ASC
+            </when>
+            <when test="sortBy == 'status'">
+                ORDER BY p.status
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, p.id ASC
+            </when>
+            <when test="sortBy == 'viewCount'">
+                ORDER BY p.view_count
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, p.id ASC
+            </when>
+            <otherwise>ORDER BY p.updated_at DESC, p.id DESC</otherwise>
+        </choose>
     </select>
 
     <select id="findPost" resultType="com.sunset.cms.author.site.posts.dto.row.PostRow">

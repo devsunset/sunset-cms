@@ -361,12 +361,12 @@ function StudioCanvasPublisherLayout({
   showPublisherPreviewToggle,
 }: StudioCanvasPublisherLayoutProps) {
   return (
-    <section className="flex h-full min-h-[34rem] flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
-      <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900">퍼블리셔 미리보기</h2>
+    <section className="flex h-full min-h-[34rem] min-w-0 flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-200 px-4 py-3">
+        <div className="min-w-0">
+          <h2 className="shrink-0 whitespace-nowrap text-sm font-semibold text-slate-900 [word-break:keep-all]">퍼블리셔 미리보기</h2>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           {showPublisherPreviewToggle ? (
             <button
               type="button"
@@ -428,7 +428,7 @@ function StudioCanvasPublisherLayout({
         </PreviewRulerLayout>
       </div>
       {footerActions == null ? null : (
-        <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-4 py-3">
+        <footer className="flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-4 py-3">
           {footerActions}
         </footer>
       )}
@@ -480,7 +480,7 @@ type StudioCanvasEditorHeaderToolbarProps = Readonly<{
 }>;
 
 const canvasHeaderIconBtnClass = cn(
-  'rounded-md border border-transparent bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 transition-colors',
+  'shrink-0 whitespace-nowrap rounded-md border border-transparent bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 transition-colors [word-break:keep-all]',
   'hover:border-slate-200 hover:bg-slate-200/80',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40',
 );
@@ -711,7 +711,7 @@ function StudioCanvasEditorHeaderToolbar({
   onOpenContentTemplateModal,
 }: StudioCanvasEditorHeaderToolbarProps) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
       <CanvasHeaderContentTemplateLoadButton onOpenContentTemplateModal={onOpenContentTemplateModal} />
       <CanvasHeaderLocalDraftRestoreButton
         available={localDraftRestoreAvailable}
@@ -755,10 +755,10 @@ function StudioCanvasEditorLayout({
   onOpenContentTemplateModal,
 }: StudioCanvasEditorLayoutProps) {
   return (
-    <section className="flex h-full min-h-[34rem] flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
-      <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900">캔버스</h2>
+    <section className="flex h-full min-h-[34rem] min-w-0 flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-200 px-4 py-3">
+        <div className="min-w-0">
+          <h2 className="shrink-0 whitespace-nowrap text-sm font-semibold text-slate-900 [word-break:keep-all]">캔버스</h2>
         </div>
         <StudioCanvasEditorHeaderToolbar
           blockCount={blocks.length}
@@ -784,7 +784,7 @@ function StudioCanvasEditorLayout({
         {blocks.length === 0 ? (
           <div className="flex min-h-[18rem] flex-1 items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white p-8 text-center">
             <div className="space-y-2">
-              <p className="text-sm font-medium text-slate-700">왼쪽 컴포넌트를 드래그해서 배치하세요.</p>
+              <p className="text-sm font-medium text-slate-700 [word-break:keep-all]">컴포넌트 패널에서 블록을 드래그하거나 + 버튼으로 추가하세요.</p>
             </div>
           </div>
         ) : (
@@ -805,7 +805,7 @@ function StudioCanvasEditorLayout({
         )}
       </div>
       {footerActions == null ? null : (
-        <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-4 py-3">
+        <footer className="flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-4 py-3">
           {footerActions}
         </footer>
       )}

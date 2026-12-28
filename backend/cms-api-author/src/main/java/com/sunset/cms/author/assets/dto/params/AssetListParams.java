@@ -27,6 +27,7 @@ public record AssetListParams(
         OffsetDateTime modifiedAtFrom,
         OffsetDateTime modifiedAtTo,
         String sortBy,
-        String sortDir
+        String sortDir,
+        Long categoryId
 ) {}
 

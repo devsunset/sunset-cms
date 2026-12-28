@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { IconTrash } from '@/shared/components/ui-icons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
-import { EmptyState, formatDateTimeDisplay,LoadingState } from '@sunset/ui';
+import { EmptyState, ErrorState, formatDateTimeDisplay, LoadingState } from '@sunset/ui';
 
 type FlushScope = 'ALL' | 'CONTENT_ONLY' | 'MODULES_ONLY';
 
@@ -56,54 +56,66 @@ export default function PublishCachePage() {
   const [reason, setReason] = useState('');
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [messageIsError, setMessageIsError] = useState(false);
   const [result, setResult] = useState<FlushResponse | null>(null);
   const [redisEnabled, setRedisEnabled] = useState(true);
   const [statusLoading, setStatusLoading] = useState(true);
+  /** 상태 조회 자체가 실패한 경우. Redis 비활성(정상 응답)과 구분한다. */
+  const [statusError, setStatusError] = useState<string | null>(null);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyRows, setHistoryRows] = useState<readonly FlushHistoryRow[]>([]);
+  const [historyError, setHistoryError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    const run = async () => {
-      setStatusLoading(true);
+  const showMessage = useCallback((text: string | null, isError = false) => {
+    setMessage(text);
+    setMessageIsError(isError);
+  }, []);
+
+  const loadStatus = useCallback(async () => {
+    setStatusLoading(true);
+    try {
       const res = await fetch('/api/admin/site/cache/publish/flush', { cache: 'no-store' });
-      const body = (await res.json()) as ApiResponse<CacheStatusResponse>;
-      if (!active) return;
-      if (!res.ok || !body.success) {
-        setRedisEnabled(false);
-        setMessage(body.message ?? '캐시 상태를 확인하지 못했습니다. Redis 비활성으로 간주합니다.');
-        setStatusLoading(false);
+      const body = (await res.json().catch(() => null)) as ApiResponse<CacheStatusResponse> | null;
+      if (!res.ok || body == null || !body.success) {
+        // 조회 실패를 Redis 비활성으로 단정하지 않는다. 상태를 모르는 동안 실행을 막는다.
+        setStatusError(body?.message ?? '캐시 상태를 확인하지 못했습니다.');
         return;
       }
+      setStatusError(null);
       setRedisEnabled(body.data.redisEnabled === true);
+    } catch {
+      setStatusError('캐시 상태를 확인하지 못했습니다. 네트워크 연결을 확인해 주세요.');
+    } finally {
       setStatusLoading(false);
-    };
-    void run();
-    return () => {
-      active = false;
-    };
+    }
+  }, []);
+
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    try {
+      const res = await fetch(`/api/admin/site/cache/publish/history?limit=${HISTORY_LIMIT}`, { cache: 'no-store' });
+      const body = (await res.json().catch(() => null)) as ApiResponse<FlushHistoryRow[]> | null;
+      if (!res.ok || body == null || !body.success) {
+        // 실패를 빈 이력으로 위장하지 않는다. 기존 행이 있으면 그대로 두고 오류만 알린다.
+        setHistoryError(body?.message ?? '실행 이력을 불러오지 못했습니다.');
+        return;
+      }
+      setHistoryError(null);
+      setHistoryRows(Array.isArray(body.data) ? body.data : []);
+    } catch {
+      setHistoryError('실행 이력을 불러오지 못했습니다. 네트워크 연결을 확인해 주세요.');
+    } finally {
+      setHistoryLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    let active = true;
-    const run = async () => {
-      setHistoryLoading(true);
-      const res = await fetch(`/api/admin/site/cache/publish/history?limit=${HISTORY_LIMIT}`, { cache: 'no-store' });
-      const body = (await res.json()) as ApiResponse<FlushHistoryRow[]>;
-      if (!active) return;
-      if (!res.ok || !body.success) {
-        setHistoryRows([]);
-        setHistoryLoading(false);
-        return;
-      }
-      setHistoryRows(body.data ?? []);
-      setHistoryLoading(false);
-    };
-    void run();
-    return () => {
-      active = false;
-    };
-  }, []);
+    void loadStatus();
+  }, [loadStatus]);
+
+  useEffect(() => {
+    void loadHistory();
+  }, [loadHistory]);
 
   if (!canRead) {
     return <div className="rounded-xl border bg-white p-6 text-sm text-slate-600">조회 권한이 없습니다.</div>;
@@ -111,49 +123,72 @@ export default function PublishCachePage() {
   const historyResultView = historyLoading ? (
     <LoadingState compact title="이력을 불러오는 중…" />
   ) : null;
+  const historyErrorView =
+    !historyLoading && historyError != null ? (
+      <ErrorState
+        compact
+        title={historyError}
+        description={
+          historyRows.length > 0
+            ? '아래 이력은 마지막으로 불러온 내용입니다. 다시 시도해 최신 이력을 확인해 주세요.'
+            : undefined
+        }
+        onRetry={() => void loadHistory()}
+      />
+    ) : null;
   const emptyHistoryView =
-    !historyLoading && historyRows.length === 0 ? (
-      <EmptyState compact title="실행 이력이 없습니다." description="캐시 무효화를 실행하면 여기에 기록됩니다." />
+    !historyLoading && historyError == null && historyRows.length === 0 ? (
+      <EmptyState
+        compact
+        title="실행 이력이 없습니다."
+        description="캐시 무효화를 실행하면 여기에 기록됩니다."
+      />
     ) : null;
 
   const runFlush = async () => {
     if (!canUpdate) {
-      setMessage('실행 권한이 없습니다.');
+      showMessage('실행 권한이 없습니다.', true);
+      return;
+    }
+    if (statusError != null) {
+      showMessage('캐시 상태를 확인하지 못해 실행할 수 없습니다. 상태를 다시 확인해 주세요.', true);
       return;
     }
     if (!redisEnabled) {
-      setMessage('Redis가 비활성화되어 캐시 무효화를 실행할 수 없습니다.');
+      showMessage('Redis가 비활성화되어 캐시 무효화를 실행할 수 없습니다.', true);
       return;
     }
     if (reason.trim().length === 0) {
-      setMessage('실행 사유를 입력하세요.');
+      showMessage('실행 사유를 입력하세요.', true);
       return;
     }
     const ok = await confirmAction('Publish 캐시 무효화를 실행하시겠습니까?');
     if (!ok) return;
 
     setRunning(true);
-    setMessage(null);
+    showMessage(null);
     setResult(null);
-    const res = await fetch('/api/admin/site/cache/publish/flush', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ scope, reason: reason.trim() }),
-    });
-    const body = (await res.json()) as ApiResponse<FlushResponse>;
-    setRunning(false);
-    if (!res.ok || !body.success) {
-      setMessage(body.message ?? '캐시 무효화에 실패했습니다.');
-      return;
-    }
-    setResult(body.data);
-    setMessage('캐시 무효화를 완료했습니다.');
-    setScope('ALL');
-    setReason('');
-    const historyRes = await fetch(`/api/admin/site/cache/publish/history?limit=${HISTORY_LIMIT}`, { cache: 'no-store' });
-    const historyBody = (await historyRes.json()) as ApiResponse<FlushHistoryRow[]>;
-    if (historyRes.ok && historyBody.success) {
-      setHistoryRows(historyBody.data ?? []);
+    try {
+      const res = await fetch('/api/admin/site/cache/publish/flush', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scope, reason: reason.trim() }),
+      });
+      const body = (await res.json().catch(() => null)) as ApiResponse<FlushResponse> | null;
+      if (!res.ok || body == null || !body.success) {
+        showMessage(body?.message ?? '캐시 무효화에 실패했습니다.', true);
+        return;
+      }
+      setResult(body.data);
+      showMessage('캐시 무효화를 완료했습니다.');
+      setScope('ALL');
+      setReason('');
+      // 이력 갱신 실패는 loadHistory가 오류 상태로 표시한다(성공 메시지와 별개).
+      await loadHistory();
+    } catch {
+      showMessage('캐시 무효화 요청에 실패했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.', true);
+    } finally {
+      setRunning(false);
     }
   };
 
@@ -163,7 +198,10 @@ export default function PublishCachePage() {
         <h2 className="text-base font-semibold text-slate-900">Publish 캐시 운영</h2>
         <p className="text-xs text-slate-500">공개 콘텐츠 캐시를 수동으로 무효화합니다. 실행 사유 입력이 필요합니다.</p>
       </div>
-      {!statusLoading && !redisEnabled ? (
+      {!statusLoading && statusError != null ? (
+        <ErrorState compact title={statusError} onRetry={() => void loadStatus()} />
+      ) : null}
+      {!statusLoading && statusError == null && !redisEnabled ? (
         <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
           Redis 비활성 상태입니다. 캐시 무효화 기능은 사용할 수 없습니다.
         </div>
@@ -208,7 +246,7 @@ export default function PublishCachePage() {
         <button
           type="button"
           className="inline-flex h-10 min-w-[180px] items-center justify-center whitespace-nowrap rounded-lg bg-rose-600 px-5 text-sm font-semibold text-white disabled:opacity-60"
-          disabled={running || !canUpdate || !redisEnabled || statusLoading}
+          disabled={running || !canUpdate || !redisEnabled || statusLoading || statusError != null}
           onClick={runFlush}
         >
           <IconTrash className="mr-1 h-4 w-4" />
@@ -216,7 +254,14 @@ export default function PublishCachePage() {
         </button>
       </div>
 
-      {message == null ? null : <p className="text-xs text-slate-700">{message}</p>}
+      {message == null ? null : (
+        <p
+          role={messageIsError ? 'alert' : undefined}
+          className={messageIsError ? 'text-xs font-medium text-rose-700' : 'text-xs text-slate-700'}
+        >
+          {message}
+        </p>
+      )}
       {result == null ? null : (
         <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
           <p>scope: {result.scope}</p>
@@ -229,6 +274,7 @@ export default function PublishCachePage() {
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-slate-900">무효화 실행 이력 (최근 {HISTORY_LIMIT}건)</h3>
         {historyResultView}
+        {historyErrorView}
         {emptyHistoryView}
         {!historyLoading && historyRows.length > 0 ? (
           <div className="overflow-x-auto rounded-lg border border-slate-200">

@@ -48,9 +48,12 @@ public class AuthorController {
             @RequestParam(required = false) String positionName,
             @RequestParam(required = false) String profileImageUrl,
             @RequestParam(required = false) String bio,
-            @RequestParam(required = false) Boolean active) {
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(required = false) String sortBy,
+            @RequestParam(required = false) String sortDir) {
         return ResponseEntity.ok(ApiResponse.ok(
-                authorService.list(displayName, organization, positionName, profileImageUrl, bio, active)));
+                authorService.list(displayName, organization, positionName, profileImageUrl, bio, active,
+                        sortBy, sortDir)));
     }
 
     @Operation(summary = "저자 상세 조회", description = "저자 ID로 상세 정보를 조회한다.")

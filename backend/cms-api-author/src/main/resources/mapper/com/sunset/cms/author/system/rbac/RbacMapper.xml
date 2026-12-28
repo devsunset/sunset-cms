@@ -9,6 +9,23 @@
         WHERE role_id = #{roleId}
     </select>
 
+    <!-- 그룹 추가 권한: 멤버십 또는 레거시 기본 그룹 소속 + 그룹 enabled일 때만 적용.
+         자산 테넌트 판정(RepositoryMapper)과 같은 소속 규칙이다. -->
+    <select id="selectGroupPermissionKeys" resultType="java.lang.String">
+        SELECT DISTINCT gp.resource_code || ':' || gp.action AS perm_key
+        FROM cms_group_permission gp
+        JOIN cms_common_code_item gi ON gi.id = gp.group_id AND gi.enabled = TRUE
+        JOIN cms_common_code_group gg ON gg.id = gi.group_id AND gg.group_key = 'TENANT_GROUP'
+        WHERE EXISTS (
+                SELECT 1 FROM cms_user_group ug
+                WHERE ug.user_id = #{userId} AND ug.group_id = gi.id
+            )
+           OR EXISTS (
+                SELECT 1 FROM cms_user u
+                WHERE u.userid = #{userId} AND u.group_id = gi.id
+            )
+    </select>
+
     <select id="selectEnabledMenusOrdered" resultType="com.sunset.cms.author.system.rbac.dto.row.CmsMenuRow">
         SELECT m.id,
                m.group_label AS groupLabel,

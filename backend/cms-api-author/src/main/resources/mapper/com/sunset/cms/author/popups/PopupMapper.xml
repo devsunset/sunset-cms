@@ -22,7 +22,50 @@
             <if test="filter.priority != null">AND priority = #{filter.priority}</if>
             <if test="filter.active != null">AND active = #{filter.active}</if>
         </where>
-        ORDER BY active DESC, priority ASC, updated_at DESC, id DESC
+        <!-- 전체 데이터 기준 정렬: 화면 컬럼만 화이트리스트로 허용하고, 없으면 기존 기본 순서를 유지한다. -->
+        <choose>
+            <when test="filter.sortBy == 'title'">
+                ORDER BY title
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'channel'">
+                ORDER BY channel
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'targetPath'">
+                ORDER BY target_path
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'contentType'">
+                ORDER BY content_type
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'dismissPolicy'">
+                ORDER BY dismiss_policy
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'dismissDays'">
+                ORDER BY dismiss_days
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'priority'">
+                ORDER BY priority
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'active'">
+                ORDER BY active
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <otherwise>ORDER BY active DESC, priority ASC, updated_at DESC, id DESC</otherwise>
+        </choose>
     </select>
     <select id="findPopup" resultType="com.sunset.cms.author.site.popups.dto.row.PopupRow">
         SELECT id, title, channel, target_path AS targetPath, content_type AS contentType, body_html AS bodyHtml, image_url AS imageUrl,

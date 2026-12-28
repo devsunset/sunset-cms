@@ -1441,13 +1441,13 @@ export default function ContentTaxonomiesPage() { // NOSONAR - page-level UI com
         canDelete={canDelete}
       />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="flex min-h-[34rem] flex-col gap-3">
-          <div className="min-h-14 rounded-lg border border-slate-500 bg-slate-900/90 px-3 py-2 shadow-sm">
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="flex min-h-[34rem] min-w-0 flex-col gap-3">
+          <div className="flex min-h-14 flex-col justify-center rounded-lg border border-slate-500 bg-slate-900/90 px-3 py-2 shadow-sm lg:min-h-[6.75rem] xl:min-h-14">
             <div className="flex min-h-10 flex-wrap items-center gap-2">
               <span className="shrink-0 whitespace-nowrap text-sm font-medium text-slate-100">그룹</span>
               <Select
-                className="h-9 min-w-[16rem] rounded-md border border-slate-200 bg-white px-2 text-sm"
+                className="h-9 min-w-0 flex-1 basis-56 rounded-md border border-slate-200 bg-white px-2 text-sm"
                 value={selectedGroupId === null ? '' : String(selectedGroupId)}
                 disabled={noTaxonomyGroups}
                 onChange={(e) => {
@@ -1484,7 +1484,7 @@ export default function ContentTaxonomiesPage() { // NOSONAR - page-level UI com
             </div>
           </div>
 
-          <Card className="min-h-[28rem] flex-1 border-blue-200 bg-blue-50/60 shadow-sm">
+          <Card className="min-h-[28rem] min-w-0 flex-1 border-blue-200 bg-blue-50/60 shadow-sm">
             <CardContent className="p-4">
               <div ref={treeHeaderRef} className="flex flex-wrap items-center gap-1.5 rounded-md bg-blue-100/70 px-3 py-2">
                 <p className="order-1 shrink-0 text-sm font-semibold text-slate-800">
@@ -1529,13 +1529,13 @@ export default function ContentTaxonomiesPage() { // NOSONAR - page-level UI com
                 <div
                   className={cn(
                     'flex items-center gap-1.5',
-                    treeHeaderCompact ? 'order-3 mt-2 w-full overflow-x-auto' : 'order-2 ml-3 mt-0',
+                    treeHeaderCompact ? 'order-3 mt-2 w-full min-w-0' : 'order-2 ml-3 mt-0 min-w-0',
                   )}
                 >
-                  <div className="flex items-center gap-1.5 whitespace-nowrap">
-                    <div className="relative">
+                  <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5">
+                    <div className="relative min-w-[8rem] flex-1">
                       <Input
-                        className="h-8 w-[10.5rem] bg-white"
+                        className="h-8 w-full min-w-0 bg-white"
                         placeholder="분류 검색(코드/이름)"
                         value={searchText}
                         onChange={(e) => setSearchText(e.target.value)}
@@ -1551,7 +1551,7 @@ export default function ContentTaxonomiesPage() { // NOSONAR - page-level UI com
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-8 px-2"
+                      className="h-8 shrink-0 whitespace-nowrap px-2"
                       disabled={selectedGroupId == null || searchText.trim().length === 0 || treeSearchBusy || treeExpandBusy}
                       onClick={() => {
                         void runTreeSearch();
@@ -1559,13 +1559,13 @@ export default function ContentTaxonomiesPage() { // NOSONAR - page-level UI com
                     >
                       <IconSearch className="mr-1 h-4 w-4" /> 검색
                     </Button>
-                    <Button size="sm" className="h-8 px-2" disabled={noTaxonomyGroups || !canCreate} onClick={() => openCreateModal(null)}>
+                    <Button size="sm" className="h-8 shrink-0 whitespace-nowrap px-2" disabled={noTaxonomyGroups || !canCreate} onClick={() => openCreateModal(null)}>
                       <IconPlus className="mr-1 h-4 w-4" /> 추가
                     </Button>
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8 px-2"
+                      className="h-8 shrink-0 whitespace-nowrap px-2"
                       disabled={selected == null || noTaxonomyGroups || !canCreate}
                       onClick={() => openCreateModal(selected?.id ?? null)}
                     >
@@ -1643,17 +1643,17 @@ export default function ContentTaxonomiesPage() { // NOSONAR - page-level UI com
           </Card>
         </div>
 
-        <div className="flex min-h-[34rem] flex-col gap-3">
-          <div className="flex min-h-14 items-center rounded-lg border border-slate-500 bg-slate-900/90 px-3 py-2 shadow-sm">
+        <div className="flex min-h-[34rem] min-w-0 flex-col gap-3">
+          <div className="flex min-h-14 items-center rounded-lg border border-slate-500 bg-slate-900/90 px-3 py-2 shadow-sm lg:min-h-[6.75rem] xl:min-h-14">
             <div className="flex min-h-10 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <span className="shrink-0 whitespace-nowrap text-sm font-medium text-slate-100">연결 콘텐츠</span>
               <span className="min-w-0 truncate text-xs text-slate-300" title={selectedNodePathText || undefined}>
-                {selectedNodePathText ? selectedNodePathText : '왼쪽에서 분류를 선택하세요'}
+                {selectedNodePathText ? selectedNodePathText : '분류 트리에서 분류를 선택하세요'}
               </span>
             </div>
           </div>
 
-          <div className="min-h-[28rem] flex-1">
+          <div className="min-h-[28rem] min-w-0 flex-1">
             <TaxonomyContentMappingPanel
               selectedGroupId={selectedGroupId}
               selectedNode={selected}
