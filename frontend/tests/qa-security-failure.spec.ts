@@ -387,7 +387,7 @@ test.describe('장애 상황: API 오류·중단·지연·복구', () => {
     await page.goto('/admin');
     // 세션은 유효하므로 로그인 화면으로 보내면 안 된다(장애를 로그아웃으로 오인).
     await expect(page).not.toHaveURL(/\/login/);
-    await expect(page.getByText(/메뉴를 불러오지 못했습니다|불러오는 중|문제가 발생/)).toBeVisible();
+    await expect(page.getByText(/메뉴를 불러오지 못했습니다|불러오는 중|문제가 발생/).first()).toBeVisible();
     await setQaMode('normal');
     await page.reload();
     await expect(page.locator('#admin-sidebar-nav a[href="/admin/content/contents"]').first()).toBeAttached();
