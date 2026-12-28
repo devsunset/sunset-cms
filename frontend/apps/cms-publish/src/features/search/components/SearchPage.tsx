@@ -98,6 +98,16 @@ export default function SearchPage() {
     setError(err ?? null);
   };
 
+  useEffect(() => {
+    // 헤더 검색 폼(/search?q=...)으로 들어오면 바로 검색을 실행한다.
+    const initial = new URLSearchParams(window.location.search).get('q')?.trim();
+    if (initial) {
+      void runSearch(initial);
+    }
+    // 최초 진입 1회만 실행한다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     await runSearch(query);

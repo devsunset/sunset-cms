@@ -125,7 +125,7 @@ export default async function ResolvedPathPage({
         title={content.title}
         metadata={content.metadata}
         beforeCard={
-          <nav aria-label="현재 위치" className="mb-4 flex items-center gap-1.5 text-sm">
+          <nav aria-label="현재 위치" className="mx-auto mb-4 flex w-full max-w-4xl items-center gap-1.5 text-sm">
             <Link
               href={withPublicPathSuffix(parentPath)}
               className="shrink-0 text-primary hover:underline"

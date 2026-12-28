@@ -1,4 +1,4 @@
-import type { HomeContentItem } from '../types/home.types';
+import type { HomeContentItem, HomeMenuItem } from '../types/home.types';
 
 function getPublishApiOrigin() {
   const url = process.env.PUBLISH_API_URL;
@@ -80,5 +80,33 @@ export async function getLatestContents(
       contents: [],
       error: e instanceof Error ? e.message : '서버에 연결할 수 없습니다.',
     };
+  }
+}
+
+/**
+ * 공개 상단 메뉴 실데이터. 홈 빠른 메뉴 타일이 운영자가 바꾼 메뉴명·경로를
+ * 그대로 따라가게 한다. 실패하면 빈 배열을 돌려 화면이 기본 구성으로 폴백한다.
+ */
+export async function getHomeMenus(): Promise<HomeMenuItem[]> {
+  try {
+    const res = await fetch(
+      `${getPublishApiOrigin()}/api/content/contents/modules/top-level`,
+      { cache: 'no-store' },
+    );
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      success?: boolean;
+      data?: HomeMenuItem[];
+    };
+    if (!json.success || !Array.isArray(json.data)) return [];
+    const seen = new Set<string>();
+    return json.data.filter((menu) => {
+      const key = menu.path.trim().replace(/^\/+|\/+$/g, '');
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  } catch {
+    return [];
   }
 }

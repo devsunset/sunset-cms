@@ -8,3 +8,10 @@ export type HomeContentItem = Readonly<{
   /** 목록 API metadata에서 추출한 카드 요약(없으면 빈 문자열). */
   summary: string;
 }>;
+
+/** 공개 상단 메뉴(실데이터). 홈 빠른 메뉴 타일에 쓴다. */
+export type HomeMenuItem = Readonly<{
+  id: number;
+  name: string;
+  path: string;
+}>;

@@ -42,12 +42,24 @@ export function QuoteBlockView({ data }: BlockViewProps<QuoteBlockData>) {
 
 export function QuoteServerView({ block }: ContentBlockViewProps) {
   const data: any = block.data ?? {};
-  const text = typeof data.text === 'string' ? data.text : '';
+  // 에디터·기본 템플릿 시드는 quote 필드를 쓴다. 구 데이터의 text도 함께 받는다.
+  let text = '';
+  if (typeof data.quote === 'string' && data.quote.trim().length > 0) {
+    text = data.quote;
+  } else if (typeof data.text === 'string') {
+    text = data.text;
+  }
   const cite = typeof data.cite === 'string' ? data.cite : '';
+  if (text.trim().length === 0) return null;
+  const align = data.align === 'center' ? 'text-center' : 'text-left';
   return (
-    <blockquote className="border-l-4 border-primary/40 pl-4 italic">
-      {text}
-      {cite.length > 0 ? <cite className="mt-2 block text-sm not-italic text-muted-foreground">— {cite}</cite> : null}
-    </blockquote>
+    <figure className={`rounded-2xl border border-border bg-muted/60 px-6 py-5 ${align}`}>
+      <blockquote className="break-keep text-lg font-semibold leading-relaxed text-foreground">
+        &ldquo;{text}&rdquo;
+      </blockquote>
+      {cite.length > 0 ? (
+        <figcaption className="mt-2.5 text-sm font-medium text-muted-foreground">— {cite}</figcaption>
+      ) : null}
+    </figure>
   );
 }

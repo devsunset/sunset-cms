@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  articleCategoryLabel,
+  articleLeadText,
   articleStatusLabel,
   dropDuplicateTitleBlock,
   formatArticleDate,
@@ -25,5 +27,20 @@ describe('ContentArticleView 표시 규칙', () => {
     ];
     expect(dropDuplicateTitleBlock(blocks, '설치 안내').map((b) => b.id)).toEqual(['2']);
     expect(dropDuplicateTitleBlock(blocks, '다른 제목')).toHaveLength(2);
+  });
+
+  it('카테고리와 리드 문단은 metadata에서만 가져오고 URL은 쓰지 않는다', () => {
+    const metadata = {
+      page: {
+        meta: { category: '공지사항' },
+        seo: { description: '운영 기준을 안내합니다.' },
+      },
+    };
+    expect(articleCategoryLabel(metadata)).toBe('공지사항');
+    expect(articleLeadText(metadata)).toBe('운영 기준을 안내합니다.');
+    expect(articleCategoryLabel(null)).toBe('');
+    expect(
+      articleLeadText({ page: { seo: { description: '/menu2/notice' } } }),
+    ).toBe('');
   });
 });

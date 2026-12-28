@@ -43,11 +43,28 @@ function headingLevelToTag(level: unknown): 'h2' | 'h3' | 'h4' {
   return 'h4';
 }
 
+const SERVER_LEVEL_CLASS: Record<string, string> = {
+  h2: 'text-[22px] leading-snug sm:text-2xl',
+  h3: 'text-lg leading-snug sm:text-xl',
+  h4: 'text-base leading-snug sm:text-lg',
+};
+
 export function HeadingServerView({ block }: ContentBlockViewProps) {
   const data: any = block.data ?? {};
   const Tag = headingLevelToTag(data.level);
+  let align = 'text-left';
+  if (data.align === 'center') align = 'text-center';
+  if (data.align === 'right') align = 'text-right';
+  const levelClass = SERVER_LEVEL_CLASS[Tag as keyof typeof SERVER_LEVEL_CLASS];
+  const accent = data.variant === 'accent';
   return (
-    <Tag className="font-semibold tracking-tight text-foreground">
+    <Tag
+      className={`break-keep font-extrabold tracking-tight text-foreground ${levelClass} ${align} ${
+        accent && align === 'text-left'
+          ? 'border-l-4 border-primary pl-3.5'
+          : ''
+      }`}
+    >
       {typeof data.text === 'string' ? data.text : ''}
     </Tag>
   );

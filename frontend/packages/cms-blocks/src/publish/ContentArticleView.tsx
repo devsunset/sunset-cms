@@ -71,6 +71,34 @@ export function dropDuplicateTitleBlock(
   return text.length > 0 && text === title.trim() ? rest : [...blocks];
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value != null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/** metadata.page.meta.category — 공개 화면 카테고리 칩. 없으면 빈 문자열. */
+export function articleCategoryLabel(
+  metadata: Record<string, unknown> | null | undefined,
+): string {
+  if (!isRecord(metadata) || !isRecord(metadata.page) || !isRecord(metadata.page.meta)) {
+    return '';
+  }
+  const category = metadata.page.meta.category;
+  return typeof category === 'string' ? category.trim() : '';
+}
+
+/** metadata.page.seo.description — 제목 아래 리드 문단. URL 경로는 쓰지 않는다. */
+export function articleLeadText(
+  metadata: Record<string, unknown> | null | undefined,
+): string {
+  if (!isRecord(metadata) || !isRecord(metadata.page) || !isRecord(metadata.page.seo)) {
+    return '';
+  }
+  const description = metadata.page.seo.description;
+  if (typeof description !== 'string') return '';
+  const plain = description.replaceAll(/<[^>]*>/g, ' ').replaceAll(/\s+/g, ' ').trim();
+  return plain.startsWith('/') || plain.startsWith('http') ? '' : plain;
+}
+
 async function articleBodyFromRecord(
   metadata: Record<string, unknown> | null | undefined,
   title: string,
@@ -103,12 +131,12 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
   if (props.variant === 'draft') {
     const { title, blocks } = props;
     return (
-      <article className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
-        <div className="rounded-lg border border-border bg-card text-card-foreground">
-          <header className="border-b border-border px-6 py-4">
-            <h1 className="break-keep text-3xl font-extrabold tracking-tight">{title}</h1>
+      <article className="mx-auto w-full max-w-4xl">
+        <div className="overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-sm">
+          <header className="border-b border-border px-6 py-8 sm:px-10">
+            <h1 className="break-keep text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{title}</h1>
           </header>
-          <div className="overflow-x-hidden px-6 py-4">
+          <div className="sunset-article-body overflow-x-hidden px-6 py-8 sm:px-10">
             {await articleBodyFromDraft(blocks, title, sanitize)}
           </div>
         </div>
@@ -119,14 +147,24 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
   if (props.variant === 'page') {
     const { title, metadata, beforeCard } = props;
     const body = await articleBodyFromRecord(metadata, title, sanitize);
+    const category = articleCategoryLabel(metadata);
+    const lead = articleLeadText(metadata);
     return (
-      <article className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+      <article className="mx-auto w-full max-w-4xl">
         {beforeCard}
-        <div className="rounded-lg border border-border bg-card text-card-foreground">
-          <header className="border-b border-border px-6 py-4">
-            <h1 className="break-keep text-3xl font-extrabold tracking-tight">{title}</h1>
+        <div className="overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-sm">
+          <header className="border-b border-border px-6 py-8 sm:px-10">
+            {category ? (
+              <p className="inline-flex rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-foreground">
+                {category}
+              </p>
+            ) : null}
+            <h1 className="mt-3 break-keep text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{title}</h1>
+            {lead ? (
+              <p className="mt-3 break-keep text-base leading-relaxed text-muted-foreground">{lead}</p>
+            ) : null}
           </header>
-          <div className="overflow-x-hidden px-6 py-4">{body}</div>
+          <div className="sunset-article-body overflow-x-hidden px-6 py-8 sm:px-10">{body}</div>
         </div>
       </article>
     );
@@ -136,16 +174,34 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
   const body = await articleBodyFromRecord(metadata, title, sanitize);
   const dateLabel = formatArticleDate(createdAt);
   const statusLabel = articleStatusLabel(status);
-  const metaLabel = [dateLabel, statusLabel].filter(Boolean).join(' · ');
+  const category = articleCategoryLabel(metadata);
+  const lead = articleLeadText(metadata);
   return (
-    <article className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+    <article className="mx-auto w-full max-w-4xl">
       {beforeCard}
-      <div className="rounded-lg border border-border bg-card text-card-foreground">
-        <header className="border-b border-border px-6 py-4">
-          <h1 className="break-keep text-3xl font-extrabold tracking-tight">{title}</h1>
-          {metaLabel ? <p className="text-sm text-muted-foreground">{metaLabel}</p> : null}
+      <div className="overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-sm">
+        <header className="border-b border-border px-6 py-8 sm:px-10">
+          {category ? (
+            <p className="inline-flex rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-foreground">
+              {category}
+            </p>
+          ) : null}
+          <h1 className="mt-3 break-keep text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{title}</h1>
+          {lead ? (
+            <p className="mt-3 break-keep text-base leading-relaxed text-muted-foreground">{lead}</p>
+          ) : null}
+          {dateLabel || statusLabel ? (
+            <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-4 text-sm text-muted-foreground">
+              {dateLabel ? <span>게시일 {dateLabel}</span> : null}
+              {statusLabel ? (
+                <span className="inline-flex rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold">
+                  {statusLabel}
+                </span>
+              ) : null}
+            </p>
+          ) : null}
         </header>
-        <div className="overflow-x-hidden px-6 py-4">{body}</div>
+        <div className="sunset-article-body overflow-x-hidden px-6 py-8 sm:px-10">{body}</div>
       </div>
     </article>
   );

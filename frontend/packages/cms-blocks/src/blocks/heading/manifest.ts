@@ -15,7 +15,10 @@ export const manifest: BlockManifest = {
     const levelRaw = data.level;
     const level = levelRaw === 2 || levelRaw === 3 || levelRaw === 4 ? levelRaw : 2;
     const text = typeof data.text === 'string' ? data.text : '';
-    return { id, type: 'HEADING', data: { level, text } };
+    const align =
+      data.align === 'center' || data.align === 'right' ? data.align : 'left';
+    const variant = data.variant === 'accent' ? 'accent' : 'default';
+    return { id, type: 'HEADING', data: { level, text, align, variant } };
   },
   views: {
     loadServer: async () => {

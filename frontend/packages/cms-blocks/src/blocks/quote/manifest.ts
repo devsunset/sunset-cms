@@ -12,9 +12,16 @@ export const manifest: BlockManifest = {
   }),
   diffSignature: (block) => block,
   parseContentBlock: ({ id, data }) => {
-    const text = typeof data.text === 'string' ? data.text : '';
+    // 에디터·기본 템플릿 시드는 quote, 미리보기 변환본은 text를 쓴다. 둘 다 받는다.
+    let text = '';
+    if (typeof data.quote === 'string' && data.quote.trim().length > 0) {
+      text = data.quote;
+    } else if (typeof data.text === 'string') {
+      text = data.text;
+    }
     const cite = typeof data.cite === 'string' ? data.cite : undefined;
-    return { id, type: 'QUOTE', data: { text, cite } };
+    const align = data.align === 'center' ? 'center' : 'left';
+    return { id, type: 'QUOTE', data: { text, cite, align } };
   },
   views: {
     loadServer: async () => {

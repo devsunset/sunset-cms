@@ -23,7 +23,9 @@ for (const width of widths) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   for (const target of pages) {
-    const res = await page.goto(base + target.path, { waitUntil: 'networkidle' });
+    // 팝업 조회 등 주기 요청이 있어 networkidle은 끝나지 않을 수 있다.
+    const res = await page.goto(base + target.path, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(1200);
     const status = res?.status() ?? 0;
     const text = await page.evaluate(() => document.body.innerText);
     const overflow = await page.evaluate(

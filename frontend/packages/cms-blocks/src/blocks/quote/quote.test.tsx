@@ -46,3 +46,26 @@ describe('QuoteBlockView', () => {
     expect(container.querySelector('figcaption')).toBeNull();
   });
 });
+
+import { manifest as quoteManifest } from './manifest';
+import { QuoteServerView } from './View';
+
+describe('공개 렌더링 인용 블록', () => {
+  it('기본 템플릿 시드의 quote 필드를 공개 파싱에서 잃지 않는다', () => {
+    const parsed = quoteManifest.parseContentBlock({
+      id: 'q1',
+      data: { quote: '인상적인 한 문장', cite: '출처', align: 'left', variant: 'default' },
+    } as never);
+    expect(parsed.data).toMatchObject({ text: '인상적인 한 문장', cite: '출처' });
+  });
+
+  it('QuoteServerView가 quote 필드를 표시한다', () => {
+    render(
+      <QuoteServerView
+        block={{ id: 'q2', type: 'QUOTE', data: { quote: '공개 인용문', cite: '운영 가이드' } } as never}
+      />,
+    );
+    expect(screen.getByText(/공개 인용문/)).toBeTruthy();
+    expect(screen.getByText(/운영 가이드/)).toBeTruthy();
+  });
+});
