@@ -9,7 +9,10 @@ import {
   useDeployQueueSummary,
 } from '@/features/content/deploy/hooks/useDeployQueue';
 import { buildDeployQueueColumns } from '@/features/content/deploy/lib/deploy-queue-columns';
-import { createDefaultDeployQueueFilters } from '@/features/content/deploy/lib/deploy-queue-default-filters';
+import {
+  createDefaultDeployQueueFilters,
+  createEmptyDeployQueueFilters,
+} from '@/features/content/deploy/lib/deploy-queue-default-filters';
 import { DEFAULT_DEPLOY_QUEUE_SORT } from '@/features/content/deploy/lib/deploy-queue-sort';
 import {
   DEPLOY_QUEUE_PRIORITY_OPTIONS,
@@ -57,18 +60,29 @@ import type { SortingState } from '@tanstack/react-table';
 export default function ContentDeployApprovalPage() {
   const { session, loading: sessionLoading } = useRbacSession();
   const canRead = canPermission(session, 'RBAC_ADMIN', 'READ');
-  const queryEnabled = !sessionLoading && canRead;
+  // 날짜 기본값(7일 전)은 마운트 후 로컬 타임존으로 채운다. 그 전에는
+  // 빈 조건으로 조회가 나가지 않게 막는다(SSR/클라이언트 날짜 차이로 인한
+  // hydration mismatch 방지).
+  const [defaultsReady, setDefaultsReady] = useState(false);
+  const queryEnabled = !sessionLoading && canRead && defaultsReady;
   const searchParams = useSearchParams();
   const router = useRouter();
 
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<PageSizeOption>(DEFAULT_PAGE_SIZE);
   const [draft, setDraft] = useState<DeployQueueFilterState>(() =>
-    createDefaultDeployQueueFilters(),
+    createEmptyDeployQueueFilters(),
   );
   const [applied, setApplied] = useState<DeployQueueFilterState>(() =>
-    createDefaultDeployQueueFilters(),
+    createEmptyDeployQueueFilters(),
   );
+
+  useEffect(() => {
+    const defaults = createDefaultDeployQueueFilters();
+    setDraft(defaults);
+    setApplied(defaults);
+    setDefaultsReady(true);
+  }, []);
   const [searchSeq, setSearchSeq] = useState(0);
   const [sorting, setSorting] = useState<SortingState>(
     DEFAULT_DEPLOY_QUEUE_SORT,

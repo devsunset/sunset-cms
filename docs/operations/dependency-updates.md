@@ -16,8 +16,11 @@
     `next-auth` v5는 아직 안정판이 없어 `5.0.0-beta.32`를 유지한다.
   - `@lexical/*`는 패키지끼리 버전이 맞아야 하므로 그룹으로 묶어
     한 PR로 올린다. 하나만 올리면 타입이 어긋나 CI가 실패한다.
-  - `springdoc-openapi` 2→3(Spring Boot 4 계열 전제),
-    `poi-ooxml` 5→6은 API 변경 확인 후 올린다.
+  - 백엔드는 2026-12-28 별도 작업으로 Java 25, Spring Boot 4.2.1,
+    Gradle 9.9.4, MyBatis 4.1.0, Elasticsearch 9.6.0(서버 이미지 포함),
+    springdoc-openapi 3.3.1, poi-ooxml 6.0.1, AWS SDK BOM 2.61.7까지
+    코드 수정(Boot 4 모듈 패키지, ES Rest5Client, Jackson 2 빈 등록)과
+    함께 올렸다.
   - `@types/node`는 실제 런타임(Node 26 LTS)보다 높은 메이저로 올리지 않는다.
     타입만 앞서가면 없는 API를 써도 타입 검사를 통과한다.
 - 취약점 스캔(gitleaks 비밀 스캔 포함)은 CI에서 강제됩니다.

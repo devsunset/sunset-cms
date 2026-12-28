@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -72,12 +73,22 @@ export default function RequestAccountPage() {
       reason: '',
       roleId: '',
       departmentId: 0,
-      validFrom: defaultValidFromLocal(),
+      // 현재 시각 기본값은 마운트 후 effect에서 채운다. SSR(서버 타임존)과
+      // 클라이언트(사용자 타임존)의 시각이 달라 hydration mismatch가 된다.
+      validFrom: '',
       validUntil: defaultValidUntilLocal(),
       groupIds: [],
       defaultGroupId: null,
     },
   });
+
+  useEffect(() => {
+    if (!form.getValues('validFrom')) {
+      form.setValue('validFrom', defaultValidFromLocal());
+    }
+    // 마운트 시 1회만 기본값을 채운다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const toggleGroup = (groupId: number, checked: boolean) => {
     const prev = form.getValues('groupIds');
