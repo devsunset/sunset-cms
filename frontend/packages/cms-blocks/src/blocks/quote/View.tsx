@@ -52,8 +52,16 @@ export function QuoteServerView({ block }: ContentBlockViewProps) {
   const cite = typeof data.cite === 'string' ? data.cite : '';
   if (text.trim().length === 0) return null;
   const align = data.align === 'center' ? 'text-center' : 'text-left';
+  // 미리보기(emphasis)와 공개 표시를 일치시킨다: 강조 인용은 포인트 톤으로 구분한다.
+  const emphasis = data.variant === 'emphasis';
   return (
-    <figure className={`rounded-2xl border border-border bg-muted/60 px-6 py-5 ${align}`}>
+    <figure
+      className={`rounded-2xl border px-6 py-5 ${align} ${
+        emphasis
+          ? 'border-l-4 border-primary/50 bg-primary/10'
+          : 'border-border bg-muted/60'
+      }`}
+    >
       <blockquote className="break-keep text-lg font-semibold leading-relaxed text-foreground">
         &ldquo;{text}&rdquo;
       </blockquote>

@@ -33,7 +33,7 @@ export function NodeContentsList({
 }>) {
   const description = MENU_DESCRIPTIONS[title.trim()];
   return (
-    <section className="mx-auto w-full max-w-4xl">
+    <section className="w-full">
       <header className="sunset-hero relative overflow-hidden rounded-3xl bg-[hsl(var(--sunset-ink))] px-6 py-8 text-amber-50 shadow-md sm:px-10 sm:py-10">
         <nav aria-label="현재 위치" className="relative flex items-center gap-1.5 text-sm text-amber-100/70">
           <Link href="/" className="shrink-0 transition-colors hover:text-amber-300">
@@ -60,7 +60,7 @@ export function NodeContentsList({
         </p>
         <Link
           href={withPublicPathSuffix('/search')}
-          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-semibold shadow-sm transition-colors hover:border-primary/50 hover:text-primary"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-border bg-card px-4 text-sm font-semibold shadow-sm transition-colors hover:border-primary/50 hover:text-primary"
         >
           통합검색
           <span aria-hidden="true">&rarr;</span>
@@ -79,7 +79,7 @@ export function NodeContentsList({
             <li key={item.id} className="group transition-colors hover:bg-accent/40">
               <Link
                 href={buildPathPrefixContentHref(path, item.slug)}
-                className="flex items-center gap-4 px-5 py-4 sm:px-6"
+                className="flex min-h-11 items-center gap-4 px-5 py-4 sm:px-6"
               >
                 <span className="hidden w-8 shrink-0 text-center text-sm font-bold text-muted-foreground sm:block">
                   {total - index}
@@ -107,7 +107,7 @@ export function NodeContentsList({
           <p className="text-muted-foreground">아직 게시된 콘텐츠가 없습니다.</p>
           <Link
             href="/"
-            className="mt-4 inline-flex h-10 items-center justify-center rounded-full border border-border bg-card px-5 text-sm font-semibold shadow-sm transition-colors hover:border-primary/50 hover:text-primary"
+            className="mt-4 inline-flex h-11 items-center justify-center rounded-full border border-border bg-card px-5 text-sm font-semibold shadow-sm transition-colors hover:border-primary/50 hover:text-primary"
           >
             홈으로 이동
           </Link>

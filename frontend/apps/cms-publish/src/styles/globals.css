@@ -122,3 +122,88 @@
   height: auto;
   border-radius: 0.75rem;
 }
+
+/* 소제목 위계: 블록 간격(space-y-6) 위에 레벨별 추가 여백을 얹는다. */
+.sunset-article-body h2 {
+  margin-top: 0.9em;
+}
+.sunset-article-body h3 {
+  margin-top: 0.6em;
+}
+.sunset-article-body h4 {
+  margin-top: 0.4em;
+}
+/* 리치텍스트 내부 제목·인용·코드·구분선 */
+.sunset-article-body .rich-text-html h2 {
+  margin: 1.7em 0 0.6em;
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.sunset-article-body .rich-text-html h3 {
+  margin: 1.4em 0 0.5em;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.sunset-article-body .rich-text-html h4 {
+  margin: 1.2em 0 0.45em;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.sunset-article-body .rich-text-html blockquote {
+  margin: 1.4em 0;
+  border-left: 4px solid hsl(var(--primary) / 0.55);
+  border-radius: 0 0.75rem 0.75rem 0;
+  background: hsl(var(--muted) / 0.6);
+  padding: 0.9em 1.2em;
+  font-weight: 600;
+}
+.sunset-article-body .rich-text-html blockquote > *:last-child {
+  margin-bottom: 0;
+}
+.sunset-article-body .rich-text-html code {
+  border-radius: 0.375rem;
+  background: hsl(var(--muted));
+  padding: 0.15em 0.4em;
+  font-size: 0.88em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sunset-article-body .rich-text-html pre {
+  margin: 1.3em 0;
+  overflow-x: auto;
+  border-radius: 0.9rem;
+  background: hsl(var(--sunset-ink));
+  padding: 1.1em 1.25em;
+  color: hsl(var(--primary-foreground));
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+.sunset-article-body .rich-text-html pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-weight: 500;
+}
+.sunset-article-body .rich-text-html hr {
+  margin: 2.2em 0;
+  border: 0;
+  border-top: 1px solid hsl(var(--border));
+}
+/* 표는 좁은 화면에서 본문을 밀어내지 않고 표 안에서만 가로 스크롤한다. */
+.sunset-article-body .rich-text-html table {
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.sunset-article-body .rich-text-html th,
+.sunset-article-body .rich-text-html td {
+  min-width: 6.5rem;
+}

@@ -66,3 +66,13 @@ export function formatPublicDate(
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
 }
+
+/** metadata.page.meta.category — 카드 카테고리 칩. 없으면 빈 문자열. */
+export function contentCategory(
+  metadata: Record<string, unknown> | null | undefined,
+): string {
+  if (!isRecord(metadata)) return '';
+  const page = isRecord(metadata.page) ? metadata.page : undefined;
+  const meta = page && isRecord(page.meta) ? page.meta : undefined;
+  return trimmedString(meta?.category);
+}

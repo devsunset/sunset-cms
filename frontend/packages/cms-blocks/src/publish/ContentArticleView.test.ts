@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import {
   articleCategoryLabel,
+  articleContentType,
   articleLeadText,
+  articleReadingTime,
+  articleSourceName,
   articleStatusLabel,
+  articleTags,
   dropDuplicateTitleBlock,
   formatArticleDate,
 } from './ContentArticleView';
@@ -42,5 +46,25 @@ describe('ContentArticleView 표시 규칙', () => {
     expect(
       articleLeadText({ page: { seo: { description: '/menu2/notice' } } }),
     ).toBe('');
+  });
+
+  it('템플릿 구분·읽는 시간·태그·출처를 metadata에서 읽는다', () => {
+    const metadata = {
+      page: {
+        meta: {
+          contentType: 'GUIDE',
+          readingTimeMinutes: 3,
+          tags: ['가이드', ' 시작하기 ', 42, ''],
+        },
+        source: { name: 'SUNSET CMS 운영 가이드' },
+      },
+    };
+    expect(articleContentType(metadata)).toBe('GUIDE');
+    expect(articleContentType({ page: { meta: { contentType: 'UNKNOWN' } } })).toBe('');
+    expect(articleReadingTime(metadata)).toBe(3);
+    expect(articleReadingTime({ page: { meta: { readingTimeMinutes: 0 } } })).toBe(0);
+    expect(articleTags(metadata)).toEqual(['가이드', '시작하기']);
+    expect(articleSourceName(metadata)).toBe('SUNSET CMS 운영 가이드');
+    expect(articleSourceName(null)).toBe('');
   });
 });

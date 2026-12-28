@@ -77,25 +77,29 @@ const FEATURES = [
   {
     title: '템플릿으로 빠르게 작성',
     description: '기본 글·일반 페이지·공지·FAQ·가이드, 목적에 맞는 서식으로 바로 시작합니다.',
-    href: '/menu3/writing-with-templates',
+    slug: 'writing-with-templates',
+    fallbackMenu: '가이드',
     linkLabel: '템플릿 안내 보기',
   },
   {
     title: '결재를 거친 발행',
     description: '작성한 콘텐츠는 결재 승인을 거쳐 발행되고, 수정은 새 리비전으로 이력이 남습니다.',
-    href: '/menu3/getting-started',
+    slug: 'getting-started',
+    fallbackMenu: '가이드',
     linkLabel: '발행 절차 보기',
   },
   {
     title: '검색·AI 노출 최적화',
     description: 'SEO 설명, AI 요약, FAQ 구조화 데이터로 검색과 AI 인용 가능성을 높입니다.',
-    href: '/menu1/about-sunset-cms',
+    slug: 'about-sunset-cms',
+    fallbackMenu: '소개',
     linkLabel: '소개에서 확인하기',
   },
   {
     title: '통합검색으로 한 번에',
     description: '게시된 모든 콘텐츠를 제목과 본문으로 검색해 필요한 안내를 바로 찾습니다.',
-    href: '/search',
+    slug: '',
+    fallbackMenu: '',
     linkLabel: '지금 검색하기',
   },
 ] as const;
@@ -118,7 +122,7 @@ function SectionHeader({
       </div>
       <Link
         href={withPublicPathSuffix(href)}
-        className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:border-primary/50 hover:text-primary"
+        className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-border bg-card px-4 text-sm font-semibold text-foreground shadow-sm transition-colors hover:border-primary/50 hover:text-primary"
       >
         {linkLabel}
         <span aria-hidden="true">&rarr;</span>
@@ -145,14 +149,32 @@ export function HomeScreen({ bindingParams }: ScreenProps) {
     ...notices,
     ...contents.filter((item) => !notices.some((notice) => notice.id === item.id)),
   ].slice(0, 4);
-  const latestCards = contents.slice(0, 6);
+  // 소식 패널과 최신 카드가 같은 글을 두 번 보여 주지 않게 한다.
+  // 제외 후 카드가 너무 적어지면(초기 데이터) 전체에서 채운다.
+  const restContents = contents.filter(
+    (item) => !noticeList.some((notice) => notice.id === item.id),
+  );
+  const latestCards = (restContents.length >= 3 ? restContents : contents).slice(0, 6);
+
+  // CTA·기능 링크는 실데이터(콘텐츠 슬러그·메뉴 경로)에서 찾고,
+  // 없을 때만 같은 이름의 메뉴, 그래도 없으면 전체 콘텐츠로 보낸다.
+  const menuPathByName = (name: string): string => {
+    const menu = quickMenus.find((item) => item.name.trim() === name);
+    if (!menu) return '/contents';
+    return menu.path.startsWith('/') ? menu.path : `/${menu.path}`;
+  };
+  const hrefForSlug = (slug: string, fallbackMenu: string): string => {
+    const item = contents.find((content) => content.slug === slug);
+    if (item) return buildPublishedContentListHref(item);
+    return withPublicPathSuffix(menuPathByName(fallbackMenu));
+  };
 
   return (
     <div className="space-y-12 sm:space-y-16">
       {/* 히어로: 핵심 가치 + 최신 소식 패널 */}
       <section className="sunset-hero relative overflow-hidden rounded-3xl bg-[hsl(var(--sunset-ink))] text-amber-50 shadow-lg">
         <div className="relative grid gap-10 px-6 py-10 sm:px-10 sm:py-14 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:px-14">
-          <div>
+          <div className="min-w-0">
             <p className="inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-white/5 px-3 py-1 text-xs font-semibold tracking-wide text-amber-200">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />
               콘텐츠 운영 플랫폼
@@ -170,13 +192,13 @@ export function HomeScreen({ bindingParams }: ScreenProps) {
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
-                href={withPublicPathSuffix('/menu3/getting-started')}
+                href={hrefForSlug('getting-started', '가이드')}
                 className="inline-flex h-12 items-center justify-center rounded-full bg-amber-400 px-6 text-[15px] font-bold text-[hsl(var(--sunset-ink))] shadow-md transition-colors hover:bg-amber-300"
               >
                 처음 시작하기
               </Link>
               <Link
-                href={withPublicPathSuffix('/menu1/about-sunset-cms')}
+                href={hrefForSlug('about-sunset-cms', '소개')}
                 className="inline-flex h-12 items-center justify-center rounded-full border border-amber-200/50 px-6 text-[15px] font-semibold text-amber-50 transition-colors hover:bg-white/10"
               >
                 SUNSET CMS 소개
@@ -188,12 +210,12 @@ export function HomeScreen({ bindingParams }: ScreenProps) {
               <li>GEO 점수·AI 인용 추적</li>
             </ul>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-sm sm:p-6">
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-sm sm:p-6">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-base font-bold">최신 소식</h2>
               <Link
                 href={withPublicPathSuffix('/contents')}
-                className="shrink-0 text-sm font-medium text-amber-300 hover:underline"
+                className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-amber-300 hover:underline"
               >
                 전체 보기
               </Link>
@@ -204,7 +226,7 @@ export function HomeScreen({ bindingParams }: ScreenProps) {
                   <li key={item.id}>
                     <Link
                       href={buildPublishedContentListHref(item)}
-                      className="group flex items-center justify-between gap-4 py-3"
+                      className="group flex min-h-11 items-center justify-between gap-4 py-3"
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-semibold group-hover:text-amber-300" title={item.title}>
@@ -232,8 +254,8 @@ export function HomeScreen({ bindingParams }: ScreenProps) {
               </p>
             )}
             <Link
-              href={withPublicPathSuffix('/menu2')}
-              className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-xl bg-white/10 text-sm font-semibold transition-colors hover:bg-white/15"
+              href={withPublicPathSuffix(menuPathByName('공지사항'))}
+              className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-xl bg-white/10 text-sm font-semibold transition-colors hover:bg-white/15"
             >
               공지사항 바로가기
             </Link>
@@ -243,12 +265,12 @@ export function HomeScreen({ bindingParams }: ScreenProps) {
 
       {/* 빠른 메뉴 타일: 실제 상단 메뉴 데이터 */}
       <section aria-label="빠른 메뉴">
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+        <div className="flex flex-wrap gap-3 sm:gap-4">
           {quickMenus.map((menu) => (
             <Link
               key={menu.id}
               href={withPublicPathSuffix(menu.path.startsWith('/') ? menu.path : `/${menu.path}`)}
-              className="group flex h-full flex-col rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"
+              className="group flex min-w-0 flex-1 basis-[calc(50%-0.375rem)] flex-col rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md sm:basis-[calc(33.333%-0.667rem)] lg:basis-0"
             >
               <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-accent-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                 {menuIcon(menu.name)}
@@ -288,7 +310,7 @@ export function HomeScreen({ bindingParams }: ScreenProps) {
                 <Link
                   key={item.id}
                   href={buildPublishedContentListHref(item)}
-                  className="group flex h-full flex-col rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"
+                  className="group flex h-full min-w-0 flex-col rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"
                 >
                   <span className="inline-flex w-fit rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">
                     {categoryOf(item)}
@@ -325,14 +347,14 @@ export function HomeScreen({ bindingParams }: ScreenProps) {
         <SectionHeader
           title="이렇게 운영합니다"
           description="작성에서 노출까지, 단계마다 필요한 도구가 준비되어 있습니다."
-          href="/menu3"
+          href={menuPathByName('가이드')}
           linkLabel="가이드 보기"
         />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((feature, index) => (
             <article
               key={feature.title}
-              className="flex h-full flex-col rounded-2xl border border-border bg-card p-6 shadow-sm"
+              className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-card p-6 shadow-sm"
             >
               <span className="text-sm font-extrabold tracking-widest text-primary">
                 {String(index + 1).padStart(2, '0')}
@@ -342,8 +364,12 @@ export function HomeScreen({ bindingParams }: ScreenProps) {
                 {feature.description}
               </p>
               <Link
-                href={withPublicPathSuffix(feature.href)}
-                className="mt-auto inline-flex items-center gap-1 pt-5 text-sm font-semibold text-primary hover:underline"
+                href={
+                  feature.slug
+                    ? hrefForSlug(feature.slug, feature.fallbackMenu)
+                    : withPublicPathSuffix('/search')
+                }
+                className="mt-auto inline-flex min-h-11 items-center gap-1 pt-5 text-sm font-semibold text-primary hover:underline"
               >
                 {feature.linkLabel}
                 <span aria-hidden="true">&rarr;</span>
@@ -363,13 +389,13 @@ export function HomeScreen({ bindingParams }: ScreenProps) {
         </p>
         <div className="relative mt-7 flex flex-wrap justify-center gap-3">
           <Link
-            href={withPublicPathSuffix('/menu3/getting-started')}
+            href={hrefForSlug('getting-started', '가이드')}
             className="inline-flex h-12 items-center justify-center rounded-full bg-amber-400 px-6 text-[15px] font-bold text-[hsl(var(--sunset-ink))] shadow-md transition-colors hover:bg-amber-300"
           >
             처음 시작하기
           </Link>
           <Link
-            href={withPublicPathSuffix('/menu4/faq')}
+            href={hrefForSlug('faq', 'FAQ')}
             className="inline-flex h-12 items-center justify-center rounded-full border border-amber-200/50 px-6 text-[15px] font-semibold text-amber-50 transition-colors hover:bg-white/10"
           >
             자주 묻는 질문

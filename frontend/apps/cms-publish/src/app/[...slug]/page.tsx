@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
 import AppScreenPage from '@/features/content/components/AppScreenPage';
+import ArticleFooterNav from '@/features/content/components/ArticleFooterNav';
 import ContentHitRecorder from '@/features/content/components/ContentHitRecorder';
 import { ContentJsonLd } from '@/features/content/components/ContentJsonLd';
 import { buildContentMetadata } from '@/features/content/lib/page-meta';
@@ -107,10 +108,28 @@ export default async function ResolvedPathPage({
     notFound();
   }
 
-  // 사이트 경로로 직접 열린 페이지다. 콘텐츠 상세(/contents/[slug])와 구분해
-  // 작성일·상태 메타 없이 표시하고, 복귀 링크는 전체 목록이 아닌 상위 경로로 보낸다.
+  // 사이트 경로로 직접 열린 페이지다. 게시일은 표시하되 게시 상태 칩은
+  // 노출하지 않고, 복귀·이전/다음 글은 상위 목록 기준으로 연결한다.
   const parentPath = slug.length > 1 ? `/${slug.slice(0, -1).join('/')}` : '/';
   const parentLabel = slug.length > 1 ? '상위 목록으로' : '홈으로';
+
+  // 같은 상위 목록의 형제 글에서 이전(더 오래된)·다음(더 최근) 글을 찾는다.
+  let prev: { title: string; href: string } | null = null;
+  let next: { title: string; href: string } | null = null;
+  if (slug.length > 1) {
+    const { contents: siblings } = await getPublishedContentsByPathPrefix(parentPath, 0, 30);
+    const index = siblings.findIndex(
+      (item) => item.id === content.id || (item.slug != null && item.slug === content.slug),
+    );
+    const toNeighbor = (item: (typeof siblings)[number] | undefined) =>
+      item?.slug
+        ? { title: item.title, href: withPublicPathSuffix(`${parentPath}/${item.slug}`) }
+        : null;
+    if (index >= 0) {
+      next = toNeighbor(siblings[index - 1]);
+      prev = toNeighbor(siblings[index + 1]);
+    }
+  }
 
   return (
     <>
@@ -123,12 +142,21 @@ export default async function ResolvedPathPage({
       <ContentArticleView
         variant="page"
         title={content.title}
+        publishedAt={content.publishedAt ?? content.createdAt}
         metadata={content.metadata}
+        afterCard={
+          <ArticleFooterNav
+            listHref={withPublicPathSuffix(parentPath)}
+            listLabel={slug.length > 1 ? '목록으로 돌아가기' : '홈으로 돌아가기'}
+            prev={prev}
+            next={next}
+          />
+        }
         beforeCard={
-          <nav aria-label="현재 위치" className="mx-auto mb-4 flex w-full max-w-4xl items-center gap-1.5 text-sm">
+          <nav aria-label="현재 위치" className="mb-4 flex items-center gap-1.5 text-sm">
             <Link
               href={withPublicPathSuffix(parentPath)}
-              className="shrink-0 text-primary hover:underline"
+              className="inline-flex min-h-11 shrink-0 items-center text-primary hover:underline"
             >
               &larr; {parentLabel}
             </Link>

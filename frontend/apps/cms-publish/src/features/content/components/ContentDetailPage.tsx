@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
-import { getContentBySlug } from '../services/content';
+import { getContentBySlug, getPublishedContents } from '../services/content';
+import ArticleFooterNav from './ArticleFooterNav';
 import ContentHitRecorder from './ContentHitRecorder';
 import { ContentJsonLd } from './ContentJsonLd';
 
@@ -26,12 +27,27 @@ export default async function ContentDetailPage({
         <p className="mb-4 text-lg text-muted-foreground">
           {error ? undefined : '콘텐츠를 찾을 수 없습니다.'}
         </p>
-        <Link href="/contents" className="text-primary hover:underline">
+        <Link href={withPublicPathSuffix('/contents')} className="text-primary hover:underline">
           목록으로 돌아가기
         </Link>
       </div>
     );
   }
+
+  // 전체 목록 기준 이전(더 오래된)·다음(더 최근) 글.
+  const { contents: siblings } = await getPublishedContents(0, 50);
+  const index = siblings.findIndex(
+    (item) => item.id === content.id || (item.slug != null && item.slug === content.slug),
+  );
+  const toNeighbor = (item: (typeof siblings)[number] | undefined) =>
+    item?.slug
+      ? {
+          title: item.title,
+          href: withPublicPathSuffix(`/contents/${encodeURIComponent(item.slug)}`),
+        }
+      : null;
+  const next = index >= 0 ? toNeighbor(siblings[index - 1]) : null;
+  const prev = index >= 0 ? toNeighbor(siblings[index + 1]) : null;
 
   return (
     <>
@@ -40,16 +56,31 @@ export default async function ContentDetailPage({
       <ContentArticleView
         variant="record"
         title={content.title}
-        createdAt={content.createdAt}
-        status={content.status ?? ''}
+        createdAt={content.publishedAt ?? content.createdAt}
         metadata={content.metadata}
         beforeCard={
-          <Link
-            href={withPublicPathSuffix('/contents')}
-            className="mb-4 inline-block text-sm text-primary hover:underline"
-          >
-            &larr; 목록으로
-          </Link>
+          <nav aria-label="현재 위치" className="mb-4 flex items-center gap-1.5 text-sm">
+            <Link
+              href={withPublicPathSuffix('/contents')}
+              className="inline-flex min-h-11 shrink-0 items-center text-primary hover:underline"
+            >
+              &larr; 전체 콘텐츠
+            </Link>
+            <span aria-hidden="true" className="text-muted-foreground">
+              /
+            </span>
+            <span aria-current="page" className="min-w-0 truncate font-medium" title={content.title}>
+              {content.title}
+            </span>
+          </nav>
+        }
+        afterCard={
+          <ArticleFooterNav
+            listHref={withPublicPathSuffix('/contents')}
+            listLabel="목록으로 돌아가기"
+            prev={prev}
+            next={next}
+          />
         }
       />
     </>

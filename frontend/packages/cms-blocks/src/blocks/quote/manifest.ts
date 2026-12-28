@@ -21,7 +21,8 @@ export const manifest: BlockManifest = {
     }
     const cite = typeof data.cite === 'string' ? data.cite : undefined;
     const align = data.align === 'center' ? 'center' : 'left';
-    return { id, type: 'QUOTE', data: { text, cite, align } };
+    const variant = data.variant === 'emphasis' ? 'emphasis' : 'default';
+    return { id, type: 'QUOTE', data: { text, cite, align, variant } };
   },
   views: {
     loadServer: async () => {

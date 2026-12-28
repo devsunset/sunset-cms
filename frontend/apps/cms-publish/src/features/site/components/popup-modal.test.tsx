@@ -141,9 +141,9 @@ describe('publish components', () => {
       })),
     );
     render(<SearchPage />);
-    await userEvent.type(screen.getByPlaceholderText('검색어 입력'), '공지');
+    await userEvent.type(screen.getByLabelText('검색어'), '공지');
     await userEvent.click(screen.getByRole('button', { name: '검색' }));
-    expect(await screen.findByText('검색 결과 1건')).toBeInTheDocument();
+    expect(await screen.findByText('1건')).toBeInTheDocument();
     expect(screen.getByText('검색 결과 글')).toBeInTheDocument();
     expect(window.localStorage.getItem('sunset:recent-searches')).toContain(
       '공지',

@@ -475,6 +475,9 @@ jobs:
       # 최종 기동 검증: 빈 DB 기동 직후 관리자 로그인 상태와 공개 기본
       # 사이트(홈·메뉴·목록·상세) 렌더링, 캡쳐(390/768/1440)를 확인한다.
       - name: Final boot verification on compose stack (QA)
+        env:
+          QA_COMPOSE_FILE: deploy/compose/compose.yaml
+          QA_COMPOSE_ENV_FILE: /tmp/ci.env
         run: bash .github/scripts/qa-final-boot.sh
 
       - name: Setup Node 26 (final boot capture)
@@ -485,6 +488,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Final boot capture 390/768/1440 (QA)
+        if: always()
         working-directory: frontend
         run: |
           npm ci --no-audit --no-fund
@@ -505,6 +509,12 @@ jobs:
         run: |
           PG=$(podman ps --format '{{.Names}}' | grep postgres | head -1)
           QA_PG_CONTAINER="$PG" bash .github/scripts/qa-customer-journey.sh
+
+      # 여정 이후 기준선: 템플릿 5종·기본 페이지 8건·GEO 점수·JSON-LD 유지 확인.
+      - name: Compose baseline after customer journey (QA)
+        run: |
+          PG=$(podman ps --format '{{.Names}}' | grep postgres | head -1)
+          QA_PG_CONTAINER="$PG" bash .github/scripts/qa-compose-baseline.sh
 
       - name: Backup and restore drill
         run: |
@@ -567,7 +577,10 @@ jobs:
         run: |
           bash -n full-setup.sh
           bash -n .github/scripts/qa-full-setup.sh
-          shellcheck full-setup.sh .github/scripts/qa-full-setup.sh
+          bash -n .github/scripts/qa-final-boot.sh
+          bash -n .github/scripts/qa-compose-baseline.sh
+          shellcheck full-setup.sh .github/scripts/qa-full-setup.sh \
+            .github/scripts/qa-final-boot.sh .github/scripts/qa-compose-baseline.sh
 
       - name: Full-setup dry-run smoke test
         run: ./full-setup.sh --dry-run

@@ -16,9 +16,15 @@ function publicPathSuffixForProxy(): string {
   return '.html';
 }
 
-function withThemeRequestHeaders(request: NextRequest, themeId: string): Headers {
+function withThemeRequestHeaders(
+  request: NextRequest,
+  themeId: string,
+  pathname: string,
+): Headers {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-theme-id', themeId);
+  // GNB 현재 메뉴 표시(aria-current)용. 접미사(.html)를 뺀 내부 경로를 넘긴다.
+  requestHeaders.set('x-pathname', pathname);
   return requestHeaders;
 }
 
@@ -43,7 +49,11 @@ export function proxy(request: NextRequest) {
       htmlSuffix: suffix,
       stripPathPrefixes: stripPrefixes,
     }) ?? '';
-  const requestHeaders = withThemeRequestHeaders(request, themeId);
+  const internalPathname =
+    suffix !== '' && pathname.endsWith(suffix)
+      ? pathname.slice(0, -suffix.length) || '/'
+      : pathname;
+  const requestHeaders = withThemeRequestHeaders(request, themeId, internalPathname);
 
   if (suffix === '') {
     return NextResponse.next({

@@ -59,6 +59,14 @@ describe('공개 렌더링 인용 블록', () => {
     expect(parsed?.data).toMatchObject({ text: '인상적인 한 문장', cite: '출처' });
   });
 
+  it('emphasis variant를 공개 파싱에서 잃지 않는다', () => {
+    const parsed = quoteManifest.parseContentBlock({
+      id: 'q3',
+      data: { quote: '강조 인용', align: 'center', variant: 'emphasis' },
+    } as never);
+    expect(parsed?.data).toMatchObject({ text: '강조 인용', variant: 'emphasis' });
+  });
+
   it('QuoteServerView가 quote 필드를 표시한다', () => {
     render(
       <QuoteServerView
