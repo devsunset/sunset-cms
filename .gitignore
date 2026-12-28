@@ -159,6 +159,7 @@ certs/
 # Frontend (Next.js / npm workspaces)
 # =========================
 frontend/**/node_modules/
+frontend/.husky/_/
 frontend/**/.next/
 frontend/**/.next-dev/
 frontend/**/out/

@@ -39,3 +39,8 @@
 | `cms.assets.rendition.webp.binary-path*` | `cms.assets.rendition.cwebp.binary-path*` |
 
 추출 위치: `cms.assets.rendition.temp-dir`(또는 시스템 임시 디렉터리) 아래 `sunset-bundled-cwebp/` 입니다.
+
+> 참고: 과거 커밋에 있던 libwebp SDK 잔재(include/lib/doc, 플랫폼별 약 6.5MB)는
+> 실행 파일 `bin/cwebp`가 없어 런타임에서 쓰이지 않으므로 제거했다(2026-12-28).
+> 번들을 다시 넣으려면 위 표의 경로에 `bin/cwebp`(Windows는 `bin/cwebp.exe`와 필요 DLL)만
+> 추가하면 된다. 번들이 없으면 webp4j/PATH cwebp로 폴백한다.
