@@ -3,34 +3,46 @@
 #
 #   git clone <저장소 URL> && cd sunset-cms && ./full-setup.sh
 #
-# 하는 일: Podman 설치 확인/설치 -> 비밀값 자동 생성(deploy/compose/.env)
-#          -> 이미지 빌드 -> 전체 스택 기동(author/publish/worker + PostgreSQL/
-#             Redis/Elasticsearch/Silo) -> DB 마이그레이션·최초 관리자 확인
-#          -> 헬스체크 대기 -> 접속 주소와 관리자 계정 안내
+# 하는 일: Podman 설치 확인/설치 -> 이미지 빌드 -> 기존 데이터 초기화
+#          -> 비밀값 자동 생성(deploy/compose/.env) -> 전체 스택 기동
+#             (author/publish/worker + PostgreSQL/Redis/Elasticsearch/Silo)
+#          -> 헬스체크 대기 -> DB 마이그레이션·최초 관리자 확인
+#          -> 접속 주소와 관리자 계정 안내
 #
-# 멱등성: 이미 설치/실행 중이면 건너뛰고, 기존 .env 값은 유지합니다.
-#         몇 번을 다시 실행해도 기존 데이터와 비밀값은 깨지지 않습니다.
+# 초기화 정책: 실행할 때마다 기존 Sunset CMS 데이터(컨테이너, 볼륨 4개,
+#   비밀값 .env, 최초 관리자 파일)를 모두 지우고 새로 등록합니다.
+#   기존 데이터가 있으면 삭제 직전에 확인을 묻고(기본값: 취소),
+#   비대화형 실행은 --yes 없이는 중단됩니다. 최초 설치(기존 상태 없음)는
+#   확인 없이 진행합니다. 이미지 빌드가 실패하면 기존 데이터는 그대로입니다.
+#   .env의 비비밀 설정(포트, IMAGE_TAG 등 허용목록)만 보존하고 비밀값은
+#   전부 새로 생성합니다.
 #
 # 옵션:
-#   --dry-run   실제 설치/변경 없이 수행할 단계만 출력
+#   --yes       기존 데이터 삭제 확인을 생략(비대화형 실행용)
+#   --dry-run   실제 설치/변경 없이 수행할 단계와 삭제 계획만 출력
 #   --help      도움말
 #
 # 종료 코드: 0 성공, 2 사용법 오류, 3 Podman 설치 실패,
 #            4 compose 제공자 없음, 5 비밀값/.env 실패,
-#            6 빌드/기동 실패, 7 헬스체크 시간 초과, 8 관리자 확인 실패
+#            6 빌드/기동 실패, 7 헬스체크 시간 초과, 8 관리자 확인 실패,
+#            9 삭제 확인 없음/사용자 취소(기존 데이터 유지),
+#            10 초기화 실패(볼륨 등 잔존, 새 비밀값 미생성)
 set -uo pipefail
 
 DRY_RUN=0
+ASSUME_YES=0
 [ "${FULL_SETUP_DRY_RUN:-0}" = "1" ] && DRY_RUN=1
+[ "${FULL_SETUP_YES:-0}" = "1" ] && ASSUME_YES=1
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
+    --yes) ASSUME_YES=1 ;;
     --help|-h)
-      sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
-      echo "[오류] 알 수 없는 옵션입니다: $arg (사용법: ./full-setup.sh [--dry-run])" >&2
+      echo "[오류] 알 수 없는 옵션입니다: $arg (사용법: ./full-setup.sh [--yes] [--dry-run])" >&2
       exit 2
       ;;
   esac
@@ -42,6 +54,11 @@ COMPOSE_FILE="deploy/compose/compose.yaml"
 ENV_FILE="deploy/compose/.env"
 ADMIN_FILE="deploy/compose/initial-admin.txt"
 HEALTH_TIMEOUT="${FULL_SETUP_TIMEOUT:-900}"
+VOLUME_BASES="postgres-data redis-data es-data minio-data"
+REQUIRED_KEYS="POSTGRES_PASSWORD REDIS_PASSWORD ES_PASSWORD MINIO_ROOT_USER MINIO_ROOT_PASSWORD CMS_AUTH_PASSWORD_PEPPER CMS_STORAGE_SIGNED_URL_SECRET AUTH_SECRET CMS_BOOTSTRAP_ADMIN_PASSWORD"
+# 초기화해도 보존하는 비비밀 설정. 비밀값과 그 외 키는 전부 버린다.
+PRESERVE_KEYS="POSTGRES_USER CMS_BOOTSTRAP_ADMIN_USERID POSTGRES_PORT REDIS_PORT ES_PORT MINIO_PORT MINIO_CONSOLE_PORT API_AUTHOR_PORT API_PUBLISH_PORT FE_AUTHOR_PORT FE_PUBLISH_PORT IMAGE_TAG SPRING_PROFILES_ACTIVE STORAGE_CLOUD_BUCKET AUTH_URL"
+PORT_KEYS="POSTGRES_PORT REDIS_PORT ES_PORT MINIO_PORT MINIO_CONSOLE_PORT API_AUTHOR_PORT API_PUBLISH_PORT FE_AUTHOR_PORT FE_PUBLISH_PORT"
 
 step() { printf '\n==> %s\n' "$*"; }
 info() { printf '    %s\n' "$*"; }
@@ -58,6 +75,10 @@ run() { # 드라이런이면 실행 대신 출력
   fi
   "$@"
 }
+env_get() { # env_get <키> : .env에서 값 출력(없으면 빈 문자열)
+  [ -f "$ENV_FILE" ] || return 0
+  sed -n "s/^$1=//p" "$ENV_FILE" | tail -1 | tr -d '\r'
+}
 
 if [ ! -f "$COMPOSE_FILE" ]; then
   die 2 "저장소 루트에서 실행해야 합니다($COMPOSE_FILE 를 찾을 수 없음). git clone 한 폴더에서 ./full-setup.sh 를 실행하세요."
@@ -65,7 +86,15 @@ fi
 if [ "$(uname -s)" != "Linux" ]; then
   die 2 "이 스크립트는 Linux 전용입니다. Windows는 full-setup.bat, macOS는 docs/install/development-podman.md 를 보세요."
 fi
-[ "$DRY_RUN" = "1" ] && info "드라이런 모드: 실제 설치/변경 없이 단계만 출력합니다."
+
+printf '============================================================\n'
+printf '[경고] Sunset CMS full-setup은 초기화 설치입니다.\n'
+printf '  실행할 때마다 기존 Sunset CMS 데이터(컨테이너, 볼륨 4개,\n'
+printf '  비밀값 %s, 최초 관리자 파일)를 모두 지우고 새로 등록합니다.\n' "$ENV_FILE"
+printf '  기존 데이터가 있으면 삭제 직전에 확인을 묻습니다(기본값: 취소).\n'
+printf '  비대화형 실행은 --yes 없이는 중단됩니다.\n'
+printf '============================================================\n'
+[ "$DRY_RUN" = "1" ] && info "드라이런 모드: 실제 설치/변경 없이 단계와 삭제 계획만 출력합니다."
 
 # ---------------------------------------------------------------- Podman 설치
 detect_pm() {
@@ -83,7 +112,7 @@ if [ "$(id -u)" -ne 0 ]; then
   fi
 fi
 
-pkg_install() { # pkg_install <패키지...>
+pkg_install() { # pkg_install <패키지 관리자> <패키지...>
   local pm="$1"; shift
   if [ -z "$SUDO" ] && [ "$(id -u)" -ne 0 ]; then
     die 3 "패키지 설치에는 관리자 권한이 필요합니다. sudo를 설치하거나 root로 실행하세요. 수동 설치: $pm 로 $* 설치 후 다시 실행"
@@ -99,7 +128,7 @@ pkg_install() { # pkg_install <패키지...>
   esac
 }
 
-step "1/6 Podman 확인"
+step "1/8 Podman 확인"
 PM="$(detect_pm || true)"
 if command -v podman >/dev/null 2>&1; then
   info "Podman 이미 설치됨: $(podman --version 2>/dev/null || echo 버전 확인 불가)"
@@ -108,7 +137,6 @@ else
     die 3 "지원하는 패키지 관리자(apt/dnf/yum/pacman/zypper)를 찾지 못했습니다. 배포판 안내에 따라 Podman 4 이상을 직접 설치한 뒤 다시 실행하세요: https://podman.io/docs/installation"
   fi
   info "Podman이 없어 $PM 로 설치합니다."
-  # podman-compose는 compose 제공자로 함께 설치를 시도한다(없는 배포판도 있음).
   if ! pkg_install "$PM" podman; then
     die 3 "Podman 설치에 실패했습니다. 위 패키지 관리자 오류를 확인하고, 네트워크/저장소 설정을 고친 뒤 다시 실행하세요."
   fi
@@ -118,7 +146,7 @@ else
 fi
 
 # ------------------------------------------------------- compose 제공자 확인
-step "2/6 compose 제공자 확인"
+step "2/8 compose 제공자 확인"
 COMPOSE=()
 if [ "$DRY_RUN" = "1" ] && ! command -v podman >/dev/null 2>&1; then
   info "[dry-run] podman compose 또는 podman-compose 사용 가능 여부를 확인합니다."
@@ -161,9 +189,219 @@ if [ -r /proc/sys/vm/max_map_count ]; then
   fi
 fi
 
+# ----------------------------------------------------------- 기존 상태 감지
+volume_desc() {
+  case "$1" in
+    postgres-data) echo "PostgreSQL 데이터" ;;
+    redis-data)    echo "Redis 데이터" ;;
+    es-data)       echo "Elasticsearch 데이터" ;;
+    minio-data)    echo "파일 스토리지(Silo) 데이터" ;;
+    *)             echo "데이터" ;;
+  esac
+}
+existing_volume_names() { # 존재하는 볼륨 이름 목록(줄 단위)
+  command -v podman >/dev/null 2>&1 || return 0
+  local base name
+  for base in $VOLUME_BASES; do
+    for name in "sunset-cms_$base" "sunset-cms-$base"; do
+      if podman volume exists "$name" >/dev/null 2>&1; then
+        echo "$name"
+      fi
+    done
+  done
+}
+existing_container_names() {
+  command -v podman >/dev/null 2>&1 || return 0
+  podman ps -a --format '{{.Names}}' 2>/dev/null | grep -E '^sunset-cms[-_]' || true
+}
+
+HAS_EXISTING=0
+EXISTING_ITEMS=""
+detect_existing() {
+  HAS_EXISTING=0
+  EXISTING_ITEMS=""
+  local name base
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    HAS_EXISTING=1
+    EXISTING_ITEMS="${EXISTING_ITEMS}컨테이너: $name
+"
+  done <<EOF
+$(existing_container_names)
+EOF
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    HAS_EXISTING=1
+    base="${name#sunset-cms_}"; base="${base#sunset-cms-}"
+    EXISTING_ITEMS="${EXISTING_ITEMS}볼륨: $name ($(volume_desc "$base"))
+"
+  done <<EOF
+$(existing_volume_names)
+EOF
+  if [ -f "$ENV_FILE" ]; then
+    HAS_EXISTING=1
+    EXISTING_ITEMS="${EXISTING_ITEMS}비밀값 파일: $ENV_FILE
+"
+  fi
+  if [ -f "$ADMIN_FILE" ]; then
+    HAS_EXISTING=1
+    EXISTING_ITEMS="${EXISTING_ITEMS}최초 관리자 파일: $ADMIN_FILE
+"
+  fi
+}
+print_existing_items() {
+  printf '%s' "$EXISTING_ITEMS" | while IFS= read -r line; do
+    [ -n "$line" ] && info "- $line"
+  done
+}
+detect_existing
+if [ "$HAS_EXISTING" = "1" ]; then
+  info "기존 Sunset CMS 상태를 발견했습니다. 이번 실행에서 아래 항목을 모두 삭제하고 새로 등록합니다:"
+  print_existing_items
+else
+  info "기존 Sunset CMS 상태가 없습니다(최초 설치). 삭제 확인 없이 진행합니다."
+fi
+# 비대화형인데 삭제 확인을 받을 수 없으면 긴 빌드 전에 중단한다.
+if [ "$HAS_EXISTING" = "1" ] && [ "$DRY_RUN" != "1" ] && [ "$ASSUME_YES" != "1" ] && [ ! -t 0 ]; then
+  die 9 "기존 데이터를 삭제해야 하지만 비대화형 실행이라 확인을 받을 수 없습니다. 기존 데이터는 그대로입니다. 삭제에 동의하면 ./full-setup.sh --yes 로 다시 실행하세요."
+fi
+
+# ------------------------------------------------- 빌드용 env (기존 값 보존)
+# compose는 빌드/종료 시에도 필수 변수 보간을 요구한다. 기존 .env가
+# 완전하면 그대로 쓰고, 없거나 비어 있으면 빌드 전용 임시 파일에
+# 자리표시자 값을 넣어 쓴다. 비밀값은 이미지에 들어가지 않으므로 안전하고,
+# 빌드가 실패해도 기존 .env와 볼륨 쌍은 깨지지 않는다.
+declare -A PRESERVED=()
+collect_preserved() {
+  PRESERVED=()
+  local key value
+  for key in $PRESERVE_KEYS; do
+    value="$(env_get "$key")"
+    [ -n "$value" ] || continue
+    case " $PORT_KEYS " in
+      *" $key "*)
+        case "$value" in
+          *[!0-9]*)
+            warn "$key 값이 숫자가 아니라 보존하지 않습니다: $value"
+            continue
+            ;;
+        esac
+        ;;
+    esac
+    PRESERVED["$key"]="$value"
+  done
+}
+collect_preserved
+
+env_is_complete() {
+  [ -f "$ENV_FILE" ] || return 1
+  local key
+  for key in $REQUIRED_KEYS; do
+    [ -n "$(env_get "$key")" ] || return 1
+  done
+  return 0
+}
+BUILD_ENV_FILE="$ENV_FILE"
+BUILD_ENV_TMP=""
+cleanup_build_env() {
+  [ -n "$BUILD_ENV_TMP" ] && rm -f "$BUILD_ENV_TMP"
+}
+trap cleanup_build_env EXIT
+if ! env_is_complete; then
+  if [ "$DRY_RUN" = "1" ]; then
+    info "[dry-run] 기존 $ENV_FILE 가 없거나 비어 있어 빌드 전용 임시 env(자리표시자 값)를 사용합니다."
+  else
+    BUILD_ENV_TMP="$(mktemp)" || die 5 "빌드용 임시 env 파일을 만들지 못했습니다."
+    chmod 600 "$BUILD_ENV_TMP" || true
+    {
+      for key in $REQUIRED_KEYS; do
+        echo "$key=full-setup-build-placeholder"
+      done
+      for key in "${!PRESERVED[@]}"; do
+        echo "$key=${PRESERVED[$key]}"
+      done
+    } > "$BUILD_ENV_TMP" || die 5 "빌드용 임시 env 파일을 쓰지 못했습니다."
+    BUILD_ENV_FILE="$BUILD_ENV_TMP"
+  fi
+fi
+COMPOSE_BUILD_CMD=("${COMPOSE[@]}" -f "$COMPOSE_FILE" --env-file "$BUILD_ENV_FILE")
+
+# ------------------------------------------------------------ 이미지 빌드
+step "3/8 이미지 빌드 (기존 데이터는 아직 삭제하지 않습니다)"
+info "서비스: postgres, redis, elasticsearch, minio(Silo), api-author, api-publish, worker, fe-author, fe-publish"
+if ! run "${COMPOSE_BUILD_CMD[@]}" build; then
+  die 6 "이미지 빌드에 실패했습니다. 기존 데이터는 삭제하지 않았습니다. 위 오류를 확인하고 다시 실행하세요. 로그 확인: ${COMPOSE[*]} -f $COMPOSE_FILE --env-file $ENV_FILE logs --tail 100"
+fi
+if ! run "${COMPOSE_BUILD_CMD[@]}" pull postgres redis elasticsearch minio; then
+  die 6 "인프라 이미지 준비(pull)에 실패했습니다. 기존 데이터는 삭제하지 않았습니다. 네트워크를 확인하고 다시 실행하세요."
+fi
+
+# ---------------------------------------------------------- 기존 데이터 초기화
+step "4/8 기존 데이터 초기화"
+if [ "$HAS_EXISTING" != "1" ]; then
+  info "삭제할 기존 데이터가 없습니다."
+elif [ "$DRY_RUN" = "1" ]; then
+  info "[dry-run] 삭제 계획(실제로는 아무것도 지우지 않음):"
+  print_existing_items
+  info "[dry-run] 삭제 직전 확인 프롬프트(기본값: 취소, --yes면 생략) 후 실행:"
+  info "[dry-run] ${COMPOSE[*]} -f $COMPOSE_FILE down -v 로 컨테이너·볼륨 삭제"
+  info "[dry-run] 남은 컨테이너/볼륨이 있으면 개별 삭제하고, 그래도 남으면 새 비밀값 생성 전에 중단"
+  info "[dry-run] $ENV_FILE 와 $ADMIN_FILE 삭제 후 비밀값 전부 재생성"
+  if [ "${#PRESERVED[@]}" -gt 0 ]; then
+    info "[dry-run] 보존되는 비비밀 설정: ${!PRESERVED[*]}"
+  fi
+else
+  if [ "$ASSUME_YES" = "1" ]; then
+    info "--yes: 삭제 확인을 생략하고 아래 항목을 모두 삭제합니다:"
+    print_existing_items
+  else
+    printf '\n[경고] 아래 기존 Sunset CMS 항목을 모두 삭제하고 새로 등록합니다. 복구할 수 없습니다.\n'
+    print_existing_items
+    printf '계속하시겠습니까? [y/N] '
+    answer=""
+    read -r answer || answer=""
+    case "$answer" in
+      y|Y|yes|YES|Yes) ;;
+      *) die 9 "사용자가 취소했습니다. 기존 데이터는 그대로입니다." ;;
+    esac
+  fi
+  if ! "${COMPOSE_BUILD_CMD[@]}" down -v; then
+    die 10 "기존 스택 종료와 볼륨 삭제(down -v)에 실패했습니다. $ENV_FILE 는 아직 삭제하지 않았습니다. 상태 확인: ${COMPOSE[*]} -f $COMPOSE_FILE --env-file $ENV_FILE ps / podman volume ls. 문제를 고친 뒤 다시 실행하세요."
+  fi
+  # down -v 후에도 남은 프로젝트 컨테이너/볼륨은 개별 삭제한다.
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    info "남은 컨테이너 삭제: $name"
+    podman rm -f "$name" >/dev/null 2>&1 || true
+  done <<EOF
+$(existing_container_names)
+EOF
+  while IFS= read -r name; do
+    [ -n "$name" ] || continue
+    info "남은 볼륨 삭제: $name"
+    podman volume rm "$name" >/dev/null 2>&1 || true
+  done <<EOF
+$(existing_volume_names)
+EOF
+  remaining_containers="$(existing_container_names)"
+  remaining_volumes="$(existing_volume_names)"
+  if [ -n "$remaining_containers" ] || [ -n "$remaining_volumes" ]; then
+    [ -n "$remaining_containers" ] && warn "삭제되지 않은 컨테이너: $(printf '%s' "$remaining_containers" | tr '\n' ' ')"
+    [ -n "$remaining_volumes" ] && warn "삭제되지 않은 볼륨: $(printf '%s' "$remaining_volumes" | tr '\n' ' ')"
+    die 10 "기존 컨테이너/볼륨이 남아 있어 새 비밀값을 만들지 않고 중단합니다. $ENV_FILE 는 삭제하지 않았습니다. 수동 삭제 후 다시 실행하세요: podman rm -f <컨테이너> / podman volume rm <볼륨>"
+  fi
+  rm -f "$ENV_FILE" "$ADMIN_FILE"
+  if [ -f "$ENV_FILE" ] || [ -f "$ADMIN_FILE" ]; then
+    die 10 "$ENV_FILE 또는 $ADMIN_FILE 를 삭제하지 못했습니다. 폴더 쓰기 권한을 확인하고 다시 실행하세요."
+  fi
+  info "기존 컨테이너·볼륨·비밀값 파일을 모두 삭제했습니다."
+  if [ "${#PRESERVED[@]}" -gt 0 ]; then
+    info "보존되는 비비밀 설정: ${!PRESERVED[*]}"
+  fi
+fi
+
 # ------------------------------------------------------------- 비밀값 / .env
-step "3/6 비밀값과 $ENV_FILE 준비"
-# .gitignore 확인: .env와 최초 관리자 파일이 커밋되지 않아야 한다.
+step "5/8 비밀값과 $ENV_FILE 새로 생성"
 if [ -f .gitignore ]; then
   if ! grep -qE '^\.env\*\r?$' .gitignore && ! grep -qE '^deploy/compose/\.env\r?$' .gitignore; then
     warn ".gitignore에 .env 차단 규칙이 없어 추가합니다."
@@ -199,36 +437,35 @@ gen_admin_password() {
   done
   printf '%s\n' "$pw"
 }
-
-env_get() { # env_get <키> : .env에서 값 출력(없으면 빈 문자열)
-  [ -f "$ENV_FILE" ] || return 0
-  sed -n "s/^$1=//p" "$ENV_FILE" | tail -1
+port_of() { # port_of <키> <기본값> : 보존값 또는 새 .env 값 또는 기본값
+  local value="${PRESERVED[$1]:-}"
+  [ -n "$value" ] || value="$(env_get "$1")"
+  [ -n "$value" ] || value="$2"
+  printf '%s' "$value"
 }
 
-# 필수 키와 생성 방식. 기존 값이 있으면 절대 덮어쓰지 않는다.
-REQUIRED_KEYS="POSTGRES_PASSWORD REDIS_PASSWORD ES_PASSWORD MINIO_ROOT_USER MINIO_ROOT_PASSWORD CMS_AUTH_PASSWORD_PEPPER CMS_STORAGE_SIGNED_URL_SECRET AUTH_SECRET CMS_BOOTSTRAP_ADMIN_PASSWORD"
 NEW_ADMIN_PASSWORD=""
+ADMIN_USERID="${PRESERVED[CMS_BOOTSTRAP_ADMIN_USERID]:-admin}"
+FE_AUTHOR_PORT="$(port_of FE_AUTHOR_PORT 3001)"
+FE_PUBLISH_PORT="$(port_of FE_PUBLISH_PORT 3000)"
+API_AUTHOR_PORT="$(port_of API_AUTHOR_PORT 8081)"
+API_PUBLISH_PORT="$(port_of API_PUBLISH_PORT 8082)"
 if [ "$DRY_RUN" = "1" ]; then
-  if [ -f "$ENV_FILE" ]; then
-    info "[dry-run] 기존 $ENV_FILE 유지, 비어 있는 필수 키만 생성해 채웁니다."
-  else
-    info "[dry-run] $ENV_FILE 를 새로 만들고 비밀값을 자동 생성합니다(권한 600)."
-  fi
+  info "[dry-run] $ENV_FILE 를 새로 만들고 비밀값 9키를 전부 자동 생성합니다(권한 600)."
+  info "[dry-run] 최초 관리자 비밀번호도 새로 생성해 1회 표시하고 $ADMIN_FILE 에 저장합니다."
 else
   umask 077
-  if [ ! -f "$ENV_FILE" ]; then
-    {
-      echo "# Sunset CMS full-setup 자동 생성 파일. 커밋 금지, 외부 공유 금지."
-      echo "POSTGRES_USER=cms_user"
-      echo "CMS_BOOTSTRAP_ADMIN_USERID=admin"
-    } > "$ENV_FILE" || die 5 "$ENV_FILE 를 만들지 못했습니다. 폴더 쓰기 권한을 확인하세요."
-    info "$ENV_FILE 새로 생성"
-  else
-    info "기존 $ENV_FILE 유지(값은 덮어쓰지 않음)"
-  fi
+  {
+    echo "# Sunset CMS full-setup 자동 생성 파일. 커밋 금지, 외부 공유 금지."
+    for key in $PRESERVE_KEYS; do
+      if [ -n "${PRESERVED[$key]:-}" ]; then
+        echo "$key=${PRESERVED[$key]}"
+      fi
+    done
+    [ -n "${PRESERVED[POSTGRES_USER]:-}" ] || echo "POSTGRES_USER=cms_user"
+    [ -n "${PRESERVED[CMS_BOOTSTRAP_ADMIN_USERID]:-}" ] || echo "CMS_BOOTSTRAP_ADMIN_USERID=admin"
+  } > "$ENV_FILE" || die 5 "$ENV_FILE 를 만들지 못했습니다. 폴더 쓰기 권한을 확인하세요."
   for key in $REQUIRED_KEYS; do
-    current="$(env_get "$key")"
-    [ -n "$current" ] && continue
     case "$key" in
       MINIO_ROOT_USER)            value="sunsetadmin" ;;
       CMS_BOOTSTRAP_ADMIN_PASSWORD)
@@ -240,47 +477,31 @@ else
     if [ -z "$value" ]; then
       die 5 "비밀값 생성에 실패했습니다($key). openssl 설치 여부를 확인하세요."
     fi
-    if grep -q "^$key=" "$ENV_FILE"; then
-      # 빈 값으로 있는 줄을 채운다(임시 파일 경유, 원본 권한 유지)
-      tmp="$(mktemp)" || die 5 "임시 파일을 만들지 못했습니다."
-      sed "s|^$key=.*|$key=$value|" "$ENV_FILE" > "$tmp" && cat "$tmp" > "$ENV_FILE"
-      rm -f "$tmp"
-    else
-      printf '%s=%s\n' "$key" "$value" >> "$ENV_FILE"
-    fi
+    printf '%s=%s\n' "$key" "$value" >> "$ENV_FILE" \
+      || die 5 "$ENV_FILE 에 비밀값을 쓰지 못했습니다."
     info "$key 자동 생성"
   done
-  # 기본값이 있는 선택 키도 없으면 명시해 둔다(값이 있으면 유지).
-  grep -q '^POSTGRES_USER=' "$ENV_FILE" || echo "POSTGRES_USER=cms_user" >> "$ENV_FILE"
-  grep -q '^CMS_BOOTSTRAP_ADMIN_USERID=' "$ENV_FILE" || echo "CMS_BOOTSTRAP_ADMIN_USERID=admin" >> "$ENV_FILE"
   chmod 600 "$ENV_FILE" || warn "$ENV_FILE 권한을 600으로 바꾸지 못했습니다. 수동 실행: chmod 600 $ENV_FILE"
-
-  ADMIN_USERID="$(env_get CMS_BOOTSTRAP_ADMIN_USERID)"
-  [ -n "$ADMIN_USERID" ] || ADMIN_USERID="admin"
-  if [ -n "$NEW_ADMIN_PASSWORD" ]; then
-    {
-      echo "Sunset CMS 최초 관리자 계정 (full-setup 자동 생성)"
-      echo "관리자 포털: http://localhost:3001"
-      echo "공개 사이트: http://localhost:3000"
-      echo "아이디: $ADMIN_USERID"
-      echo "비밀번호: $NEW_ADMIN_PASSWORD"
-      echo "주의: 첫 로그인 시 비밀번호 변경이 강제됩니다. 변경 후 이 파일과"
-      echo "      $ENV_FILE 의 CMS_BOOTSTRAP_ADMIN_PASSWORD 를 삭제하세요."
-    } > "$ADMIN_FILE" || die 5 "$ADMIN_FILE 를 만들지 못했습니다."
-    chmod 600 "$ADMIN_FILE" || true
-  fi
+  {
+    echo "Sunset CMS 최초 관리자 계정 (full-setup 자동 생성)"
+    echo "관리자 포털: http://localhost:$FE_AUTHOR_PORT"
+    echo "공개 사이트: http://localhost:$FE_PUBLISH_PORT"
+    echo "아이디: $ADMIN_USERID"
+    echo "비밀번호: $NEW_ADMIN_PASSWORD"
+    echo "주의: 첫 로그인 시 비밀번호 변경이 강제됩니다. 변경 후 이 파일과"
+    echo "      $ENV_FILE 의 CMS_BOOTSTRAP_ADMIN_PASSWORD 를 삭제하세요."
+  } > "$ADMIN_FILE" || die 5 "$ADMIN_FILE 를 만들지 못했습니다."
+  chmod 600 "$ADMIN_FILE" || true
 fi
-ADMIN_USERID="${ADMIN_USERID:-admin}"
 
-# ------------------------------------------------------------ 빌드와 기동
-step "4/6 이미지 빌드와 전체 스택 기동 (처음에는 수 분 걸릴 수 있습니다)"
-info "서비스: postgres, redis, elasticsearch, minio(Silo), api-author, api-publish, worker, fe-author, fe-publish"
-if ! run "${COMPOSE_CMD[@]}" up -d --build; then
-  die 6 "빌드/기동에 실패했습니다. 위 오류를 확인하고, 로그는 다음으로 보세요: ${COMPOSE[*]} -f $COMPOSE_FILE --env-file $ENV_FILE logs --tail 100  (포트 3000/3001/8081/8082가 이미 사용 중인지도 확인하세요)"
+# ---------------------------------------------------------------- 전체 기동
+step "6/8 전체 스택 기동 (처음에는 수 분 걸릴 수 있습니다)"
+if ! run "${COMPOSE_CMD[@]}" up -d; then
+  die 6 "기동에 실패했습니다. 위 오류를 확인하고, 로그는 다음으로 보세요: ${COMPOSE[*]} -f $COMPOSE_FILE --env-file $ENV_FILE logs --tail 100  (포트 $FE_PUBLISH_PORT/$FE_AUTHOR_PORT/$API_AUTHOR_PORT/$API_PUBLISH_PORT 가 이미 사용 중인지도 확인하세요)"
 fi
 
 # ---------------------------------------------------------------- 헬스체크
-step "5/6 헬스체크 대기 (최대 ${HEALTH_TIMEOUT}초)"
+step "7/8 헬스체크 대기 (최대 ${HEALTH_TIMEOUT}초)"
 http_ok() {
   if command -v curl >/dev/null 2>&1; then
     curl -sf --max-time 5 "$1" >/dev/null 2>&1
@@ -291,16 +512,16 @@ http_ok() {
   fi
 }
 if [ "$DRY_RUN" = "1" ]; then
-  info "[dry-run] http://127.0.0.1:8081, 8082 (백엔드), http://localhost:3001, 3000 (프론트) 헬스체크를 기다립니다."
+  info "[dry-run] http://127.0.0.1:$API_AUTHOR_PORT, $API_PUBLISH_PORT (백엔드), http://localhost:$FE_AUTHOR_PORT, $FE_PUBLISH_PORT (프론트) 헬스체크를 기다립니다."
 elif ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
-  warn "curl/wget이 없어 헬스체크를 건너뜁니다. 브라우저에서 http://localhost:3001 접속으로 확인하세요."
+  warn "curl/wget이 없어 헬스체크를 건너뜁니다. 브라우저에서 http://localhost:$FE_AUTHOR_PORT 접속으로 확인하세요."
 else
   deadline=$(( $(date +%s) + HEALTH_TIMEOUT ))
   for url in \
-    "http://127.0.0.1:8081/actuator/health/liveness" \
-    "http://127.0.0.1:8082/actuator/health/liveness" \
-    "http://localhost:3001/api/health" \
-    "http://localhost:3000/api/health"; do
+    "http://127.0.0.1:$API_AUTHOR_PORT/actuator/health/liveness" \
+    "http://127.0.0.1:$API_PUBLISH_PORT/actuator/health/liveness" \
+    "http://localhost:$FE_AUTHOR_PORT/api/health" \
+    "http://localhost:$FE_PUBLISH_PORT/api/health"; do
     until http_ok "$url"; do
       if [ "$(date +%s)" -ge "$deadline" ]; then
         die 7 "헬스체크 시간 초과: $url 이 응답하지 않습니다. 상태 확인: ${COMPOSE[*]} -f $COMPOSE_FILE --env-file $ENV_FILE ps / logs --tail 100. 메모리 부족(Elasticsearch 포함 최소 8GB 권장)과 vm.max_map_count를 확인하세요."
@@ -312,7 +533,7 @@ else
 fi
 
 # ------------------------------------------- 마이그레이션·최초 관리자 확인
-step "6/6 DB 마이그레이션과 최초 관리자 확인"
+step "8/8 DB 마이그레이션과 최초 관리자 확인"
 if [ "$DRY_RUN" = "1" ]; then
   info "[dry-run] Flyway 이력과 관리자 계정($ADMIN_USERID) 존재를 DB에서 확인합니다."
 else
@@ -327,27 +548,26 @@ else
   info "Flyway 마이그레이션 정상(실패 0건)"
   admins="$(psql_q "SELECT COUNT(*) FROM cms_user WHERE userid = '$ADMIN_USERID' AND role_id = 'SUPER_ADMIN';")"
   if [ "$admins" != "1" ]; then
-    die 8 "최초 관리자 계정($ADMIN_USERID)을 확인하지 못했습니다(조회 결과: ${admins:-조회 불가}). cms_user가 이미 있으면 부트스트랩은 건너뛰어집니다. 기존 계정으로 로그인하거나, 초기화하려면 볼륨 삭제 후 재실행하세요(데이터 삭제 주의)."
+    die 8 "최초 관리자 계정($ADMIN_USERID)을 확인하지 못했습니다(조회 결과: ${admins:-조회 불가}). 로그 확인: ${COMPOSE[*]} -f $COMPOSE_FILE --env-file $ENV_FILE logs api-author --tail 100"
   fi
   info "최초 관리자 계정 확인: $ADMIN_USERID (SUPER_ADMIN)"
 fi
 
 # -------------------------------------------------------------------- 완료
 printf '\n============================================================\n'
-printf 'Sunset CMS 셋업 완료\n'
-printf '  공개 사이트 (publish): http://localhost:3000\n'
-printf '  관리자 포털 (author) : http://localhost:3001\n'
+printf 'Sunset CMS 셋업 완료 (초기화 후 새로 등록됨)\n'
+printf '  공개 사이트 (publish): http://localhost:%s\n' "$FE_PUBLISH_PORT"
+printf '  관리자 포털 (author) : http://localhost:%s\n' "$FE_AUTHOR_PORT"
 printf '  관리자 아이디        : %s\n' "$ADMIN_USERID"
 if [ "$DRY_RUN" = "1" ]; then
-  printf '  관리자 비밀번호      : [dry-run] 최초 생성 시 1회만 화면에 표시되고 %s 에 저장됩니다.\n' "$ADMIN_FILE"
-elif [ -n "$NEW_ADMIN_PASSWORD" ]; then
-  printf '  관리자 비밀번호      : %s  (최초 1회만 표시)\n' "$NEW_ADMIN_PASSWORD"
-  printf '  비밀번호 저장 파일   : %s (권한 600, 커밋 금지)\n' "$ADMIN_FILE"
+  printf '  관리자 비밀번호      : [dry-run] 새로 생성되어 1회만 화면에 표시되고 %s 에 저장됩니다.\n' "$ADMIN_FILE"
 else
-  printf '  관리자 비밀번호      : 기존 값 유지. 최초 생성 시 저장된 파일: %s\n' "$ADMIN_FILE"
+  printf '  관리자 비밀번호      : %s  (새로 생성, 이번 실행에서만 표시)\n' "$NEW_ADMIN_PASSWORD"
+  printf '  비밀번호 저장 파일   : %s (권한 600, 커밋 금지)\n' "$ADMIN_FILE"
 fi
 printf '  첫 로그인 시 비밀번호 변경이 강제됩니다. 변경 후 %s 와\n' "$ADMIN_FILE"
 printf '  %s 의 CMS_BOOTSTRAP_ADMIN_PASSWORD 를 삭제하세요.\n' "$ENV_FILE"
 printf '  종료: %s -f %s --env-file %s down\n' "${COMPOSE[*]}" "$COMPOSE_FILE" "$ENV_FILE"
+printf '  주의: full-setup을 다시 실행하면 기존 데이터가 모두 삭제되고 새로 등록됩니다.\n'
 printf '============================================================\n'
 exit 0

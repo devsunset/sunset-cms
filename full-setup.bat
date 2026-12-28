@@ -1,15 +1,23 @@
 @echo off
 rem Sunset CMS one-click full setup (Windows)
-rem Usage: double-click this file, or run: full-setup.bat [-DryRun]
+rem Usage: double-click this file, or run: full-setup.bat [-Yes] [-DryRun]
+rem WARNING: every run deletes existing Sunset CMS data (containers,
+rem volumes, secret .env, initial-admin file) and registers it fresh.
+rem Existing data asks for confirmation first (default: cancel);
+rem non-interactive runs abort unless -Yes is given.
 rem Installs Podman via winget, starts the Podman machine (WSL2),
-rem generates secrets, builds images and starts the full stack.
+rem builds images, resets data, generates secrets, starts the stack.
 rem See scripts\full-setup.ps1 for details and exit codes.
 setlocal
 cd /d "%~dp0"
 chcp 65001 >nul
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\full-setup.ps1" %*
 set "EXIT_CODE=%ERRORLEVEL%"
-if not "%EXIT_CODE%"=="0" (
+if "%EXIT_CODE%"=="9" (
+  echo.
+  echo [full-setup] Cancelled. Existing data was kept.
+  pause
+) else if not "%EXIT_CODE%"=="0" (
   echo.
   echo [full-setup] Failed with exit code %EXIT_CODE%. See the message above for the cause and next step.
   pause

@@ -539,12 +539,13 @@ jobs:
       - name: Bash syntax and ShellCheck
         run: |
           bash -n full-setup.sh
-          shellcheck full-setup.sh
+          bash -n .github/scripts/qa-full-setup.sh
+          shellcheck full-setup.sh .github/scripts/qa-full-setup.sh
 
       - name: Full-setup dry-run smoke test
         run: ./full-setup.sh --dry-run
 
-      - name: Full-setup stub journey (idempotency, failure guidance)
+      - name: Full-setup stub journey (reset, cancel, dry-run, failure guidance)
         run: bash .github/scripts/qa-full-setup.sh
 
       - name: PowerShell parse check
@@ -559,12 +560,35 @@ jobs:
       - name: PowerShell full-setup dry-run execution
         shell: pwsh
         run: |
-          ./scripts/full-setup.ps1 -DryRun
+          # 자식 pwsh로 실행해야 스크립트의 exit가 이 스텝을 끝내지 않는다.
+          & pwsh -NoProfile -File ./scripts/full-setup.ps1 -DryRun
           if ($LASTEXITCODE -ne 0) { Write-Host "dry-run exit=$LASTEXITCODE"; exit 1 }
           Write-Host 'full-setup.ps1 dry-run ok'
+
+      - name: PowerShell full-setup dry-run with existing state (reset plan only)
+        shell: pwsh
+        run: |
+          # 기존 .env/initial-admin.txt가 있는 상태에서 dry-run은 삭제 계획만
+          # 출력하고 파일을 바꾸지 않아야 한다(초기화 정책의 Windows 대칭 검증).
+          $envPath = 'deploy/compose/.env'
+          $adminPath = 'deploy/compose/initial-admin.txt'
+          Set-Content -Path $envPath -Value "POSTGRES_PASSWORD=ci-dummy`nFE_AUTHOR_PORT=13001" -NoNewline
+          Set-Content -Path $adminPath -Value 'ci-dummy' -NoNewline
+          $before = Get-Content $envPath -Raw
+          $out = & pwsh -NoProfile -File ./scripts/full-setup.ps1 -DryRun 2>&1 | Out-String
+          $code = $LASTEXITCODE
+          Write-Host $out
+          if ($code -ne 0) { Write-Host "dry-run exit=$code"; exit 1 }
+          if ($out -notmatch '삭제 계획') { Write-Host 'reset plan missing'; exit 1 }
+          if ($out -notmatch 'deploy/compose/\.env') { Write-Host 'env item missing'; exit 1 }
+          if ((Get-Content $envPath -Raw) -ne $before) { Write-Host 'dry-run modified .env'; exit 1 }
+          Remove-Item $envPath, $adminPath -Force
+          Write-Host 'full-setup.ps1 dry-run existing-state ok'
 
       - name: Batch launcher sanity check
         run: |
           test -f full-setup.bat
           grep -q 'scripts\\full-setup.ps1' full-setup.bat
+          grep -q '\-Yes' full-setup.bat
+          grep -q 'switch\]\$Yes' scripts/full-setup.ps1
           echo 'full-setup.bat ok'

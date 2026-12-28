@@ -179,12 +179,17 @@ full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 ```
 
 - 완료되면 공개 사이트 http://localhost:3000, 관리자 포털 http://localhost:3001
-  로 접속합니다. 최초 관리자 아이디는 `admin`, 비밀번호는 최초 실행 시 한 번만
-  화면에 표시되고 `deploy/compose/initial-admin.txt`(커밋 금지)에 저장됩니다.
-  첫 로그인 시 비밀번호 변경이 강제됩니다.
-- 이미 설치·실행 중이면 건너뛰고 기존 `deploy/compose/.env` 값은 유지하므로
-  몇 번을 다시 실행해도 안전합니다(멱등).
-- 실제 설치 없이 단계만 확인하려면 `./full-setup.sh --dry-run`
+  로 접속합니다. 최초 관리자 아이디는 `admin`, 비밀번호는 실행할 때마다 새로
+  생성되어 한 번만 화면에 표시되고 `deploy/compose/initial-admin.txt`(커밋 금지)에
+  저장됩니다. 첫 로그인 시 비밀번호 변경이 강제됩니다.
+- **주의: full-setup은 초기화 설치입니다.** 실행할 때마다 기존 Sunset CMS
+  데이터(컨테이너, 볼륨 4개, 비밀값 `deploy/compose/.env`, 최초 관리자 파일)를
+  모두 지우고 새로 등록합니다. 기존 데이터가 있으면 삭제 직전에 확인을 묻고
+  (기본값: 취소), 비대화형 실행은 `--yes`(Windows `-Yes`) 없이는 중단됩니다.
+  최초 설치는 확인 없이 진행합니다. 이미지 빌드가 실패하면 기존 데이터는
+  그대로이며, `.env`의 비비밀 설정(포트, `IMAGE_TAG` 등)만 보존됩니다.
+  자세한 내용은 `docs/install/development-podman.md`의 초기화 절을 보세요.
+- 실제 설치 없이 단계와 삭제 계획만 확인하려면 `./full-setup.sh --dry-run`
   (Windows: `full-setup.bat -DryRun`).
 - 종료: `podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env down`
 - 수동 설치·운영(단일 서버 Quadlet, Kubernetes Helm)은 `docs/install/`을 보세요.

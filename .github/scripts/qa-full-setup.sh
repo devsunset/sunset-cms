@@ -1,56 +1,138 @@
 #!/usr/bin/env bash
 # full-setup.sh 고객 관점 검증 (스텁 기반, 실제 Podman/Windows 없이 실행).
 #
-# 검증 항목:
-#   1) 빈 환경 첫 실행: .env 자동 생성, 비밀값 길이가 실제 정책과 일치
-#      (페퍼/기타 64자 hex, 최초 관리자 비밀번호 20자), initial-admin.txt 생성,
-#      완료 안내에 접속 주소/아이디/비밀번호 변경 안내 포함.
-#   2) 재실행 멱등성: .env 내용 불변, 관리자 비밀번호 재표시 없음, 종료 코드 0.
-#   3) 포트 충돌 등으로 compose up 실패 시: 종료 코드 6 + 포트 확인 안내.
-#   4) 헬스체크 시간 초과 시: 종료 코드 7 + 메모리/vm.max_map_count 안내.
-#   5) --dry-run: 파일 생성 없이 종료 코드 0.
+# 초기화 정책 검증 항목:
+#   1) 빈 환경 첫 실행: 확인 없이 진행, .env 자동 생성, 비밀값 길이가 실제
+#      정책과 일치(페퍼/기타 64자 hex, 최초 관리자 비밀번호 20자),
+#      initial-admin.txt 생성, 완료 안내에 접속 주소/비밀번호 변경 안내 포함.
+#   2) --dry-run(최초/기존 상태): 삭제 계획만 출력, 파일·볼륨 불변.
+#   3) 기존 상태 재실행 비대화형(--yes 없음): 종료 코드 9, 기존 데이터 유지.
+#   4) 기존 상태 재실행 대화형 취소(n): 종료 코드 9, 빌드는 했지만 삭제 없음.
+#   5) 빌드 실패(--yes): 종료 코드 6, 기존 .env·볼륨 유지(down 미실행).
+#   6) 볼륨 잔존(down -v 후에도 삭제 불가): 종료 코드 10, .env 유지,
+#      새 비밀값 미생성.
+#   7) 기존 상태 재실행(--yes): 비밀값 전부 교체, 관리자 비밀번호 재표시,
+#      비비밀 허용목록(포트/IMAGE_TAG)만 보존, 빌드 -> down -v -> up 순서.
+#   8) 기동 실패: 종료 코드 6 + 포트 확인 안내.
+#   9) 헬스체크 시간 초과: 종료 코드 7 + 메모리/vm.max_map_count 안내.
+#  10) 대화형 확인(y): 초기화 진행, 비밀값 교체.
 #
 # 실제 컨테이너 기동과 Windows(full-setup.bat/ps1) 실행은 이 스크립트 범위 밖이다.
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 FAILURES=0
-pass() { echo "PASS: $1"; }
-fail() { echo "FAIL: $1"; FAILURES=$((FAILURES + 1)); }
+CHECKS=0
+pass() { CHECKS=$((CHECKS + 1)); echo "PASS: $1"; }
+fail() { CHECKS=$((CHECKS + 1)); echo "FAIL: $1"; FAILURES=$((FAILURES + 1)); }
+check_code() { # <기대> <설명>
+  if [ "$CODE" = "$1" ]; then pass "$2 (종료 코드 $CODE)"; else fail "$2 (종료 코드 $CODE, 기대 $1)"; fi
+}
+check_contains() { # <설명> <부분 문자열>
+  case "$OUT" in *"$2"*) pass "$1" ;; *) fail "$1 (출력에 없음: $2)" ;; esac
+}
+check_not_contains() { # <설명> <부분 문자열>
+  case "$OUT" in *"$2"*) fail "$1 (출력에 있음: $2)" ;; *) pass "$1" ;; esac
+}
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-mkdir -p "$WORK/repo/deploy/compose" "$WORK/bin"
+mkdir -p "$WORK/repo/deploy/compose" "$WORK/bin" "$WORK/state"
 cp "$ROOT/full-setup.sh" "$WORK/repo/full-setup.sh"
 echo "# stub compose" > "$WORK/repo/deploy/compose/compose.yaml"
+: > "$WORK/state/volumes"
+: > "$WORK/state/containers"
+: > "$WORK/state/log"
+export QA_STUB_STATE="$WORK/state"
 
-# --- 스텁: podman / curl / sudo / sysctl ---
+# --- 스텁: podman(상태형) / curl / sudo / sysctl ---
 cat > "$WORK/bin/podman" <<'STUB'
 #!/usr/bin/env bash
-# QA 스텁. QA_STUB_UP_FAIL=1 이면 compose up 실패, psql 질의는 고정 응답.
-for a in "$@"; do
-  case "$a" in
-    --version) echo "podman version 5.0.0 (stub)"; exit 0 ;;
-  esac
-done
-if [ "${1:-}" = "compose" ]; then
-  shift
-  case " $* " in
-    *" version "*) echo "podman-compose version 1.0.0 (stub)"; exit 0 ;;
-    *" up "*) [ "${QA_STUB_UP_FAIL:-0}" = "1" ] && { echo "stub: port already allocated" >&2; exit 1; }; exit 0 ;;
-    *" exec "*)
-      case " $* " in
-        *flyway_schema_history*) echo "0" ;;
-        *cms_user*) echo "1" ;;
-        *) echo "" ;;
+# QA 스텁. 볼륨/컨테이너 상태를 $QA_STUB_STATE 파일로 흉내 낸다.
+# QA_STUB_BUILD_FAIL / QA_STUB_UP_FAIL / QA_STUB_DOWN_KEEP_VOLUME /
+# QA_STUB_VOLUME_RM_FAIL 로 실패 경로를 강제한다.
+STATE="${QA_STUB_STATE:?}"
+echo "podman $*" >> "$STATE/log"
+remove_line() { # <파일> <값>
+  grep -vx "$2" "$1" > "$1.tmp" 2>/dev/null || true
+  mv "$1.tmp" "$1"
+}
+case "${1:-}" in
+  --version) echo "podman version 5.0.0 (stub)"; exit 0 ;;
+  volume)
+    case "${2:-}" in
+      exists) grep -qx "${3:-}" "$STATE/volumes" ;;
+      rm)
+        [ "${QA_STUB_VOLUME_RM_FAIL:-0}" = "1" ] && { echo "stub: volume in use" >&2; exit 1; }
+        remove_line "$STATE/volumes" "${3:-}"
+        ;;
+      ls) cat "$STATE/volumes" ;;
+      *) exit 0 ;;
+    esac
+    exit $?
+    ;;
+  ps) cat "$STATE/containers"; exit 0 ;;
+  rm) remove_line "$STATE/containers" "${@: -1}"; exit 0 ;;
+  compose)
+    shift
+    env_file=""
+    sub=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        -f) shift 2 ;;
+        --env-file) env_file="$2"; shift 2 ;;
+        *) sub="$1"; shift; break ;;
       esac
-      exit 0 ;;
-  esac
-fi
-exit 0
+    done
+    case "$sub" in
+      version) echo "podman-compose version 1.0.0 (stub)"; exit 0 ;;
+      build|pull|down|up)
+        if [ -n "$env_file" ] && [ ! -f "$env_file" ]; then
+          echo "stub: env file missing: $env_file" >&2; exit 1
+        fi
+        ;;
+    esac
+    case "$sub" in
+      build)
+        [ "${QA_STUB_BUILD_FAIL:-0}" = "1" ] && { echo "stub: build failed" >&2; exit 1; }
+        exit 0 ;;
+      pull) exit 0 ;;
+      down)
+        : > "$STATE/containers"
+        case " $* " in
+          *" -v "*)
+            if [ "${QA_STUB_DOWN_KEEP_VOLUME:-0}" = "1" ]; then
+              head -1 "$STATE/volumes" > "$STATE/volumes.tmp"
+              mv "$STATE/volumes.tmp" "$STATE/volumes"
+            else
+              : > "$STATE/volumes"
+            fi
+            ;;
+        esac
+        exit 0 ;;
+      up)
+        printf '%s\n' sunset-cms_postgres-data sunset-cms_redis-data \
+          sunset-cms_es-data sunset-cms_minio-data > "$STATE/volumes"
+        printf '%s\n' sunset-cms-postgres-1 sunset-cms-api-author-1 \
+          sunset-cms-fe-author-1 > "$STATE/containers"
+        [ "${QA_STUB_UP_FAIL:-0}" = "1" ] && { echo "stub: port already allocated" >&2; exit 1; }
+        exit 0 ;;
+      exec)
+        case " $* " in
+          *flyway_schema_history*) echo "0" ;;
+          *cms_user*) echo "1" ;;
+          *) echo "" ;;
+        esac
+        exit 0 ;;
+      *) exit 0 ;;
+    esac
+    ;;
+  *) exit 0 ;;
+esac
 STUB
 cat > "$WORK/bin/curl" <<'STUB'
 #!/usr/bin/env bash
+echo "curl $*" >> "${QA_STUB_STATE:?}/log"
 [ "${QA_STUB_HEALTH_FAIL:-0}" = "1" ] && exit 7
 exit 0
 STUB
@@ -59,20 +141,49 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$WORK/bin/sysctl"
 chmod +x "$WORK/bin/"*
 export PATH="$WORK/bin:$PATH"
 
-run_setup() { # <추가 env...> -> stdout+stderr는 $OUT, 종료코드는 $CODE
-  OUT="$(cd "$WORK/repo" && env "$@" bash full-setup.sh 2>&1)"
+OUT=""
+CODE=0
+run_setup() { # <full-setup 인자...> (비대화형: stdin=/dev/null)
+  : > "$WORK/state/log"
+  OUT="$(cd "$WORK/repo" && bash full-setup.sh "$@" </dev/null 2>&1)"
+  CODE=$?
+}
+run_setup_env() { # <env 대입...> -- <full-setup 인자...>
+  local envs=()
+  while [ "$1" != "--" ]; do envs+=("$1"); shift; done
+  shift
+  : > "$WORK/state/log"
+  OUT="$(cd "$WORK/repo" && env "${envs[@]}" bash full-setup.sh "$@" </dev/null 2>&1)"
+  CODE=$?
+}
+run_setup_pty() { # <입력 한 줄> : 대화형(pty)으로 실행
+  : > "$WORK/state/log"
+  OUT="$(printf '%s\n' "$1" | script -qec "cd '$WORK/repo' && bash full-setup.sh" /dev/null 2>&1)"
   CODE=$?
 }
 env_val() { sed -n "s/^$1=//p" "$WORK/repo/deploy/compose/.env" | tail -1; }
+log_has() { grep -q "$1" "$WORK/state/log"; }
+log_line() { grep -n "$1" "$WORK/state/log" | head -1 | cut -d: -f1; }
+snapshot_env() { cp "$WORK/repo/deploy/compose/.env" "$WORK/env.before"; }
+env_unchanged() { cmp -s "$WORK/env.before" "$WORK/repo/deploy/compose/.env"; }
 
-# 5) dry-run 먼저: 파일이 생기지 않아야 한다
-OUT="$(cd "$WORK/repo" && bash full-setup.sh --dry-run 2>&1)"; CODE=$?
-[ "$CODE" = "0" ] && pass "dry-run 종료 코드 0" || fail "dry-run 종료 코드 $CODE"
+# --- 도움말/사용법 ---
+OUT="$(cd "$WORK/repo" && bash full-setup.sh --help 2>&1)"; CODE=$?
+check_code 0 "--help"
+check_contains "--help에 --yes 안내" "--yes"
+OUT="$(cd "$WORK/repo" && bash full-setup.sh --bogus 2>&1)"; CODE=$?
+check_code 2 "알 수 없는 옵션"
+
+# --- 2) dry-run(최초): 파일이 생기지 않아야 한다 ---
+run_setup --dry-run
+check_code 0 "dry-run(최초)"
 [ ! -f "$WORK/repo/deploy/compose/.env" ] && pass "dry-run은 .env를 만들지 않음" || fail "dry-run이 .env를 만들었음"
+check_contains "dry-run 초기화 경고 배너" "초기화 설치"
+check_contains "dry-run 최초 설치 안내" "최초 설치"
 
-# 1) 빈 환경 첫 실행
+# --- 1) 빈 환경 첫 실행(비대화형, 확인 없이) ---
 run_setup
-[ "$CODE" = "0" ] && pass "첫 실행 종료 코드 0" || { fail "첫 실행 종료 코드 $CODE"; echo "$OUT" | tail -20; }
+check_code 0 "첫 실행"
 [ -f "$WORK/repo/deploy/compose/.env" ] && pass ".env 자동 생성" || fail ".env 없음"
 for key in POSTGRES_PASSWORD REDIS_PASSWORD ES_PASSWORD MINIO_ROOT_PASSWORD \
            CMS_AUTH_PASSWORD_PEPPER CMS_STORAGE_SIGNED_URL_SECRET AUTH_SECRET; do
@@ -81,30 +192,111 @@ for key in POSTGRES_PASSWORD REDIS_PASSWORD ES_PASSWORD MINIO_ROOT_PASSWORD \
 done
 v="$(env_val CMS_BOOTSTRAP_ADMIN_PASSWORD)"
 [ "${#v}" = "20" ] && pass "최초 관리자 비밀번호 길이 20" || fail "최초 관리자 비밀번호 길이 ${#v} (기대 20)"
-case "$OUT" in *"http://localhost:3001"*) pass "완료 안내에 관리자 포털 주소" ;; *) fail "완료 안내에 관리자 포털 주소 없음" ;; esac
-case "$OUT" in *"비밀번호 변경이 강제"*) pass "완료 안내에 비밀번호 강제 변경 안내" ;; *) fail "강제 변경 안내 없음" ;; esac
+check_contains "완료 안내에 관리자 포털 주소" "http://localhost:3001"
+check_contains "완료 안내에 비밀번호 강제 변경 안내" "비밀번호 변경이 강제"
+check_contains "완료 안내에 재실행 초기화 주의" "다시 실행하면 기존 데이터가 모두 삭제"
 [ -f "$WORK/repo/deploy/compose/initial-admin.txt" ] && pass "initial-admin.txt 생성" || fail "initial-admin.txt 없음"
 perm="$(stat -c '%a' "$WORK/repo/deploy/compose/.env" 2>/dev/null || echo '?')"
 [ "$perm" = "600" ] && pass ".env 권한 600" || fail ".env 권한 $perm (기대 600)"
+[ "$(wc -l < "$WORK/state/volumes")" = "4" ] && pass "볼륨 4개 생성" || fail "볼륨 개수 $(wc -l < "$WORK/state/volumes")"
+log_has "compose .* build" && pass "첫 실행 빌드 수행" || fail "첫 실행 빌드 없음"
+log_has " down " && fail "첫 실행에서 down 실행됨" || pass "첫 실행은 down 없이 진행"
 
-# 2) 재실행 멱등성
-cp "$WORK/repo/deploy/compose/.env" "$WORK/env.before"
+# 비비밀 허용목록과 허용목록 밖 키를 심어 둔다.
+printf 'FE_AUTHOR_PORT=13001\nIMAGE_TAG=qa-tag\nUNKNOWN_CUSTOM=drop-me\n' \
+  >> "$WORK/repo/deploy/compose/.env"
+snapshot_env
+OLD_POSTGRES_PW="$(env_val POSTGRES_PASSWORD)"
+OLD_ADMIN_PW="$(env_val CMS_BOOTSTRAP_ADMIN_PASSWORD)"
+
+# --- 2) dry-run(기존 상태): 삭제 계획만, 불변 ---
+run_setup --dry-run
+check_code 0 "dry-run(기존 상태)"
+check_contains "dry-run 삭제 계획에 볼륨 열거" "sunset-cms_postgres-data"
+check_contains "dry-run 삭제 계획에 .env 열거" "비밀값 파일: deploy/compose/.env"
+check_contains "dry-run 보존 설정 안내" "보존되는 비비밀 설정"
+env_unchanged && pass "dry-run 후 .env 불변" || fail "dry-run 후 .env가 바뀜"
+[ "$(wc -l < "$WORK/state/volumes")" = "4" ] && pass "dry-run 후 볼륨 유지" || fail "dry-run 후 볼륨이 바뀜"
+
+# --- 3) 비대화형 재실행(--yes 없음): 중단, 유지 ---
 run_setup
-[ "$CODE" = "0" ] && pass "재실행 종료 코드 0" || fail "재실행 종료 코드 $CODE"
-cmp -s "$WORK/env.before" "$WORK/repo/deploy/compose/.env" \
-  && pass "재실행해도 .env 불변(멱등)" || fail "재실행 시 .env가 바뀜"
-case "$OUT" in *"기존 값 유지"*) pass "재실행 시 기존 비밀번호 유지 안내" ;; *) fail "재실행 안내 문구 없음" ;; esac
+check_code 9 "비대화형 재실행(--yes 없음) 중단"
+check_contains "비대화형 중단 안내에 --yes" "--yes"
+env_unchanged && pass "비대화형 중단 후 .env 불변" || fail "비대화형 중단 후 .env가 바뀜"
+log_has " down " && fail "비대화형 중단인데 down 실행됨" || pass "비대화형 중단 시 down 미실행"
 
-# 3) compose up 실패(포트 충돌 가정)
-run_setup QA_STUB_UP_FAIL=1
-[ "$CODE" = "6" ] && pass "up 실패 시 종료 코드 6" || fail "up 실패 시 종료 코드 $CODE (기대 6)"
-case "$OUT" in *"포트 3000/3001/8081/8082"*) pass "up 실패 안내에 포트 확인 문구" ;; *) fail "up 실패 안내에 포트 문구 없음" ;; esac
+# --- 4) 대화형 취소(n): 빌드 후 프롬프트에서 취소 ---
+run_setup_pty "n"
+check_code 9 "대화형 취소(n)"
+check_contains "취소 안내" "사용자가 취소"
+env_unchanged && pass "취소 후 .env 불변" || fail "취소 후 .env가 바뀜"
+log_has "compose .* build" && pass "취소 전 빌드 수행(삭제 전 빌드 순서)" || fail "취소 전 빌드 없음"
+log_has " down " && fail "취소했는데 down 실행됨" || pass "취소 시 down 미실행"
 
-# 4) 헬스체크 시간 초과
-run_setup QA_STUB_HEALTH_FAIL=1 FULL_SETUP_TIMEOUT=3
-[ "$CODE" = "7" ] && pass "헬스체크 초과 시 종료 코드 7" || fail "헬스체크 초과 시 종료 코드 $CODE (기대 7)"
-case "$OUT" in *"8GB"*) pass "헬스체크 안내에 메모리(8GB) 문구" ;; *) fail "헬스체크 안내에 메모리 문구 없음" ;; esac
-case "$OUT" in *"vm.max_map_count"*) pass "헬스체크 안내에 vm.max_map_count 문구" ;; *) fail "vm.max_map_count 문구 없음" ;; esac
+# --- 5) 빌드 실패(--yes): 기존 데이터 보존 ---
+run_setup_env QA_STUB_BUILD_FAIL=1 -- --yes
+check_code 6 "빌드 실패"
+check_contains "빌드 실패 시 기존 데이터 보존 안내" "기존 데이터는 삭제하지 않았습니다"
+env_unchanged && pass "빌드 실패 후 .env 불변" || fail "빌드 실패 후 .env가 바뀜"
+[ "$(wc -l < "$WORK/state/volumes")" = "4" ] && pass "빌드 실패 후 볼륨 유지" || fail "빌드 실패 후 볼륨이 바뀜"
+log_has " down " && fail "빌드 실패인데 down 실행됨" || pass "빌드 실패 시 down 미실행"
 
-echo "qa-full-setup failures=$FAILURES"
+# --- 6) 볼륨 잔존: 새 비밀값 생성 전 중단, .env 유지 ---
+run_setup_env QA_STUB_DOWN_KEEP_VOLUME=1 QA_STUB_VOLUME_RM_FAIL=1 -- --yes
+check_code 10 "볼륨 잔존 시 중단"
+check_contains "볼륨 잔존 안내" "새 비밀값을 만들지 않고 중단"
+env_unchanged && pass "볼륨 잔존 중단 후 .env 불변" || fail "볼륨 잔존 중단 후 .env가 바뀜"
+
+# --- 7) --yes 재실행: 초기화 후 새로 등록 ---
+run_setup --yes
+check_code 0 "--yes 재실행 초기화"
+[ "$(env_val POSTGRES_PASSWORD)" != "$OLD_POSTGRES_PW" ] \
+  && pass "재실행 시 비밀값 교체" || fail "재실행해도 비밀값이 그대로"
+NEW_ADMIN_PW="$(env_val CMS_BOOTSTRAP_ADMIN_PASSWORD)"
+[ "$NEW_ADMIN_PW" != "$OLD_ADMIN_PW" ] \
+  && pass "재실행 시 관리자 비밀번호 교체" || fail "재실행해도 관리자 비밀번호가 그대로"
+check_contains "새 관리자 비밀번호 표시" "$NEW_ADMIN_PW"
+[ "$(env_val FE_AUTHOR_PORT)" = "13001" ] \
+  && pass "비비밀 허용목록(FE_AUTHOR_PORT) 보존" || fail "FE_AUTHOR_PORT 보존 실패"
+[ "$(env_val IMAGE_TAG)" = "qa-tag" ] \
+  && pass "비비밀 허용목록(IMAGE_TAG) 보존" || fail "IMAGE_TAG 보존 실패"
+[ -z "$(env_val UNKNOWN_CUSTOM)" ] \
+  && pass "허용목록 밖 키는 버림" || fail "허용목록 밖 키가 남음"
+check_contains "보존 포트 기준 완료 안내" "http://localhost:13001"
+grep -q "13001" "$WORK/state/log" \
+  && pass "보존 포트 기준 헬스체크" || fail "헬스체크 포트가 보존값을 따르지 않음"
+[ "$(wc -l < "$WORK/state/volumes")" = "4" ] && pass "초기화 후 볼륨 4개 재생성" || fail "초기화 후 볼륨 개수 이상"
+build_at="$(log_line 'compose .* build')"
+down_at="$(log_line ' down ')"
+up_at="$(log_line ' up ')"
+if [ -n "$build_at" ] && [ -n "$down_at" ] && [ -n "$up_at" ] \
+   && [ "$build_at" -lt "$down_at" ] && [ "$down_at" -lt "$up_at" ]; then
+  pass "순서: 빌드 -> down -v -> up"
+else
+  fail "순서 이상 (build=$build_at down=$down_at up=$up_at)"
+fi
+grep -q "$NEW_ADMIN_PW" "$WORK/repo/deploy/compose/initial-admin.txt" \
+  && pass "initial-admin.txt 새 비밀번호로 재생성" || fail "initial-admin.txt 재생성 실패"
+
+# --- 8) 기동 실패(포트 충돌 가정) ---
+run_setup_env QA_STUB_UP_FAIL=1 -- --yes
+check_code 6 "up 실패"
+check_contains "up 실패 안내에 포트 확인 문구" "포트 3000/13001/8081/8082"
+
+# --- 9) 헬스체크 시간 초과 ---
+run_setup_env QA_STUB_HEALTH_FAIL=1 FULL_SETUP_TIMEOUT=3 -- --yes
+check_code 7 "헬스체크 초과"
+check_contains "헬스체크 안내에 메모리(8GB) 문구" "8GB"
+check_contains "헬스체크 안내에 vm.max_map_count 문구" "vm.max_map_count"
+
+# --- 10) 대화형 확인(y): 초기화 진행 ---
+snapshot_env
+OLD_POSTGRES_PW="$(env_val POSTGRES_PASSWORD)"
+run_setup_pty "y"
+check_code 0 "대화형 확인(y) 초기화"
+[ "$(env_val POSTGRES_PASSWORD)" != "$OLD_POSTGRES_PW" ] \
+  && pass "대화형 확인 후 비밀값 교체" || fail "대화형 확인 후에도 비밀값이 그대로"
+check_not_contains "기존 비밀번호 유지 안내 없음" "기존 값 유지"
+
+echo "qa-full-setup checks=$CHECKS failures=$FAILURES"
 [ "$FAILURES" -eq 0 ]

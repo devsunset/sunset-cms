@@ -4,26 +4,38 @@
 .DESCRIPTION
   git clone 후 저장소 루트의 full-setup.bat 를 실행하면 이 스크립트가 호출됩니다.
   하는 일: winget으로 Podman 설치 -> podman machine init/start (WSL2)
-           -> 비밀값 자동 생성(deploy/compose/.env) -> 이미지 빌드
-           -> 전체 스택 기동(author/publish/worker + PostgreSQL/Redis/
-              Elasticsearch/Silo) -> DB 마이그레이션·최초 관리자 확인
-           -> 헬스체크 대기 -> 접속 주소와 관리자 계정 안내
-  멱등성: 이미 설치/실행 중이면 건너뛰고, 기존 .env 값은 유지합니다.
+           -> 이미지 빌드 -> 기존 데이터 초기화
+           -> 비밀값 자동 생성(deploy/compose/.env) -> 전체 스택 기동
+              (author/publish/worker + PostgreSQL/Redis/Elasticsearch/Silo)
+           -> 헬스체크 대기 -> DB 마이그레이션·최초 관리자 확인
+           -> 접속 주소와 관리자 계정 안내
+  초기화 정책: 실행할 때마다 기존 Sunset CMS 데이터(컨테이너, 볼륨 4개,
+    비밀값 .env, 최초 관리자 파일)를 모두 지우고 새로 등록합니다.
+    기존 데이터가 있으면 삭제 직전에 확인을 묻고(기본값: 취소),
+    비대화형 실행은 -Yes 없이는 중단됩니다. 최초 설치(기존 상태 없음)는
+    확인 없이 진행합니다. 이미지 빌드가 실패하면 기존 데이터는 그대로입니다.
+    .env의 비비밀 설정(포트, IMAGE_TAG 등 허용목록)만 보존하고 비밀값은
+    전부 새로 생성합니다.
 .PARAMETER DryRun
-  실제 설치/변경 없이 수행할 단계만 출력합니다.
+  실제 설치/변경 없이 수행할 단계와 삭제 계획만 출력합니다.
+.PARAMETER Yes
+  기존 데이터 삭제 확인을 생략합니다(비대화형 실행용).
 .NOTES
   종료 코드: 0 성공, 2 사용법 오류, 3 Podman/WSL2 설치 실패,
              4 compose 제공자 없음, 5 비밀값/.env 실패,
-             6 빌드/기동 실패, 7 헬스체크 시간 초과, 8 관리자 확인 실패
+             6 빌드/기동 실패, 7 헬스체크 시간 초과, 8 관리자 확인 실패,
+             9 삭제 확인 없음/사용자 취소(기존 데이터 유지),
+             10 초기화 실패(볼륨 등 잔존, 새 비밀값 미생성)
   사전 요구: Windows 10 21H2+/11, WSL2(없으면 안내 후 중단), winget.
   Podman 설치 자체는 관리자 권한이 필요 없지만, WSL2 최초 설치는
   관리자 PowerShell에서 'wsl --install' 후 재부팅이 필요합니다.
 #>
 [CmdletBinding()]
-param([switch]$DryRun)
+param([switch]$DryRun, [switch]$Yes)
 
 $ErrorActionPreference = 'Continue'
 if ($env:FULL_SETUP_DRY_RUN -eq '1') { $DryRun = $true }
+if ($env:FULL_SETUP_YES -eq '1') { $Yes = $true }
 
 $RootDir = Split-Path -Parent $PSScriptRoot
 Set-Location $RootDir
@@ -32,11 +44,26 @@ $EnvFile = 'deploy/compose/.env'
 $AdminFile = 'deploy/compose/initial-admin.txt'
 $HealthTimeout = 900
 if ($env:FULL_SETUP_TIMEOUT) { $HealthTimeout = [int]$env:FULL_SETUP_TIMEOUT }
+$VolumeBases = @('postgres-data', 'redis-data', 'es-data', 'minio-data')
+$RequiredKeys = @('POSTGRES_PASSWORD', 'REDIS_PASSWORD', 'ES_PASSWORD', 'MINIO_ROOT_USER',
+    'MINIO_ROOT_PASSWORD', 'CMS_AUTH_PASSWORD_PEPPER', 'CMS_STORAGE_SIGNED_URL_SECRET',
+    'AUTH_SECRET', 'CMS_BOOTSTRAP_ADMIN_PASSWORD')
+# 초기화해도 보존하는 비비밀 설정. 비밀값과 그 외 키는 전부 버린다.
+$PreserveKeys = @('POSTGRES_USER', 'CMS_BOOTSTRAP_ADMIN_USERID', 'POSTGRES_PORT', 'REDIS_PORT',
+    'ES_PORT', 'MINIO_PORT', 'MINIO_CONSOLE_PORT', 'API_AUTHOR_PORT', 'API_PUBLISH_PORT',
+    'FE_AUTHOR_PORT', 'FE_PUBLISH_PORT', 'IMAGE_TAG', 'SPRING_PROFILES_ACTIVE',
+    'STORAGE_CLOUD_BUCKET', 'AUTH_URL')
+$PortKeys = @('POSTGRES_PORT', 'REDIS_PORT', 'ES_PORT', 'MINIO_PORT', 'MINIO_CONSOLE_PORT',
+    'API_AUTHOR_PORT', 'API_PUBLISH_PORT', 'FE_AUTHOR_PORT', 'FE_PUBLISH_PORT')
+$script:BuildEnvTmp = ''
 
 function Step($msg) { Write-Host "`n==> $msg" }
 function Info($msg) { Write-Host "    $msg" }
 function Warn($msg) { Write-Host "[주의] $msg" -ForegroundColor Yellow }
 function Die($code, $msg) {
+    if ($script:BuildEnvTmp -and (Test-Path $script:BuildEnvTmp)) {
+        Remove-Item $script:BuildEnvTmp -Force -ErrorAction SilentlyContinue
+    }
     Write-Host "`n[실패] $msg" -ForegroundColor Red
     exit $code
 }
@@ -66,14 +93,36 @@ function Add-KnownToolPaths {
         }
     }
 }
+function Get-EnvValue($Text, $Key) {
+    if ($Text -match "(?m)^$Key=(.*)$") { return $Matches[1].Trim() }
+    return ''
+}
+function Read-EnvText {
+    if (Test-Path $EnvFile) {
+        return [System.IO.File]::ReadAllText((Join-Path $RootDir $EnvFile))
+    }
+    return ''
+}
+function Write-Utf8NoBom($Path, $Text) {
+    # compose 파서가 BOM/CR에 민감하므로 BOM 없는 UTF-8 + LF로 쓴다.
+    $enc = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText((Join-Path $RootDir $Path), ($Text -replace "`r`n", "`n"), $enc)
+}
 
 if (-not (Test-Path $ComposeFile)) {
     Die 2 "저장소 루트에서 실행해야 합니다($ComposeFile 를 찾을 수 없음). git clone 한 폴더에서 full-setup.bat 를 실행하세요."
 }
-if ($DryRun) { Info '드라이런 모드: 실제 설치/변경 없이 단계만 출력합니다.' }
+Write-Host '============================================================'
+Write-Host '[경고] Sunset CMS full-setup은 초기화 설치입니다.'
+Write-Host '  실행할 때마다 기존 Sunset CMS 데이터(컨테이너, 볼륨 4개,'
+Write-Host "  비밀값 $EnvFile, 최초 관리자 파일)를 모두 지우고 새로 등록합니다."
+Write-Host '  기존 데이터가 있으면 삭제 직전에 확인을 묻습니다(기본값: 취소).'
+Write-Host '  비대화형 실행은 -Yes 없이는 중단됩니다.'
+Write-Host '============================================================'
+if ($DryRun) { Info '드라이런 모드: 실제 설치/변경 없이 단계와 삭제 계획만 출력합니다.' }
 
 # ------------------------------------------------------------------ WSL2 확인
-Step '1/7 WSL2 확인'
+Step '1/9 WSL2 확인'
 $wslOk = $false
 if (Test-Cmd 'wsl') {
     & wsl --status *> $null
@@ -88,7 +137,7 @@ if ($wslOk) {
 }
 
 # ---------------------------------------------------------------- Podman 설치
-Step '2/7 Podman 확인'
+Step '2/9 Podman 확인'
 Refresh-Path
 Add-KnownToolPaths
 if (Test-Cmd 'podman') {
@@ -100,20 +149,16 @@ if (Test-Cmd 'podman') {
         Die 3 'winget을 찾을 수 없습니다. Microsoft Store에서 "앱 설치 관리자(App Installer)"를 설치하거나 https://podman.io 에서 Podman을 직접 설치한 뒤 다시 실행하세요.'
     }
     Info 'winget으로 Podman을 설치합니다(RedHat.Podman).'
-    if ($DryRun) {
-        Info '[dry-run] winget install --id RedHat.Podman -e --accept-source-agreements --accept-package-agreements'
-    } else {
-        & winget install --id RedHat.Podman -e --accept-source-agreements --accept-package-agreements
-        Refresh-Path
-        Add-KnownToolPaths
-        if (-not (Test-Cmd 'podman')) {
-            Die 3 'Podman 설치 후에도 podman 명령을 찾을 수 없습니다. 새 PowerShell 창을 열어 저장소 폴더에서 full-setup.bat 를 다시 실행하세요. 그래도 안 되면 Podman Desktop을 한 번 실행한 뒤 다시 시도하세요.'
-        }
+    & winget install --id RedHat.Podman -e --accept-source-agreements --accept-package-agreements
+    Refresh-Path
+    Add-KnownToolPaths
+    if (-not (Test-Cmd 'podman')) {
+        Die 3 'Podman 설치 후에도 podman 명령을 찾을 수 없습니다. 새 PowerShell 창을 열어 저장소 폴더에서 full-setup.bat 를 다시 실행하세요. 그래도 안 되면 Podman Desktop을 한 번 실행한 뒤 다시 시도하세요.'
     }
 }
 
 # ------------------------------------------------------------- Podman 머신
-Step '3/7 Podman 머신 확인 (init/start)'
+Step '3/9 Podman 머신 확인 (init/start)'
 if ($DryRun) {
     Info '[dry-run] 머신이 없으면 podman machine init --cpus 4 --memory 8192 --disk-size 60, 중지 상태면 podman machine start'
 } else {
@@ -146,7 +191,7 @@ if ($DryRun) {
 }
 
 # ------------------------------------------------------- compose 제공자 확인
-Step '4/7 compose 제공자 확인'
+Step '4/9 compose 제공자 확인'
 $Compose = $null
 function Test-PodmanCompose {
     if (-not (Test-Cmd 'podman')) { return $false }
@@ -179,18 +224,188 @@ if (Test-PodmanCompose) {
     }
 }
 function Invoke-Compose {
-    param([string[]]$ComposeArgs)
+    param([string[]]$ComposeArgs, [string]$EnvFileOverride)
+    if (-not $EnvFileOverride) { $EnvFileOverride = $EnvFile }
     # Out-Host로 흘려보내지 않으면 명령 출력이 반환값에 섞인다.
     if ($Compose.Count -gt 1) {
-        & $Compose[0] $Compose[1] -f $ComposeFile --env-file $EnvFile @ComposeArgs | Out-Host
+        & $Compose[0] $Compose[1] -f $ComposeFile --env-file $EnvFileOverride @ComposeArgs | Out-Host
     } else {
-        & $Compose[0] -f $ComposeFile --env-file $EnvFile @ComposeArgs | Out-Host
+        & $Compose[0] -f $ComposeFile --env-file $EnvFileOverride @ComposeArgs | Out-Host
     }
     return $LASTEXITCODE
 }
 
+# ----------------------------------------------------------- 기존 상태 감지
+function Get-VolumeDesc($Base) {
+    switch ($Base) {
+        'postgres-data' { return 'PostgreSQL 데이터' }
+        'redis-data'    { return 'Redis 데이터' }
+        'es-data'       { return 'Elasticsearch 데이터' }
+        'minio-data'    { return '파일 스토리지(Silo) 데이터' }
+        default         { return '데이터' }
+    }
+}
+function Get-ExistingVolumeNames {
+    $names = @()
+    if (-not (Test-Cmd 'podman')) { return $names }
+    foreach ($base in $VolumeBases) {
+        foreach ($name in @("sunset-cms_$base", "sunset-cms-$base")) {
+            & podman volume exists $name *> $null
+            if ($LASTEXITCODE -eq 0) { $names += $name }
+        }
+    }
+    return $names
+}
+function Get-ExistingContainerNames {
+    if (-not (Test-Cmd 'podman')) { return @() }
+    $out = & podman ps -a --format '{{.Names}}' 2>$null
+    return @($out | Where-Object { $_ -match '^sunset-cms[-_]' })
+}
+$ExistingItems = @()
+foreach ($name in (Get-ExistingContainerNames)) {
+    $ExistingItems += "컨테이너: $name"
+}
+foreach ($name in (Get-ExistingVolumeNames)) {
+    $base = $name -replace '^sunset-cms[-_]', ''
+    $ExistingItems += "볼륨: $name ($(Get-VolumeDesc $base))"
+}
+if (Test-Path $EnvFile) { $ExistingItems += "비밀값 파일: $EnvFile" }
+if (Test-Path $AdminFile) { $ExistingItems += "최초 관리자 파일: $AdminFile" }
+$HasExisting = $ExistingItems.Count -gt 0
+function Write-ExistingItems {
+    foreach ($item in $ExistingItems) { Info "- $item" }
+}
+if ($HasExisting) {
+    Info '기존 Sunset CMS 상태를 발견했습니다. 이번 실행에서 아래 항목을 모두 삭제하고 새로 등록합니다:'
+    Write-ExistingItems
+} else {
+    Info '기존 Sunset CMS 상태가 없습니다(최초 설치). 삭제 확인 없이 진행합니다.'
+}
+# 비대화형인데 삭제 확인을 받을 수 없으면 긴 빌드 전에 중단한다.
+if ($HasExisting -and -not $DryRun -and -not $Yes -and [Console]::IsInputRedirected) {
+    Die 9 '기존 데이터를 삭제해야 하지만 비대화형 실행이라 확인을 받을 수 없습니다. 기존 데이터는 그대로입니다. 삭제에 동의하면 full-setup.bat -Yes 로 다시 실행하세요.'
+}
+
+# ------------------------------------------------- 빌드용 env (기존 값 보존)
+# compose는 빌드/종료 시에도 필수 변수 보간을 요구한다. 기존 .env가
+# 완전하면 그대로 쓰고, 없거나 비어 있으면 빌드 전용 임시 파일에
+# 자리표시자 값을 넣어 쓴다. 비밀값은 이미지에 들어가지 않으므로 안전하고,
+# 빌드가 실패해도 기존 .env와 볼륨 쌍은 깨지지 않는다.
+$OldEnvText = Read-EnvText
+$Preserved = [ordered]@{}
+foreach ($key in $PreserveKeys) {
+    $value = Get-EnvValue $OldEnvText $key
+    if ($value -eq '') { continue }
+    if (($PortKeys -contains $key) -and ($value -notmatch '^\d+$')) {
+        Warn "$key 값이 숫자가 아니라 보존하지 않습니다: $value"
+        continue
+    }
+    $Preserved[$key] = $value
+}
+$EnvComplete = (Test-Path $EnvFile)
+if ($EnvComplete) {
+    foreach ($key in $RequiredKeys) {
+        if ((Get-EnvValue $OldEnvText $key) -eq '') { $EnvComplete = $false }
+    }
+}
+$BuildEnvFile = $EnvFile
+if (-not $EnvComplete) {
+    if ($DryRun) {
+        Info "[dry-run] 기존 $EnvFile 가 없거나 비어 있어 빌드 전용 임시 env(자리표시자 값)를 사용합니다."
+    } else {
+        $script:BuildEnvTmp = 'deploy/compose/.env.full-setup-tmp'
+        $tmpLines = @()
+        foreach ($key in $RequiredKeys) { $tmpLines += "$key=full-setup-build-placeholder" }
+        foreach ($key in $Preserved.Keys) { $tmpLines += "$key=$($Preserved[$key])" }
+        try {
+            Write-Utf8NoBom $script:BuildEnvTmp (($tmpLines -join "`n") + "`n")
+        } catch {
+            Die 5 "빌드용 임시 env 파일을 쓰지 못했습니다: $($_.Exception.Message)"
+        }
+        $BuildEnvFile = $script:BuildEnvTmp
+    }
+}
+
+# ------------------------------------------------------------ 이미지 빌드
+Step '5/9 이미지 빌드 (기존 데이터는 아직 삭제하지 않습니다)'
+Info '서비스: postgres, redis, elasticsearch, minio(Silo), api-author, api-publish, worker, fe-author, fe-publish'
+if ($DryRun) {
+    Info "[dry-run] $($Compose -join ' ') -f $ComposeFile --env-file $BuildEnvFile build"
+    Info "[dry-run] $($Compose -join ' ') -f $ComposeFile --env-file $BuildEnvFile pull postgres redis elasticsearch minio"
+} else {
+    $code = Invoke-Compose @('build') $BuildEnvFile
+    if ($code -ne 0) {
+        Die 6 "이미지 빌드에 실패했습니다(종료 코드 $code). 기존 데이터는 삭제하지 않았습니다. 위 오류를 확인하고 다시 실행하세요. 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs --tail 100 을 실행하세요."
+    }
+    $code = Invoke-Compose @('pull', 'postgres', 'redis', 'elasticsearch', 'minio') $BuildEnvFile
+    if ($code -ne 0) {
+        Die 6 "인프라 이미지 준비(pull)에 실패했습니다(종료 코드 $code). 기존 데이터는 삭제하지 않았습니다. 네트워크를 확인하고 다시 실행하세요."
+    }
+}
+
+# ---------------------------------------------------------- 기존 데이터 초기화
+Step '6/9 기존 데이터 초기화'
+if (-not $HasExisting) {
+    Info '삭제할 기존 데이터가 없습니다.'
+} elseif ($DryRun) {
+    Info '[dry-run] 삭제 계획(실제로는 아무것도 지우지 않음):'
+    Write-ExistingItems
+    Info '[dry-run] 삭제 직전 확인 프롬프트(기본값: 취소, -Yes면 생략) 후 실행:'
+    Info "[dry-run] $($Compose -join ' ') -f $ComposeFile down -v 로 컨테이너·볼륨 삭제"
+    Info '[dry-run] 남은 컨테이너/볼륨이 있으면 개별 삭제하고, 그래도 남으면 새 비밀값 생성 전에 중단'
+    Info "[dry-run] $EnvFile 와 $AdminFile 삭제 후 비밀값 전부 재생성"
+    if ($Preserved.Count -gt 0) {
+        Info "[dry-run] 보존되는 비비밀 설정: $($Preserved.Keys -join ' ')"
+    }
+} else {
+    if ($Yes) {
+        Info '-Yes: 삭제 확인을 생략하고 아래 항목을 모두 삭제합니다:'
+        Write-ExistingItems
+    } else {
+        Write-Host "`n[경고] 아래 기존 Sunset CMS 항목을 모두 삭제하고 새로 등록합니다. 복구할 수 없습니다."
+        Write-ExistingItems
+        $answer = Read-Host '계속하시겠습니까? [y/N]'
+        if ($answer -notmatch '^(y|yes)$') {
+            Die 9 '사용자가 취소했습니다. 기존 데이터는 그대로입니다.'
+        }
+    }
+    $code = Invoke-Compose @('down', '-v') $BuildEnvFile
+    if ($code -ne 0) {
+        Die 10 "기존 스택 종료와 볼륨 삭제(down -v)에 실패했습니다(종료 코드 $code). $EnvFile 는 아직 삭제하지 않았습니다. 상태 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile ps 와 podman volume ls 를 실행하세요. 문제를 고친 뒤 다시 실행하세요."
+    }
+    # down -v 후에도 남은 프로젝트 컨테이너/볼륨은 개별 삭제한다.
+    foreach ($name in (Get-ExistingContainerNames)) {
+        Info "남은 컨테이너 삭제: $name"
+        & podman rm -f $name *> $null
+    }
+    foreach ($name in (Get-ExistingVolumeNames)) {
+        Info "남은 볼륨 삭제: $name"
+        & podman volume rm $name *> $null
+    }
+    $remainingContainers = @(Get-ExistingContainerNames)
+    $remainingVolumes = @(Get-ExistingVolumeNames)
+    if ($remainingContainers.Count -gt 0 -or $remainingVolumes.Count -gt 0) {
+        if ($remainingContainers.Count -gt 0) { Warn "삭제되지 않은 컨테이너: $($remainingContainers -join ' ')" }
+        if ($remainingVolumes.Count -gt 0) { Warn "삭제되지 않은 볼륨: $($remainingVolumes -join ' ')" }
+        Die 10 "기존 컨테이너/볼륨이 남아 있어 새 비밀값을 만들지 않고 중단합니다. $EnvFile 는 삭제하지 않았습니다. 수동 삭제 후 다시 실행하세요: podman rm -f <컨테이너> / podman volume rm <볼륨>"
+    }
+    Remove-Item $EnvFile -Force -ErrorAction SilentlyContinue
+    Remove-Item $AdminFile -Force -ErrorAction SilentlyContinue
+    if ((Test-Path $EnvFile) -or (Test-Path $AdminFile)) {
+        Die 10 "$EnvFile 또는 $AdminFile 를 삭제하지 못했습니다. 폴더 쓰기 권한을 확인하고 다시 실행하세요."
+    }
+    Info '기존 컨테이너·볼륨·비밀값 파일을 모두 삭제했습니다.'
+    if ($Preserved.Count -gt 0) {
+        Info "보존되는 비비밀 설정: $($Preserved.Keys -join ' ')"
+    }
+}
+if ($script:BuildEnvTmp -and (Test-Path $script:BuildEnvTmp)) {
+    Remove-Item $script:BuildEnvTmp -Force -ErrorAction SilentlyContinue
+    $script:BuildEnvTmp = ''
+}
+
 # ------------------------------------------------------------- 비밀값 / .env
-Step "5/7 비밀값과 $EnvFile 준비"
+Step "7/9 비밀값과 $EnvFile 새로 생성"
 if (Test-Path '.gitignore') {
     $gi = Get-Content '.gitignore' -Raw
     if ($gi -notmatch '(?m)^\.env\*\r?$' -and $gi -notmatch '(?m)^deploy/compose/\.env\r?$') {
@@ -225,38 +440,31 @@ function New-AdminPassword {
     for ($i = 3; $i -lt 19; $i++) { $pw += $all[$buf[$i] % $all.Length] }
     return $pw
 }
-function Write-Utf8NoBom($Path, $Text) {
-    # compose 파서가 BOM/CR에 민감하므로 BOM 없는 UTF-8 + LF로 쓴다.
-    $enc = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText((Join-Path $RootDir $Path), ($Text -replace "`r`n", "`n"), $enc)
-}
-function Get-EnvValue($Text, $Key) {
-    if ($Text -match "(?m)^$Key=(.*)$") { return $Matches[1].Trim() }
-    return ''
+function Get-PortOf($Key, $Default) {
+    if ($Preserved.Contains($Key)) { return $Preserved[$Key] }
+    return $Default
 }
 
-$RequiredKeys = @('POSTGRES_PASSWORD', 'REDIS_PASSWORD', 'ES_PASSWORD', 'MINIO_ROOT_USER',
-    'MINIO_ROOT_PASSWORD', 'CMS_AUTH_PASSWORD_PEPPER', 'CMS_STORAGE_SIGNED_URL_SECRET',
-    'AUTH_SECRET', 'CMS_BOOTSTRAP_ADMIN_PASSWORD')
 $NewAdminPassword = ''
 $AdminUserid = 'admin'
+if ($Preserved.Contains('CMS_BOOTSTRAP_ADMIN_USERID')) {
+    $AdminUserid = $Preserved['CMS_BOOTSTRAP_ADMIN_USERID']
+}
+$FeAuthorPort = Get-PortOf 'FE_AUTHOR_PORT' '3001'
+$FePublishPort = Get-PortOf 'FE_PUBLISH_PORT' '3000'
+$ApiAuthorPort = Get-PortOf 'API_AUTHOR_PORT' '8081'
+$ApiPublishPort = Get-PortOf 'API_PUBLISH_PORT' '8082'
 if ($DryRun) {
-    if (Test-Path $EnvFile) {
-        Info "[dry-run] 기존 $EnvFile 유지, 비어 있는 필수 키만 생성해 채웁니다."
-    } else {
-        Info "[dry-run] $EnvFile 를 새로 만들고 비밀값을 자동 생성합니다."
-    }
+    Info "[dry-run] $EnvFile 를 새로 만들고 비밀값 9키를 전부 자동 생성합니다."
+    Info "[dry-run] 최초 관리자 비밀번호도 새로 생성해 1회 표시하고 $AdminFile 에 저장합니다."
 } else {
-    $envText = ''
-    if (Test-Path $EnvFile) {
-        $envText = [System.IO.File]::ReadAllText((Join-Path $RootDir $EnvFile))
-        Info "기존 $EnvFile 유지(값은 덮어쓰지 않음)"
-    } else {
-        $envText = "# Sunset CMS full-setup 자동 생성 파일. 커밋 금지, 외부 공유 금지.`nPOSTGRES_USER=cms_user`nCMS_BOOTSTRAP_ADMIN_USERID=admin`n"
-        Info "$EnvFile 새로 생성"
+    $envLines = @('# Sunset CMS full-setup 자동 생성 파일. 커밋 금지, 외부 공유 금지.')
+    foreach ($key in $PreserveKeys) {
+        if ($Preserved.Contains($key)) { $envLines += "$key=$($Preserved[$key])" }
     }
+    if (-not $Preserved.Contains('POSTGRES_USER')) { $envLines += 'POSTGRES_USER=cms_user' }
+    if (-not $Preserved.Contains('CMS_BOOTSTRAP_ADMIN_USERID')) { $envLines += 'CMS_BOOTSTRAP_ADMIN_USERID=admin' }
     foreach ($key in $RequiredKeys) {
-        if ((Get-EnvValue $envText $key) -ne '') { continue }
         if ($key -eq 'MINIO_ROOT_USER') {
             $value = 'sunsetadmin'
         } elseif ($key -eq 'CMS_BOOTSTRAP_ADMIN_PASSWORD') {
@@ -265,63 +473,51 @@ if ($DryRun) {
         } else {
             $value = New-HexSecret 32
         }
-        if ($envText -match "(?m)^$key=.*$") {
-            $envText = $envText -replace "(?m)^$key=.*$", "$key=$value"
-        } else {
-            if (-not $envText.EndsWith("`n")) { $envText += "`n" }
-            $envText += "$key=$value`n"
-        }
+        $envLines += "$key=$value"
         Info "$key 자동 생성"
     }
-    if ($envText -notmatch '(?m)^POSTGRES_USER=') { $envText += "POSTGRES_USER=cms_user`n" }
-    if ($envText -notmatch '(?m)^CMS_BOOTSTRAP_ADMIN_USERID=') { $envText += "CMS_BOOTSTRAP_ADMIN_USERID=admin`n" }
     try {
-        Write-Utf8NoBom $EnvFile $envText
+        Write-Utf8NoBom $EnvFile (($envLines -join "`n") + "`n")
     } catch {
         Die 5 "$EnvFile 를 쓰지 못했습니다: $($_.Exception.Message) 폴더 쓰기 권한을 확인하세요."
     }
-    $AdminUserid = Get-EnvValue $envText 'CMS_BOOTSTRAP_ADMIN_USERID'
-    if ($AdminUserid -eq '') { $AdminUserid = 'admin' }
-    if ($NewAdminPassword -ne '') {
-        $adminText = @(
-            'Sunset CMS 최초 관리자 계정 (full-setup 자동 생성)'
-            '관리자 포털: http://localhost:3001'
-            '공개 사이트: http://localhost:3000'
-            "아이디: $AdminUserid"
-            "비밀번호: $NewAdminPassword"
-            '주의: 첫 로그인 시 비밀번호 변경이 강제됩니다. 변경 후 이 파일과'
-            "      $EnvFile 의 CMS_BOOTSTRAP_ADMIN_PASSWORD 를 삭제하세요."
-        ) -join "`n"
-        try {
-            Write-Utf8NoBom $AdminFile ($adminText + "`n")
-        } catch {
-            Die 5 "$AdminFile 를 쓰지 못했습니다: $($_.Exception.Message)"
-        }
+    $adminText = @(
+        'Sunset CMS 최초 관리자 계정 (full-setup 자동 생성)'
+        "관리자 포털: http://localhost:$FeAuthorPort"
+        "공개 사이트: http://localhost:$FePublishPort"
+        "아이디: $AdminUserid"
+        "비밀번호: $NewAdminPassword"
+        '주의: 첫 로그인 시 비밀번호 변경이 강제됩니다. 변경 후 이 파일과'
+        "      $EnvFile 의 CMS_BOOTSTRAP_ADMIN_PASSWORD 를 삭제하세요."
+    ) -join "`n"
+    try {
+        Write-Utf8NoBom $AdminFile ($adminText + "`n")
+    } catch {
+        Die 5 "$AdminFile 를 쓰지 못했습니다: $($_.Exception.Message)"
     }
 }
 
-# ------------------------------------------------------------ 빌드와 기동
-Step '6/7 이미지 빌드와 전체 스택 기동 (처음에는 수 분 걸릴 수 있습니다)'
-Info '서비스: postgres, redis, elasticsearch, minio(Silo), api-author, api-publish, worker, fe-author, fe-publish'
+# ---------------------------------------------------------------- 전체 기동
+Step '8/9 전체 스택 기동 (처음에는 수 분 걸릴 수 있습니다)'
 if ($DryRun) {
-    Info "[dry-run] $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile up -d --build"
+    Info "[dry-run] $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile up -d"
 } else {
-    $code = Invoke-Compose @('up', '-d', '--build')
+    $code = Invoke-Compose @('up', '-d')
     if ($code -ne 0) {
-        Die 6 "빌드/기동에 실패했습니다(종료 코드 $code). 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs --tail 100 을 실행하세요. (포트 3000/3001/8081/8082 사용 여부와 Podman 머신 메모리 8GB 이상인지 확인하세요)"
+        Die 6 "기동에 실패했습니다(종료 코드 $code). 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs --tail 100 을 실행하세요. (포트 $FePublishPort/$FeAuthorPort/$ApiAuthorPort/$ApiPublishPort 사용 여부와 Podman 머신 메모리 8GB 이상인지 확인하세요)"
     }
 }
 
 # ---------------------------------------------------------------- 헬스체크
-Step "7/7 헬스체크와 DB 마이그레이션·최초 관리자 확인 (최대 ${HealthTimeout}초)"
+Step "9/9 헬스체크와 DB 마이그레이션·최초 관리자 확인 (최대 ${HealthTimeout}초)"
 $urls = @(
-    'http://127.0.0.1:8081/actuator/health/liveness',
-    'http://127.0.0.1:8082/actuator/health/liveness',
-    'http://localhost:3001/api/health',
-    'http://localhost:3000/api/health'
+    "http://127.0.0.1:$ApiAuthorPort/actuator/health/liveness",
+    "http://127.0.0.1:$ApiPublishPort/actuator/health/liveness",
+    "http://localhost:$FeAuthorPort/api/health",
+    "http://localhost:$FePublishPort/api/health"
 )
 if ($DryRun) {
-    Info '[dry-run] 백엔드(8081/8082)와 프론트(3001/3000) 헬스체크를 기다리고, Flyway 이력과 관리자 계정을 DB에서 확인합니다.'
+    Info "[dry-run] 백엔드($ApiAuthorPort/$ApiPublishPort)와 프론트($FeAuthorPort/$FePublishPort) 헬스체크를 기다리고, Flyway 이력과 관리자 계정을 DB에서 확인합니다."
 } else {
     # 프록시 환경에서도 localhost 헬스체크가 프록시를 타지 않게 한다.
     if ($env:NO_PROXY -notmatch 'localhost') { $env:NO_PROXY = "localhost,127.0.0.1,$env:NO_PROXY" }
@@ -342,7 +538,7 @@ if ($DryRun) {
         Info "정상: $url"
     }
 
-    $envText = [System.IO.File]::ReadAllText((Join-Path $RootDir $EnvFile))
+    $envText = Read-EnvText
     $pgUser = Get-EnvValue $envText 'POSTGRES_USER'
     if ($pgUser -eq '') { $pgUser = 'cms_user' }
     function Invoke-Psql($Query) {
@@ -361,27 +557,26 @@ if ($DryRun) {
     Info 'Flyway 마이그레이션 정상(실패 0건)'
     $admins = Invoke-Psql "SELECT COUNT(*) FROM cms_user WHERE userid = '$AdminUserid' AND role_id = 'SUPER_ADMIN';"
     if ($admins -ne '1') {
-        Die 8 "최초 관리자 계정($AdminUserid)을 확인하지 못했습니다(조회 결과: $admins). cms_user가 이미 있으면 부트스트랩은 건너뛰어집니다. 기존 계정으로 로그인하거나, 초기화하려면 볼륨 삭제 후 재실행하세요(데이터 삭제 주의)."
+        Die 8 "최초 관리자 계정($AdminUserid)을 확인하지 못했습니다(조회 결과: $admins). 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs api-author --tail 100 을 실행하세요."
     }
     Info "최초 관리자 계정 확인: $AdminUserid (SUPER_ADMIN)"
 }
 
 # -------------------------------------------------------------------- 완료
 Write-Host "`n============================================================"
-Write-Host 'Sunset CMS 셋업 완료'
-Write-Host '  공개 사이트 (publish): http://localhost:3000'
-Write-Host '  관리자 포털 (author) : http://localhost:3001'
+Write-Host 'Sunset CMS 셋업 완료 (초기화 후 새로 등록됨)'
+Write-Host "  공개 사이트 (publish): http://localhost:$FePublishPort"
+Write-Host "  관리자 포털 (author) : http://localhost:$FeAuthorPort"
 Write-Host "  관리자 아이디        : $AdminUserid"
 if ($DryRun) {
-    Write-Host "  관리자 비밀번호      : [dry-run] 최초 생성 시 1회만 화면에 표시되고 $AdminFile 에 저장됩니다."
-} elseif ($NewAdminPassword -ne '') {
-    Write-Host "  관리자 비밀번호      : $NewAdminPassword  (최초 1회만 표시)"
-    Write-Host "  비밀번호 저장 파일   : $AdminFile (커밋 금지)"
+    Write-Host "  관리자 비밀번호      : [dry-run] 새로 생성되어 1회만 화면에 표시되고 $AdminFile 에 저장됩니다."
 } else {
-    Write-Host "  관리자 비밀번호      : 기존 값 유지. 최초 생성 시 저장된 파일: $AdminFile"
+    Write-Host "  관리자 비밀번호      : $NewAdminPassword  (새로 생성, 이번 실행에서만 표시)"
+    Write-Host "  비밀번호 저장 파일   : $AdminFile (커밋 금지)"
 }
 Write-Host "  첫 로그인 시 비밀번호 변경이 강제됩니다. 변경 후 $AdminFile 와"
 Write-Host "  $EnvFile 의 CMS_BOOTSTRAP_ADMIN_PASSWORD 를 삭제하세요."
 Write-Host "  종료: $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile down"
+Write-Host '  주의: full-setup을 다시 실행하면 기존 데이터가 모두 삭제되고 새로 등록됩니다.'
 Write-Host '============================================================'
 exit 0
