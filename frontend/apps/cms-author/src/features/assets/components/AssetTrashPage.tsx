@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 휴지통 전용 페이지. `useAssetTrash`로 목록, 복구/영구삭제는 단건·일괄 mutation.
+ * 휴지통 전용 페이지. `useAssetTrash`로 목록, 복구/영구 삭제는 단건·일괄 mutation.
  * 권한: `ASSET_TRASH` READ/UPDATE/DELETE. 확인창은 `confirmAction` 규칙 따름.
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -218,7 +218,7 @@ export default function AssetTrashPage() {
                 onClick={async () => {
                   const ids = Array.from(selectedIds);
                   const ok = await confirmAction(
-                    `선택한 자산을 영구삭제하시겠습니까?\n대상: ${ids.length}건\n이 작업은 되돌릴 수 없습니다.`,
+                    `선택한 자산을 영구 삭제하시겠습니까?\n대상: ${ids.length}건\n이 작업은 되돌릴 수 없습니다.`,
                   );
                   if (!ok) return;
                   try {
@@ -226,20 +226,20 @@ export default function AssetTrashPage() {
                     const failed = res.failed?.length ?? 0;
                     if (failed > 0) {
                       push({
-                        title: '일부 자산 영구삭제에 실패했습니다.',
+                        title: '일부 자산 영구 삭제에 실패했습니다.',
                         description: `성공 ${res.succeededIds.length}건 / 실패 ${failed}건`,
                         variant: 'destructive',
                       });
                     } else {
                       push({
-                        title: '자산이 영구삭제되었습니다.',
+                        title: '자산이 영구 삭제되었습니다.',
                         variant: 'success',
                       });
                     }
                     clearSelection();
                   } catch (error) {
                     push({
-                      title: '영구삭제에 실패했습니다.',
+                      title: '영구 삭제에 실패했습니다.',
                       description:
                         error instanceof Error ? error.message : undefined,
                       variant: 'destructive',
@@ -248,7 +248,7 @@ export default function AssetTrashPage() {
                 }}
               >
                 <IconTrash className="mr-1 h-4 w-4" aria-hidden />
-                선택 영구삭제
+                선택 영구 삭제
               </Button>
               <Button
                 type="button"
@@ -336,18 +336,18 @@ export default function AssetTrashPage() {
                       disabled={!canPurge || purgeMutation.isPending}
                       onClick={async () => {
                         const ok = await confirmAction(
-                          `자산을 영구삭제하시겠습니까?\n파일: ${asset.originalName}\n이 작업은 되돌릴 수 없습니다.`,
+                          `자산을 영구 삭제하시겠습니까?\n파일: ${asset.originalName}\n이 작업은 되돌릴 수 없습니다.`,
                         );
                         if (!ok) return;
                         try {
                           await purgeMutation.mutateAsync(asset.id);
                           push({
-                            title: '자산이 영구삭제되었습니다.',
+                            title: '자산이 영구 삭제되었습니다.',
                             variant: 'success',
                           });
                         } catch (error) {
                           push({
-                            title: '영구삭제에 실패했습니다.',
+                            title: '영구 삭제에 실패했습니다.',
                             description:
                               error instanceof Error
                                 ? error.message
@@ -358,7 +358,7 @@ export default function AssetTrashPage() {
                       }}
                     >
                       <IconTrash className="mr-1 h-4 w-4" aria-hidden />
-                      영구삭제
+                      영구 삭제
                     </Button>
                   </div>
                 </td>
@@ -402,7 +402,7 @@ export default function AssetTrashPage() {
                         ? '검색 조건에 맞는 자산이 없습니다.'
                         : '휴지통이 비어 있습니다.'
                     }
-                    description="삭제한 자산은 이곳에서 복구하거나 영구삭제할 수 있습니다."
+                    description="삭제한 자산은 이곳에서 복구하거나 영구 삭제할 수 있습니다."
                     action={
                       q.trim().length > 0 ? (
                         <Button

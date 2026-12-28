@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 휴지통 목록 조회 + 단건/일괄 복구·영구삭제. 성공 시 일반 목록·폴더·Facet 등 연관 캐시 무효화.
+ * 휴지통 목록 조회 + 단건/일괄 복구·영구 삭제. 성공 시 일반 목록·폴더·Facet 등 연관 캐시 무효화.
  */
 import { assetsKeys } from '@/features/assets/queryKeys';
 import { bulkPurgeAssets, bulkRestoreAssets, getTrashAssetsList, purgeAsset, restoreAsset } from '@/features/assets/services/assets';

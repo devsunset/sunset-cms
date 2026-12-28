@@ -39,7 +39,7 @@ function KpiCard(props: KpiCardProps) {
             {props.loading ? (
               <Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-hidden />
             ) : (
-              <p className="break-all text-[clamp(1.375rem,5vw,1.875rem)] font-bold leading-none tabular-nums tracking-tight text-slate-900">{props.value}</p>
+              <p className="whitespace-nowrap text-[clamp(1.25rem,3.5vw,1.875rem)] font-bold leading-none tabular-nums tracking-tight text-slate-900">{props.value}</p>
             )}
           </div>
         </div>
@@ -76,7 +76,7 @@ export function DashboardKpiStrip(
   const ok = props.canDashboard;
   if (!ok) {
     return (
-      <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-5 [&>*]:col-span-2 lg:[&>*]:col-span-1 [&>*:last-child]:col-start-2 sm:[&>*:last-child]:col-start-auto sm:[&>*:nth-child(4)]:col-start-2 lg:[&>*:nth-child(4)]:col-start-auto">
+      <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 xl:grid-cols-5 [&>*]:col-span-2 xl:[&>*]:col-span-1 [&>*:last-child]:col-start-2 sm:[&>*:last-child]:col-start-auto sm:[&>*:nth-child(4)]:col-start-2 xl:[&>*:nth-child(4)]:col-start-auto">
         <KpiCard title="콘텐츠 전체" value="—" icon={FileText} iconBgClassName="bg-slate-400" muted />
         <KpiCard title="자산 전체" value="—" icon={ImageIcon} iconBgClassName="bg-slate-400" muted />
         <KpiCard title="사용자수" value="—" icon={Users} iconBgClassName="bg-slate-400" muted />
@@ -87,7 +87,7 @@ export function DashboardKpiStrip(
   }
 
   return (
-    <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-5 [&>*]:col-span-2 lg:[&>*]:col-span-1 [&>*:last-child]:col-start-2 sm:[&>*:last-child]:col-start-auto sm:[&>*:nth-child(4)]:col-start-2 lg:[&>*:nth-child(4)]:col-start-auto">
+    <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 xl:grid-cols-5 [&>*]:col-span-2 xl:[&>*]:col-span-1 [&>*:last-child]:col-start-2 sm:[&>*:last-child]:col-start-auto sm:[&>*:nth-child(4)]:col-start-2 xl:[&>*:nth-child(4)]:col-start-auto">
       <KpiCard
         title="콘텐츠 전체"
         value={props.totalContents ?? '—'}

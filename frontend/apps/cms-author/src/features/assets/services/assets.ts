@@ -356,7 +356,7 @@ export async function purgeAsset(id: number): Promise<void> {
     method: 'DELETE',
     credentials: 'same-origin',
   });
-  if (!res.success) throw new Error(res.message ?? '영구삭제에 실패했습니다.');
+  if (!res.success) throw new Error(res.message ?? '영구 삭제에 실패했습니다.');
 }
 
 export type AssetBulkFailure = Readonly<{
@@ -370,7 +370,7 @@ export type AssetBulkResult = Readonly<{
   failed: AssetBulkFailure[];
 }>;
 
-/** ids 배열을 JSON으로 POST하는 bulk 패턴(복구·영구삭제·소프트삭제 공통). */
+/** ids 배열을 JSON으로 POST하는 bulk 패턴(복구·영구 삭제·소프트 삭제 공통). */
 async function postBulkIds(url: string, ids: number[]): Promise<AssetBulkResult> {
   const res = await apiFetchJson<AssetBulkResult>(url, {
     method: 'POST',

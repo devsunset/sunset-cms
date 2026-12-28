@@ -17,12 +17,17 @@ const STATIC_HEADINGS_FULL: readonly { href: string; label: string; description:
   {
     href: '/admin/assets',
     label: '자산 조회',
-    description: '자산을 등록하고 조회, 수정합니다. 삭제된 자산은 삭제관리에서 복구·영구삭제하세요.',
+    description: '자산을 등록하고 조회, 수정합니다. 삭제된 자산은 삭제 관리에서 복구·영구 삭제하세요.',
   },
   {
     href: '/admin/assets/list',
     label: '자산 조회',
-    description: '자산을 등록하고 조회, 수정합니다. 삭제된 자산은 삭제관리에서 복구·영구삭제하세요.',
+    description: '자산을 등록하고 조회, 수정합니다. 삭제된 자산은 삭제 관리에서 복구·영구 삭제하세요.',
+  },
+  {
+    href: '/admin/assets/categories',
+    label: '자산 분류 관리',
+    description: '자산 분류를 관리합니다.',
   },
   {
     href: '/admin/assets/edit',

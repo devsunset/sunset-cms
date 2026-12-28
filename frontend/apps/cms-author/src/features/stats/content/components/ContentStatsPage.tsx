@@ -162,8 +162,8 @@ export function ContentStatsPage() {
         {
           name: '발행 상태',
           type: 'pie',
-          radius: ['52%', '72%'],
-          center: ['33%', '52%'],
+          radius: ['44%', '62%'],
+          center: ['40%', '52%'],
           color: SERVICE_STATUS_COLORS,
           data: (data?.statusDistribution ?? []).map((row) => ({
             name: row.label,
@@ -207,8 +207,8 @@ export function ContentStatsPage() {
         {
           name: '워크플로우 상태',
           type: 'pie',
-          radius: ['52%', '72%'],
-          center: ['33%', '52%'],
+          radius: ['44%', '62%'],
+          center: ['40%', '52%'],
           color: WORKFLOW_STATUS_COLORS,
           data: (data?.workflowStatusDistribution ?? []).map((row) => ({
             name: row.label,
@@ -456,7 +456,7 @@ export function ContentStatsPage() {
         aria-busy
         aria-label="통계를 불러오는 중"
       >
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
           {Array.from({ length: 6 }, (_, i) => (
             <div
               key={i}
@@ -502,7 +502,7 @@ export function ContentStatsPage() {
         onReset={filter.onReset}
       />
 
-      <section className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
+      <section className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
         {(data?.kpis ?? []).map((card) => (
           <StatsMetricCard key={card.title} card={card} />
         ))}

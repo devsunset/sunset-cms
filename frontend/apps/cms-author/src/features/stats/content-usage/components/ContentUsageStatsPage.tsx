@@ -145,8 +145,8 @@ export function ContentUsageStatsPage() {
       series: [
         {
           type: 'pie',
-          radius: ['48%', '70%'],
-          center: ['33%', '52%'],
+          radius: ['42%', '60%'],
+          center: ['40%', '52%'],
           color: DEVICE_COLORS,
           data: rows.map((row) => ({ name: row.label, value: row.value })),
           label: {
@@ -343,7 +343,7 @@ export function ContentUsageStatsPage() {
         aria-busy
         aria-label="통계를 불러오는 중"
       >
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
           {Array.from({ length: 6 }, (_, i) => (
             <div
               key={i}
@@ -389,7 +389,7 @@ export function ContentUsageStatsPage() {
         onReset={filter.onReset}
       />
 
-      <section className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
+      <section className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
         {(data?.kpis ?? []).map((card) => (
           <StatsMetricCard key={card.title} card={card} />
         ))}

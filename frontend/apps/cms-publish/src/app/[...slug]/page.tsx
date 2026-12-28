@@ -95,6 +95,11 @@ export default async function ResolvedPathPage({
     notFound();
   }
 
+  // 사이트 경로로 직접 열린 페이지다. 콘텐츠 상세(/contents/[slug])와 구분해
+  // 작성일·상태 메타 없이 표시하고, 복귀 링크는 전체 목록이 아닌 상위 경로로 보낸다.
+  const parentPath = slug.length > 1 ? `/${slug.slice(0, -1).join('/')}` : '/';
+  const parentLabel = slug.length > 1 ? '상위 목록으로' : '홈으로';
+
   return (
     <>
       <ContentHitRecorder contentId={content.id} />
@@ -104,18 +109,24 @@ export default async function ResolvedPathPage({
         publicPath={path}
       />
       <ContentArticleView
-        variant="record"
+        variant="page"
         title={content.title}
-        createdAt={content.createdAt}
-        status={content.status ?? ''}
         metadata={content.metadata}
         beforeCard={
-          <Link
-            href={withPublicPathSuffix('/contents')}
-            className="mb-4 inline-block text-sm text-primary hover:underline"
-          >
-            &larr; 목록으로
-          </Link>
+          <nav aria-label="현재 위치" className="mb-4 flex items-center gap-1.5 text-sm">
+            <Link
+              href={withPublicPathSuffix(parentPath)}
+              className="shrink-0 text-primary hover:underline"
+            >
+              &larr; {parentLabel}
+            </Link>
+            <span aria-hidden="true" className="text-muted-foreground">
+              /
+            </span>
+            <span aria-current="page" className="min-w-0 truncate font-medium">
+              {resolved.nodeName?.trim() ? resolved.nodeName : content.title}
+            </span>
+          </nav>
         }
       />
     </>

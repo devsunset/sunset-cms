@@ -15,6 +15,18 @@ type VariantRecord = Readonly<{
   sanitizeHtml?: SanitizeHtmlFn;
 }>;
 
+/**
+ * 사이트 노드에 바인딩된 독립 페이지(예: 샘플 페이지·소개 페이지).
+ * 콘텐츠 상세(record)와 달리 작성일·게시 상태 메타를 노출하지 않는다.
+ */
+type VariantPage = Readonly<{
+  variant: 'page';
+  title: string;
+  metadata: Record<string, unknown> | null | undefined;
+  beforeCard?: ReactNode;
+  sanitizeHtml?: SanitizeHtmlFn;
+}>;
+
 type VariantDraft = Readonly<{
   variant: 'draft';
   title: string;
@@ -23,7 +35,7 @@ type VariantDraft = Readonly<{
   sanitizeHtml?: SanitizeHtmlFn;
 }>;
 
-export type ContentArticleViewProps = Readonly<VariantRecord | VariantDraft>;
+export type ContentArticleViewProps = Readonly<VariantRecord | VariantPage | VariantDraft>;
 
 /** 공개 화면 날짜: YYYY.MM.DD (ISO 원문·초 노출 금지). */
 export function formatArticleDate(input: string | null | undefined): string {
@@ -99,6 +111,22 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
           <div className="overflow-x-hidden px-6 py-4">
             {await articleBodyFromDraft(blocks, title, sanitize)}
           </div>
+        </div>
+      </article>
+    );
+  }
+
+  if (props.variant === 'page') {
+    const { title, metadata, beforeCard } = props;
+    const body = await articleBodyFromRecord(metadata, title, sanitize);
+    return (
+      <article className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+        {beforeCard}
+        <div className="rounded-lg border border-border bg-card text-card-foreground">
+          <header className="border-b border-border px-6 py-4">
+            <h1 className="break-keep text-3xl font-extrabold tracking-tight">{title}</h1>
+          </header>
+          <div className="overflow-x-hidden px-6 py-4">{body}</div>
         </div>
       </article>
     );

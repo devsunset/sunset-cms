@@ -586,7 +586,7 @@ export default function NotificationTemplatesPage() {
         onClose={closeModal}
       >
         <div className="flex max-h-[82vh] w-[min(100vw-2rem,52rem)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
-          <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
             <div className="min-w-0">
               <h2
                 id="tmpl-modal-title"
@@ -611,7 +611,7 @@ export default function NotificationTemplatesPage() {
             </Button>
           </div>
 
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+          <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain scroll-pb-8 px-4 pb-8 pt-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div className="space-y-2">
                 <label htmlFor="tmpl-code" className="block">
@@ -754,7 +754,7 @@ export default function NotificationTemplatesPage() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3">
+          <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-200 px-4 py-3">
             {canManageTemplates ? (
               <>
                 <Button

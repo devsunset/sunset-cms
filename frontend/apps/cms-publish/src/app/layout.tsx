@@ -40,6 +40,13 @@ export default async function RootLayout({ children }: RootLayoutProps) {
     getRootNodeLabel(),
     headers(),
   ]);
+  // 루트(홈) 라벨이 메뉴명과 겹치면(예: 루트명과 첫 메뉴명이 모두 '금융')
+  // 같은 이름이 나란히 두 번 보이지 않게 홈 진입점은 '홈'으로 표시한다.
+  // 메뉴에도 '홈'이 있어 그래도 겹치면 로고 링크가 홈 진입점을 대신하므로 생략한다.
+  const menuNames = new Set(menus.map((menu) => menu.name.trim()));
+  const rootLabelCollides = menuNames.has(rootLabel.trim());
+  const rootDisplayLabel = rootLabelCollides ? '홈' : rootLabel;
+  const showRootLink = !(rootLabelCollides && menuNames.has(rootDisplayLabel));
   const themeId = headerList.get('x-theme-id')?.trim() ?? '';
   const themeShellProps = themeId.length > 0 ? { 'data-theme': themeId } : {};
 
@@ -59,12 +66,14 @@ export default async function RootLayout({ children }: RootLayoutProps) {
                 aria-label="주 메뉴"
                 className="order-3 flex w-full items-center gap-5 overflow-x-auto whitespace-nowrap pb-1 sm:order-none sm:w-auto sm:justify-center sm:gap-6 sm:overflow-visible sm:pb-0"
               >
-                <Link
-                  href="/"
-                  className="shrink-0 whitespace-nowrap break-keep text-sm font-medium hover:text-amber-300"
-                >
-                  {rootLabel}
-                </Link>
+                {showRootLink ? (
+                  <Link
+                    href="/"
+                    className="shrink-0 whitespace-nowrap break-keep text-sm font-medium hover:text-amber-300"
+                  >
+                    {rootDisplayLabel}
+                  </Link>
+                ) : null}
                 {menus.map((menu) => (
                   <Link
                     key={menu.id}

@@ -51,7 +51,7 @@ export function StatsMetricCard({ card }: Readonly<{ card: StatsKpiCard }>) {
     >
       <div className="min-w-0 flex-1 space-y-1">
         <p className="break-keep text-xs font-medium leading-snug text-slate-500">{card.title}</p>
-        <p className="break-all text-[clamp(1.375rem,5vw,1.875rem)] font-bold leading-none tracking-tight text-slate-900">{card.value}</p>
+        <p className="whitespace-nowrap text-[clamp(1.25rem,3.5vw,1.875rem)] font-bold leading-none tabular-nums tracking-tight text-slate-900">{card.value}</p>
       </div>
       <div
         className={cn(

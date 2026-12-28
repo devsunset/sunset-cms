@@ -501,21 +501,21 @@ function SiteMapTreeRow({
           <RoleIcon role={node.nodeRole} />
           <div className="min-w-0 flex-1 space-y-0 py-0">
             <div
-              className="truncate text-xs font-medium leading-tight text-slate-800"
+              className="break-keep text-xs font-medium leading-snug text-slate-800 [overflow-wrap:anywhere]"
               title={node.name}
             >
               {node.name}
             </div>
             <span
               className={[
-                'mt-0.5 inline-flex min-w-0 max-w-full items-center rounded-full px-1.5 py-0 text-[10px] font-medium leading-none ring-1',
+                'mt-0.5 inline-flex min-w-0 max-w-full items-center rounded-lg px-1.5 py-0.5 text-[10px] font-medium leading-snug ring-1',
                 isSelected
                   ? 'bg-blue-100 text-blue-800 ring-blue-600/20'
                   : 'bg-slate-100 text-slate-600 ring-slate-500/15',
               ].join(' ')}
               title={displayPath}
             >
-              <span className="truncate">{displayPath}</span>
+              <span className="break-all">{displayPath}</span>
             </span>
           </div>
         </button>

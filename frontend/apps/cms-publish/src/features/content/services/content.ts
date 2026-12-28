@@ -147,6 +147,26 @@ export async function resolvePublishedPath(
   }
 }
 
+/**
+ * 상단 메뉴 중복 제거: 같은 경로(정규화 기준)의 메뉴가 데이터·캐시 병합 과정에서
+ * 두 번 내려와도 한 번만 표시한다. 이름만 같고 경로가 다른 메뉴는 서로 다른
+ * 목적지이므로 유지한다(운영자 명명 영역).
+ */
+function dedupeModuleMenus(menus: readonly ModuleMenuItem[]): ModuleMenuItem[] {
+  const seen = new Set<string>();
+  const result: ModuleMenuItem[] = [];
+  for (const menu of menus) {
+    const normalizedPath = menu.path.trim().replace(/^\/+|\/+$/g, '');
+    const key = normalizedPath.length > 0 ? `path:${normalizedPath}` : `id:${menu.id}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    result.push(menu);
+  }
+  return result;
+}
+
 export async function getTopLevelModuleMenus(): Promise<{ menus: ModuleMenuItem[]; error?: string }> {
   try {
     const res = await fetch(`${getPublishApiOrigin()}/api/content/contents/modules/top-level`, FETCH_CACHE_MODULES);
@@ -162,7 +182,7 @@ export async function getTopLevelModuleMenus(): Promise<{ menus: ModuleMenuItem[
       };
     }
     return {
-      menus: json.success ? (json.data ?? []) : [],
+      menus: json.success ? dedupeModuleMenus(json.data ?? []) : [],
       error: json.success ? undefined : (json.message ?? '상단 메뉴를 불러올 수 없습니다.'),
     };
   } catch (e) {

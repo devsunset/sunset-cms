@@ -48,7 +48,7 @@ function InboxDetailModal({ row, onClose, onOpenLink, onMarkRead }: InboxDetailM
 
   return (
     <div className="flex max-h-[82vh] w-[min(100vw-2rem,48rem)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
-      <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
         <h2 id="inbox-detail-title" className="text-sm font-semibold text-slate-900">
           {row.title}
         </h2>
@@ -56,7 +56,7 @@ function InboxDetailModal({ row, onClose, onOpenLink, onMarkRead }: InboxDetailM
           닫기
         </Button>
       </div>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+      <div className="min-h-0 min-w-0 flex-1 space-y-3 overflow-y-auto overscroll-contain scroll-pb-8 px-4 pb-8 pt-4">
         <dl className="overflow-hidden rounded-lg border border-slate-200 text-xs text-slate-700 sm:grid sm:grid-cols-[8rem_1fr]">
           <dt className="bg-slate-50 px-3 py-2 font-medium text-slate-600 sm:border-r sm:border-slate-200">구분</dt>
           <dd className="px-3 py-2 text-slate-900">
@@ -110,7 +110,7 @@ function InboxDetailModal({ row, onClose, onOpenLink, onMarkRead }: InboxDetailM
           </div>
         </div>
       </div>
-      <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3">
+      <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-200 px-4 py-3">
         <Button type="button" variant="outline" onClick={() => void onOpenLink(row)}>
           링크 열기
         </Button>

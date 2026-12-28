@@ -169,7 +169,7 @@ function DetailBody({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 pb-4">
+      <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain scroll-pb-8 px-5 pb-8 pt-4">
         <div className="rounded-xl border border-sky-100 bg-sky-50/80 p-4">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-800/80">
             신청 내용

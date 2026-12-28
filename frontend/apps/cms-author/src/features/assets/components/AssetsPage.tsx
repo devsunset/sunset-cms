@@ -3129,7 +3129,7 @@ function AssetsPageMain() {
     setHeadingOverride({
       label: '자산 조회',
       description:
-        '자산을 등록하고 조회, 수정합니다. 삭제된 자산은 삭제관리에서 복구·영구삭제하세요.',
+        '자산을 등록하고 조회, 수정합니다. 삭제된 자산은 삭제 관리에서 복구·영구 삭제하세요.',
     });
     return () => setHeadingOverride(null);
   }, [setHeadingOverride]);

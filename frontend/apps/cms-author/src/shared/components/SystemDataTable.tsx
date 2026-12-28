@@ -234,6 +234,8 @@ export function SystemDataTable<TData>({
       <div
         ref={scrollRef}
         className={cn(
+          // 빈 상태 안내 폭 계산(100cqw)용 컨테이너 지정
+          '[container-type:inline-size]',
           fillHeight ? 'min-h-0 flex-1 overflow-auto' : 'overflow-x-auto',
         )}
       >
@@ -419,11 +421,16 @@ export function SystemDataTable<TData>({
                   colSpan={leafColumnCount}
                   className={cn(
                     tdBase,
-                    'whitespace-normal align-middle [&>*]:overflow-visible [&>*]:text-clip',
+                    // sticky 래퍼가 가로 스크롤을 따라오려면 셀 overflow가 visible이어야 한다
+                    'overflow-visible whitespace-normal align-middle [&>*]:overflow-visible [&>*]:text-clip',
                     fillHeight && 'min-h-[min(50vh,24rem)]',
                   )}
                 >
-                  {emptyCellState}
+                  {/* 표 전체 최소너비 기준 가운데 정렬이면 좁은 화면에서 안내가 스크롤 영역 밖에 위치한다.
+                      보이는 영역 폭(100cqw)으로 제한해 sticky로 고정한다. */}
+                  <div className="sticky left-0 w-[calc(100cqw-1rem)]">
+                    {emptyCellState}
+                  </div>
                 </td>
               </tr>
             ) : null}

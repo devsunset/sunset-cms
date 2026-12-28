@@ -340,7 +340,7 @@ export default function AuditLogsPage({
           onClick={() => setExportOpen('all')}
         >
           <IconDownloadArchive />
-          <span className="whitespace-nowrap"><span className="hidden sm:inline">전체 </span>다운로드</span>
+          <span className="whitespace-nowrap">전체 다운로드</span>
         </Button>
       </div>,
     );
@@ -512,7 +512,7 @@ export default function AuditLogsPage({
                 닫기
               </Button>
             </div>
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+            <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain scroll-pb-8 px-4 pb-8 pt-4">
               <div className="flex min-h-0 flex-col gap-1">
                 <label
                   htmlFor={`audit-req-${snapshotModal.logId}`}
@@ -574,7 +574,7 @@ export default function AuditLogsPage({
                 닫기
               </Button>
             </div>
-            <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words p-4 text-left font-mono text-[11px] leading-relaxed text-slate-800">
+            <pre className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain scroll-pb-8 whitespace-pre-wrap break-words px-4 pb-8 pt-4 text-left font-mono text-[11px] leading-relaxed text-slate-800">
               {stackTraceModal.body}
             </pre>
           </div>

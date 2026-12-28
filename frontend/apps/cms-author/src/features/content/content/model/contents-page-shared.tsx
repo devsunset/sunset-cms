@@ -375,10 +375,10 @@ export function buildContentColumns(params: {
       id: 'serviceStatusAt',
       accessorFn: (row) => row.updatedAt ?? row.createdAt ?? '',
       header: '발행 상태 시각',
-      size: 150,
+      size: 176,
       meta: { align: 'center' },
       cell: ({ row }) => (
-        <span className="text-sm text-slate-500">
+        <span className="whitespace-nowrap text-sm tabular-nums text-slate-500">
           {formatDateTimeDisplay(row.original.updatedAt ?? row.original.createdAt)}
         </span>
       ),
@@ -454,7 +454,7 @@ export function buildContentColumns(params: {
           ? (row.updatedAt ?? row.createdAt ?? '')
           : '',
       header: '워크플로우 상태 시각',
-      size: 160,
+      size: 176,
       meta: { align: 'center' },
       cell: ({ row }) => {
         // 워크플로 "시각"은 활성 리비전의 상태 시각이 있어야 의미가 있다.
@@ -463,7 +463,7 @@ export function buildContentColumns(params: {
           return <span className="text-sm text-slate-400">—</span>;
         }
         return (
-          <span className="text-sm text-slate-500">
+          <span className="whitespace-nowrap text-sm tabular-nums text-slate-500">
             {formatDateTimeDisplay(row.original.updatedAt ?? row.original.createdAt)}
           </span>
         );
