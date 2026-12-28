@@ -1,0 +1,209 @@
+name: Verify B (full-screen actions on real stack)
+
+# 배치 B: author 57 + publish 5 화면의 버튼·입력·모달을 실제 스택
+# (PostgreSQL/Redis/Elasticsearch + author/publish/worker + 프론트 2종)에
+# 붙여 Playwright로 실행하고 클릭 결과를 분류한다.
+# 값은 전부 CI 전용 더미다. 실제 비밀값을 넣지 말 것.
+
+on:
+  push:
+    branches:
+      - 'revamp/verify-b'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-b-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-b:
+    name: Full-screen action sweep (real stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: sunset-cms
+          POSTGRES_USER: cms_user
+          POSTGRES_PASSWORD: ci-only-dummy-pg
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cms_user -d sunset-cms"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      elasticsearch:
+        image: docker.elastic.co/elasticsearch/elasticsearch:9.6.0
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: 'true'
+          ELASTIC_PASSWORD: ci-only-dummy-es
+          ES_JAVA_OPTS: -Xms512m -Xmx512m
+        ports:
+          - 9200:9200
+        options: >-
+          --health-cmd "curl -sf -u elastic:ci-only-dummy-es http://localhost:9200/_cluster/health || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 18
+    env:
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/sunset-cms
+      SPRING_DATASOURCE_USERNAME: cms_user
+      SPRING_DATASOURCE_PASSWORD: ci-only-dummy-pg
+      SPRING_DATA_REDIS_HOST: localhost
+      SPRING_DATA_REDIS_PORT: '6379'
+      SPRING_DATA_REDIS_PASSWORD: ''
+      CMS_AUTH_PASSWORD_PEPPER: ci00dummy00pepper00ci00dummy00pepper00ci00dummy00pepper00ci00dum
+      CMS_STORAGE_TYPE: server
+      CMS_STORAGE_SERVER_BUCKET: /tmp/cms-storage
+      CMS_STORAGE_SIGNED_URL_SECRET: ci-only-dummy-storage-secret-0123456789
+      STORAGE_CLOUD_ENDPOINT: http://localhost:9000
+      STORAGE_CLOUD_ACCESS_KEY: ci-only-dummy
+      STORAGE_CLOUD_SECRET_KEY: ci-only-dummy
+      ELASTICSEARCH_HOST: localhost
+      ELASTICSEARCH_USERNAME: elastic
+      ELASTICSEARCH_PASSWORD: ci-only-dummy-es
+      CMS_BOOTSTRAP_ADMIN_USERID: admin
+      CMS_BOOTSTRAP_ADMIN_PASSWORD: CiBoot!Passw0rd9
+      # qa-e2e core가 bootstrap 비밀번호를 이 값으로 변경한다.
+      VERIFY_ADMIN_ID: admin
+      VERIFY_ADMIN_PW: CiE2e!Passw0rd
+      AUTHOR_API_URL: http://localhost:8081
+      PUBLISH_API_URL: http://localhost:8082
+      AUTH_URL: http://localhost:3001
+      AUTH_SECRET: ci-only-dummy-auth-secret-0123456789abcdef
+      NEXT_PUBLIC_CMS_SHELL: author
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_PUBLISH_SITE_URL: http://localhost:3000
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: Setup Node 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build boot jars
+        working-directory: backend
+        run: ./gradlew --no-daemon :cms-api-author:bootJar :cms-api-publish:bootJar :cms-worker:bootJar
+
+      - name: Boot author, publish, worker
+        run: |
+          mkdir -p /tmp/cms-storage
+          boot() {
+            name="$1"; jar="$2"; port="$3"
+            LOG_FILE="/tmp/cms-$name.log" LOG_SQL_FILE="/tmp/cms-$name-sql.log" \
+              nohup java -Dfile.encoding=UTF-8 -jar "$jar" > "/tmp/$name.log" 2>&1 &
+            echo $! > "/tmp/$name.pid"
+            for i in $(seq 1 60); do
+              if ! kill -0 "$(cat /tmp/$name.pid)" 2>/dev/null; then
+                echo "$name died"; tail -n 200 "/tmp/$name.log"; exit 1
+              fi
+              if curl -sf "http://localhost:$port/actuator/health/liveness" | grep -q UP; then
+                echo "$name liveness UP"; return 0
+              fi
+              sleep 5
+            done
+            echo "$name failed to boot"; tail -n 200 "/tmp/$name.log"; exit 1
+          }
+          boot author backend/cms-api-author/build/libs/cms-api-author.jar 8081 || \
+            boot author "$(ls backend/cms-api-author/build/libs/*.jar | head -1)" 8081
+          boot publish "$(ls backend/cms-api-publish/build/libs/*.jar | head -1)" 8082
+          boot worker "$(ls backend/cms-worker/build/libs/*.jar | head -1)" 8093
+
+      - name: Seed via core flow (admin password change, published content, RBAC users)
+        env:
+          PGPASSWORD: ci-only-dummy-pg
+        run: bash .github/scripts/qa-e2e.sh core
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run codegen
+
+      - name: Build author and publish frontends
+        working-directory: frontend
+        run: |
+          npm run build:author
+          npm run build:publish
+
+      - name: Start frontends (standalone output, same as container image)
+        working-directory: frontend
+        run: |
+          for app in cms-author cms-publish; do
+            cp -r "apps/$app/.next/static" "apps/$app/.next/standalone/apps/$app/.next/static"
+            cp -r "apps/$app/public" "apps/$app/.next/standalone/apps/$app/public"
+          done
+          (cd apps/cms-author/.next/standalone && PORT=3001 HOSTNAME=127.0.0.1 \
+            nohup node apps/cms-author/server.js > /tmp/fe-author.log 2>&1 & echo $! > /tmp/fe-author.pid)
+          (cd apps/cms-publish/.next/standalone && PORT=3000 HOSTNAME=127.0.0.1 \
+            nohup node apps/cms-publish/server.js > /tmp/fe-publish.log 2>&1 & echo $! > /tmp/fe-publish.pid)
+          for url in http://localhost:3001/login http://localhost:3000/; do
+            ok=""
+            for i in $(seq 1 60); do
+              if curl -sf -o /dev/null "$url"; then ok=1; break; fi
+              sleep 3
+            done
+            echo "$url ok=$ok"
+            if [ -z "$ok" ]; then
+              tail -n 100 /tmp/fe-author.log /tmp/fe-publish.log; exit 1
+            fi
+          done
+
+      - name: Install Playwright chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Run full-screen action sweep (batch B)
+        working-directory: frontend
+        run: npx playwright test -c playwright.verify-b.config.ts
+
+      - name: Print verification summary
+        if: always()
+        working-directory: frontend
+        run: node tests/verify-b/summary.mjs | tee /tmp/verify-b-summary.txt
+
+      - name: Upload verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: verify-b-results
+          path: |
+            frontend/test-results/verify-b/results.json
+            frontend/test-results/verify-b/crud-results.json
+            frontend/test-results/verify-b/playwright.json
+            /tmp/verify-b-summary.txt
+          if-no-files-found: ignore
+
+      - name: Dump logs on failure
+        if: failure()
+        run: |
+          for f in /tmp/author.log /tmp/publish.log /tmp/worker.log /tmp/fe-author.log /tmp/fe-publish.log; do
+            echo "===== $f ====="; tail -n 120 "$f" 2>/dev/null || true
+          done
