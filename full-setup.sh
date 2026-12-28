@@ -165,11 +165,11 @@ fi
 step "3/6 비밀값과 $ENV_FILE 준비"
 # .gitignore 확인: .env와 최초 관리자 파일이 커밋되지 않아야 한다.
 if [ -f .gitignore ]; then
-  if ! grep -qxF '.env*' .gitignore && ! grep -qxF 'deploy/compose/.env' .gitignore; then
+  if ! grep -qE '^\.env\*\r?$' .gitignore && ! grep -qE '^deploy/compose/\.env\r?$' .gitignore; then
     warn ".gitignore에 .env 차단 규칙이 없어 추가합니다."
     [ "$DRY_RUN" = "1" ] || printf '\n# full-setup generated secrets\n.env*\n!.env.example\n!**/.env.example\n' >> .gitignore
   fi
-  if ! grep -qxF 'deploy/compose/initial-admin.txt' .gitignore; then
+  if ! grep -qE '^deploy/compose/initial-admin\.txt\r?$' .gitignore; then
     [ "$DRY_RUN" = "1" ] || printf 'deploy/compose/initial-admin.txt\n' >> .gitignore
   fi
 fi

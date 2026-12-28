@@ -25,7 +25,6 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
@@ -34,6 +33,7 @@ import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.web.util.matcher.RegexRequestMatcher;
+import org.springframework.security.web.authentication.preauth.x509.SubjectDnX509PrincipalExtractor;
 
 /**
  * Spring Security <b>전역</b> 설정(웹 보안 필터 체인, 메서드 보안, 비밀번호 인코더).
@@ -127,9 +127,11 @@ public class SecurityConfig {
                         .contentTypeOptions(Customizer.withDefaults())
                         .referrerPolicy(ref -> ref.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                 )
-                .x509(x509 -> x509
-                        .subjectPrincipalRegex("CN=(.*?)(?:,|$)")
-                )
+                .x509(x509 -> {
+                    SubjectDnX509PrincipalExtractor extractor = new SubjectDnX509PrincipalExtractor();
+                    extractor.setSubjectDnRegex("CN=(.*?)(?:,|$)");
+                    x509.x509PrincipalExtractor(extractor);
+                })
                 .authorizeHttpRequests(auth -> auth
                         // sendError(400 등)의 ERROR 디스패치가 /error에서 anyRequest 인증에
                         // 걸리면 공개 엔드포인트의 원래 오류가 401로 가려진다.
@@ -200,16 +202,9 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /**
-     * 로그인/로그아웃은 SecurityFilterChain 자체를 타지 않게 우회한다.
-     * - x509/entrypoint 등에 의해 403으로 막히는 케이스를 방지
-     * - 컨트롤러에서 AuthenticationManager 기반 인증/세션 저장을 직접 수행한다
-     */
-    @Bean
-    public WebSecurityCustomizer webSecurityCustomizer() {
-        return web -> web.ignoring()
-                .requestMatchers("/api/auth/login", "/api/auth/login/probe", "/api/auth/logout");
-    }
+    // 로그인/로그아웃은 위 authorizeHttpRequests에서 permitAll로 허용한다.
+    // WebSecurity.ignoring() 우회는 Spring Security가 권장하지 않고 기동 WARN을 남기므로 쓰지 않는다.
+    // 컨트롤러에서 AuthenticationManager 기반 인증/세션 저장을 직접 수행하는 점은 동일하다.
 
     @Bean
     @ConditionalOnMissingBean(AuthenticationManager.class)

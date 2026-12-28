@@ -33,7 +33,7 @@ jobs:
           cache: gradle
 
       - name: Compile and test
-        run: ./gradlew --no-daemon compileJava compileTestJava test
+        run: ./gradlew --no-daemon --warning-mode all compileJava compileTestJava test
 
       - name: Upload test reports
         if: failure()
@@ -147,7 +147,7 @@ jobs:
       SPRING_DATA_REDIS_HOST: localhost
       SPRING_DATA_REDIS_PORT: '6379'
       SPRING_DATA_REDIS_PASSWORD: ''
-      CMS_AUTH_PASSWORD_PEPPER: ci-only-dummy-pepper
+      CMS_AUTH_PASSWORD_PEPPER: ci00dummy00pepper00ci00dummy00pepper00ci00dummy00pepper00ci00dum # full-setup 실제 길이(페퍼 64자). 짧으면 BCrypt 72바이트 버그를 CI가 놓친다
       CMS_STORAGE_TYPE: server
       CMS_STORAGE_SERVER_BUCKET: /tmp/cms-storage
       CMS_STORAGE_SIGNED_URL_SECRET: ci-only-dummy-signed-url-secret
@@ -158,7 +158,7 @@ jobs:
       ELASTICSEARCH_USERNAME: ci-only-dummy
       ELASTICSEARCH_PASSWORD: ci-only-dummy
       CMS_BOOTSTRAP_ADMIN_USERID: admin
-      CMS_BOOTSTRAP_ADMIN_PASSWORD: ci-only-bootstrap-password
+      CMS_BOOTSTRAP_ADMIN_PASSWORD: ci-only-bootstrap-password-0123456789
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -320,10 +320,10 @@ jobs:
       ES_PASSWORD: ci-only-dummy-es-password
       MINIO_ROOT_USER: ci-only-dummy
       MINIO_ROOT_PASSWORD: ci-only-dummy-minio
-      CMS_AUTH_PASSWORD_PEPPER: ci-only-dummy-pepper
+      CMS_AUTH_PASSWORD_PEPPER: ci00dummy00pepper00ci00dummy00pepper00ci00dummy00pepper00ci00dum # full-setup 실제 길이(페퍼 64자). 짧으면 BCrypt 72바이트 버그를 CI가 놓친다
       CMS_STORAGE_SIGNED_URL_SECRET: ci-only-dummy-signed-url
       AUTH_SECRET: ci-only-dummy-auth-secret-0123456789abcdef
-      CMS_BOOTSTRAP_ADMIN_PASSWORD: ci-only-dummy-admin-password
+      CMS_BOOTSTRAP_ADMIN_PASSWORD: ci-only-dummy-admin-password-0123456789
     steps:
       - name: Checkout
         uses: actions/checkout@v7

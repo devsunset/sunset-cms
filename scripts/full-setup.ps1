@@ -42,9 +42,29 @@ function Die($code, $msg) {
 }
 function Test-Cmd($name) { return [bool](Get-Command $name -ErrorAction SilentlyContinue) }
 function Refresh-Path {
+    # winget 설치 직후 같은 창에서는 PATH가 갱신되지 않아 podman을 못 찾을 수 있다.
+    # 레지스트리의 Machine/User PATH를 다시 읽고, 현재 세션 PATH 항목은 유지한다.
     $machine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
     $user = [Environment]::GetEnvironmentVariable('Path', 'User')
-    $env:Path = "$machine;$user"
+    $merged = @()
+    foreach ($part in ("$machine;$user;$env:Path" -split ';')) {
+        if ($part -and ($merged -notcontains $part)) { $merged += $part }
+    }
+    $env:Path = $merged -join ';'
+}
+function Add-KnownToolPaths {
+    # PATH 등록이 늦거나 누락된 설치를 알려진 설치 폴더로 보완한다.
+    $candidates = @(
+        (Join-Path $env:ProgramFiles 'RedHat\Podman'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\RedHat\Podman'),
+        (Join-Path $env:ProgramFiles 'Docker'),
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links')
+    )
+    foreach ($dir in $candidates) {
+        if ((Test-Path (Join-Path $dir 'podman.exe')) -or (Test-Path (Join-Path $dir 'docker-compose.exe'))) {
+            if (($env:Path -split ';') -notcontains $dir) { $env:Path = "$dir;$env:Path" }
+        }
+    }
 }
 
 if (-not (Test-Path $ComposeFile)) {
@@ -69,6 +89,8 @@ if ($wslOk) {
 
 # ---------------------------------------------------------------- Podman 설치
 Step '2/7 Podman 확인'
+Refresh-Path
+Add-KnownToolPaths
 if (Test-Cmd 'podman') {
     Info "Podman 이미 설치됨: $(& podman --version)"
 } elseif ($DryRun) {
@@ -83,8 +105,9 @@ if (Test-Cmd 'podman') {
     } else {
         & winget install --id RedHat.Podman -e --accept-source-agreements --accept-package-agreements
         Refresh-Path
+        Add-KnownToolPaths
         if (-not (Test-Cmd 'podman')) {
-            Die 3 'Podman 설치 후에도 podman 명령을 찾을 수 없습니다. 새 터미널을 열어 PATH를 확인하거나 Podman Desktop을 한 번 실행한 뒤 다시 시도하세요.'
+            Die 3 'Podman 설치 후에도 podman 명령을 찾을 수 없습니다. 새 PowerShell 창을 열어 저장소 폴더에서 full-setup.bat 를 다시 실행하세요. 그래도 안 되면 Podman Desktop을 한 번 실행한 뒤 다시 시도하세요.'
         }
     }
 }
@@ -146,12 +169,13 @@ if (Test-PodmanCompose) {
     Info 'compose 제공자가 없어 winget으로 docker-compose를 설치합니다(Docker.DockerCompose).'
     & winget install --id Docker.DockerCompose -e --accept-source-agreements --accept-package-agreements
     Refresh-Path
+    Add-KnownToolPaths
     if (Test-PodmanCompose) {
         $Compose = @('podman', 'compose')
     } elseif (Test-Cmd 'podman-compose') {
         $Compose = @('podman-compose')
     } else {
-        Die 4 'compose 제공자를 준비하지 못했습니다. 새 터미널에서 "podman compose version" 이 동작하는지 확인하고, 안 되면 docker-compose/podman-compose를 직접 설치한 뒤 다시 실행하세요.'
+        Die 4 'compose 제공자를 준비하지 못했습니다. 새 PowerShell 창을 열어 저장소 폴더에서 "podman compose version" 이 동작하는지 확인하고, 안 되면 docker-compose/podman-compose를 직접 설치한 뒤 full-setup.bat 를 다시 실행하세요.'
     }
 }
 function Invoke-Compose {
@@ -169,11 +193,11 @@ function Invoke-Compose {
 Step "5/7 비밀값과 $EnvFile 준비"
 if (Test-Path '.gitignore') {
     $gi = Get-Content '.gitignore' -Raw
-    if ($gi -notmatch '(?m)^\.env\*$' -and $gi -notmatch '(?m)^deploy/compose/\.env$') {
+    if ($gi -notmatch '(?m)^\.env\*\r?$' -and $gi -notmatch '(?m)^deploy/compose/\.env\r?$') {
         Warn '.gitignore에 .env 차단 규칙이 없어 추가합니다.'
         if (-not $DryRun) { Add-Content '.gitignore' "`n# full-setup generated secrets`n.env*`n!.env.example`n!**/.env.example" }
     }
-    if ($gi -notmatch '(?m)^deploy/compose/initial-admin\.txt$') {
+    if ($gi -notmatch '(?m)^deploy/compose/initial-admin\.txt\r?$') {
         if (-not $DryRun) { Add-Content '.gitignore' 'deploy/compose/initial-admin.txt' }
     }
 }
@@ -284,7 +308,7 @@ if ($DryRun) {
 } else {
     $code = Invoke-Compose @('up', '-d', '--build')
     if ($code -ne 0) {
-        Die 6 "빌드/기동에 실패했습니다(종료 코드 $code). 로그 확인: $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs --tail 100 (포트 3000/3001/8081/8082 사용 여부와 Podman 머신 메모리 8GB 이상인지 확인하세요)"
+        Die 6 "빌드/기동에 실패했습니다(종료 코드 $code). 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs --tail 100 을 실행하세요. (포트 3000/3001/8081/8082 사용 여부와 Podman 머신 메모리 8GB 이상인지 확인하세요)"
     }
 }
 
@@ -310,7 +334,7 @@ if ($DryRun) {
                 if ($resp.StatusCode -eq 200) { $ok = $true }
             } catch {
                 if ((Get-Date) -ge $deadline) {
-                    Die 7 "헬스체크 시간 초과: $url 이 응답하지 않습니다. 상태 확인: $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile ps / logs --tail 100. Podman 머신 메모리와 vm.max_map_count를 확인하세요."
+                    Die 7 "헬스체크 시간 초과: $url 이 응답하지 않습니다. 상태 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile ps 와 logs --tail 100 을 실행하세요. Podman 머신 메모리와 vm.max_map_count를 확인하세요."
                 }
                 Start-Sleep -Seconds 5
             }
@@ -332,7 +356,7 @@ if ($DryRun) {
     }
     $failed = Invoke-Psql 'SELECT COUNT(*) FROM flyway_schema_history WHERE success = false;'
     if ($failed -ne '0') {
-        Die 8 "Flyway 마이그레이션 실패 이력이 있거나 DB 조회에 실패했습니다(실패 건수: $failed). 로그 확인: $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs api-author --tail 100"
+        Die 8 "Flyway 마이그레이션 실패 이력이 있거나 DB 조회에 실패했습니다(실패 건수: $failed). 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs api-author --tail 100 을 실행하세요."
     }
     Info 'Flyway 마이그레이션 정상(실패 0건)'
     $admins = Invoke-Psql "SELECT COUNT(*) FROM cms_user WHERE userid = '$AdminUserid' AND role_id = 'SUPER_ADMIN';"

@@ -68,7 +68,7 @@ public class GeoApiException extends RuntimeException {
     /** FAQ 생성 결과를 구조화할 수 없음. */
     public static GeoApiException aiFaqUnparsable() {
         return new GeoApiException(
-                HttpStatus.UNPROCESSABLE_ENTITY,
+                HttpStatus.UNPROCESSABLE_CONTENT,
                 "GEO-AI-006",
                 "FAQ 생성 결과를 질문/답변 쌍으로 해석할 수 없어 반영하지 않았습니다. 반려 후 다시 생성하세요.");
     }

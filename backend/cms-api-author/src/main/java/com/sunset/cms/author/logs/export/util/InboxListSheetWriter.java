@@ -39,7 +39,6 @@ public final class InboxListSheetWriter {
                 fillRow(dataRow, row, sentBox);
             }
             wb.write(out);
-            wb.dispose();
         }
     }
 

@@ -53,7 +53,6 @@ public final class UserListSheetWriter {
                 fillRow(row, u);
             }
             wb.write(out);
-            wb.dispose();
         }
     }
 

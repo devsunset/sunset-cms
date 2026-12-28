@@ -70,6 +70,9 @@ public class MustChangePasswordFilter extends OncePerRequestFilter {
 
     private static boolean isAllowed(String method, String uri) {
         return "POST".equals(method)
-                && ("/api/auth/change-password".equals(uri) || "/api/auth/logout".equals(uri));
+                && ("/api/auth/change-password".equals(uri)
+                        || "/api/auth/logout".equals(uri)
+                        || "/api/auth/login".equals(uri)
+                        || "/api/auth/login/probe".equals(uri));
     }
 }

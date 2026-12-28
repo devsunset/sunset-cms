@@ -49,7 +49,6 @@ public final class NotificationTemplateSheetWriter {
                 fillRow(row, t);
             }
             wb.write(out);
-            wb.dispose();
         }
     }
 

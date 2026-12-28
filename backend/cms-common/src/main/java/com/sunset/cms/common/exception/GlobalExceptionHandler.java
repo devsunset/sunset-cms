@@ -155,7 +155,7 @@ public class GlobalExceptionHandler {
         HttpStatus status = ex instanceof HttpRequestMethodNotSupportedException
                 ? HttpStatus.METHOD_NOT_ALLOWED
                 : ex instanceof MaxUploadSizeExceededException
-                        ? HttpStatus.PAYLOAD_TOO_LARGE
+                        ? HttpStatus.CONTENT_TOO_LARGE
                         : HttpStatus.UNSUPPORTED_MEDIA_TYPE;
         log.warn("Unsupported request: {}: {}", ex.getClass().getSimpleName(), ex.getMessage());
         return ResponseEntity

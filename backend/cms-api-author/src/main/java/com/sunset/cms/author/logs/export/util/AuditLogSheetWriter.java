@@ -63,7 +63,6 @@ public final class AuditLogSheetWriter {
                 fillRow(row, log);
             }
             wb.write(out);
-            wb.dispose();
         }
     }
 

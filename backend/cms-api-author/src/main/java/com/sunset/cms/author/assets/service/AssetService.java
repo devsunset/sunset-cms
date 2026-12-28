@@ -2009,7 +2009,6 @@ public class AssetService {
 
             wb.write(response.getOutputStream());
             response.flushBuffer();
-            wb.dispose();
         }
     }
 

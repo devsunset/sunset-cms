@@ -38,6 +38,13 @@ public class UserPrincipalIntegrityFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
+        // 로그인/로그아웃 진입점은 깨진 세션이 있어도 재로그인으로 복구할 수 있어야 한다.
+        String uri = request.getRequestURI();
+        if ("/api/auth/login".equals(uri) || "/api/auth/login/probe".equals(uri)
+                || "/api/auth/logout".equals(uri)) {
+            filterChain.doFilter(request, response);
+            return;
+        }
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()) {
             filterChain.doFilter(request, response);

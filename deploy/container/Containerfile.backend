@@ -42,7 +42,7 @@ USER 10001
 ENV PORT=${PORT} \
     LOG_FILE=/tmp/cms-logs/app.log \
     LOG_SQL_FILE=/tmp/cms-logs/app-sql.log \
-    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0"
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0 --enable-native-access=ALL-UNNAMED"
 EXPOSE ${PORT}
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
   CMD wget -qO- "http://127.0.0.1:${PORT}/actuator/health/liveness" | grep -q UP || exit 1

@@ -52,7 +52,6 @@ public final class AccountRequestListSheetWriter {
             }
 
             wb.write(out);
-            wb.dispose();
         }
     }
 

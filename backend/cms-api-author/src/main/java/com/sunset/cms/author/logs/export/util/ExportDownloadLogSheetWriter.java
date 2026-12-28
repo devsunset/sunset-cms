@@ -53,7 +53,6 @@ public final class ExportDownloadLogSheetWriter {
                 fillRow(excelRow, row);
             }
             wb.write(out);
-            wb.dispose();
         }
     }
 
