@@ -269,7 +269,7 @@ function UploadStepPreview({
           variant="compact"
           aria-label={candidate.file.name}
         />
-        <p className="mt-2 line-clamp-2 text-center text-xs font-medium text-slate-700">{candidate.file.name}</p>
+        <p className="mt-2 line-clamp-2 text-center text-xs font-medium text-slate-700" title={candidate.file.name}>{candidate.file.name}</p>
         <p className="mt-1 text-center text-[11px] text-slate-500">{candidate.file.type || 'unknown mime'}</p>
         <p className="mt-1 text-center text-[11px] text-slate-500">{formatBytes(candidate.file.size)}</p>
       </div>
@@ -287,7 +287,7 @@ function UploadStepPreview({
     return (
       <div className="rounded-lg border border-slate-200 p-2">
         <div className="flex items-center justify-between gap-2">
-          <p className="truncate text-sm font-medium">{candidates[0].file.name}</p>
+          <p className="truncate text-sm font-medium" title={candidates[0].file.name}>{candidates[0].file.name}</p>
           <p className="text-xs text-slate-500">{formatBytes(candidates[0].file.size)}</p>
         </div>
         {renderPreviewBox(candidates[0])}
@@ -300,7 +300,10 @@ function UploadStepPreview({
       <div className="max-h-[40vh] overflow-auto rounded-lg border border-slate-200 p-2">
         {groupedByDirectory.map(([dir, files]) => (
           <div key={dir} className="mb-3 last:mb-0">
-            <p className="mb-1 truncate text-xs font-semibold text-slate-600">
+            <p
+              className="mb-1 truncate text-xs font-semibold text-slate-600"
+              title={dir === '.' ? '(루트)' : dir}
+            >
               {dir === '.' ? '(루트)' : dir}
             </p>
             <div className="space-y-1">
@@ -315,7 +318,7 @@ function UploadStepPreview({
                   }`}
                   onMouseEnter={() => setHoveredRelativePath(c.relativePath)}
                 >
-                  <span className="truncate">{c.file.name}</span>
+                  <span className="truncate" title={c.file.name}>{c.file.name}</span>
                   <span className="ml-2 shrink-0 text-[10px] text-slate-500">{formatBytes(c.file.size)}</span>
                 </button>
               ))}
@@ -326,7 +329,7 @@ function UploadStepPreview({
       <div className="rounded-lg border border-slate-200 p-2">
         {hoveredCandidate ? (
           <>
-            <p className="truncate text-xs font-medium text-slate-700">미리보기: {hoveredCandidate.file.name}</p>
+            <p className="truncate text-xs font-medium text-slate-700" title={`미리보기: ${hoveredCandidate.file.name}`}>미리보기: {hoveredCandidate.file.name}</p>
             {renderPreviewBox(hoveredCandidate)}
           </>
         ) : null}
@@ -966,7 +969,7 @@ export function AssetUploadWizard(props: AssetUploadWizardProps) { // NOSONAR - 
                         onClick={() => setActiveCandidateKey(key)}
                         disabled={busy}
                       >
-                        <span className="max-w-[12rem] truncate">{c.file.name}</span>
+                        <span className="max-w-[12rem] truncate" title={c.file.name}>{c.file.name}</span>
                         {hasAlt ? null : (
                           <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
                             alt 필수
@@ -1016,7 +1019,7 @@ export function AssetUploadWizard(props: AssetUploadWizardProps) { // NOSONAR - 
                   <div className="rounded-xl border border-slate-200 p-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="truncate text-sm font-medium">{activeCandidate.file.name}</p>
+                        <p className="truncate text-sm font-medium" title={activeCandidate.file.name}>{activeCandidate.file.name}</p>
                         <p className="mt-1 text-xs text-slate-500">
                           {activeCandidate.fileKey ? `경로: ${activeCandidate.fileKey}` : ''}
                         </p>

@@ -72,7 +72,7 @@ export function AdminHeaderUserMenu({ userLabel }: AdminHeaderUserMenuProps) {
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[11px] font-semibold text-white">
           {initials}
         </span>
-        <span className="hidden max-w-[160px] truncate text-sm font-medium text-slate-800 dark:text-slate-100 sm:inline">{label}</span>
+        <span className="hidden max-w-[160px] truncate text-sm font-medium text-slate-800 dark:text-slate-100 sm:inline" title={label}>{label}</span>
         <IconChevronDown
           className={cn('h-4 w-4 shrink-0 text-slate-500 transition-transform', open ? 'rotate-180' : 'rotate-0')}
           aria-hidden

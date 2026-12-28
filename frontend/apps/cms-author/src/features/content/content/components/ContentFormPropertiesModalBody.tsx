@@ -805,6 +805,7 @@ export function ContentFormPropertiesModalBody({
                       variant="ghost"
                       size="sm"
                       className="shrink-0 text-destructive"
+                      aria-label={`대체 언어·URL ${index + 1}행 삭제`}
                       onClick={() => i18nAlternateRemove(index)}
                     >
                       <IconTrash />

@@ -34,9 +34,12 @@ export function Toaster() {
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="truncate text-[15px] font-semibold">{t.title}</p>
+              <p className="truncate text-[15px] font-semibold" title={t.title}>{t.title}</p>
               {t.description && (
-                <p className="mt-1 line-clamp-3 text-[15px] leading-relaxed opacity-95">
+                <p
+                  className="mt-1 line-clamp-3 text-[15px] leading-relaxed opacity-95"
+                  title={t.description}
+                >
                   {t.description}
                 </p>
               )}

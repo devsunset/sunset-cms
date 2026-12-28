@@ -385,12 +385,15 @@ function PickerResultsList(props: Readonly<{
           {items.map((it) => (
             <li key={it.id} className="flex items-center justify-between gap-2 px-2 py-1.5">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-slate-900">{it.title}</p>
+                <p className="truncate text-sm font-medium text-slate-900" title={it.title}>{it.title}</p>
                 <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
                   <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 ring-1 ring-blue-200">
                     발행상태: {serviceStatusLabelOf(it.serviceStatus)}
                   </span>
-                  <span className="truncate">
+                  <span
+                    className="truncate"
+                    title={`ID ${it.id}${it.siteNodeNamePath ? ` · ${it.siteNodeNamePath}` : ''}`}
+                  >
                     ID {it.id}
                     {it.siteNodeNamePath ? ` · ${it.siteNodeNamePath}` : ''}
                   </span>
@@ -492,12 +495,15 @@ function LinkedContentsSection(props: Readonly<{
             {p.linkedItems.map((it, idx) => (
               <li key={it.id} className={cn('flex items-center justify-between gap-2 px-2 py-1.5', idx % 2 === 0 ? 'bg-white' : 'bg-slate-50')}>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-slate-900">{it.title}</p>
+                  <p className="truncate text-sm font-medium text-slate-900" title={it.title}>{it.title}</p>
                   <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
                     <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 ring-1 ring-blue-200">
                       발행상태: {serviceStatusLabelOf(it.serviceStatus)}
                     </span>
-                    <span className="truncate">
+                    <span
+                      className="truncate"
+                      title={`ID ${it.id.toLocaleString('ko-KR')}${it.siteNodeNamePath ? ` · ${it.siteNodeNamePath}` : ''}`}
+                    >
                       ID {it.id.toLocaleString('ko-KR')}
                       {it.siteNodeNamePath ? ` · ${it.siteNodeNamePath}` : ''}
                     </span>

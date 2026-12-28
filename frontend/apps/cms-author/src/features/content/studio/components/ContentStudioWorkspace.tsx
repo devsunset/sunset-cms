@@ -255,7 +255,7 @@ function StudioDragOverlayPreview({
       <div className="pointer-events-none flex max-w-[18rem] cursor-grabbing select-none items-start gap-2 rounded-xl border-2 border-blue-500 bg-white px-3 py-2.5 shadow-2xl ring-2 ring-blue-300/50">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-slate-900">{def.label}</p>
-          <p className="mt-0.5 truncate text-xs text-slate-500">{def.description}</p>
+          <p className="mt-0.5 truncate text-xs text-slate-500" title={def.description}>{def.description}</p>
         </div>
       </div>
     );

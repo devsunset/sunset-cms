@@ -109,7 +109,14 @@ function ContentTypeCardMainSection({
         <p className="text-base font-bold leading-snug tracking-tight text-slate-900">
           {row.name}
         </p>
-        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-600">
+        <p
+          className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-slate-600"
+          title={
+            row.description != null && row.description.trim().length > 0
+              ? row.description
+              : undefined
+          }
+        >
           {row.description != null && row.description.trim().length > 0
             ? row.description
             : '설명이 없습니다.'}
@@ -143,7 +150,7 @@ function ContentTypeCardMainSection({
               >
                 {blockTypeListChipGlyph(t)}
               </span>
-              <span className="max-w-[12rem] truncate">{t}</span>
+              <span className="max-w-[12rem] truncate" title={t}>{t}</span>
             </span>
           ))}
           {overflow > 0 ? (

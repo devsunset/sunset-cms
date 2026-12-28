@@ -146,6 +146,7 @@ type GeoButtonProps = Readonly<{
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
   className?: string;
   type?: 'button' | 'submit';
+  'aria-label'?: string;
 }>;
 
 export function GeoButton({
@@ -155,12 +156,14 @@ export function GeoButton({
   variant = 'secondary',
   className,
   type = 'button',
+  'aria-label': ariaLabel,
 }: GeoButtonProps) {
   const variantClass = buttonVariantClass(variant);
   return (
     <button
       type={type}
       disabled={disabled}
+      aria-label={ariaLabel}
       onClick={onClick}
       className={cn(
         'inline-flex h-9 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
@@ -230,7 +233,7 @@ export function GeoDropdown({
         )}
         onClick={() => setOpen((prev) => !prev)}
       >
-        <span className="min-w-0 truncate">
+        <span className="min-w-0 truncate" title={selected ? selected.label : undefined}>
           {selected ? selected.label : '선택하세요'}
         </span>
         <IconChevronDown
@@ -263,7 +266,7 @@ export function GeoDropdown({
                   setOpen(false);
                 }}
               >
-                <span className="min-w-0 truncate">{option.label}</span>
+                <span className="min-w-0 truncate" title={option.label}>{option.label}</span>
                 {option.value === value ? (
                   <IconCheck className="h-4 w-4 shrink-0" />
                 ) : null}

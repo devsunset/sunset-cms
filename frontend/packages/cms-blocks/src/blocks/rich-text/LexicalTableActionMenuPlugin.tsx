@@ -901,6 +901,7 @@ function TableCellActionMenuContainer({
             ref={menuRootRef}
             data-testid="lexical-table-cell-menu-trigger"
             title="테이블 셀 메뉴"
+            aria-label="테이블 셀 메뉴"
             aria-expanded={isMenuOpen}
             aria-haspopup="menu"
           >

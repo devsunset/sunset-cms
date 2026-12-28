@@ -30,7 +30,20 @@ import {
 } from '@/shared/components/ui-icons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
-import { Button, EmptyState, ErrorState, Input, Skeleton } from '@sunset/ui';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  formatDateTimeDisplay,
+  Input,
+  Skeleton,
+} from '@sunset/ui';
+
+/** 삭제일시 표시: 공용 유틸(`YYYY-MM-DD HH:mm:ss`)을 초 없이 `YYYY.MM.DD HH:mm` 형태로. */
+function formatDeletedAt(deletedAt: string | null): string {
+  const formatted = formatDateTimeDisplay(deletedAt, { empty: '-' });
+  return formatted === '-' ? '-' : formatted.slice(0, 16).replace(/-/g, '.');
+}
 
 export default function AssetTrashPage() {
   const [page, setPage] = useState(0);
@@ -262,173 +275,205 @@ export default function AssetTrashPage() {
             </div>
           </div>
         ) : null}
-        <table className="w-full table-fixed text-sm">
-          <thead className="bg-slate-50 text-slate-700">
-            <tr>
-              <th className="w-12 px-3 py-2 text-left">
-                <input
-                  type="checkbox"
-                  checked={allSelectedInPage}
-                  disabled={items.length === 0}
-                  onChange={() => toggleSelectAllInPage()}
-                  aria-label="현재 페이지 전체 선택"
-                />
-              </th>
-              <th className="px-3 py-2 text-left">ID</th>
-              <th className="px-3 py-2 text-left">파일명</th>
-              <th className="px-3 py-2 text-left">제목</th>
-              <th className="px-3 py-2 text-left">삭제일시</th>
-              <th className="px-3 py-2 text-left">액션</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((asset) => (
-              <tr
-                key={asset.id}
-                className="border-t border-slate-100 transition-colors hover:bg-amber-50/60"
-              >
-                <td className="px-3 py-2">
-                  <input
-                    type="checkbox"
-                    checked={selectedIds.has(asset.id)}
-                    onChange={() => toggleSelect(asset.id)}
-                    aria-label={`선택: ${asset.originalName}`}
-                  />
-                </td>
-                <td className="px-3 py-2">{asset.id}</td>
-                <td className="truncate px-3 py-2">{asset.originalName}</td>
-                <td className="truncate px-3 py-2">{asset.title}</td>
-                <td className="px-3 py-2">{asset.deletedAt ?? '-'}</td>
-                <td className="px-3 py-2">
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      disabled={!canRestore || restoreMutation.isPending}
-                      onClick={async () => {
-                        const ok = await confirmAction(
-                          `자산을 복구하시겠습니까?\n파일: ${asset.originalName}`,
-                        );
-                        if (!ok) return;
-                        try {
-                          await restoreMutation.mutateAsync(asset.id);
-                          push({
-                            title: '자산이 복구되었습니다.',
-                            variant: 'success',
-                          });
-                        } catch (error) {
-                          push({
-                            title: '복구에 실패했습니다.',
-                            description:
-                              error instanceof Error
-                                ? error.message
-                                : undefined,
-                            variant: 'destructive',
-                          });
-                        }
-                      }}
-                    >
-                      <IconRotateCcw className="mr-1 h-4 w-4" aria-hidden />
-                      복구
-                    </Button>
-                    <Button
-                      type="button"
-                      className="bg-red-600 text-white hover:bg-red-700"
-                      disabled={!canPurge || purgeMutation.isPending}
-                      onClick={async () => {
-                        const ok = await confirmAction(
-                          `자산을 영구 삭제하시겠습니까?\n파일: ${asset.originalName}\n이 작업은 되돌릴 수 없습니다.`,
-                        );
-                        if (!ok) return;
-                        try {
-                          await purgeMutation.mutateAsync(asset.id);
-                          push({
-                            title: '자산이 영구 삭제되었습니다.',
-                            variant: 'success',
-                          });
-                        } catch (error) {
-                          push({
-                            title: '영구 삭제에 실패했습니다.',
-                            description:
-                              error instanceof Error
-                                ? error.message
-                                : undefined,
-                            variant: 'destructive',
-                          });
-                        }
-                      }}
-                    >
-                      <IconTrash className="mr-1 h-4 w-4" aria-hidden />
-                      영구 삭제
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {items.length === 0 && trashQuery.isLoading
-              ? Array.from({ length: 5 }, (_, r) => (
+        <div className="relative">
+          <div
+            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-slate-900/15 to-transparent min-[1100px]:hidden"
+            aria-hidden
+          />
+          <span className="pointer-events-none absolute top-12 right-2 z-10 rounded-full bg-slate-900/70 px-2 py-0.5 text-[11px] font-medium text-white min-[1100px]:hidden">
+            가로로 스크롤 →
+          </span>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[930px] table-fixed text-sm">
+              <colgroup>
+                <col className="w-12" />
+                <col className="w-16" />
+                <col className="w-[200px]" />
+                <col className="w-[220px]" />
+                <col className="w-[150px]" />
+                <col className="w-[248px]" />
+              </colgroup>
+              <thead className="bg-slate-50 text-slate-700">
+                <tr>
+                  <th className="px-3 py-2 text-left">
+                    <input
+                      type="checkbox"
+                      checked={allSelectedInPage}
+                      disabled={items.length === 0}
+                      onChange={() => toggleSelectAllInPage()}
+                      aria-label="현재 페이지 전체 선택"
+                    />
+                  </th>
+                  <th className="px-3 py-2 text-left">ID</th>
+                  <th className="px-3 py-2 text-left">파일명</th>
+                  <th className="px-3 py-2 text-left">제목</th>
+                  <th className="px-3 py-2 text-left">삭제일시</th>
+                  <th className="px-3 py-2 text-left">액션</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((asset) => (
                   <tr
-                    key={`skeleton-${r}`}
-                    className="border-t border-slate-100"
-                    aria-hidden
+                    key={asset.id}
+                    className="border-t border-slate-100 transition-colors hover:bg-amber-50/60"
                   >
-                    <td colSpan={6} className="px-3 py-3">
-                      <Skeleton
-                        className={r % 2 === 0 ? 'h-3.5 w-2/3' : 'h-3.5 w-1/2'}
+                    <td className="px-3 py-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(asset.id)}
+                        onChange={() => toggleSelect(asset.id)}
+                        aria-label={`선택: ${asset.originalName}`}
+                      />
+                    </td>
+                    <td className="px-3 py-2">{asset.id}</td>
+                    <td
+                      className="truncate px-3 py-2"
+                      title={asset.originalName}
+                    >
+                      {asset.originalName}
+                    </td>
+                    <td className="truncate px-3 py-2" title={asset.title}>
+                      {asset.title}
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap tabular-nums">
+                      {formatDeletedAt(asset.deletedAt)}
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="flex gap-2">
+                        <Button
+                          type="button"
+                          disabled={!canRestore || restoreMutation.isPending}
+                          onClick={async () => {
+                            const ok = await confirmAction(
+                              `자산을 복구하시겠습니까?\n파일: ${asset.originalName}`,
+                            );
+                            if (!ok) return;
+                            try {
+                              await restoreMutation.mutateAsync(asset.id);
+                              push({
+                                title: '자산이 복구되었습니다.',
+                                variant: 'success',
+                              });
+                            } catch (error) {
+                              push({
+                                title: '복구에 실패했습니다.',
+                                description:
+                                  error instanceof Error
+                                    ? error.message
+                                    : undefined,
+                                variant: 'destructive',
+                              });
+                            }
+                          }}
+                        >
+                          <IconRotateCcw className="mr-1 h-4 w-4" aria-hidden />
+                          복구
+                        </Button>
+                        <Button
+                          type="button"
+                          className="bg-red-600 text-white hover:bg-red-700"
+                          disabled={!canPurge || purgeMutation.isPending}
+                          onClick={async () => {
+                            const ok = await confirmAction(
+                              `자산을 영구 삭제하시겠습니까?\n파일: ${asset.originalName}\n이 작업은 되돌릴 수 없습니다.`,
+                            );
+                            if (!ok) return;
+                            try {
+                              await purgeMutation.mutateAsync(asset.id);
+                              push({
+                                title: '자산이 영구 삭제되었습니다.',
+                                variant: 'success',
+                              });
+                            } catch (error) {
+                              push({
+                                title: '영구 삭제에 실패했습니다.',
+                                description:
+                                  error instanceof Error
+                                    ? error.message
+                                    : undefined,
+                                variant: 'destructive',
+                              });
+                            }
+                          }}
+                        >
+                          <IconTrash className="mr-1 h-4 w-4" aria-hidden />
+                          영구 삭제
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {items.length === 0 && trashQuery.isLoading
+                  ? Array.from({ length: 5 }, (_, r) => (
+                      <tr
+                        key={`skeleton-${r}`}
+                        className="border-t border-slate-100"
+                        aria-hidden
+                      >
+                        <td colSpan={6} className="px-3 py-3">
+                          <Skeleton
+                            className={
+                              r % 2 === 0 ? 'h-3.5 w-2/3' : 'h-3.5 w-1/2'
+                            }
+                          />
+                        </td>
+                      </tr>
+                    ))
+                  : null}
+                {items.length === 0 &&
+                !trashQuery.isLoading &&
+                trashQuery.error ? (
+                  <tr>
+                    <td colSpan={6}>
+                      <ErrorState
+                        compact
+                        title="휴지통 목록을 불러오지 못했습니다."
+                        onRetry={() => void trashQuery.refetch()}
                       />
                     </td>
                   </tr>
-                ))
-              : null}
-            {items.length === 0 && !trashQuery.isLoading && trashQuery.error ? (
-              <tr>
-                <td colSpan={6}>
-                  <ErrorState
-                    compact
-                    title="휴지통 목록을 불러오지 못했습니다."
-                    onRetry={() => void trashQuery.refetch()}
-                  />
-                </td>
-              </tr>
-            ) : null}
-            {items.length === 0 &&
-            !trashQuery.isLoading &&
-            !trashQuery.error ? (
-              <tr>
-                <td colSpan={6}>
-                  <EmptyState
-                    compact
-                    title={
-                      q.trim().length > 0
-                        ? '검색 조건에 맞는 자산이 없습니다.'
-                        : '휴지통이 비어 있습니다.'
-                    }
-                    description="삭제한 자산은 이곳에서 복구하거나 영구 삭제할 수 있습니다."
-                    action={
-                      q.trim().length > 0 ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setInputQ('');
-                            setQ('');
-                            setPage(0);
-                          }}
-                        >
-                          검색 초기화
-                        </Button>
-                      ) : (
-                        <Button asChild variant="outline" size="sm">
-                          <a href="/admin/assets">자산 목록으로</a>
-                        </Button>
-                      )
-                    }
-                  />
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
+                ) : null}
+                {items.length === 0 &&
+                !trashQuery.isLoading &&
+                !trashQuery.error ? (
+                  <tr>
+                    <td colSpan={6}>
+                      <EmptyState
+                        compact
+                        title={
+                          q.trim().length > 0
+                            ? '검색 조건에 맞는 자산이 없습니다.'
+                            : '휴지통이 비어 있습니다.'
+                        }
+                        description="삭제한 자산은 이곳에서 복구하거나 영구 삭제할 수 있습니다."
+                        action={
+                          q.trim().length > 0 ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setInputQ('');
+                                setQ('');
+                                setPage(0);
+                              }}
+                            >
+                              검색 초기화
+                            </Button>
+                          ) : (
+                            <Button asChild variant="outline" size="sm">
+                              <a href="/admin/assets">자산 목록으로</a>
+                            </Button>
+                          )
+                        }
+                      />
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <PaginationNumberBar

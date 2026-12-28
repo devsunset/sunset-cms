@@ -123,7 +123,11 @@ export default async function ResolvedPathPage({
             <span aria-hidden="true" className="text-muted-foreground">
               /
             </span>
-            <span aria-current="page" className="min-w-0 truncate font-medium">
+            <span
+              aria-current="page"
+              className="min-w-0 truncate font-medium"
+              title={resolved.nodeName?.trim() ? resolved.nodeName : content.title}
+            >
               {resolved.nodeName?.trim() ? resolved.nodeName : content.title}
             </span>
           </nav>

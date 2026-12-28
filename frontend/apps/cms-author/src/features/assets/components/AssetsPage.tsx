@@ -964,7 +964,10 @@ function AssetCard({
         </div>
 
         <div className="mt-3 text-left">
-          <h2 className="truncate text-sm font-medium">
+          <h2
+            className="truncate text-sm font-medium"
+            title={asset.title?.trim() ? asset.title : asset.originalName}
+          >
             {asset.title?.trim() ? asset.title : asset.originalName}
           </h2>
           <p className="mt-1 text-xs text-slate-500">
@@ -1063,7 +1066,7 @@ function AssetListSortableColumnHeader({
         onClick={() => onSort(field)}
         aria-label={`${label} 정렬 (${sortStateLabel})`}
       >
-        <span className="truncate">{label}</span>
+        <span className="truncate" title={label}>{label}</span>
         {active ? (
           <span className="shrink-0 tabular-nums text-slate-800" aria-hidden>
             {sortDir === 'ASC' ? '↑' : '↓'}
@@ -1237,13 +1240,22 @@ function AssetListRow({
               {title}
             </span>
           </div>
-          <div className="flex min-h-8 min-w-0 items-center truncate whitespace-nowrap text-xs text-slate-600">
+          <div
+            className="flex min-h-8 min-w-0 items-center truncate whitespace-nowrap text-xs text-slate-600"
+            title={asset.mimeType}
+          >
             {asset.mimeType}
           </div>
-          <div className="flex min-h-8 min-w-0 items-center justify-end truncate whitespace-nowrap text-right text-xs tabular-nums text-slate-600">
+          <div
+            className="flex min-h-8 min-w-0 items-center justify-end truncate whitespace-nowrap text-right text-xs tabular-nums text-slate-600"
+            title={formatBytes(asset.fileSize)}
+          >
             {formatBytes(asset.fileSize)}
           </div>
-          <div className="flex min-h-8 min-w-0 items-center truncate whitespace-nowrap text-xs tabular-nums text-slate-600">
+          <div
+            className="flex min-h-8 min-w-0 items-center truncate whitespace-nowrap text-xs tabular-nums text-slate-600"
+            title={asset.uploadedDate}
+          >
             {asset.uploadedDate}
           </div>
           <div className="flex min-h-8 min-w-0 items-center truncate text-xs text-slate-700">
@@ -1527,7 +1539,7 @@ function AssetsPageStorageRail(
                         props.onSelectGroupFilterOnly(code);
                       }}
                     >
-                      <span className="truncate font-medium">{label}</span>
+                      <span className="truncate font-medium" title={label}>{label}</span>
                       <span
                         className={`${COUNT_BADGE_BASE} ${groupRowActive ? COUNT_BADGE_ACTIVE : ''}`}
                       >
@@ -2821,7 +2833,7 @@ function AssetsPageMainListMain({
                     className="inline-flex max-w-full items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 shadow-sm hover:bg-slate-50"
                     onClick={c.onRemove}
                   >
-                    <span className="truncate">{c.label}</span>
+                    <span className="truncate" title={c.label}>{c.label}</span>
                     <span className="sr-only">필터 제거</span>
                     <span className="text-slate-400" aria-hidden="true">
                       ×

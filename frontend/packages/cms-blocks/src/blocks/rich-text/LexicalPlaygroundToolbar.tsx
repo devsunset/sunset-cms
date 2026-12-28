@@ -793,6 +793,7 @@ function PlaygroundColorPopover({
             className={`h-6 w-6 rounded border ${c === '#ffffff' ? 'border-slate-300' : 'border-transparent'}`}
             style={{ backgroundColor: c }}
             title={c}
+            aria-label={`색상 ${c}`}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               setHex(c);
@@ -1097,6 +1098,7 @@ export function LexicalPlaygroundToolbar({
       <button
         type="button"
         title="실행 취소"
+        aria-label="실행 취소"
         disabled={!state.canUndo}
         className={iconBtn}
         onMouseDown={(e) => e.preventDefault()}
@@ -1107,6 +1109,7 @@ export function LexicalPlaygroundToolbar({
       <button
         type="button"
         title="다시 실행"
+        aria-label="다시 실행"
         disabled={!state.canRedo}
         className={iconBtn}
         onMouseDown={(e) => e.preventDefault()}
@@ -1127,7 +1130,7 @@ export function LexicalPlaygroundToolbar({
           onClick={() => setOpenPanel((p) => (p === 'block' ? null : 'block'))}
         >
           <FileText className="h-4 w-4 text-slate-600" strokeWidth={1.75} />
-          <span className="max-w-[9rem] truncate">{blockLabel}</span>
+          <span className="max-w-[9rem] truncate" title={blockLabel}>{blockLabel}</span>
           <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
         </button>
         <PortalPanel
@@ -1168,7 +1171,7 @@ export function LexicalPlaygroundToolbar({
           onClick={() => setOpenPanel((p) => (p === 'font' ? null : 'font'))}
         >
           <Type className="h-4 w-4 text-slate-600" strokeWidth={1.75} />
-          <span className="max-w-[7rem] truncate">{state.fontFamily}</span>
+          <span className="max-w-[7rem] truncate" title={state.fontFamily}>{state.fontFamily}</span>
           <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
         </button>
         <PortalPanel
@@ -1215,6 +1218,7 @@ export function LexicalPlaygroundToolbar({
           type="button"
           className="flex h-8 w-8 items-center justify-center text-slate-600 hover:bg-slate-100"
           title="글자 크기 줄이기"
+          aria-label="글자 크기 줄이기"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => applyStyle({ 'font-size': `${clamp(state.fontSizePx - 1, 10, 72)}px` })}
         >
@@ -1233,6 +1237,7 @@ export function LexicalPlaygroundToolbar({
           type="button"
           className="flex h-8 w-8 items-center justify-center text-slate-600 hover:bg-slate-100"
           title="글자 크기 늘리기"
+          aria-label="글자 크기 늘리기"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => applyStyle({ 'font-size': `${clamp(state.fontSizePx + 1, 10, 72)}px` })}
         >
@@ -1245,6 +1250,7 @@ export function LexicalPlaygroundToolbar({
       <button
         type="button"
         title="굵게"
+        aria-label="굵게"
         className={[iconBtn, state.bold ? iconBtnActive : ''].join(' ')}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => dispatchCommand(FORMAT_TEXT_COMMAND, 'bold')}
@@ -1254,6 +1260,7 @@ export function LexicalPlaygroundToolbar({
       <button
         type="button"
         title="기울임"
+        aria-label="기울임"
         className={[iconBtn, state.italic ? iconBtnActive : ''].join(' ')}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => dispatchCommand(FORMAT_TEXT_COMMAND, 'italic')}
@@ -1263,6 +1270,7 @@ export function LexicalPlaygroundToolbar({
       <button
         type="button"
         title="밑줄"
+        aria-label="밑줄"
         className={[iconBtn, state.underline ? iconBtnActive : ''].join(' ')}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => dispatchCommand(FORMAT_TEXT_COMMAND, 'underline')}
@@ -1272,6 +1280,7 @@ export function LexicalPlaygroundToolbar({
       <button
         type="button"
         title="인라인 코드"
+        aria-label="인라인 코드"
         className={[iconBtn, state.code ? iconBtnActive : ''].join(' ')}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => dispatchCommand(FORMAT_TEXT_COMMAND, 'code')}
@@ -1283,6 +1292,7 @@ export function LexicalPlaygroundToolbar({
         <button
           type="button"
           title="링크"
+          aria-label="링크"
           ref={linkTriggerRef}
           className={[iconBtn, openPanel === 'link' ? iconBtnActive : ''].join(' ')}
           onMouseDown={(e) => e.preventDefault()}
@@ -1359,6 +1369,7 @@ export function LexicalPlaygroundToolbar({
         <button
           type="button"
           title="배경색"
+          aria-label="배경색"
           data-testid="lexical-toolbar-bg-trigger"
           ref={bgTriggerRef}
           className={[triggerClass, openPanel === 'bg' ? 'ring-2 ring-blue-500' : ''].join(' ')}
@@ -1503,6 +1514,7 @@ export function LexicalPlaygroundToolbar({
           type="button"
           className={iconBtn}
           title="테이블 삽입"
+          aria-label="테이블 삽입"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             setOpenPanel(null);
@@ -1539,6 +1551,7 @@ export function LexicalPlaygroundToolbar({
         type="button"
         className={iconBtn}
         title="가로 구분선 삽입"
+        aria-label="가로 구분선 삽입"
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => {
           editor.focus();
@@ -1553,6 +1566,7 @@ export function LexicalPlaygroundToolbar({
         type="button"
         className={[iconBtn, state.blockType === 'code' ? iconBtnActive : ''].join(' ')}
         title="코드 블록"
+        aria-label="코드 블록"
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => {
           setShowTablePicker(false);
@@ -1566,6 +1580,7 @@ export function LexicalPlaygroundToolbar({
         type="button"
         className={[iconBtn, state.blockType === 'quote' ? iconBtnActive : ''].join(' ')}
         title="인용구"
+        aria-label="인용구"
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => {
           setShowTablePicker(false);
@@ -1587,7 +1602,7 @@ export function LexicalPlaygroundToolbar({
           onClick={() => setOpenPanel((p) => (p === 'align' ? null : 'align'))}
         >
           <AlignToolbarIcon className="h-4 w-4 text-slate-600" strokeWidth={1.75} />
-          <span className="max-w-[8rem] truncate">{alignLabel}</span>
+          <span className="max-w-[8rem] truncate" title={alignLabel}>{alignLabel}</span>
           <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
         </button>
         <PortalPanel

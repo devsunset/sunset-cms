@@ -66,10 +66,8 @@ export function ModalShell({
       aria-modal="true"
     >
       <div className="relative flex min-h-[100dvh] min-h-screen w-full items-center justify-center p-4">
-        <button
-          type="button"
+        <div
           aria-hidden="true"
-          tabIndex={-1}
           className="absolute inset-0 bg-[hsl(var(--sunset-ink)/0.62)] backdrop-blur-[2px]"
           onClick={onClose}
         />

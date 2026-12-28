@@ -136,7 +136,7 @@ export function FacetFilterInner(
                       onApprovalChange(next);
                     }}
                   >
-                    <span className="truncate">{it.label}</span>
+                    <span className="truncate" title={it.label}>{it.label}</span>
                     <span className="shrink-0 tabular-nums text-[10px] text-slate-500">{it.count}</span>
                   </button>
                 );
@@ -161,7 +161,7 @@ export function FacetFilterInner(
                       onFileTypeChange(next);
                     }}
                   >
-                    <span className="truncate">{it.label}</span>
+                    <span className="truncate" title={it.label}>{it.label}</span>
                     <span className="shrink-0 tabular-nums text-[10px] text-slate-500">{it.count}</span>
                   </button>
                 );
@@ -184,7 +184,7 @@ export function FacetFilterInner(
                       onMimeTypeChange(next);
                     }}
                   >
-                    <span className="truncate">{it.label}</span>
+                    <span className="truncate" title={it.label}>{it.label}</span>
                     <span className="shrink-0 tabular-nums text-[10px] text-slate-500">{it.count}</span>
                   </button>
                 );
@@ -211,7 +211,7 @@ export function FacetFilterInner(
                       }
                     }}
                   >
-                    <span className="truncate">{b.label}</span>
+                    <span className="truncate" title={b.label}>{b.label}</span>
                     <span className="shrink-0 tabular-nums text-[10px] text-slate-500">{b.count}</span>
                   </button>
                 );

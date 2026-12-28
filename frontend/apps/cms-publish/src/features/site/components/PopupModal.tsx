@@ -100,7 +100,7 @@ export default function PopupModal() {
         className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-lg border border-border bg-card shadow-xl ring-1 ring-amber-500/20"
       >
         <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
-          <h2 className="min-w-0 truncate text-base font-extrabold tracking-tight">{current.title}</h2>
+          <h2 className="min-w-0 truncate text-base font-extrabold tracking-tight" title={current.title}>{current.title}</h2>
           <button
             ref={closeButtonRef}
             type="button"

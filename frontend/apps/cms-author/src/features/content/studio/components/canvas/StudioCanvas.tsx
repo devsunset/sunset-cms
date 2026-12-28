@@ -116,7 +116,7 @@ function LayoutChildCard({ layoutId, slot, child, collapsed, onToggleCollapsed, 
               <path d="M8 18h8" strokeLinecap="round" />
             </svg>
           </button>
-          <span className="min-w-0 truncate text-[11px] font-semibold text-slate-700">{label}</span>
+          <span className="min-w-0 truncate text-[11px] font-semibold text-slate-700" title={label}>{label}</span>
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -260,7 +260,7 @@ function SortableStudioBlockItem({ block, onEditBlock, onDeleteBlock, onDuplicat
           </svg>
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+          <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-500" title={label}>{label}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <button

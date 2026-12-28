@@ -769,7 +769,7 @@ function TreeNodeRow(props: Readonly<{
           )}
         </span>
         <button type="button" className="flex min-w-0 flex-1 items-center gap-2 py-0.5 text-left" onClick={() => props.onSelect(node)}>
-          <span className="min-w-0 flex-1 truncate">{node.name}</span>
+          <span className="min-w-0 flex-1 truncate" title={node.name}>{node.name}</span>
           <span className="shrink-0 text-xs tabular-nums text-slate-400">{node.childCount}</span>
         </button>
         {props.onOpenNodeProps ? (

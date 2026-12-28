@@ -88,7 +88,10 @@ function AssetPickCard({
       <p className="mt-2 truncate text-xs font-medium text-slate-900" title={title}>
         {title}
       </p>
-      <p className="truncate text-[11px] text-slate-500">
+      <p
+        className="truncate text-[11px] text-slate-500"
+        title={`ID ${asset.id} · ${formatBytes(asset.fileSize)}`}
+      >
         ID {asset.id} · {formatBytes(asset.fileSize)}
       </p>
     </button>

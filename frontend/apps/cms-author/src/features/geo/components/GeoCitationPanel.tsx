@@ -466,7 +466,10 @@ export function GeoCitationPanel() {
                         key={row.engine}
                         className="grid grid-cols-[110px_1fr_120px] items-center gap-2 text-sm"
                       >
-                        <span className="truncate font-medium text-slate-700">
+                        <span
+                          className="truncate font-medium text-slate-700"
+                          title={engineLabel(row.engine)}
+                        >
                           {engineLabel(row.engine)}
                         </span>
                         <span
@@ -784,7 +787,10 @@ export function GeoCitationPanel() {
                       {engineLabel(r.engine)}
                     </td>
                     <td className="px-2 py-2">
-                      <span className="block max-w-[360px] truncate text-slate-800">
+                      <span
+                        className="block max-w-[360px] truncate text-slate-800"
+                        title={r.queryText ?? undefined}
+                      >
                         {r.queryText ?? '-'}
                       </span>
                       {r.citedUrl ? (
@@ -793,6 +799,7 @@ export function GeoCitationPanel() {
                           target="_blank"
                           rel="noreferrer"
                           className="block max-w-[360px] truncate text-xs text-blue-600 hover:underline"
+                          title={r.citedUrl}
                         >
                           {r.citedUrl}
                         </a>
@@ -933,7 +940,10 @@ export function GeoCitationPanel() {
                 <IconDownload className="h-4 w-4" />
                 파일 선택
               </GeoButton>
-              <span className="min-w-0 truncate text-sm text-slate-600">
+              <span
+                className="min-w-0 truncate text-sm text-slate-600"
+                title={csvName || undefined}
+              >
                 {csvName || '선택된 파일 없음'}
               </span>
             </div>
@@ -971,6 +981,7 @@ export function GeoCitationPanel() {
                               <td
                                 key={j}
                                 className="max-w-[180px] truncate px-2 py-1.5 text-slate-700"
+                                title={cell}
                               >
                                 {cell}
                               </td>

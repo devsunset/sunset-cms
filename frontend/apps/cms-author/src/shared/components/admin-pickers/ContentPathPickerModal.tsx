@@ -122,7 +122,7 @@ export function ContentPathPickerModal({ open, onClose, onPick }: ContentPathPic
               >
                 <div className="min-w-0 flex-1">
                   <div className="font-medium text-slate-900">{c.title}</div>
-                  <div className="truncate font-mono text-xs text-slate-600">{pathPreview}</div>
+                  <div className="truncate font-mono text-xs text-slate-600" title={pathPreview}>{pathPreview}</div>
                 </div>
                 {isPicked ? (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-800">

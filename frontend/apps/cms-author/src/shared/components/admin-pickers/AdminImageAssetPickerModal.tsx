@@ -107,8 +107,8 @@ export function AdminImageAssetPickerModal({ open, onClose, onPick }: AdminImage
               className="h-14 w-14 shrink-0 rounded border border-slate-200 object-cover"
             />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium text-slate-900">{a.title || a.originalName}</div>
-              <div className="truncate text-xs text-slate-500">{a.mimeType}</div>
+              <div className="truncate text-sm font-medium text-slate-900" title={a.title || a.originalName}>{a.title || a.originalName}</div>
+              <div className="truncate text-xs text-slate-500" title={a.mimeType}>{a.mimeType}</div>
               <Button
                 type="button"
                 size="sm"

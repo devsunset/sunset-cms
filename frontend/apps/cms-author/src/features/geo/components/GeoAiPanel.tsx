@@ -350,13 +350,19 @@ export function GeoAiPanel() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-center">
                 <p className="text-xs font-medium text-slate-500">제공자</p>
-                <p className="mt-1 truncate text-base font-bold text-slate-900">
+                <p
+                  className="mt-1 truncate text-base font-bold text-slate-900"
+                  title={status?.provider ?? undefined}
+                >
                   {status?.provider ?? '-'}
                 </p>
               </div>
               <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-center">
                 <p className="text-xs font-medium text-slate-500">모델</p>
-                <p className="mt-1 truncate text-base font-bold text-slate-900">
+                <p
+                  className="mt-1 truncate text-base font-bold text-slate-900"
+                  title={status?.model ?? undefined}
+                >
                   {status?.model ?? '-'}
                 </p>
               </div>

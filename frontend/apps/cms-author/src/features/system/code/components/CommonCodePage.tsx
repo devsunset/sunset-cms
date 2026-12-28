@@ -121,7 +121,7 @@ function ItemsSection(
                   </td>
                   <td className="min-w-0 px-3 py-2">
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="min-w-0 truncate">{i.name}</span>
+                      <span className="min-w-0 truncate" title={i.name}>{i.name}</span>
                       {i.systemOnly === true ? (
                         <Badge
                           variant="muted"
@@ -204,7 +204,7 @@ function ItemsSection(
             </td>
             <td className="min-w-0 px-3 py-2">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="min-w-0 truncate">{i.name}</span>
+                <span className="min-w-0 truncate" title={i.name}>{i.name}</span>
                 {i.systemOnly === true ? (
                   <Badge
                     variant="muted"

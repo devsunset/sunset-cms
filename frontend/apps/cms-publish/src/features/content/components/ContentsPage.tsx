@@ -28,11 +28,11 @@ export default async function ContentsPage() {
               <Link key={c.id} href={href} className="block h-full">
                 <Card className="h-full rounded-lg transition-shadow hover:shadow-lg">
                   <CardHeader className="p-5 pb-2">
-                    <CardTitle className="line-clamp-2 text-lg">{c.title}</CardTitle>
+                    <CardTitle className="line-clamp-2 text-lg" title={c.title}>{c.title}</CardTitle>
                   </CardHeader>
                   <CardContent className="p-5 pt-0">
                     {summary ? (
-                      <p className="line-clamp-3 text-sm text-muted-foreground">{summary}</p>
+                      <p className="line-clamp-3 text-sm text-muted-foreground" title={summary}>{summary}</p>
                     ) : null}
                     {date ? <p className="mt-3 text-xs text-muted-foreground">{date}</p> : null}
                   </CardContent>

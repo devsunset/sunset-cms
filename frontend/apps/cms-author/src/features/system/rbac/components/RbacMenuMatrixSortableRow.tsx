@@ -98,7 +98,7 @@ export function RbacMenuMatrixSortableRow({
         )}
       </td>
       <td className={`${td} max-w-[6rem]`}>
-        <span className="line-clamp-2 font-medium text-slate-800">{menu.groupLabel}</span>
+        <span className="line-clamp-2 font-medium text-slate-800" title={menu.groupLabel}>{menu.groupLabel}</span>
       </td>
       <td className={`${td} text-center font-mono text-slate-600`}>{mid}</td>
       <td className={`${td} max-w-[11rem]`}>

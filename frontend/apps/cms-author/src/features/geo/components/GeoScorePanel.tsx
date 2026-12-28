@@ -301,7 +301,7 @@ export function GeoScorePanel() {
           }
         >
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[430px] text-sm">
+            <table className="w-full min-w-[340px] text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
                   <th className="px-2 py-2 font-medium">콘텐츠</th>
@@ -328,7 +328,10 @@ export function GeoScorePanel() {
                       onClick={() => selectContent(s.contentId)}
                     >
                       <td className="px-2 py-2">
-                        <span className="block max-w-[180px] truncate font-medium text-slate-800 sm:max-w-[420px]">
+                        <span
+                          className="block max-w-[180px] truncate font-medium text-slate-800 sm:max-w-[420px]"
+                          title={s.title}
+                        >
                           {s.title}
                         </span>
                         <span className="text-xs text-slate-400">

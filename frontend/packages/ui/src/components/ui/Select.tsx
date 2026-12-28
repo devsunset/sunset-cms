@@ -619,7 +619,9 @@ const Select = React.forwardRef<HTMLInputElement, SelectProps>(
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => selectAt(index)}
         >
-          <span className="min-w-0 flex-1 truncate">{option.label}</span>
+          <span className="min-w-0 flex-1 truncate" title={option.label}>
+            {option.label}
+          </span>
           {isSelected ? (
             <Check className="h-4 w-4 shrink-0 text-slate-700" aria-hidden />
           ) : null}
@@ -677,6 +679,13 @@ const Select = React.forwardRef<HTMLInputElement, SelectProps>(
               'min-w-0 flex-1 truncate',
               showPlaceholder && 'text-muted-foreground',
             )}
+            title={
+              title ??
+              ((showPlaceholder
+                ? (placeholder ?? displayLabel)
+                : displayLabel) ||
+                undefined)
+            }
           >
             {showPlaceholder
               ? (placeholder ?? displayLabel ?? '')

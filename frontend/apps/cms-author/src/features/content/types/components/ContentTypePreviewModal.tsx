@@ -161,11 +161,15 @@ export function ContentTypePreviewModal({ open, contentTypeId, onClose }: Conten
       <div className="flex max-h-[min(90vh,56rem)] w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
           <div className="min-w-0">
-            <h2 id={titleId} className="truncate text-base font-semibold text-slate-900">
+            <h2
+              id={titleId}
+              className="truncate text-base font-semibold text-slate-900"
+              title={detailQuery.data?.name ?? undefined}
+            >
               {detailQuery.data?.name ?? '콘텐츠 유형 미리보기'}
             </h2>
             {detailQuery.data?.description != null && detailQuery.data.description.trim().length > 0 ? (
-              <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{detailQuery.data.description}</p>
+              <p className="mt-0.5 line-clamp-2 text-xs text-slate-600" title={detailQuery.data.description}>{detailQuery.data.description}</p>
             ) : null}
           </div>
           <Button type="button" variant="outline" size="sm" onClick={onClose}>

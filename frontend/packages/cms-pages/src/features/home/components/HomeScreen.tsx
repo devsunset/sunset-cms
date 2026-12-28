@@ -56,9 +56,12 @@ export function HomeScreen({ bindingParams }: ScreenProps) {
                   href={buildPublishedContentListHref(item)}
                   className="block h-full rounded-lg border border-border bg-card p-5 text-card-foreground transition-shadow hover:shadow-lg"
                 >
-                  <h3 className="line-clamp-2 text-lg font-semibold">{item.title}</h3>
+                  <h3 className="line-clamp-2 text-lg font-semibold" title={item.title}>{item.title}</h3>
                   {item.summary ? (
-                    <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">
+                    <p
+                      className="mt-2 line-clamp-3 text-sm text-muted-foreground"
+                      title={item.summary}
+                    >
                       {item.summary}
                     </p>
                   ) : null}

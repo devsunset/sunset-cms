@@ -1764,7 +1764,7 @@ function AssetDetailPanelHeader({
         <h2 id="asset-detail-panel-title" className="text-base font-semibold text-slate-900">
           세부 정보
         </h2>
-        <p className="mt-1 truncate text-sm text-slate-600">{asset.title?.trim() ? asset.title : asset.originalName}</p>
+        <p className="mt-1 truncate text-sm text-slate-600" title={asset.title?.trim() ? asset.title : asset.originalName}>{asset.title?.trim() ? asset.title : asset.originalName}</p>
         {typeof asset.customMetadata?.[ASSET_CUSTOM_METADATA_KEYS.uploadFolderPath] === 'string' &&
         String(asset.customMetadata[ASSET_CUSTOM_METADATA_KEYS.uploadFolderPath]).length > 0 ? (
           <p className="mt-1 break-all text-xs text-slate-500">

@@ -1171,7 +1171,7 @@ export function AdminLayout({
               {collapsed ? (
                 <span className="sr-only">{item.label}</span>
               ) : (
-                <span className="min-w-0 truncate">{item.label}</span>
+                <span className="min-w-0 truncate" title={item.label}>{item.label}</span>
               )}
             </Link>
           </li>
@@ -1196,7 +1196,7 @@ export function AdminLayout({
                 )}
               >
                 <GroupNavIcon name={group.groupIcon} />
-                <span className="min-w-0 flex-1 truncate">{group.title}</span>
+                <span className="min-w-0 flex-1 truncate" title={group.title}>{group.title}</span>
                 <IconChevronDown
                   className={cn(
                     'h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200',

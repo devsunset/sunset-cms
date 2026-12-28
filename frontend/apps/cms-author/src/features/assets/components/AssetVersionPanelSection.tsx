@@ -194,7 +194,7 @@ export function AssetVersionPanelSection({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-900">v{v.versionNo}</p>
-                  <p className="mt-1 truncate text-xs text-slate-600">{v.originalName}</p>
+                  <p className="mt-1 truncate text-xs text-slate-600" title={v.originalName}>{v.originalName}</p>
                   <p className="mt-1 text-[11px] text-slate-500">
                     {formatBytes(v.fileSize)} · {v.mimeType}
                     {v.comment ? ` · ${v.comment}` : ''}
@@ -242,7 +242,7 @@ export function AssetVersionPanelSection({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs font-medium text-slate-800">버전 히스토리</p>
-          <p className="mt-1 truncate text-[11px] text-slate-500">{subtitle}</p>
+          <p className="mt-1 truncate text-[11px] text-slate-500" title={subtitle}>{subtitle}</p>
         </div>
         <div className="flex flex-col items-end gap-2">
           <div className="flex max-w-[14rem] items-start gap-2 text-right text-[11px] text-slate-600">

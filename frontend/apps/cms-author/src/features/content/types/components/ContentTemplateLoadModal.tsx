@@ -146,7 +146,10 @@ function SortableTemplateRow({
         </div>
         <div className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-slate-900">{row.name}</span>
-          <span className="mt-0.5 line-clamp-2 text-xs text-slate-600">
+          <span
+            className="mt-0.5 line-clamp-2 text-xs text-slate-600"
+            title={desc != null && desc.length > 0 ? desc : undefined}
+          >
             {desc != null && desc.length > 0 ? desc : '설명 없음'}
           </span>
           {busy ? <span className="mt-0.5 block text-[11px] text-slate-500">적용 중…</span> : null}

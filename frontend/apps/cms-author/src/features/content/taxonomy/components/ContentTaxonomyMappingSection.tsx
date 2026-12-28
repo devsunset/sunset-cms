@@ -108,7 +108,7 @@ function TreePickRow(props: Readonly<{
             checked={props.selectedIds.has(props.node.id)}
             onChange={() => props.onToggleSelect(props.node.id)}
           />
-          <span className="min-w-0 flex-1 truncate">{props.node.name}</span>
+          <span className="min-w-0 flex-1 truncate" title={props.node.name}>{props.node.name}</span>
           <span className="shrink-0 text-xs tabular-nums text-slate-400">{props.node.childCount}</span>
         </label>
       </div>

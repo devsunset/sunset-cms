@@ -272,7 +272,10 @@ function DetailBody({
                   className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-slate-900">
+                    <p
+                      className="truncate text-sm font-medium text-slate-900"
+                      title={it.title || `콘텐츠 #${it.contentId}`}
+                    >
                       {it.title || `콘텐츠 #${it.contentId}`}
                     </p>
                     <p className="mt-1 break-all font-mono text-[11px] leading-snug text-slate-700">

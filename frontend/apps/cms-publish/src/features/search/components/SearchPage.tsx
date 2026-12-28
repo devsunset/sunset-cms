@@ -223,7 +223,10 @@ export default function SearchPage() {
                 className="rounded-lg transition-shadow hover:shadow-md"
               >
                 <CardHeader className="p-5 pb-2">
-                  <CardTitle className="line-clamp-2 text-lg">
+                  <CardTitle
+                    className="line-clamp-2 text-lg"
+                    title={item.title ? String(item.title) : undefined}
+                  >
                     {(() => {
                       const title = item.title
                         ? String(item.title)
@@ -245,7 +248,10 @@ export default function SearchPage() {
                 </CardHeader>
                 {item.body && (
                   <CardContent className="p-5 pt-0">
-                    <p className="line-clamp-3 text-sm text-muted-foreground">
+                    <p
+                      className="line-clamp-3 text-sm text-muted-foreground"
+                      title={stripHtml(String(item.body))}
+                    >
                       {stripHtml(String(item.body))}
                     </p>
                   </CardContent>

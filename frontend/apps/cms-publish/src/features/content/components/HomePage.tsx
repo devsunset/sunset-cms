@@ -57,13 +57,16 @@ export default async function HomePage() {
               >
                 <Card className="h-full rounded-lg transition-shadow hover:shadow-lg">
                   <CardHeader className="p-5 pb-2">
-                    <CardTitle className="line-clamp-2 text-lg">
+                    <CardTitle className="line-clamp-2 text-lg" title={c.title}>
                       {c.title}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-5 pt-0">
                     {contentSummary(c.metadata) ? (
-                      <p className="line-clamp-3 text-sm text-muted-foreground">
+                      <p
+                        className="line-clamp-3 text-sm text-muted-foreground"
+                        title={contentSummary(c.metadata) ?? undefined}
+                      >
                         {contentSummary(c.metadata)}
                       </p>
                     ) : null}

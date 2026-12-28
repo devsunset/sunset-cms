@@ -32,6 +32,7 @@ function PageTitle({
         'min-w-0 truncate text-2xl font-extrabold tracking-tight text-slate-900',
         titleClassName,
       )}
+      title={typeof title === 'string' ? title : undefined}
     >
       {title}
     </Heading>

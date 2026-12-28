@@ -48,6 +48,7 @@ export default async function BannerSlot({ placement }: Readonly<{ placement: st
             href={banner.linkUrl}
             target={banner.targetWindow === 'BLANK' ? '_blank' : undefined}
             rel={banner.targetWindow === 'BLANK' ? 'noopener noreferrer' : undefined}
+            aria-label={banner.title || '배너 링크'}
             className={`${className} transition-shadow hover:shadow-md`}
           >
             <BannerBody banner={banner} />

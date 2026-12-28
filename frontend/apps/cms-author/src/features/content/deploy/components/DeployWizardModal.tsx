@@ -187,8 +187,8 @@ function Step1View(
                       <IconSearch className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900">{title}</p>
-                      <p className="truncate text-xs text-slate-500">{desc}</p>
+                      <p className="truncate text-sm font-semibold text-slate-900" title={title}>{title}</p>
+                      <p className="truncate text-xs text-slate-500" title={desc}>{desc}</p>
                     </div>
                   </div>
 

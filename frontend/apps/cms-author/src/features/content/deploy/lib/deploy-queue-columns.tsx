@@ -164,6 +164,7 @@ export function buildDeployQueueColumns(
                 'hover:text-blue-900 hover:underline',
               )}
               onClick={() => onTitle(row.original)}
+              title={label || undefined}
             >
               {label || '—'}
             </button>

@@ -377,6 +377,7 @@ export function DatetimeLocalField({
               'min-w-0 flex-1 truncate',
               !value.trim() && 'text-slate-400',
             )}
+            title={value.trim() ? formatDisplay(value) : undefined}
           >
             {value.trim() ? formatDisplay(value) : '년-월-일 --:--'}
           </span>
