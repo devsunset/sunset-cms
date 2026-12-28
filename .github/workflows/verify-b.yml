@@ -5,10 +5,8 @@ name: Verify B (full-screen actions on real stack)
 # 붙여 Playwright로 실행하고 클릭 결과를 분류한다.
 # 값은 전부 CI 전용 더미다. 실제 비밀값을 넣지 말 것.
 
+# main 통합 후에는 수동 실행(workflow_dispatch)으로만 돌린다.
 on:
-  push:
-    branches:
-      - 'revamp/verify-b'
   workflow_dispatch:
 
 permissions:

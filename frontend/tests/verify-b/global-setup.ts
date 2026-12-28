@@ -84,26 +84,6 @@ export default async function globalSetup() {
     );
 
     const ctx = await browser.newContext();
-  await ctx.addInitScript(() => {
-    const originalFetch = window.fetch.bind(window);
-    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-      const url =
-        typeof input === 'string'
-          ? input
-          : input instanceof Request
-            ? input.url
-            : input.href;
-      if (url.includes('/api/auth/logout-author')) {
-        return Promise.resolve(
-          new Response('{}', {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        );
-      }
-      return originalFetch(input, init);
-    };
-  });
     const page = await ctx.newPage();
     await page.goto(`${AUTHOR_BASE}/login`, { waitUntil: 'domcontentloaded' });
     await page.getByPlaceholder('아이디를 입력하세요').fill(ADMIN_ID);

@@ -30,7 +30,7 @@ API 베이스는 `/api/admin/geo`, 스키마는 Flyway `V4__geo_core.sql`
   `publisherName`/`organizationName`/`siteName` 순으로 읽는다.
 - 인용 출처 URL(`page.source.url`)이 있으면 `isBasedOn`/`citation`으로 연결한다.
 
-## 3. GEO 점수 규칙 (100점)
+## 3. GEO 점수 규칙 (100점, 7개 항목)
 
 `GET /contents/{id}/score`(즉시 계산), `POST /contents/{id}/score/evaluate`
 (이력 저장), `GET /contents/{id}/score/history`, `GET /scores`.
