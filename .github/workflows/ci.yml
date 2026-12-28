@@ -158,7 +158,7 @@ jobs:
       ELASTICSEARCH_USERNAME: ci-only-dummy
       ELASTICSEARCH_PASSWORD: ci-only-dummy
       CMS_BOOTSTRAP_ADMIN_USERID: admin
-      CMS_BOOTSTRAP_ADMIN_PASSWORD: ci-only-bootstrap-password-0123456789
+      CMS_BOOTSTRAP_ADMIN_PASSWORD: CiJourney!Passw0rd12 # full-setup 자동 생성과 같은 20자
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -315,15 +315,15 @@ jobs:
     timeout-minutes: 60
     env:
       # CI 전용 더미 값. 실제 비밀 아님.
-      POSTGRES_PASSWORD: ci-only-dummy-postgres
-      REDIS_PASSWORD: ci-only-dummy-redis
-      ES_PASSWORD: ci-only-dummy-es-password
+      POSTGRES_PASSWORD: ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy
+      REDIS_PASSWORD: ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy
+      ES_PASSWORD: ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy
       MINIO_ROOT_USER: ci-only-dummy
-      MINIO_ROOT_PASSWORD: ci-only-dummy-minio
+      MINIO_ROOT_PASSWORD: ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy
       CMS_AUTH_PASSWORD_PEPPER: ci00dummy00pepper00ci00dummy00pepper00ci00dummy00pepper00ci00dum # full-setup 실제 길이(페퍼 64자). 짧으면 BCrypt 72바이트 버그를 CI가 놓친다
-      CMS_STORAGE_SIGNED_URL_SECRET: ci-only-dummy-signed-url
-      AUTH_SECRET: ci-only-dummy-auth-secret-0123456789abcdef
-      CMS_BOOTSTRAP_ADMIN_PASSWORD: ci-only-dummy-admin-password-0123456789
+      CMS_STORAGE_SIGNED_URL_SECRET: ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy
+      AUTH_SECRET: ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy
+      CMS_BOOTSTRAP_ADMIN_PASSWORD: CiJourney!Passw0rd12 # full-setup 자동 생성과 같은 20자
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -400,6 +400,13 @@ jobs:
           done
           podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env ps
 
+      # 고객 여정: 빈 설치 순서 그대로(로그인->강제 변경->재로그인->작성->
+      # 승인 요청->승인->게시->공개 화면/JSON-LD/GEO/검색/sitemap) 실행 검증.
+      - name: Customer journey on compose stack (QA)
+        run: |
+          PG=$(podman ps --format '{{.Names}}' | grep postgres | head -1)
+          QA_PG_CONTAINER="$PG" bash .github/scripts/qa-customer-journey.sh
+
       - name: Backup and restore drill
         run: |
           PG=$(podman ps --format '{{.Names}}' | grep postgres | head -1)
@@ -465,6 +472,9 @@ jobs:
       - name: Full-setup dry-run smoke test
         run: ./full-setup.sh --dry-run
 
+      - name: Full-setup stub journey (idempotency, failure guidance)
+        run: bash .github/scripts/qa-full-setup.sh
+
       - name: PowerShell parse check
         shell: pwsh
         run: |
@@ -473,6 +483,13 @@ jobs:
             (Resolve-Path 'scripts/full-setup.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
           Write-Host 'full-setup.ps1 parse ok'
+
+      - name: PowerShell full-setup dry-run execution
+        shell: pwsh
+        run: |
+          ./scripts/full-setup.ps1 -DryRun
+          if ($LASTEXITCODE -ne 0) { Write-Host "dry-run exit=$LASTEXITCODE"; exit 1 }
+          Write-Host 'full-setup.ps1 dry-run ok'
 
       - name: Batch launcher sanity check
         run: |

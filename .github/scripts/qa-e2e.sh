@@ -123,10 +123,15 @@ core() {
     "$(jq -n --arg c "$BOOT_PW" --arg n "$NEW_PW" '{currentPassword:$c,newPassword:$n}')"
   expect_code "비밀번호 변경" "200"
 
-  # 3) 결재 라인(최고관리자 자기 결재 허용) + 콘텐츠 작성
-  req PUT "$AUTHOR/api/admin/content/approval-lines/me" "$jar" \
-    "$(jq -n --arg u "$ADMIN_ID" '{stages:[{stageNo:1,rule:"ANY",approverUserIds:[$u]}]}')"
-  expect_code "결재 라인 설정" "200"
+  # 3) 기본 결재 라인: 빈 설치에서 수동 설정 없이 존재해야 한다
+  #    (V1 시드는 관리자 생성 전이라 비어 있고, 부트스트랩이 보장한다)
+  req GET "$AUTHOR/api/admin/content/approval-lines/me" "$jar" -
+  expect_code "기본 결재 라인 조회" "200"
+  if [ "$(echo "$BODY" | jq -r '.data.stages | length' 2>/dev/null)" -ge 1 ] 2>/dev/null; then
+    pass "기본 결재 라인 존재(수동 설정 없음)"
+  else
+    fail "기본 결재 라인 없음 body=$(echo "$BODY" | head -c 200)"
+  fi
   create_content "$jar" "$slug"
   expect_code "콘텐츠 작성" "200 201"
   content_id="$CONTENT_ID"

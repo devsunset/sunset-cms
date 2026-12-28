@@ -17,9 +17,14 @@ import org.springframework.stereotype.Component;
  * {@code CMS_BOOTSTRAP_ADMIN_PASSWORD} 로 SUPER_ADMIN 계정을 생성하고, 첫 로그인 시
  * 비밀번호 변경을 강제한다({@code must_change_password=TRUE}).
  *
- * <p>사용자가 이미 존재하면 아무것도 하지 않는다. 사용자가 없는데 부트스트랩 비밀번호가
+ * <p>사용자가 이미 존재하면 계정은 만들지 않는다. 사용자가 없는데 부트스트랩 비밀번호가
  * 없거나 너무 짧으면 기동을 실패시켜, 관리자 없는 상태로 조용히 뜨는 것을 막는다.
  * 비밀번호 값은 로그에 남기지 않는다.
+ *
+ * <p>최초 관리자에게는 기본 결재 라인(1단 ANY, 결재자=본인)도 함께 보장한다.
+ * V1 마이그레이션의 결재 라인 시드는 관리자 계정이 생기기 전에 실행돼 빈 설치에서는
+ * 아무것도 심지 못하므로, 결재 라인이 없으면 첫 발행 신청이 "결재 라인이 설정되지
+ * 않았습니다"로 막힌다. 이미 단계가 설정된 라인은 건드리지 않는다.
  */
 @Component
 public class BootstrapAdminInitializer implements ApplicationRunner {
@@ -47,9 +52,14 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        String userId =
+                (bootstrapUserId == null || bootstrapUserId.isBlank()) ? "admin" : bootstrapUserId.trim();
         Integer userCount =
                 jdbcTemplate.queryForObject("SELECT COUNT(*) FROM cms_user", Integer.class);
         if (userCount != null && userCount > 0) {
+            // 기존 설치: 계정은 만들지 않되, 부트스트랩 관리자에게 결재 라인이
+            // 아예 없으면 기본 라인을 보장한다(첫 발행이 막히지 않도록).
+            ensureDefaultApprovalLine(userId);
             return;
         }
         if (bootstrapPassword == null || bootstrapPassword.length() < MIN_PASSWORD_LENGTH) {
@@ -58,8 +68,6 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
                             + MIN_PASSWORD_LENGTH
                             + " characters. Set it in the environment to create the first administrator.");
         }
-        String userId =
-                (bootstrapUserId == null || bootstrapUserId.isBlank()) ? "admin" : bootstrapUserId.trim();
         jdbcTemplate.update(
                 "INSERT INTO cms_user (userid, password, role_id, username, account_status,"
                         + " must_change_password, created_at, updated_at)"
@@ -68,5 +76,66 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
                 passwordEncoder.encode(bootstrapPassword),
                 userId);
         log.info("Bootstrap administrator created: userid={} (password change required on first login)", userId);
+        ensureDefaultApprovalLine(userId);
+    }
+
+    /**
+     * 부트스트랩 관리자의 USER_DEFAULT 결재 라인이 없거나 단계가 비어 있으면
+     * 1단(ANY, 결재자=본인) 기본 라인을 만든다. 이미 단계가 있으면 그대로 둔다.
+     * 해당 사용자가 없으면 아무것도 하지 않는다.
+     */
+    private void ensureDefaultApprovalLine(String userId) {
+        Integer exists =
+                jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM cms_user WHERE userid = ?", Integer.class, userId);
+        if (exists == null || exists == 0) {
+            return;
+        }
+        jdbcTemplate.update(
+                "INSERT INTO cms_approval_line (owner_user_id, scope_type, name, active, created_at, updated_at)"
+                        + " VALUES (?, 'USER_DEFAULT', '나의 결재 라인', TRUE, NOW(), NOW())"
+                        + " ON CONFLICT (owner_user_id)"
+                        + " WHERE scope_type = 'USER_DEFAULT'"
+                        + " AND site_node_id IS NULL AND content_type_id IS NULL"
+                        + " DO NOTHING",
+                userId);
+        Long lineId =
+                jdbcTemplate.queryForObject(
+                        "SELECT id FROM cms_approval_line WHERE owner_user_id = ?"
+                                + " AND scope_type = 'USER_DEFAULT'"
+                                + " AND site_node_id IS NULL AND content_type_id IS NULL",
+                        Long.class,
+                        userId);
+        if (lineId == null) {
+            return;
+        }
+        Integer stageCount =
+                jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM cms_approval_line_stage WHERE approval_line_id = ?",
+                        Integer.class,
+                        lineId);
+        if (stageCount != null && stageCount > 0) {
+            return;
+        }
+        jdbcTemplate.update(
+                "INSERT INTO cms_approval_line_stage (approval_line_id, stage_no, rule, created_at, updated_at)"
+                        + " VALUES (?, 1, 'ANY', NOW(), NOW())"
+                        + " ON CONFLICT (approval_line_id, stage_no) DO NOTHING",
+                lineId);
+        Long stageId =
+                jdbcTemplate.queryForObject(
+                        "SELECT id FROM cms_approval_line_stage WHERE approval_line_id = ? AND stage_no = 1",
+                        Long.class,
+                        lineId);
+        if (stageId == null) {
+            return;
+        }
+        jdbcTemplate.update(
+                "INSERT INTO cms_approval_line_stage_approver (stage_id, approver_user_id, sort_order, created_at)"
+                        + " VALUES (?, ?, 0, NOW())"
+                        + " ON CONFLICT (stage_id, approver_user_id) DO NOTHING",
+                stageId,
+                userId);
+        log.info("Default approval line ensured for bootstrap administrator: userid={}", userId);
     }
 }
