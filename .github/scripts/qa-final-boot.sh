@@ -96,8 +96,11 @@ fi
 req POST "$AUTHOR/api/auth/login" "$JAR" \
   "$(jq -n --arg u "$ADMIN_ID" --arg p "$BOOT_PW" '{userId:$u,password:$p,force:true}')"
 expect_code "부트스트랩 관리자 로그인" "200"
-[ "$(echo "$BODY" | jq -r '.data.mustChangePassword // empty')" = "true" ] \
-  && pass "최초 로그인 비밀번호 강제 변경 상태" || fail "mustChangePassword가 true가 아님"
+if [ "$(echo "$BODY" | jq -r '.data.mustChangePassword // empty')" = "true" ]; then
+  pass "최초 로그인 비밀번호 강제 변경 상태"
+else
+  fail "mustChangePassword가 true가 아님"
+fi
 req POST "$AUTHOR/api/auth/logout" "$JAR" -
 expect_code "로그아웃" "200 204"
 
@@ -109,8 +112,11 @@ for name in 소개 공지사항 가이드 FAQ 자료실; do
 done
 expect_absent "공개 홈 MENU1 잔재 없음" "MENU1"
 expect_no_error_text "공개 홈"
-[ "${#BODY}" -gt 2000 ] && pass "공개 홈 본문 길이 ${#BODY}자 (빈 화면 아님)" \
-  || fail "공개 홈 본문이 너무 짧음 (${#BODY}자)"
+if [ "${#BODY}" -gt 2000 ]; then
+  pass "공개 홈 본문 길이 ${#BODY}자 (빈 화면 아님)"
+else
+  fail "공개 홈 본문이 너무 짧음 (${#BODY}자)"
+fi
 
 # 5) 공개 목록: 메뉴명과 기본 페이지 제목이 실제로 보이고 빈 목록이 아니다
 check_list() { # <path> <메뉴명> <기본 페이지 제목>

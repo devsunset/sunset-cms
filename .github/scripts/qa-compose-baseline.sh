@@ -57,7 +57,11 @@ expect_db "기본 페이지 8건 발행·활성 리비전 연결" \
 # 2) 관리자 로그인(여정에서 변경한 비밀번호) 후 템플릿 API
 req POST "$AUTHOR/api/auth/login" "$JAR" \
   "$(jq -n --arg u "$ADMIN_ID" --arg p "$ADMIN_PW" '{userId:$u,password:$p,force:true}')"
-[ "$CODE" = "200" ] && pass "관리자 재로그인 (HTTP 200)" || fail "관리자 재로그인 (HTTP $CODE)"
+if [ "$CODE" = "200" ]; then
+  pass "관리자 재로그인 (HTTP 200)"
+else
+  fail "관리자 재로그인 (HTTP $CODE)"
+fi
 req GET "$AUTHOR/api/content/types?activeOnly=true" "$JAR" -
 if [ "$CODE" = "200" ] && [ "$(echo "$BODY" | jq '[.data[] | select(.code | startswith("tpl-"))] | length' 2>/dev/null)" = "5" ]; then
   pass "템플릿 API 기본 5종 노출"
