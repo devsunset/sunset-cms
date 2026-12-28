@@ -53,7 +53,7 @@ public class WorkerElasticsearchConfig {
                     new AuthScope(null, -1),
                     new UsernamePasswordCredentials(
                             username != null && !username.isBlank() ? username : "elastic",
-                            password)
+                            password.toCharArray())
             );
             builder.setHttpClientConfigCallback(httpClientBuilder ->
                     httpClientBuilder.setDefaultCredentialsProvider(credentialsProvider));
