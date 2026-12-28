@@ -29,6 +29,8 @@ target/
 # IDE / Editor
 # ====================
 .idea/
+.cursor/
+.vscode/
 *.swp
 *.swo
 *~
