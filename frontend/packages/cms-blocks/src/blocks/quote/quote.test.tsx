@@ -56,7 +56,7 @@ describe('공개 렌더링 인용 블록', () => {
       id: 'q1',
       data: { quote: '인상적인 한 문장', cite: '출처', align: 'left', variant: 'default' },
     } as never);
-    expect(parsed.data).toMatchObject({ text: '인상적인 한 문장', cite: '출처' });
+    expect(parsed?.data).toMatchObject({ text: '인상적인 한 문장', cite: '출처' });
   });
 
   it('QuoteServerView가 quote 필드를 표시한다', () => {
