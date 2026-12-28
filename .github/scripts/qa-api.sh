@@ -411,7 +411,7 @@ expect "AUTHOR 콘텐츠 템플릿 삭제 허용" "200"
 req GET "$AUTHOR/api/admin/site/posts" "$VJAR" -
 expect "VIEWER 게시물 조회 허용(SITE_POST:READ)" "200"
 req POST "$AUTHOR/api/admin/site/posts" "$VJAR" \
-  "$(jq -n --argjson g "${PG_ID:-0}" '{groupId:$g,title:"QA VIEWER 게시물",status:"DRAFT",active:true}')"
+  "$(jq -n --argjson g "${PG_ID:-0}" '{groupId:$g,title:"QA VIEWER 게시물",bodyHtml:"<p>qa</p>",status:"DRAFT",active:true}')"
 expect "VIEWER 게시물 생성 거부" "403"
 req GET "$AUTHOR/api/assets/categories" "$VJAR" -
 expect "VIEWER 자산 분류 조회 허용(자산 목록 필터, ASSET_LIST)" "200"
@@ -806,7 +806,8 @@ ENDPOINTS
 echo "== rbac matrix delegation (STATS revoke/grant) =="
 req GET "$AUTHOR/api/admin/system/rbac/menus" "$AJAR" -
 expect "RBAC 메뉴 조회(통계 메뉴 ID 확인)" "200"
-STATS_MENU_IDS=$(echo "$BODY" | jq -r '.data[] | select(.resourceCode == "STATS") | .id' 2>/dev/null)
+# BODY는 2000자로 잘리므로 메뉴 목록·세션처럼 긴 응답은 원본 파일에서 읽는다.
+STATS_MENU_IDS=$(jq -r '.data[] | select(.resourceCode == "STATS") | .id' /tmp/qa-api-body 2>/dev/null)
 STATS_MENU_COUNT=$(echo "$STATS_MENU_IDS" | grep -c . || true)
 if [ "$STATS_MENU_COUNT" = "3" ]; then pass; else fail "STATS 메뉴 3개 기대, 실제 $STATS_MENU_COUNT"; fi
 for MID in $STATS_MENU_IDS; do
@@ -818,8 +819,8 @@ req GET "$AUTHOR/api/admin/stats/content/overview" "$VJAR" -
 expect "STATS 회수 후 VIEWER 통계 API 거부" "403"
 req GET "$AUTHOR/api/admin/system/rbac/session" "$VJAR" -
 expect "STATS 회수 후 VIEWER 세션 조회" "200"
-if echo "$BODY" | jq -e '.data.menus | map(.href) | index("/admin/stats/content") | not' >/dev/null 2>&1 \
-   && echo "$BODY" | jq -e '.data.permissionKeys | index("STATS:READ") | not' >/dev/null 2>&1; then
+if jq -e '.data.menus | map(.href) | index("/admin/stats/content") | not' /tmp/qa-api-body >/dev/null 2>&1 \
+   && jq -e '.data.permissionKeys | index("STATS:READ") | not' /tmp/qa-api-body >/dev/null 2>&1; then
   pass
 else
   fail "STATS 회수 후 통계 메뉴/권한 키가 세션에 남아 있음"
@@ -836,8 +837,8 @@ req GET "$AUTHOR/api/admin/stats/content/overview" "$VJAR" -
 expect "STATS 재부여 후 VIEWER 통계 API 허용" "200"
 req GET "$AUTHOR/api/admin/system/rbac/session" "$VJAR" -
 expect "STATS 재부여 후 VIEWER 세션 조회" "200"
-if echo "$BODY" | jq -e '.data.menus | map(.href) | index("/admin/stats/content")' >/dev/null 2>&1 \
-   && echo "$BODY" | jq -e '.data.permissionKeys | index("STATS:READ") and index("CONTENT_TEMPLATE:READ") and index("SITE_POST:READ")' >/dev/null 2>&1; then
+if jq -e '.data.menus | map(.href) | index("/admin/stats/content")' /tmp/qa-api-body >/dev/null 2>&1 \
+   && jq -e '.data.permissionKeys | index("STATS:READ") and index("CONTENT_TEMPLATE:READ") and index("SITE_POST:READ")' /tmp/qa-api-body >/dev/null 2>&1; then
   pass
 else
   fail "매트릭스 저장 후 통계 메뉴 또는 신규 전용 코드 권한이 세션에 없음"

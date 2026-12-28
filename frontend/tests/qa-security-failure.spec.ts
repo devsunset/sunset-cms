@@ -423,7 +423,8 @@ test.describe('장애 상황: API 오류·중단·지연·복구', () => {
     await login(page, 'qa-author');
     await setQaMode('api500');
     await page.goto('/admin/content/contents');
-    await expect(page.getByText(/콘텐츠 목록을 불러오지 못했습니다/).first()).toBeVisible();
+    // 콘텐츠 목록 게이트(CONTENT:READ)가 세션 조회 실패를 먼저 표시할 수도 있다.
+    await expect(page.getByText(/콘텐츠 목록을 불러오지 못했습니다|권한 정보를 불러오지 못했습니다/).first()).toBeVisible();
     // 셸(사이드바)은 깨지지 않는다
     await expect(page.locator('#admin-sidebar-nav')).toBeAttached();
     await setQaMode('normal');
