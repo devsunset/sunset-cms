@@ -1,5 +1,7 @@
 package com.sunset.cms.author.assets.category.dto.request;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -18,5 +20,5 @@ public record AssetCategoryUpsertRequest(
         String code,
         @NotBlank @Size(max = 100) String name,
         @Size(max = 500) String description,
-        Integer sortOrder,
+        @Min(0) @Max(9999) Integer sortOrder,
         Boolean active) {}
