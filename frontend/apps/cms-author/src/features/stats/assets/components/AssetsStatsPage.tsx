@@ -12,6 +12,10 @@ import type {
   AssetsStatsFilterState,
   AssetsStatsOverview,
 } from '@/features/stats/assets/types';
+import {
+  PermissionDenied,
+  PermissionSessionLoading,
+} from '@/features/system/rbac/components/PermissionGate';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { type SystemColumnDef } from '@/shared/lib/system-table';
 
@@ -59,7 +63,7 @@ function toMegabytes(bytes: number): string {
 
 export function AssetsStatsPage() {
   const filter = useStatsFilters<AssetsStatsFilterState>({ initial: INITIAL });
-  const { query, canRead } = useAssetsStatsData(
+  const { query, canRead, sessionLoading } = useAssetsStatsData(
     filter.applied,
     filter.searchSeq,
   );
@@ -217,6 +221,16 @@ export function AssetsStatsPage() {
       [],
     );
 
+  if (sessionLoading) {
+    return <PermissionSessionLoading />;
+  }
+
+  if (!canRead) {
+    return (
+      <PermissionDenied resource="RBAC_ADMIN" message="통계 조회 권한이 없습니다." />
+    );
+  }
+
   if (query.isLoading && data == null) {
     return (
       <div
@@ -332,11 +346,6 @@ export function AssetsStatsPage() {
         />
       </section>
 
-      {canRead ? null : (
-        <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
-          통계 조회 권한이 없습니다.
-        </div>
-      )}
     </div>
   );
 }

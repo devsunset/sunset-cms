@@ -363,6 +363,34 @@ req POST "$AUTHOR/api/assets" "$VJAR" \
   "$(jq -n '{fileKey:"qa/x.txt",originalName:"x.txt",mimeType:"text/plain",fileSize:1,altText:"qa"}')"
 expect "VIEWER 자산 등록 거부" "403"
 
+# 관리자 메뉴(RBAC_ADMIN) API 정렬: 메뉴 숨김 역할의 직접 호출 우회 차단
+echo "== admin-menu api alignment (viewer 403 / admin 200) =="
+for STATS_PATH in /api/admin/stats/content/overview /api/admin/stats/content-usage/overview /api/admin/stats/assets/overview; do
+  req GET "$AUTHOR$STATS_PATH" "$VJAR" -
+  expect "VIEWER 통계 조회 거부 $STATS_PATH" "403"
+  req GET "$AUTHOR$STATS_PATH" "$AJAR" -
+  expect "관리자 통계 조회 $STATS_PATH" "200"
+done
+req GET "$AUTHOR/api/content-hit-stats/contents/${QA_CONTENT_ID:-1}/daily?from=2026-01-01&to=2026-01-07" "$VJAR" -
+expect "VIEWER 콘텐츠 조회수 통계 거부" "403"
+if [ -n "${QA_CONTENT_ID:-}" ]; then
+  req GET "$AUTHOR/api/content-hit-stats/contents/$QA_CONTENT_ID/daily?from=2026-01-01&to=2026-01-07" "$AJAR" -
+  expect "관리자 콘텐츠 조회수 통계 조회" "200"
+else known "QA 콘텐츠 없음: 관리자 조회수 통계 정상 호출 미검증"; fi
+req GET "$AUTHOR/api/admin/system/code/groups" "$VJAR" -
+expect "VIEWER 공통코드 조회 거부" "403"
+req POST "$AUTHOR/api/admin/system/code/groups" "$VJAR" \
+  "$(jq -n --arg k "QA_V_$LETTERS" '{groupKey:$k,groupName:"QA",description:"qa",enabled:true}')"
+expect "VIEWER 공통코드 그룹 생성 거부" "403"
+req GET "$AUTHOR/api/admin/system/code/groups" "$AJAR" -
+expect "관리자 공통코드 조회" "200"
+req DELETE "$AUTHOR/api/content/types/1" "$VJAR" -
+expect "VIEWER 콘텐츠 템플릿 삭제 거부" "403"
+req GET "$AUTHOR/api/content/types?activeOnly=true" "$VJAR" -
+expect "VIEWER 콘텐츠 템플릿 조회 허용(작성 화면 유형 선택)" "200"
+req GET "$AUTHOR/api/assets/categories" "$VJAR" -
+expect "VIEWER 자산 분류 조회 허용(자산 목록 필터, ASSET_LIST)" "200"
+
 # 잘못된 입력 큐레이션: 너무 긴 값/주입/형식
 echo "== invalid input curated =="
 LONG=$(printf 'a%.0s' $(seq 1 5000))

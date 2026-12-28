@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import {
+  PermissionDenied,
+  PermissionSessionLoading,
+} from '@/features/system/rbac/components/PermissionGate';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { IconTrash } from '@/shared/components/ui-icons';
 import { confirmAction } from '@/shared/lib/confirm-action';
@@ -49,7 +53,7 @@ const SCOPE_OPTIONS: ReadonlyArray<Readonly<{ value: FlushScope; label: string; 
 const HISTORY_LIMIT = 50;
 
 export default function PublishCachePage() {
-  const { session } = useRbacSession();
+  const { session, loading: sessionLoading } = useRbacSession();
   const canRead = canPermission(session, 'RBAC_ADMIN', 'READ');
   const canUpdate = canPermission(session, 'RBAC_ADMIN', 'UPDATE');
   const [scope, setScope] = useState<FlushScope>('ALL');
@@ -110,15 +114,21 @@ export default function PublishCachePage() {
   }, []);
 
   useEffect(() => {
+    // 권한 확인 전/권한 없음 상태에서는 상태·이력을 조회하지 않는다.
+    if (sessionLoading || !canRead) return;
     void loadStatus();
-  }, [loadStatus]);
+  }, [loadStatus, sessionLoading, canRead]);
 
   useEffect(() => {
+    if (sessionLoading || !canRead) return;
     void loadHistory();
-  }, [loadHistory]);
+  }, [loadHistory, sessionLoading, canRead]);
 
+  if (sessionLoading) {
+    return <PermissionSessionLoading />;
+  }
   if (!canRead) {
-    return <div className="rounded-xl border bg-white p-6 text-sm text-slate-600">조회 권한이 없습니다.</div>;
+    return <PermissionDenied resource="RBAC_ADMIN" message="조회 권한이 없습니다." />;
   }
   const historyResultView = historyLoading ? (
     <LoadingState compact title="이력을 불러오는 중…" />

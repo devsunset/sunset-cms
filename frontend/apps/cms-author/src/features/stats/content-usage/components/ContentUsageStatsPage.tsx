@@ -12,6 +12,10 @@ import type {
   ContentUsageStatsFilterState,
   ContentUsageStatsOverview,
 } from '@/features/stats/content-usage/types';
+import {
+  PermissionDenied,
+  PermissionSessionLoading,
+} from '@/features/system/rbac/components/PermissionGate';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { type SystemColumnDef } from '@/shared/lib/system-table';
 
@@ -75,7 +79,7 @@ export function ContentUsageStatsPage() {
   const filter = useStatsFilters<ContentUsageStatsFilterState>({
     initial: INITIAL,
   });
-  const { query, canRead } = useContentUsageStatsData(
+  const { query, canRead, sessionLoading } = useContentUsageStatsData(
     filter.applied,
     filter.searchSeq,
   );
@@ -336,6 +340,16 @@ export function ContentUsageStatsPage() {
     [],
   );
 
+  if (sessionLoading) {
+    return <PermissionSessionLoading />;
+  }
+
+  if (!canRead) {
+    return (
+      <PermissionDenied resource="RBAC_ADMIN" message="통계 조회 권한이 없습니다." />
+    );
+  }
+
   if (query.isLoading && data == null) {
     return (
       <div
@@ -490,11 +504,6 @@ export function ContentUsageStatsPage() {
         />
       </section>
 
-      {canRead ? null : (
-        <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
-          통계 조회 권한이 없습니다.
-        </div>
-      )}
     </div>
   );
 }

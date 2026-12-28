@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
+  PermissionDenied,
+  PermissionSessionLoading,
+} from '@/features/system/rbac/components/PermissionGate';
+import {
   canPermission,
   useRbacSession,
 } from '@/features/system/rbac/hooks/useRbacSession';
@@ -140,7 +144,7 @@ function buildConfigJson(form: FormState): Record<string, unknown> {
 }
 
 export default function SeoGeoSettingsPage() {
-  const { session: rbacSession } = useRbacSession();
+  const { session: rbacSession, loading: sessionLoading } = useRbacSession();
   const canRead = canPermission(rbacSession, 'SEO_GEO_SETTINGS', 'READ');
   const canUpdate = canPermission(rbacSession, 'SEO_GEO_SETTINGS', 'UPDATE');
   const [loading, setLoading] = useState(true);
@@ -207,8 +211,10 @@ export default function SeoGeoSettingsPage() {
   }, [showMessage, siteKey]);
 
   useEffect(() => {
+    // 권한 확인 전/권한 없음 상태에서는 설정을 조회하지 않는다.
+    if (sessionLoading || !canRead) return;
     void loadConfig();
-  }, [loadConfig]);
+  }, [loadConfig, sessionLoading, canRead]);
 
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -276,17 +282,21 @@ export default function SeoGeoSettingsPage() {
     );
   };
 
+  if (sessionLoading) {
+    return <PermissionSessionLoading />;
+  }
+  if (!canRead) {
+    return (
+      <PermissionDenied
+        resource="SEO_GEO_SETTINGS"
+        message="조회 권한이 없습니다."
+      />
+    );
+  }
   if (loading) {
     return (
       <div className="rounded-xl border bg-white shadow-sm">
         <PanelSkeleton lines={5} />
-      </div>
-    );
-  }
-  if (!canRead) {
-    return (
-      <div className="rounded-xl border bg-white p-6 text-sm text-slate-600">
-        조회 권한이 없습니다.
       </div>
     );
   }

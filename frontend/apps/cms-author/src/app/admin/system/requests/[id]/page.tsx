@@ -1,3 +1,4 @@
+import { PermissionGate } from '@/features/system/rbac/components/PermissionGate';
 import AccountRequestDetailPage from '@/features/system/request/components/AccountRequestDetailPage';
 
 type PageProps = Readonly<{
@@ -14,5 +15,10 @@ export default async function AccountRequestDetailRoute({ params }: PageProps) {
       </div>
     );
   }
-  return <AccountRequestDetailPage id={n} />;
+  // 계정 신청 메뉴 기준(ACCOUNT_REQUEST:READ)과 같은 권한이 있어야 URL 직접 접근도 열린다.
+  return (
+    <PermissionGate resource="ACCOUNT_REQUEST">
+      <AccountRequestDetailPage id={n} />
+    </PermissionGate>
+  );
 }

@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin/stats/assets")
 @Validated
 @RequiredArgsConstructor
-@PreAuthorize("@perm.has('DASHBOARD','READ')")
+@PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
 public class AssetStatsController {
 
     private final AssetStatsService assetStatsService;

@@ -59,11 +59,15 @@ export function useCommonCodePage() {
   const canUpdate = canPermission(session, 'GROUP_COMPANY', 'UPDATE');
 
   const [groupSearch, setGroupSearch] = useState('');
-  const groupsQuery = useCommonCodeGroups({
-    searchText: groupSearch,
-    page: 0,
-    size: MAX_DRAG_TOTAL,
-  });
+  const queryEnabled = !loading && canRead;
+  const groupsQuery = useCommonCodeGroups(
+    {
+      searchText: groupSearch,
+      page: 0,
+      size: MAX_DRAG_TOTAL,
+    },
+    { enabled: queryEnabled },
+  );
   const groups = useMemo(
     () => groupsQuery.data?.items ?? [],
     [groupsQuery.data],
@@ -81,7 +85,7 @@ export function useCommonCodePage() {
 
   const itemsQuery = useCommonCodeItems(
     { groupId: selectedGroupId ?? 0, parentId },
-    { enabled: selectedGroupId != null },
+    { enabled: queryEnabled && selectedGroupId != null },
   );
   const items = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data]);
 

@@ -83,9 +83,8 @@ function formFromRow(row: AssetCategoryItem): CategoryForm {
 
 export default function AssetCategoriesPage() {
   const { session } = useRbacSession();
-  const canRead =
-    canPermission(session, 'ASSET_CATEGORY', 'READ') ||
-    canPermission(session, 'ASSET_LIST', 'READ');
+  // 메뉴 기준(ASSET_CATEGORY:READ)만으로 연다. 자산 목록 권한으로는 열리지 않는다.
+  const canRead = canPermission(session, 'ASSET_CATEGORY', 'READ');
   const canCreate = canPermission(session, 'ASSET_CATEGORY', 'CREATE');
   const canUpdate = canPermission(session, 'ASSET_CATEGORY', 'UPDATE');
   const canDelete = canPermission(session, 'ASSET_CATEGORY', 'DELETE');
@@ -141,8 +140,10 @@ export default function AssetCategoriesPage() {
   }, [filters, serverSort, toast]);
 
   useEffect(() => {
+    // 권한 확인 전/권한 없음 상태에서는 분류 목록을 조회하지 않는다.
+    if (!canRead) return;
     void load();
-  }, [load]);
+  }, [load, canRead]);
 
   useEffect(() => {
     setPage(0);

@@ -427,8 +427,8 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 
   // 경로별 RBAC 거부 (실제 백엔드 @PreAuthorize와 동일 방향) — 직접 URL 접근 검증용.
   const pathResource: Array<[RegExp, string]> = [
-    // 실제 통계 컨트롤러는 DASHBOARD:READ다(메뉴 시드는 RBAC_ADMIN:READ로 불일치 — 보고 항목).
-    [/^\/api\/admin\/stats\//, 'DASHBOARD'],
+    // 통계 API·화면·메뉴 모두 RBAC_ADMIN:READ 기준이다.
+    [/^\/api\/admin\/stats\//, 'RBAC_ADMIN'],
     [/^\/api\/admin\/system\/users/, 'USER_ADMIN'],
     [/^\/api\/admin\/system\/requests/, 'ACCOUNT_REQUEST'],
     [/^\/api\/admin\/system\//, 'RBAC_ADMIN'],

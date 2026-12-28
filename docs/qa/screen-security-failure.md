@@ -28,12 +28,17 @@
 5. **커스텀 검증 메시지 도달 불가**: 계정 신청·사용자 등록/상세 폼에서 브라우저 기본 검증이
    제출을 막아 준비된 한국어 검증 메시지가 뜨지 않았다. 해당 폼에 `noValidate` 적용.
 
-## 남은 항목 (정책 결정 필요)
+## 남은 항목
 
-- 통계 메뉴 시드는 RBAC_ADMIN:READ(최고 관리자만 메뉴 노출)인데 통계 API와 화면 게이트는
-  DASHBOARD:READ(전 역할)라, 메뉴가 숨겨진 역할도 직접 URL로는 통계에 접근된다.
-  어느 쪽이 의도인지 확정 후 메뉴 시드 또는 API/화면 게이트를 맞춰야 한다.
-  해당 케이스는 스펙에 `test.fixme`로 남겼다.
+- 통계 메뉴(RBAC_ADMIN:READ, 최고 관리자만 노출)와 API 권한 불일치는 백엔드에서 해소했다.
+  통계 API 3개와 콘텐츠별 조회수(`/api/content-hit-stats/**`), 공통코드
+  (`/api/admin/system/code/**`)를 RBAC_ADMIN으로, 콘텐츠 템플릿 생성·수정·삭제를
+  RBAC_ADMIN으로 정렬했다(템플릿 조회는 콘텐츠 작성 화면의 유형 선택·템플릿 불러오기
+  소비자 때문에 CONTENT:READ 유지, 자산 분류 조회는 자산 목록 필터 소비자 때문에
+  ASSET_CATEGORY OR ASSET_LIST 유지). 어노테이션 고정 테스트
+  (`AdminMenuPermissionAnnotationTest`)와 CI `qa-api.sh`의 VIEWER 403/관리자 200
+  케이스로 고정했다. 화면 게이트(DASHBOARD:READ)와 스펙의 `test.fixme` 해제는
+  프론트 수정에서 함께 맞춘다.
 
 ## 미검증
 

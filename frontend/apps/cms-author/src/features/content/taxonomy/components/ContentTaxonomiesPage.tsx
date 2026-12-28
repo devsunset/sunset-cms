@@ -11,6 +11,10 @@ import {
 } from 'react';
 
 import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
+import {
+  PermissionDenied,
+  PermissionSessionLoading,
+} from '@/features/system/rbac/components/PermissionGate';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { FormFieldLabel } from '@/shared/components/field-label';
 import { ModalShell } from '@/shared/components/ModalShell';
@@ -806,8 +810,9 @@ function TreeNodeRow(props: Readonly<{
 }
 
 export default function ContentTaxonomiesPage() { // NOSONAR - page-level UI composition; logic is covered by extracted helpers/services
-  const { session: rbacSession } = useRbacSession();
+  const { session: rbacSession, loading: sessionLoading } = useRbacSession();
   const canRead = canPermission(rbacSession, 'TAXONOMY', 'READ');
+  const queryEnabled = !sessionLoading && canRead;
   const canCreate = canPermission(rbacSession, 'TAXONOMY', 'CREATE');
   const canUpdate = canPermission(rbacSession, 'TAXONOMY', 'UPDATE');
   const canDelete = canPermission(rbacSession, 'TAXONOMY', 'DELETE');
@@ -848,6 +853,7 @@ export default function ContentTaxonomiesPage() { // NOSONAR - page-level UI com
   const groupsQuery = useQuery({
     queryKey: ['taxonomies', 'groups'],
     queryFn: () => fetchTaxonomyGroups(),
+    enabled: queryEnabled,
     staleTime: 60_000,
   });
   const groups = useMemo(() => groupsQuery.data ?? [], [groupsQuery.data]);
@@ -892,7 +898,7 @@ export default function ContentTaxonomiesPage() { // NOSONAR - page-level UI com
       if (selectedGroupId == null) return Promise.resolve([] as TaxonomyTreeNode[]);
       return fetchTaxonomyRoot({ groupId: selectedGroupId, includeDisabled });
     },
-    enabled: selectedGroupId != null,
+    enabled: queryEnabled && selectedGroupId != null,
     staleTime: 30_000,
   });
 
@@ -931,7 +937,7 @@ export default function ContentTaxonomiesPage() { // NOSONAR - page-level UI com
       }
       return fetchTaxonomyNodeDeleteCheck({ groupId: selectedGroupId, id: selected.id });
     },
-    enabled: selectedGroupId != null && selected != null,
+    enabled: queryEnabled && selectedGroupId != null && selected != null,
     staleTime: 5_000,
   });
 
@@ -945,7 +951,7 @@ export default function ContentTaxonomiesPage() { // NOSONAR - page-level UI com
         contentsSize,
         includeDescendants: mappingIncludeDescendants,
       }),
-    enabled: selectedGroupId != null && selected != null,
+    enabled: queryEnabled && selectedGroupId != null && selected != null,
     staleTime: 5_000,
   });
 
@@ -1369,8 +1375,12 @@ export default function ContentTaxonomiesPage() { // NOSONAR - page-level UI com
         }
       : null;
 
+  if (sessionLoading) {
+    return <PermissionSessionLoading />;
+  }
+
   if (!canRead) {
-    return <div className="rounded-xl border bg-white p-6 text-sm text-slate-600">조회 권한이 없습니다.</div>;
+    return <PermissionDenied resource="TAXONOMY" message="조회 권한이 없습니다." />;
   }
 
   return (

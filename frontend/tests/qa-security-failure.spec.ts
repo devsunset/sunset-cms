@@ -106,12 +106,46 @@ test.describe('권한: 역할별 메뉴·직접 URL·버튼', () => {
     await expect(page.getByRole('button', { name: '새 콘텐츠', exact: true }).first()).toBeVisible();
   });
 
-  // 알려진 결함(보고 항목): 통계 메뉴 시드는 RBAC_ADMIN:READ라 VIEWER에게 숨겨지지만,
-  // 통계 API/화면 게이트는 DASHBOARD:READ라 직접 URL로는 접근된다. 정책 확정 후 활성화한다.
-  test.fixme('VIEWER가 통계 URL로 직접 접근하면 권한 없음 안내가 뜬다', async ({ page }) => {
+  // 통계 메뉴 시드 기준은 RBAC_ADMIN:READ다. DASHBOARD:READ만 있는 VIEWER는
+  // 직접 URL로 접근해도 필터·차트 없이 거부 화면만 보여야 한다.
+  test('VIEWER가 통계 URL로 직접 접근하면 권한 없음 안내가 뜬다', async ({ page }) => {
+    // 통계 3화면을 차례로 여는 케이스라 첫 컴파일 시간을 감안한다.
+    test.setTimeout(180_000);
     await login(page, 'qa-viewer');
+    for (const path of [
+      '/admin/stats/content',
+      '/admin/stats/content-usage',
+      '/admin/stats/assets',
+    ]) {
+      await page.goto(path);
+      await expect(page.getByText(/통계 조회 권한이 없습니다/)).toBeVisible();
+      await expect(page.getByText('기간', { exact: true })).toHaveCount(0);
+    }
+  });
+
+  test('SUPER_ADMIN은 통계 URL에서 거부 없이 통계가 보인다', async ({ page }) => {
+    await login(page, 'qa-super');
     await page.goto('/admin/stats/content');
-    await expect(page.getByText(/통계 조회 권한이 없습니다/)).toBeVisible();
+    await expect(page.getByText(/통계 조회 권한이 없습니다/)).toHaveCount(0);
+    await expect(page.getByText('총 생성', { exact: true }).first()).toBeVisible();
+  });
+
+  test('VIEWER가 메뉴 없는/숨겨진 관리 URL로 직접 접근하면 거부 화면만 뜬다', async ({ page }) => {
+    // 여러 라우트를 차례로 여는 케이스라 첫 컴파일 시간을 감안한다.
+    test.setTimeout(180_000);
+    await login(page, 'qa-viewer');
+    const cases: ReadonlyArray<readonly [string, RegExp]> = [
+      ['/admin/site/posts', /RBAC_ADMIN 조회 권한이 필요합니다/],
+      ['/admin/content/types', /RBAC_ADMIN 조회 권한이 필요합니다/],
+      ['/admin/assets/categories/manage', /ASSET_CATEGORY 조회 권한이 필요합니다/],
+      ['/admin/system/groups', /GROUP_COMPANY 조회 권한이 필요합니다/],
+      ['/admin/logs/audit-logs', /AUDIT_LOG 조회 권한이 필요합니다/],
+      ['/admin/content/contents/new', /CONTENT 등록 권한이 필요합니다/],
+    ];
+    for (const [path, message] of cases) {
+      await page.goto(path);
+      await expect(page.getByText(message)).toBeVisible();
+    }
   });
 
   test('VIEWER가 분류 관리 URL로 직접 접근하면 조회 권한 없음 안내가 뜬다', async ({ page }) => {

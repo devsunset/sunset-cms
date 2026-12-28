@@ -14,6 +14,10 @@ import {
   useRestoreAsset,
 } from '@/features/assets/hooks/useAssetTrash';
 import {
+  PermissionDenied,
+  PermissionSessionLoading,
+} from '@/features/system/rbac/components/PermissionGate';
+import {
   canPermission,
   useRbacSession,
 } from '@/features/system/rbac/hooks/useRbacSession';
@@ -50,18 +54,21 @@ export default function AssetTrashPage() {
   const [pageSize, setPageSize] = useState(20);
   const [q, setQ] = useState('');
   const [inputQ, setInputQ] = useState('');
-  const { session } = useRbacSession();
+  const { session, loading: sessionLoading } = useRbacSession();
   const { push } = useToast();
 
   const canReadTrash = canPermission(session, 'ASSET_TRASH', 'READ');
   const canRestore = canPermission(session, 'ASSET_TRASH', 'UPDATE');
   const canPurge = canPermission(session, 'ASSET_TRASH', 'DELETE');
 
-  const trashQuery = useAssetTrash({
-    page,
-    size: pageSize,
-    q: q.trim() ? q.trim() : undefined,
-  });
+  const trashQuery = useAssetTrash(
+    {
+      page,
+      size: pageSize,
+      q: q.trim() ? q.trim() : undefined,
+    },
+    !sessionLoading && canReadTrash,
+  );
   const restoreMutation = useRestoreAsset();
   const purgeMutation = usePurgeAsset();
   const bulkRestoreMutation = useBulkRestoreAssets();
@@ -117,11 +124,16 @@ export default function AssetTrashPage() {
     setSelectedIds(new Set());
   }
 
+  if (sessionLoading) {
+    return <PermissionSessionLoading />;
+  }
+
   if (!canReadTrash) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">
-        휴지통 조회 권한이 없습니다.
-      </div>
+      <PermissionDenied
+        resource="ASSET_TRASH"
+        message="휴지통 조회 권한이 없습니다."
+      />
     );
   }
 

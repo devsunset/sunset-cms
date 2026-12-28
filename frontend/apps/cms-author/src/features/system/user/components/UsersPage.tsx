@@ -113,16 +113,17 @@ export default function UsersPage() {
     return { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' } as const;
   }, [sorting]);
 
+  const queryEnabled = !rbacLoading && canRead;
   const { data, isLoading, error, refetch } = useAdminUsers(
     page,
     pageSize,
     applied,
     searchSeq,
     serverSort,
-    canRead,
+    queryEnabled,
   );
   // 부서 ID처럼 사용자가 알 수 없는 조건 대신 부서명으로 고르게 한다(값은 부서 ID 유지).
-  const { data: departmentOptions } = useAdminDepartmentOptions(canRead);
+  const { data: departmentOptions } = useAdminDepartmentOptions(queryEnabled);
   const departmentFilterOptions = useMemo(
     () => [
       { value: '', label: '(전체 부서)' },

@@ -23,10 +23,11 @@ type TrashListParams = {
   sortDir?: 'ASC' | 'DESC';
 };
 
-export function useAssetTrash(params: TrashListParams) {
+export function useAssetTrash(params: TrashListParams, enabled = true) {
   return useQuery({
     queryKey: assetsKeys.trash(params),
     queryFn: () => getTrashAssetsList(params),
+    enabled,
     staleTime: 0,
   });
 }

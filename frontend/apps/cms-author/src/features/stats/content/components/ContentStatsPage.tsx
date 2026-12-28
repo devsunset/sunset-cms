@@ -12,6 +12,10 @@ import type {
   ContentStatsFilterState,
   ContentStatsOverview,
 } from '@/features/stats/content/types';
+import {
+  PermissionDenied,
+  PermissionSessionLoading,
+} from '@/features/system/rbac/components/PermissionGate';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { type SystemColumnDef } from '@/shared/lib/system-table';
 
@@ -56,7 +60,7 @@ function ellipsisLabel(value: string, max = CHART_LABEL_MAX): string {
 
 export function ContentStatsPage() {
   const filter = useStatsFilters<ContentStatsFilterState>({ initial: INITIAL });
-  const { query, canRead } = useContentStatsData(
+  const { query, canRead, sessionLoading } = useContentStatsData(
     filter.applied,
     filter.searchSeq,
   );
@@ -449,6 +453,16 @@ export function ContentStatsPage() {
     [],
   );
 
+  if (sessionLoading) {
+    return <PermissionSessionLoading />;
+  }
+
+  if (!canRead) {
+    return (
+      <PermissionDenied resource="RBAC_ADMIN" message="통계 조회 권한이 없습니다." />
+    );
+  }
+
   if (query.isLoading && data == null) {
     return (
       <div
@@ -625,11 +639,6 @@ export function ContentStatsPage() {
         />
       </section>
 
-      {canRead ? null : (
-        <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
-          통계 조회 권한이 없습니다.
-        </div>
-      )}
     </div>
   );
 }

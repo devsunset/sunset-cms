@@ -24,7 +24,10 @@ function buildGroupListQs(params: GroupListParams): string {
   return qs.length > 0 ? `?${qs}` : '';
 }
 
-export function useCommonCodeGroups(params: GroupListParams) {
+export function useCommonCodeGroups(
+  params: GroupListParams,
+  queryOptions?: Readonly<{ enabled?: boolean }>,
+) {
   const qs = buildGroupListQs(params);
   return useQuery({
     queryKey: ['admin-common-code-groups', qs],
@@ -33,6 +36,7 @@ export function useCommonCodeGroups(params: GroupListParams) {
       if (!r.success || r.data == null) throw new Error(r.message ?? '그룹 목록을 불러오지 못했습니다.');
       return r.data;
     },
+    enabled: queryOptions?.enabled ?? true,
   });
 }
 

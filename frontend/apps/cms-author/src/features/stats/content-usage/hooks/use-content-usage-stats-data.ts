@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { fetchContentUsageStatsOverview } from '@/features/stats/content-usage/services/stats-content-usage';
 import type { ContentUsageStatsFilterState } from '@/features/stats/content-usage/types';
@@ -17,7 +17,8 @@ export function useContentUsageStatsData(
   searchSeq: number,
 ) {
   const { session, loading: sessionLoading } = useRbacSession();
-  const canRead = canPermission(session, 'DASHBOARD', 'READ');
+  // 통계 메뉴 시드 기준(RBAC_ADMIN:READ). 대시보드 권한만으로는 열리지 않는다.
+  const canRead = canPermission(session, 'RBAC_ADMIN', 'READ');
   const enabled = !sessionLoading && session != null && canRead;
   const query = useQuery({
     queryKey: [QUERY_ROOT, filter, searchSeq],

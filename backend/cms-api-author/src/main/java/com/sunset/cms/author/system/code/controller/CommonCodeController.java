@@ -43,7 +43,7 @@ public class CommonCodeController {
 
     @Operation(summary = "공통코드 그룹 목록")
     @GetMapping("/groups")
-    @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
+    @PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
     public ResponseEntity<ApiResponse<SearchResult<CommonCodeGroupRow>>> listGroups(
             @RequestParam(required = false) Boolean enabled,
             @RequestParam(required = false) String searchText,
@@ -55,35 +55,35 @@ public class CommonCodeController {
 
     @Operation(summary = "공통코드 그룹 단건")
     @GetMapping("/groups/{id}")
-    @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
+    @PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
     public ResponseEntity<ApiResponse<CommonCodeGroupRow>> getGroup(@PathVariable long id) {
         return ResponseEntity.ok(ApiResponse.ok(service.getGroup(id)));
     }
 
     @Operation(summary = "공통코드 그룹 단건(groupKey)")
     @GetMapping("/groups/by-key/{groupKey}")
-    @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
+    @PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
     public ResponseEntity<ApiResponse<CommonCodeGroupRow>> getGroupByKey(@PathVariable String groupKey) {
         return ResponseEntity.ok(ApiResponse.ok(service.getGroupByKey(groupKey)));
     }
 
     @Operation(summary = "공통코드 그룹 생성")
     @PostMapping("/groups")
-    @PreAuthorize("@perm.has('GROUP_COMPANY','CREATE')")
+    @PreAuthorize("@perm.has('RBAC_ADMIN','CREATE')")
     public ResponseEntity<ApiResponse<CommonCodeGroupRow>> createGroup(@Valid @RequestBody CommonCodeGroupCreateRequest body) {
         return ResponseEntity.ok(ApiResponse.ok(service.createGroup(body)));
     }
 
     @Operation(summary = "공통코드 그룹 수정")
     @PatchMapping("/groups/{id}")
-    @PreAuthorize("@perm.has('GROUP_COMPANY','UPDATE')")
+    @PreAuthorize("@perm.has('RBAC_ADMIN','UPDATE')")
     public ResponseEntity<ApiResponse<CommonCodeGroupRow>> patchGroup(@PathVariable long id, @Valid @RequestBody CommonCodeGroupPatchRequest body) {
         return ResponseEntity.ok(ApiResponse.ok(service.patchGroup(id, body)));
     }
 
     @Operation(summary = "공통코드 그룹 정렬 순서 일괄 반영")
     @PostMapping("/groups/reorder")
-    @PreAuthorize("@perm.has('GROUP_COMPANY','UPDATE')")
+    @PreAuthorize("@perm.has('RBAC_ADMIN','UPDATE')")
     public ResponseEntity<ApiResponse<Void>> reorderGroups(@Valid @RequestBody CommonCodeIdReorderRequest body) {
         service.reorderGroups(body);
         return ResponseEntity.ok(ApiResponse.ok());
@@ -91,7 +91,7 @@ public class CommonCodeController {
 
     @Operation(summary = "공통코드 children 조회(parentId 기준)")
     @GetMapping("/groups/{groupId}/items")
-    @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
+    @PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
     public ResponseEntity<ApiResponse<List<CommonCodeItemRow>>> listChildren(
             @PathVariable long groupId,
             @RequestParam(required = false) Long parentId,
@@ -102,28 +102,28 @@ public class CommonCodeController {
 
     @Operation(summary = "공통코드 단건")
     @GetMapping("/items/{id}")
-    @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
+    @PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
     public ResponseEntity<ApiResponse<CommonCodeItemRow>> getItem(@PathVariable long id) {
         return ResponseEntity.ok(ApiResponse.ok(service.getItem(id)));
     }
 
     @Operation(summary = "공통코드 생성")
     @PostMapping("/items")
-    @PreAuthorize("@perm.has('GROUP_COMPANY','CREATE')")
+    @PreAuthorize("@perm.has('RBAC_ADMIN','CREATE')")
     public ResponseEntity<ApiResponse<CommonCodeItemRow>> createItem(@Valid @RequestBody CommonCodeItemCreateRequest body) {
         return ResponseEntity.ok(ApiResponse.ok(service.createItem(body)));
     }
 
     @Operation(summary = "공통코드 수정")
     @PatchMapping("/items/{id}")
-    @PreAuthorize("@perm.has('GROUP_COMPANY','UPDATE')")
+    @PreAuthorize("@perm.has('RBAC_ADMIN','UPDATE')")
     public ResponseEntity<ApiResponse<CommonCodeItemRow>> patchItem(@PathVariable long id, @Valid @RequestBody CommonCodeItemPatchRequest body) {
         return ResponseEntity.ok(ApiResponse.ok(service.patchItem(id, body)));
     }
 
     @Operation(summary = "공통코드 정렬 순서 일괄 반영(동일 parent 레벨)")
     @PostMapping("/groups/{groupId}/items/reorder")
-    @PreAuthorize("@perm.has('GROUP_COMPANY','UPDATE')")
+    @PreAuthorize("@perm.has('RBAC_ADMIN','UPDATE')")
     public ResponseEntity<ApiResponse<Void>> reorderItems(
             @PathVariable long groupId,
             @RequestParam(required = false) Long parentId,
@@ -135,7 +135,7 @@ public class CommonCodeController {
 
     @Operation(summary = "공통코드 트리 조회(관리 UI용)")
     @GetMapping("/groups/{groupId}/tree")
-    @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
+    @PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
     public ResponseEntity<ApiResponse<List<CommonCodeTreeRow>>> tree(@PathVariable long groupId) {
         return ResponseEntity.ok(ApiResponse.ok(service.tree(groupId)));
     }
