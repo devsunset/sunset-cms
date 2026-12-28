@@ -14,8 +14,8 @@ import com.sunset.cms.publish.content.dto.response.ModuleMenuItemResponse;
 import com.sunset.cms.publish.content.dto.response.ResolvedPathResponse;
 import com.sunset.cms.publish.content.dto.row.ModuleMenuRow;
 import com.sunset.cms.publish.content.dto.row.SiteNodeRow;
+import java.time.Duration;
 import java.util.ArrayList;
-import java.util.concurrent.TimeUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -329,8 +329,7 @@ public class PublishService {
             template.opsForValue().set(
                     key,
                     objectMapper.writeValueAsString(loaded),
-                    resolveTtlSeconds(key),
-                    TimeUnit.SECONDS);
+                    Duration.ofSeconds(resolveTtlSeconds(key)));
         } catch (JsonProcessingException e) {
             log.warn("[PUBLISH-CACHE] serialize for cache failed key={}", key, e);
         } catch (DataAccessException e) {

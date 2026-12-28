@@ -31,6 +31,8 @@ dependencies {
 
     // Redis (캐시)
     api 'org.springframework.boot:spring-boot-starter-data-redis'
+    // Spring Data Redis 4 캐시 값 직렬화는 Jackson 3(tools.jackson)를 쓴다. 버전은 Boot BOM 관리.
+    api 'tools.jackson.core:jackson-databind'
 
     // Actuator (health, info, prometheus)
     api 'org.springframework.boot:spring-boot-starter-actuator'

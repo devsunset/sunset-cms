@@ -40,6 +40,8 @@ dependencies {
     implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter'
 
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+    // Spring Data Redis 4 캐시 값 직렬화는 Jackson 3(tools.jackson)를 쓴다. 버전은 Boot BOM 관리.
+    implementation 'tools.jackson.core:jackson-databind'
 
     implementation 'co.elastic.clients:elasticsearch-java'
     implementation 'co.elastic.clients:elasticsearch-rest5-client'

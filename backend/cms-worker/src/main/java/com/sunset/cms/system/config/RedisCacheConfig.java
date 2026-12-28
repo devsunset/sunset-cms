@@ -1,10 +1,5 @@
 package com.sunset.cms.system.config;
 
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.sunset.cms.worker.processing.contentdeploy.dto.response.ContentResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,9 +12,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
-import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
+import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 
 import java.time.Duration;
 
@@ -35,7 +31,7 @@ import java.time.Duration;
 public class RedisCacheConfig {
 
     /** 콘텐츠 단건/목록 캐시 이름 (키 프리픽스로 Redis에 저장된다). */
-    public static final String CACHE_CONTENT = "content:v4";
+    public static final String CACHE_CONTENT = "content:v5";
 
     @Value("${cache.content-ttl-minutes:10}")
     private long contentTtlMinutes;
@@ -43,7 +39,7 @@ public class RedisCacheConfig {
     /**
      * Redis 연결을 사용하는 {@link RedisCacheManager} 를 등록한다.
      *
-     * <p>값 직렬화에는 {@link GenericJackson2JsonRedisSerializer} 와 커스텀 {@link ObjectMapper} 를 쓰며,
+     * <p>값 직렬화에는 Jackson 3 기반 {@link GenericJacksonJsonRedisSerializer} 를 쓰며,
      * {@link ContentResponse} 및 맵 타입 하위만 다형성 허용으로 제한한다.</p>
      *
      * @param connectionFactory Redis 연결
@@ -51,16 +47,18 @@ public class RedisCacheConfig {
      */
     @Bean
     public CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
-        ObjectMapper om = new ObjectMapper();
-        om.registerModule(new JavaTimeModule());
-        om.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        // Spring Data Redis 4: Jackson 2 직렬화기는 deprecated-for-removal이라 Jackson 3 직렬화기를 쓴다.
+        // 기본 타이핑은 빌더에서 명시적으로 켜고, 허용 타입은 기존과 동일하게 제한한다.
+        // Jackson 3는 java.time을 기본 지원하고 날짜를 ISO 문자열로 쓴다(기존 JavaTimeModule+타임스탬프 비활성화와 동일).
+        // 직렬화 포맷이 달라질 수 있어 캐시 이름을 content:v5로 올려 구버전 엔트리를 무시한다.
         BasicPolymorphicTypeValidator validator = BasicPolymorphicTypeValidator.builder()
                 .allowIfSubType(java.util.Map.class)
                 .allowIfSubType(java.util.HashMap.class)
                 .allowIfSubType(ContentResponse.class)
                 .build();
-        om.activateDefaultTyping(validator, ObjectMapper.DefaultTyping.NON_FINAL, JsonTypeInfo.As.PROPERTY);
-        GenericJackson2JsonRedisSerializer serializer = new GenericJackson2JsonRedisSerializer(om);
+        GenericJacksonJsonRedisSerializer serializer = GenericJacksonJsonRedisSerializer.builder()
+                .enableDefaultTyping(validator)
+                .build();
 
         RedisCacheConfiguration config = RedisCacheConfiguration.defaultCacheConfig()
                 .entryTtl(Duration.ofMinutes(contentTtlMinutes))

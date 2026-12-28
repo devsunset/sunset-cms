@@ -114,9 +114,9 @@ public class SecurityConfig {
                                                  ApiAwareAuthenticationEntryPoint authenticationEntryPoint)
             throws Exception {
         registerCustomFilterOrders(http);
-        RegexRequestMatcher loginMatcher = new RegexRequestMatcher("^/api/auth/login$", null);
-        RegexRequestMatcher loginProbeMatcher = new RegexRequestMatcher("^/api/auth/login/probe$", null);
-        RegexRequestMatcher logoutMatcher = new RegexRequestMatcher("^/api/auth/logout$", null);
+        RegexRequestMatcher loginMatcher = RegexRequestMatcher.regexMatcher("^/api/auth/login$");
+        RegexRequestMatcher loginProbeMatcher = RegexRequestMatcher.regexMatcher("^/api/auth/login/probe$");
+        RegexRequestMatcher logoutMatcher = RegexRequestMatcher.regexMatcher("^/api/auth/logout$");
         http
                 // Author: Spring Session(쿠키) + BFF가 Cookie 헤더 전달. 브라우저 직접 호출 시 CSRF 강화 권장.
                 .csrf(csrf -> csrf.disable())
@@ -134,7 +134,7 @@ public class SecurityConfig {
                         // sendError(400 등)의 ERROR 디스패치가 /error에서 anyRequest 인증에
                         // 걸리면 공개 엔드포인트의 원래 오류가 401로 가려진다.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(loginMatcher, loginProbeMatcher, logoutMatcher, new RegexRequestMatcher("^/actuator/health(/liveness|/readiness)?$", null), new RegexRequestMatcher("^/actuator/info$", null))
+                        .requestMatchers(loginMatcher, loginProbeMatcher, logoutMatcher, RegexRequestMatcher.regexMatcher("^/actuator/health(/liveness|/readiness)?$"), RegexRequestMatcher.regexMatcher("^/actuator/info$"))
                         .permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")
                         .access((authenticationSupplier, context) -> new AuthorizationDecision(swaggerEnabled))

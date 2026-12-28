@@ -207,7 +207,7 @@ class TenantGroupServiceTest {
                 List.of(new UserGroupMembershipRow(7L, true, 3),
                         new UserGroupMembershipRow(9L, false, 4)),
                 List.of(new UserGroupMembershipRow(9L, false, 4)));
-        when(mapper.selectUserLegacyGroupId("u1")).thenReturn(7L, null);
+        when(mapper.selectUserLegacyGroupId("u1")).thenReturn(7L, (Long) null);
 
         var result = service.removeMember(7L, "u1", EDITOR);
 

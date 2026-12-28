@@ -8,6 +8,8 @@ ARG PORT=8081
 FROM docker.io/library/eclipse-temurin:25-jdk-alpine AS build
 ARG MODULE
 WORKDIR /src/backend
+# JDK 25: Gradle 실행 시 restricted method 경고를 없앤다.
+ENV GRADLE_OPTS="--enable-native-access=ALL-UNNAMED"
 # Dependency layer first for cache reuse.
 COPY backend/gradlew backend/settings.gradle backend/build.gradle backend/gradle.properties ./
 COPY backend/gradle ./gradle

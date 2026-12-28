@@ -2,7 +2,6 @@ package com.sunset.cms.publish.content.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -12,8 +11,8 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.publish.content.mapper.PublishMapper;
+import java.time.Duration;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
@@ -52,14 +51,14 @@ class PublishServiceRedisFailureTest {
                 .thenThrow(new RedisConnectionFailureException("redis down"));
 
         assertThat(service.findPublishedBySlug("hello")).isEqualTo(dbContent);
-        verify(valueOps, never()).set(anyString(), anyString(), anyLong(), any(TimeUnit.class));
+        verify(valueOps, never()).set(anyString(), anyString(), any(Duration.class));
     }
 
     @Test
     void cacheWriteFailureStillReturnsDbContent() {
         when(valueOps.get(anyString())).thenReturn(null);
         org.mockito.Mockito.doThrow(new RedisConnectionFailureException("redis down"))
-                .when(valueOps).set(anyString(), anyString(), anyLong(), any(TimeUnit.class));
+                .when(valueOps).set(anyString(), anyString(), any(Duration.class));
 
         assertThat(service.findPublishedBySlug("hello")).isEqualTo(dbContent);
     }

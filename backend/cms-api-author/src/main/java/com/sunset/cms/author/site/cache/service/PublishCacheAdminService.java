@@ -9,8 +9,8 @@ import com.sunset.cms.author.site.cache.mapper.PublishCacheAdminMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.infra.security.UserPrincipal;
+import java.time.Duration;
 import java.util.ArrayList;
-import java.util.concurrent.TimeUnit;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
@@ -124,7 +124,7 @@ public class PublishCacheAdminService {
         if (template != null) {
             Boolean acquired = template
                     .opsForValue()
-                    .setIfAbsent(FLUSH_RATE_LIMIT_KEY, "1", FLUSH_RATE_LIMIT_MS, TimeUnit.MILLISECONDS);
+                    .setIfAbsent(FLUSH_RATE_LIMIT_KEY, "1", Duration.ofMillis(FLUSH_RATE_LIMIT_MS));
             if (!Boolean.TRUE.equals(acquired)) {
                 throw new BusinessException(ErrorCode.INVALID_INPUT, "캐시 무효화는 1분에 1회만 실행할 수 있습니다.");
             }
