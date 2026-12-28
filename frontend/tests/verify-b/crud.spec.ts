@@ -9,7 +9,7 @@ import { test, type Page } from '@playwright/test';
  * 단계별 결과를 기록한다 (결함 후보로 보고).
  */
 
-const AUTHOR_BASE = process.env.VERIFY_AUTHOR_URL ?? 'http://127.0.0.1:3001';
+const AUTHOR_BASE = process.env.VERIFY_AUTHOR_URL ?? 'http://localhost:3001';
 const RESULT_DIR = path.join(process.cwd(), 'test-results', 'verify-b');
 const STATE_FILE = path.join(RESULT_DIR, 'storage-state.json');
 const RUN_ID = `verify-b-${Date.now().toString(36)}`;

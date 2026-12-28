@@ -7,8 +7,8 @@ import { chromium, expect } from '@playwright/test';
  * 배치 B 전역 준비: API 로그인으로 시드 식별자 확보, UI 로그인으로
  * 브라우저 세션 저장, 관리자 화면 프로브(본문/모달/실패 응답 기록).
  */
-const AUTHOR_BASE = process.env.VERIFY_AUTHOR_URL ?? 'http://127.0.0.1:3001';
-const AUTHOR_API = process.env.VERIFY_AUTHOR_API ?? 'http://127.0.0.1:8081';
+const AUTHOR_BASE = process.env.VERIFY_AUTHOR_URL ?? 'http://localhost:3001';
+const AUTHOR_API = process.env.VERIFY_AUTHOR_API ?? 'http://localhost:8081';
 const ADMIN_ID = process.env.VERIFY_ADMIN_ID ?? 'admin';
 const ADMIN_PW = process.env.VERIFY_ADMIN_PW ?? '';
 const RESULT_DIR = path.join(process.cwd(), 'test-results', 'verify-b');
@@ -89,8 +89,33 @@ export default async function globalSetup() {
     await page.getByPlaceholder('아이디를 입력하세요').fill(ADMIN_ID);
     await page.getByPlaceholder('비밀번호를 입력하세요').fill(ADMIN_PW);
     await page.getByRole('button', { name: '로그인', exact: true }).click();
+    // 중복 세션 확인 모달이 뜨면 확인을 눌러 강제 로그인한다.
+    const forceConfirm = page.getByRole('button', { name: '확인', exact: true });
+    await forceConfirm
+      .waitFor({ state: 'visible', timeout: 5_000 })
+      .then(async () => {
+        console.log('VERIFY-B force-login confirm shown');
+        await forceConfirm.click();
+      })
+      .catch(() => undefined);
     await page.waitForURL(/\/admin/, { timeout: 30_000 });
     await page.waitForTimeout(2_000);
+    // 세션 진단: 쿠키 이름/길이, JWT 페이로드 키, BFF 응답만 기록(값 출력 금지)
+    const cookies = await ctx.cookies();
+    console.log(
+      'VERIFY-B cookies ' +
+        cookies.map((c) => `${c.name}@${c.domain} len=${c.value.length}`).join(' '),
+    );
+    const sessionRes = await page.request.get(`${AUTHOR_BASE}/api/auth/session`);
+    console.log(
+      `VERIFY-B auth-session status=${sessionRes.status()} body=${(await sessionRes.text()).slice(0, 200)}`,
+    );
+    const bffRes = await page.request.get(
+      `${AUTHOR_BASE}/api/admin/notifications/unread-count`,
+    );
+    console.log(
+      `VERIFY-B bff unread-count status=${bffRes.status()} body=${(await bffRes.text()).slice(0, 200)}`,
+    );
     await ctx.storageState({ path: STATE_FILE });
     console.log('VERIFY-B ui-login ok');
 

@@ -16,8 +16,8 @@ import { AUTHOR_SCREENS, PUBLISH_SCREENS, type ScreenDef } from './routes';
  * 결과는 test-results/verify-b/results.json + 콘솔 VERIFY-B 라인으로 남긴다.
  */
 
-const AUTHOR_BASE = process.env.VERIFY_AUTHOR_URL ?? 'http://127.0.0.1:3001';
-const PUBLISH_BASE = process.env.VERIFY_PUBLISH_URL ?? 'http://127.0.0.1:3000';
+const AUTHOR_BASE = process.env.VERIFY_AUTHOR_URL ?? 'http://localhost:3001';
+const PUBLISH_BASE = process.env.VERIFY_PUBLISH_URL ?? 'http://localhost:3000';
 const RESULT_DIR = path.join(process.cwd(), 'test-results', 'verify-b');
 const STATE_FILE = path.join(RESULT_DIR, 'storage-state.json');
 const SEED_FILE = path.join(RESULT_DIR, 'seed.json');
