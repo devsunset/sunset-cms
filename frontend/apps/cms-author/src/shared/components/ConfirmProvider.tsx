@@ -19,7 +19,18 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
   const resolverRef = useRef<((v: boolean) => void) | null>(null);
   const alertResolverRef = useRef<(() => void) | null>(null);
 
+  /** 새 요청이 오면 이전 요청을 취소로 settle한다 (pending 영구 대기 방지). */
+  const settlePrevious = useCallback(() => {
+    const r = resolverRef.current;
+    resolverRef.current = null;
+    r?.(false);
+    const a = alertResolverRef.current;
+    alertResolverRef.current = null;
+    a?.();
+  }, []);
+
   const requestConfirm = useCallback((m: string) => {
+    settlePrevious();
     kindRef.current = 'confirm';
     setKind('confirm');
     setMessage(m);
@@ -27,9 +38,10 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
     return new Promise<boolean>((resolve) => {
       resolverRef.current = resolve;
     });
-  }, []);
+  }, [settlePrevious]);
 
   const requestAlert = useCallback((m: string) => {
+    settlePrevious();
     kindRef.current = 'alert';
     setKind('alert');
     setMessage(m);
@@ -37,7 +49,7 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
     return new Promise<void>((resolve) => {
       alertResolverRef.current = resolve;
     });
-  }, []);
+  }, [settlePrevious]);
 
   useEffect(() => {
     setConfirmRequester(requestConfirm);
@@ -45,8 +57,9 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
     return () => {
       setConfirmRequester(null);
       setAlertRequester(null);
+      settlePrevious();
     };
-  }, [requestAlert, requestConfirm]);
+  }, [requestAlert, requestConfirm, settlePrevious]);
 
   const close = useCallback(() => {
     setOpen(false);

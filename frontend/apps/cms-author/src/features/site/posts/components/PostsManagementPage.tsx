@@ -123,6 +123,13 @@ export default function PostsManagementPage() {
       } else {
         setListError(null);
       }
+    } catch (e) {
+      setListError('게시물 목록을 불러오지 못했습니다.');
+      toast({
+        title: '게시물 조회 실패',
+        description: e instanceof Error ? e.message : '네트워크 오류가 발생했습니다.',
+        variant: 'destructive',
+      });
     } finally {
       setListLoading(false);
     }

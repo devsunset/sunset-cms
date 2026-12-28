@@ -1,6 +1,8 @@
 /**
- * Rich HTML slot. Pass `sanitizeHtml` from the app (e.g. cms-publish) for safe output.
+ * Rich HTML slot. `sanitizeHtml`을 넘기지 않으면 기본 sanitize를 적용한다
+ * (호출부가 빠뜨려도 스크립트가 그대로 렌더링되지 않게).
  */
+import { sanitizeRichTextHtml } from '../content/sanitize-rich-html';
 import type { SanitizeHtmlFn } from '../manifest';
 
 import './rich-text-lexical.css';
@@ -80,7 +82,7 @@ export function RichTextView({
   readonly sanitizeHtml?: SanitizeHtmlFn;
 }) {
   const normalized = normalizeRichHtml(html);
-  const safe = sanitizeHtml ? sanitizeHtml(normalized) : normalized;
+  const safe = sanitizeHtml ? sanitizeHtml(normalized) : sanitizeRichTextHtml(normalized);
   const proseClass = className ?? 'prose prose-sm max-w-none';
   return (
     <div

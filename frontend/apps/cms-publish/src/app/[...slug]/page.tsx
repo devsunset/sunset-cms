@@ -57,7 +57,19 @@ export default async function ResolvedPathPage({
   const { slug } = await params;
   const path = `/${slug.join('/')}`;
   const { resolved, error } = await resolvePublishedPath(path);
-  if (resolved == null || error) {
+  if (error) {
+    // 백엔드 장애를 404로 위장하지 않는다 (기동 직후 원인 파악 가능하게).
+    return (
+      <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+        <h1 className="break-keep text-3xl font-extrabold tracking-tight">일시적인 오류가 발생했습니다</h1>
+        <p className="mt-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+        <Link href="/" className="mt-6 inline-block text-primary hover:underline">
+          홈으로 이동
+        </Link>
+      </section>
+    );
+  }
+  if (resolved == null) {
     notFound();
   }
 

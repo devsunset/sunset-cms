@@ -61,6 +61,7 @@ export function ClearableBlockTextInput({
   return (
     <div className="flex min-h-10 w-full min-w-0 items-center gap-0 rounded-md border border-input bg-background shadow-sm">
       <Input
+        clearable={false}
         value={value}
         onChange={(e) => {
           onValueChange(e.target.value);

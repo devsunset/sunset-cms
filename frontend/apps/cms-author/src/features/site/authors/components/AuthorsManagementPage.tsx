@@ -300,6 +300,13 @@ export default function AuthorsManagementPage() {
       }
       setListError(null);
       setRows(res.data);
+    } catch (e) {
+      setListError('작성자 목록을 불러오지 못했습니다.');
+      toast({
+        title: '작성자 목록 조회 실패',
+        description: e instanceof Error ? e.message : '네트워크 오류가 발생했습니다.',
+        variant: 'destructive',
+      });
     } finally {
       setLoading(false);
     }

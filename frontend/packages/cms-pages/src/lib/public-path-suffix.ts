@@ -31,8 +31,17 @@ export function withPublicPathSuffix(pathname: string): string {
   if (pathname === '' || pathname === '/') {
     return '/';
   }
-  if (pathname.endsWith(suffix)) {
-    return pathname;
+  // 쿼리·해시는 접미사 뒤에 남아야 한다 (`/search?q=x` → `/search.html?q=x`).
+  const tailIndex = pathname.search(/[?#]/);
+  const pathPart = tailIndex >= 0 ? pathname.slice(0, tailIndex) : pathname;
+  const tail = tailIndex >= 0 ? pathname.slice(tailIndex) : '';
+  // 끝 슬래시는 접미사 앞에 두면 `/menu1/.html`이 되므로 제거한다.
+  const normalized = pathPart.length > 1 ? pathPart.replace(/\/+$/, '') : pathPart;
+  if (normalized === '' || normalized === '/') {
+    return `/${tail}`;
   }
-  return `${pathname}${suffix}`;
+  if (normalized.endsWith(suffix)) {
+    return `${normalized}${tail}`;
+  }
+  return `${normalized}${suffix}${tail}`;
 }

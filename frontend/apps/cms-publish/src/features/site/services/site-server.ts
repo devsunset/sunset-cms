@@ -1,5 +1,4 @@
-import { getPublishApiOrigin } from '@/shared/server/publish-api-origin';
-
+import { getPublishApiOrigin } from '../../../shared/server/publish-api-origin';
 import type { PublicBanner } from '../types/Site';
 
 /**

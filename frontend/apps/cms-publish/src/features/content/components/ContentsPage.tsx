@@ -8,15 +8,18 @@ import { Card, CardContent, CardHeader, CardTitle } from '@sunset/ui';
 
 export default async function ContentsPage() {
   const { contents, error } = await getPublishedContents(0, 50);
-  if (error) {
-    throw new Error(error);
-  }
   const hasContents = contents.length > 0;
-  const showEmpty = !hasContents;
+  const showEmpty = !error && !hasContents;
 
   return (
     <div className="space-y-6">
       <h1 className="break-keep text-3xl font-extrabold tracking-tight">전체 콘텐츠</h1>
+
+      {error && (
+        <p className="rounded-md bg-destructive/10 py-2 text-center text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
       {hasContents && (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
