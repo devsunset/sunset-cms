@@ -7,6 +7,8 @@ if (process.env.NODE_ENV === 'development') {
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // Next 16 dev: 127.0.0.1 접속(E2E 등) 시 dev 리소스/HMR cross-origin 차단 방지
+  allowedDevOrigins: ['127.0.0.1', 'localhost'],
   outputFileTracingRoot: path.join(process.cwd(), '../..'),
   transpilePackages: ['@sunset/ui', '@sunset/cms-blocks'],
   logging: {

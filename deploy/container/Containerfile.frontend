@@ -8,7 +8,7 @@ ARG PORT=3001
 FROM docker.io/library/node:26-alpine AS build
 ARG APP
 WORKDIR /src/frontend
-COPY frontend/package.json frontend/package-lock.json ./
+COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
 COPY frontend/apps ./apps
 COPY frontend/packages ./packages
 COPY frontend/scripts ./scripts

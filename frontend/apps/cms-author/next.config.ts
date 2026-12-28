@@ -11,6 +11,8 @@ const createNextConfig = (isDevServer: boolean): NextConfig => ({
   // dev/build가 동일 .next를 공유하면(특히 Windows) manifest ENOENT가 간헐 발생할 수 있어 산출물 경로를 분리한다.
   distDir: isDevServer ? '.next-dev' : '.next',
   output: 'standalone',
+  // Next 16 dev: 127.0.0.1 접속(E2E 등) 시 dev 리소스/HMR cross-origin 차단 방지
+  allowedDevOrigins: ['127.0.0.1', 'localhost'],
   outputFileTracingRoot: path.join(process.cwd(), '../..'),
   transpilePackages: ['@sunset/ui', '@sunset/cms-blocks'],
   logging: {
