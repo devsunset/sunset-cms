@@ -301,15 +301,15 @@ export function GeoScorePanel() {
           }
         >
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[340px] text-sm">
+            <table className="w-full min-w-[520px] text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                  <th className="px-2 py-2 font-medium">콘텐츠</th>
-                  <th className="w-20 px-2 py-2 text-center font-medium">
+                  <th className="w-[118px] px-2 py-2 font-medium sm:w-auto">콘텐츠</th>
+                  <th className="w-16 px-2 py-2 text-center font-medium sm:w-20">
                     등급
                   </th>
-                  <th className="w-32 px-2 py-2 font-medium sm:w-44">점수</th>
-                  <th className="w-28 px-2 py-2 font-medium sm:w-36">
+                  <th className="w-28 px-2 py-2 font-medium sm:w-44">점수</th>
+                  <th className="w-28 whitespace-nowrap px-2 py-2 font-medium sm:w-36">
                     평가 시각
                   </th>
                 </tr>
@@ -329,7 +329,7 @@ export function GeoScorePanel() {
                     >
                       <td className="px-2 py-2">
                         <span
-                          className="block max-w-[180px] truncate font-medium text-slate-800 sm:max-w-[420px]"
+                          className="block max-w-[102px] truncate font-medium text-slate-800 sm:max-w-[420px]"
                           title={s.title}
                         >
                           {s.title}
@@ -342,12 +342,12 @@ export function GeoScorePanel() {
                         <GradeBadge grade={s.grade} percent={percent} />
                       </td>
                       <td className="px-2 py-2">
-                        <span className="mb-1 block text-xs text-slate-600">
+                        <span className="mb-1 block whitespace-nowrap text-xs text-slate-600">
                           {s.totalScore}/{s.maxScore}점 ({percent}%)
                         </span>
                         <ScoreBar percent={percent} grade={s.grade} />
                       </td>
-                      <td className="px-2 py-2 text-xs text-slate-500">
+                      <td className="whitespace-nowrap px-2 py-2 text-xs text-slate-500">
                         {formatDateTime(s.evaluatedAt)}
                       </td>
                     </tr>

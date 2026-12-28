@@ -53,7 +53,7 @@ function PageTitle({
         className,
       )}
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[min(100%,12rem)] flex-1">
         {heading}
         {descriptionNode}
       </div>

@@ -96,7 +96,7 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
   if (isConfirm) {
     iconTone = isDestructive
       ? 'border-red-200 bg-red-50 text-red-700'
-      : 'border-blue-100 bg-blue-50 text-blue-700';
+      : 'border-orange-200 bg-orange-50 text-orange-700';
   }
 
   let Icon = Info;
@@ -107,7 +107,7 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
   const confirmButtonClassName =
     isConfirm && isDestructive
       ? 'h-11 w-[10.5rem] rounded-xl bg-red-600 text-sm font-medium text-white hover:bg-red-700'
-      : 'h-11 w-[10.5rem] rounded-xl bg-[#2d58d8] text-sm font-medium text-white hover:bg-[#254cc0]';
+      : 'h-11 w-[10.5rem] rounded-xl bg-primary text-sm font-medium text-primary-foreground hover:brightness-110';
 
   return (
     <>
@@ -176,9 +176,9 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
                 ) : (
                   <Button
                     onClick={confirm}
-                    className="h-11 min-w-[10.5rem] rounded-xl bg-[#2d58d8] px-8 text-sm font-medium text-white hover:bg-[#254cc0]"
+                    className="h-11 min-w-[10.5rem] rounded-xl bg-primary px-8 text-sm font-medium text-primary-foreground hover:brightness-110"
                   >
-                    <IconCheck className="text-white" />
+                    <IconCheck />
                     확인
                   </Button>
                 )}
