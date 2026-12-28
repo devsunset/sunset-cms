@@ -245,7 +245,7 @@ export default function PublishCachePage() {
       <div className="flex justify-end">
         <button
           type="button"
-          className="inline-flex h-10 min-w-[180px] items-center justify-center whitespace-nowrap rounded-lg bg-rose-600 px-5 text-sm font-semibold text-white disabled:opacity-60"
+          className="inline-flex h-10 min-w-[180px] items-center justify-center whitespace-nowrap rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:brightness-110 disabled:opacity-60"
           disabled={running || !canUpdate || !redisEnabled || statusLoading || statusError != null}
           onClick={runFlush}
         >

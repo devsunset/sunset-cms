@@ -272,10 +272,21 @@ async function sweepScreen(
     page.on('response', onResponse);
     let status: number | null = null;
     try {
-      const res = await page.goto(url, {
-        waitUntil: 'domcontentloaded',
-        timeout: 45_000,
-      });
+      // 리다이렉트(/users/me 등)나 직전 동작의 네비게이션과 겹치면
+      // ERR_ABORTED로 끊긴다. 제품 결함이 아니므로 재시도해 화면을 끝까지 스윕한다.
+      let res = null;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          res = await page.goto(url, {
+            waitUntil: 'domcontentloaded',
+            timeout: 45_000,
+          });
+          break;
+        } catch (e) {
+          if (!String(e).includes('ERR_ABORTED') || attempt === 2) throw e;
+          await page.waitForTimeout(800);
+        }
+      }
       status = res?.status() ?? null;
       await page.waitForLoadState('networkidle', { timeout: 4_000 }).catch(() => undefined);
       await page.waitForTimeout(600);

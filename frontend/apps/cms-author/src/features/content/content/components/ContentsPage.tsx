@@ -428,13 +428,13 @@ function SiteMapTreeRow({
   return (
     <div
       className={[
-        'flex min-h-9 items-center gap-1.5 px-2 py-0.5 text-xs transition',
+        'flex min-h-9 flex-wrap items-center gap-1.5 px-2 py-0.5 text-xs transition',
         isSelected ? 'bg-blue-50/60' : 'bg-white hover:bg-slate-50/80',
       ].join(' ')}
     >
       <div
         style={{ paddingLeft: `${depth * 12}px` }}
-        className="flex min-w-0 flex-1 items-center justify-start gap-1.5"
+        className="flex min-w-[11rem] flex-1 items-center justify-start gap-1.5"
       >
         <button
           type="button"
@@ -501,7 +501,7 @@ function SiteMapTreeRow({
           <RoleIcon role={node.nodeRole} />
           <div className="min-w-0 flex-1 space-y-0 py-0">
             <div
-              className="break-keep text-xs font-medium leading-snug text-slate-800 [overflow-wrap:anywhere]"
+              className="truncate text-xs font-medium leading-snug text-slate-800"
               title={node.name}
             >
               {node.name}
@@ -515,7 +515,7 @@ function SiteMapTreeRow({
               ].join(' ')}
               title={displayPath}
             >
-              <span className="break-all">{displayPath}</span>
+              <span className="truncate">{displayPath}</span>
             </span>
           </div>
         </button>
