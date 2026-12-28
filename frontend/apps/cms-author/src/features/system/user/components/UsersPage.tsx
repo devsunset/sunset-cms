@@ -65,7 +65,7 @@ export default function UsersPage() {
   const [exportOpen, setExportOpen] = useState<'page' | 'all' | null>(null);
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  const { session } = useRbacSession();
+  const { session, loading: rbacLoading, error: rbacError } = useRbacSession();
   const canExport = canPermission(session, 'USER_ADMIN', 'EXPORT_EXCEL');
   const canCreate = canPermission(session, 'USER_ADMIN', 'CREATE');
   const canRead = canPermission(session, 'USER_ADMIN', 'READ');
@@ -119,9 +119,10 @@ export default function UsersPage() {
     applied,
     searchSeq,
     serverSort,
+    canRead,
   );
   // 부서 ID처럼 사용자가 알 수 없는 조건 대신 부서명으로 고르게 한다(값은 부서 ID 유지).
-  const { data: departmentOptions } = useAdminDepartmentOptions(true);
+  const { data: departmentOptions } = useAdminDepartmentOptions(canRead);
   const departmentFilterOptions = useMemo(
     () => [
       { value: '', label: '(전체 부서)' },
@@ -173,6 +174,24 @@ export default function UsersPage() {
     setPage(0);
     setPageSize(clampPageSize(next));
   };
+
+  if (rbacLoading) {
+    return <p className="text-sm text-slate-500">권한 확인 중…</p>;
+  }
+
+  if (rbacError) {
+    return (
+      <p className="text-sm text-slate-600">
+        권한 정보를 표시할 수 없습니다. 잠시 후 다시 시도하세요.
+      </p>
+    );
+  }
+
+  // 직접 URL 접근 시에도 메뉴 숨김과 같은 기준으로 거부 화면을 보여준다.
+  // (기존에는 검색 UI와 함께 "목록을 불러오지 못했습니다"만 떠서 권한 문제인지 알 수 없었다.)
+  if (!canRead) {
+    return <p className="text-sm text-slate-600">이 페이지에 접근할 권한이 없습니다.</p>;
+  }
 
   return (
     <div className="flex w-full flex-col gap-4">

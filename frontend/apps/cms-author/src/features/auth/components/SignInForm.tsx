@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { purgeStaleContentLocalDraftsAfterLogin } from '@/features/content/content/lib/content-local-draft';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { IconPlus } from '@/shared/components/ui-icons';
+import { normalizeCallbackUrl } from '@/shared/lib/callback-url';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { resetSessionInvalidationDispatchLock } from '@/shared/lib/global-fetch-install';
 
@@ -42,10 +43,7 @@ const signInSchema = z.object({
 type SignInValues = z.infer<typeof signInSchema>;
 
 function normalizeClientCallbackUrl(raw: string | null): string {
-  if (raw != null && raw.startsWith('/') && !raw.startsWith('//')) {
-    return raw;
-  }
-  return '/admin';
+  return normalizeCallbackUrl(raw);
 }
 
 type SignInFormProps = Readonly<{
@@ -58,8 +56,9 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
   const searchParams = useSearchParams();
   const { push: toast } = useToast();
   const safeSearchParams = useMemo(() => searchParams ?? new URLSearchParams(), [searchParams]);
-  const callbackUrl =
-    defaultCallbackUrl ?? normalizeClientCallbackUrl(safeSearchParams.get('callbackUrl'));
+  const callbackUrl = normalizeClientCallbackUrl(
+    defaultCallbackUrl ?? safeSearchParams.get('callbackUrl'),
+  );
   const [loading, setLoading] = useState(false);
 
   const runForceLoginFlow = async (trySignIn: (force: boolean) => Promise<unknown>, label: string) => {

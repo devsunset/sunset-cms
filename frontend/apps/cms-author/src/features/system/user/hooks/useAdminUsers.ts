@@ -68,11 +68,13 @@ export function useAdminUsers(
   filters: UserAdminFilterState,
   searchSeq = 0,
   sort: UserServerSort | null = null,
+  enabled = true,
 ) {
   const qs = buildUserQueryString(page, size, filters, sort);
   return useQuery({
     queryKey: ['author-users', searchSeq, page, size, qs, sort?.sortBy ?? '', sort?.sortDir ?? ''],
     queryFn: () => apiFetchJson<SearchResult<AdminUserRow>>(`/api/admin/system/users?${qs}`),
     staleTime: 0,
+    enabled,
   });
 }

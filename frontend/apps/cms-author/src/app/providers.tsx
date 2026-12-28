@@ -9,7 +9,6 @@ import { GlobalFetchLoading } from '@/shared/components/GlobalFetchLoading';
 import { SessionInvalidationListener } from '@/shared/components/SessionInvalidationListener';
 import { Toaster } from '@/shared/components/toast/Toaster';
 import { ToastProvider } from '@/shared/components/toast/ToastProvider';
-import { UnloadLogoutListener } from '@/shared/components/UnloadLogoutListener';
 
 import '@/shared/lib/global-fetch-install';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -46,7 +45,10 @@ export function Providers({ children, session }: ProvidersProps) {
         <ToastProvider>
           <ConfirmProvider>
             <SessionInvalidationListener />
-            <UnloadLogoutListener />
+            {/* pagehide 기반 자동 로그아웃은 두지 않는다: 탭 종료와 직접 URL 이동·
+                주소창 이동을 구분할 수 없어, 정상적인 전체 페이지 이동에서도
+                세션이 끊긴다. 세션 정리는 명시적 로그아웃과 만료(30분),
+                중복 로그인 시 강제 로그인 흐름으로 처리한다. */}
             {children}
             <Toaster />
           </ConfirmProvider>

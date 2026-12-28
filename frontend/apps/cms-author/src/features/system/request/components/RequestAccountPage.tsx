@@ -183,9 +183,11 @@ export default function RequestAccountPage() {
               />
             </div>
 
+            {/* zod 검증 메시지를 일관되게 보여주기 위해 브라우저 기본 검증(type=email 등)은 끈다. */}
             <form
               className="mt-4 grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2 sm:gap-y-4"
               onSubmit={onSubmit}
+              noValidate
             >
               <div className="space-y-1 sm:min-w-0">
                 <FieldLabel htmlFor="ra-userid" required className="text-sm font-medium text-slate-700">

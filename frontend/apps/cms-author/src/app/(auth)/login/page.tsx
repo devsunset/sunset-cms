@@ -1,14 +1,5 @@
 import { SignInForm } from '@/features/auth/components/SignInForm';
-
-function normalizeCallbackUrl(raw: string | string[] | undefined): string {
-  if (Array.isArray(raw)) {
-    return normalizeCallbackUrl(raw[0]);
-  }
-  if (typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//')) {
-    return raw;
-  }
-  return '/admin';
-}
+import { normalizeCallbackUrl } from '@/shared/lib/callback-url';
 
 type LoginPageProps = Readonly<{
   searchParams: Promise<{ callbackUrl?: string | string[] }>;

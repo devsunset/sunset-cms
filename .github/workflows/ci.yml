@@ -262,6 +262,39 @@ jobs:
       - name: API exhaustive verification (QA)
         run: bash .github/scripts/qa-api.sh
 
+      # 화면 관점 검증(배치 D): 실제 백엔드에 붙인 프로덕션 프론트에서
+      # 역할별 메뉴 숨김·직접 URL 거부·로그아웃·XSS 입력 처리를 브라우저로 실행한다.
+      # core가 시드한 qa-viewer/qa-author와 변경된 관리자 비밀번호를 사용한다.
+      - name: Setup Node 26 (frontend screen QA)
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Frontend screen QA against real backend (Playwright)
+        working-directory: frontend
+        env:
+          AUTH_SECRET: e2e-dummy-auth-secret-not-for-production
+          AUTH_URL: http://127.0.0.1:3001
+          AUTHOR_API_URL: http://localhost:8081
+          PW_SKIP_WEBSERVER: '1'
+          QA_FULLSTACK: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run codegen
+          npx playwright install --with-deps chromium
+          npm run build:author
+          cd apps/cms-author
+          nohup npx next start -p 3001 > /tmp/author-fe-fullstack.log 2>&1 &
+          cd ../..
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3001/login > /dev/null; then break; fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:3001/login > /dev/null
+          npx playwright test tests/qa-fullstack.spec.ts
+
       # Quartz 워커 중단 시 발행 지연, 재기동 후 자동 발행 복구를 검증한다.
       - name: Worker outage and recovery (QA)
         env:
@@ -306,8 +339,41 @@ jobs:
       - name: Install Playwright chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Run E2E
-        run: npm run test:e2e
+      # 개발 서버가 아닌 프로덕션 빌드로 실행한다. 개발 모드에서만 꺼지는
+      # 동작(예: pagehide 자동 로그아웃)이 실제 배포본과 다르게 동작해
+      # 화면 결함을 놓친 사례가 있어, 배포본 기준으로 검증한다.
+      # Author API는 목(tests/helpers/mock-author-api.ts, 장애 주입 포함)을 쓴다.
+      - name: Build author (production)
+        env:
+          AUTH_SECRET: e2e-dummy-auth-secret-not-for-production
+          AUTH_URL: http://127.0.0.1:3001
+          AUTHOR_API_URL: http://127.0.0.1:18081
+        run: npm run build:author
+
+      - name: Run E2E (production build, mock Author API)
+        env:
+          AUTH_SECRET: e2e-dummy-auth-secret-not-for-production
+          AUTH_URL: http://127.0.0.1:3001
+          AUTHOR_API_URL: http://127.0.0.1:18081
+          PW_SKIP_WEBSERVER: '1'
+        run: |
+          cd apps/cms-author
+          nohup npx next start -p 3001 > /tmp/author-fe.log 2>&1 &
+          cd ../..
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:3001/login > /dev/null; then break; fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:3001/login > /dev/null
+          npm run test:e2e
+
+      - name: Upload Playwright results on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-test-results
+          path: frontend/test-results/
+          if-no-files-found: ignore
 
   deploy:
     name: Pod deploy verification (Podman build, compose, Helm)

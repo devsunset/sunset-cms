@@ -229,8 +229,10 @@ function UserDetailForm({
         ) : null}
       </div>
 
+      {/* 커스텀 입력 확인 토스트를 쓰므로 브라우저 기본 검증은 끈다. */}
       <form
         onSubmit={onSubmit}
+        noValidate
         className="space-y-8 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-6"
       >
         <section className="space-y-4">

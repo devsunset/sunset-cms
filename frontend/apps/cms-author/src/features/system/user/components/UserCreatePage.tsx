@@ -192,7 +192,8 @@ export default function UserCreatePage() {
         ) : null}
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-8 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
+      {/* 커스텀 입력 확인 토스트를 쓰므로 브라우저 기본 검증은 끈다(켜져 있으면 토스트에 도달하지 못한다). */}
+      <form onSubmit={onSubmit} noValidate className="space-y-8 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
         <section className="space-y-4">
           <header className="border-b border-slate-200 pb-3">
             <h2 className="text-sm font-semibold text-slate-900">입력·관리</h2>
