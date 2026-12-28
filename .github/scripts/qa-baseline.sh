@@ -27,8 +27,8 @@ req() {
 }
 
 db() {
-  PGPASSWORD="${QA_DB_PASSWORD:-ci-only-dummy}" psql -h "${QA_DB_HOST:-localhost}" \
-    -U "${QA_DB_USER:-cms_user}" -d "${QA_DB_NAME:-sunset-cms}" -tAc "$1" 2>/dev/null
+  PGPASSWORD="${QA_DB_PASSWORD:-${SPRING_DATASOURCE_PASSWORD:-ci-only-dummy-password}}" psql -h "${QA_DB_HOST:-localhost}" \
+    -U "${QA_DB_USER:-${SPRING_DATASOURCE_USERNAME:-cms_user}}" -d "${QA_DB_NAME:-sunset-cms}" -tAc "$1" 2>/dev/null
 }
 
 expect_db() { # <설명> <SQL> <기대값>
