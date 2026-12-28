@@ -50,7 +50,7 @@ public class WorkerElasticsearchConfig {
         if (password != null && !password.isBlank()) {
             BasicCredentialsProvider credentialsProvider = new BasicCredentialsProvider();
             credentialsProvider.setCredentials(
-                    AuthScope.ANY,
+                    new AuthScope(null, -1),
                     new UsernamePasswordCredentials(
                             username != null && !username.isBlank() ? username : "elastic",
                             password)

@@ -243,7 +243,7 @@ public class SecurityConfig {
         }
     }
 
-    private boolean isAuthenticated(java.util.function.Supplier<org.springframework.security.core.Authentication> authenticationSupplier) {
+    private boolean isAuthenticated(java.util.function.Supplier<? extends org.springframework.security.core.Authentication> authenticationSupplier) {
         try {
             var a = authenticationSupplier.get();
             return a != null && a.isAuthenticated();
