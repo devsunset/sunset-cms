@@ -59,11 +59,14 @@ export function TextField({
   labelSpanClassName,
   inputClassName,
   required = false,
+  maxLength,
 }: Readonly<{
   label: string;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  /** 입력 최대 길이(백엔드 @Size 제한과 동일하게 맞출 때 사용) */
+  maxLength?: number;
   /** 값이 있을 때 오른쪽 ×로 비우기 (select 제외 공통 검색 필드용) */
   showClear?: boolean;
   disabled?: boolean;
@@ -95,6 +98,7 @@ export function TextField({
           value={value}
           disabled={disabled}
           required={required}
+          maxLength={maxLength}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           autoComplete={autoComplete}

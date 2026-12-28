@@ -1,11 +1,11 @@
 # 기능 인벤토리 (8단계 최종 QA)
 
 - 기준: `main` a8a0c953 이후 작업본. README·사이드바 메뉴 시드·프론트 라우트·백엔드 컨트롤러를 실제 코드와 대조했다.
-- 규모(정적 실측): 백엔드 컨트롤러 49개, author 페이지 56개, publish 페이지 5개, author BFF 라우트 143개.
+- 규모(정적 실측, 2026-12-28 `7deb6d8` 기준 재실측): 백엔드 컨트롤러 51개(author 44, publish 7), 엔드포인트 264개(author 247, publish 17), author 페이지 57개, publish 페이지 5개, author BFF 라우트 152개(`src/app/api/**/route.ts` 기준).
 - 검증 구분: **실행(로컬)** = 이 QA에서 직접 실행, **실행(CI)** = GitHub Actions에서 실행됨/실행되도록 추가됨,
   **정적** = 코드·시드 대조만으로 확정, **미검증** = 실행 근거 없음.
-- 메뉴 대조 결과: DB 메뉴 시드(`backend/cms-infra/src/main/resources/db/migration/V1__baseline_domain_schema.sql`,
-  `V4__geo_core.sql`)의 `/admin*` href 32개가 전부 실제 페이지와 일치한다(스크립트 대조, 누락 0).
+- 메뉴 대조 결과: DB 메뉴 시드(`backend/cms-infra/src/main/resources/db/migration/` V1·V4·V6·V8)의
+  `/admin*` href 33개가 전부 실제 페이지와 일치한다(스크립트 대조, 누락 0).
   메뉴에 없는 페이지는 상세/신규/미리보기 등 하위 화면이며, 알 수 없는 `/admin/*`는
   `frontend/apps/cms-author/src/app/admin/[...slug]/page.tsx`가 404를 반환한다(플레이스홀더 화면 없음).
 - 반쪽 기능 전수 검색: `TODO/FIXME/준비 중/coming soon`, 빈 `onClick`, `href="#"`, `alert(` — 운영 코드에서 발견 0건.
@@ -17,18 +17,18 @@
 |---|---|---|---|
 | 로그인/세션/RBAC | 동작 | `author/auth/controller/AuthController.java`, `infra/security/MustChangePasswordFilter.java`, 역할 5종 시드 V1 | 실행(CI) 핵심 흐름: 미인증 거부·bootstrap 로그인·비밀번호 변경 강제·VIEWER/AUTHOR 허용/거부 |
 | 대시보드 | 동작 | `author/dashboard/controller/DashboardController.java` (`/api/admin/dashboard/overview`) | 실행(CI) 핵심 흐름 |
-| 콘텐츠 CRUD·리비전·워크플로 | 동작 | `author/content/content/controller/ContentController.java` (16개 엔드포인트) | 실행(CI) 작성·공개 조회, 나머지는 정적 |
+| 콘텐츠 CRUD·리비전·워크플로 | 동작 | `author/content/content/controller/ContentController.java` (18개 엔드포인트) | 실행(CI) 작성·공개 조회, 나머지는 정적 |
 | 블록 에디터 | 동작 | `frontend/packages/cms-blocks`, author studio 페이지 | 실행(로컬) 단위테스트(블록 렌더/파싱/새니타이즈) |
 | 콘텐츠 타입/분류/사이트 트리 | 동작 | `ContentTypesController`, `TaxonomyAdminController`(14), `SiteNodeController` | 정적 |
-| 결재 라인·배포 신청/승인/반려/취소/예약 | 동작 | `ApprovalLineController`, `DeployController`(8), `DeployService` | 실행(CI) 라인 설정→신청→승인, 단위테스트(`DeployService*Test`) |
+| 결재 라인·배포 신청/승인/반려/취소/예약 | 동작 | `ApprovalLineController`, `DeployController`(10), `DeployService` | 실행(CI) 라인 설정→신청→승인, 단위테스트(`DeployService*Test`) |
 | 배포 전 검사(SEO/GEO 경고) | 동작 | `GeoPublishReadinessService`, 경고만 기록하고 배포 차단 없음 | 실행(CI) `/deploy/check`, 단위테스트(`GeoDeployCheckTest` 등) |
 | 워커 발행 파이프라인(Quartz 5초) | 동작 | `worker/schedule/ContentDeployDaemon.java`, `ContentDeployProcessor` | 실행(CI) 승인→공개, 워커 중단/복구 시나리오 |
-| 자산 DAM(업로드/버전/휴지통/렌디션/분류) | 동작 | `AssetController`(40), `StorageController`, `AssetCategoryController`(분류 CRUD·검색·서버 정렬, 자산 `category_id` 연결·상세 지정·목록 필터, 연결 자산 삭제 차단, V8 메뉴) | 정적 + 단위테스트(`RenditionEnginePolicyTest`, `AssetCategoryServiceTest`). 실스토리지 업로드·분류 화면 실행은 미검증 |
+| 자산 DAM(업로드/버전/휴지통/렌디션/분류) | 동작 | `AssetController`(42), `StorageController`, `AssetCategoryController`(분류 CRUD·검색·서버 정렬, 자산 `category_id` 연결·상세 지정·목록 필터, 연결 자산 삭제 차단, V8 메뉴) | 정적 + 단위테스트(`RenditionEnginePolicyTest`, `AssetCategoryServiceTest`). 실스토리지 업로드·분류 화면 실행은 미검증 |
 | 사용자/권한/메뉴 RBAC 관리 | 동작 | `AdminUserController`, `RbacAdminController`, `RbacSessionController` | 실행(CI) VIEWER 거부, 단위테스트(`PermBeanTest`, `RbacPermissionServiceTest`) |
 | 그룹(테넌트) 소속 | 동작 | 전용 화면 `/admin/system/groups` + `TenantGroupController`(목록/등록/수정/삭제/정렬/구성원 추가·제거·기본 그룹 지정/그룹 추가 권한 `cms_group_permission` — `@perm.has`·RBAC 세션 메뉴에 합산, 설정은 GROUP_COMPANY+RBAC_ADMIN UPDATE), 자산 저장소 그룹 `ASSET_TENANT_GROUP` 동기화, 사용 중 삭제 차단. 공통 코드 `TENANT_GROUP` + 사용자 `groupIds` 매핑, `AssetController /accessible-groups` | 정적 + 단위테스트(`TenantGroupServiceTest`). 실행 검증은 통합 QA에서 수행 |
 | 계정 신청/승인 | 동작 | `PublicAccountRequestController`, `AccountRequestAdminController`, author `/request-account` | 정적 |
-| 감사 로그/접근 로그/내보내기 로그 | 동작 | `AuditLogController`, `logs/export/controller/*`(6), XLSX 내보내기 | 정적 |
-| 알림 인박스/템플릿 | 동작 | `NotificationController`(6), `NotificationTemplateAdminController` | 정적. 메일은 SMTP 미설정 시 로깅 어댑터(발송 안 함) — `system/mail/config/MailConfiguration.java` |
+| 감사 로그/접근 로그/내보내기 로그 | 동작 | `AuditLogController`, `logs/export/controller/*`(컨트롤러 6개, 엔드포인트 7개), XLSX 내보내기 | 정적 |
+| 알림 인박스/템플릿 | 동작 | `NotificationController`(7), `NotificationTemplateAdminController` | 정적. 메일은 SMTP 미설정 시 로깅 어댑터(발송 안 함) — `system/mail/config/MailConfiguration.java` |
 | 공통 코드 | 동작 | `CommonCodeController`(12) | 정적 |
 | 배너/팝업/저자/게시물/태그 | 동작 | `site/{banners,popups,authors,posts,tags}` 컨트롤러, publish `PublicSiteController` | 정적 |
 | SEO/GEO 설정·캐시 운영·검색 인덱스 운영 | 동작 | `SeoGeoConfigController`, `PublishCacheAdminController`, `SearchAdminController`(author/publish) | 정적 |

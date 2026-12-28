@@ -4,6 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 
 import {
+  ASSET_CATEGORY_CODE_MAX_LENGTH,
+  ASSET_CATEGORY_DESCRIPTION_MAX_LENGTH,
+  ASSET_CATEGORY_NAME_MAX_LENGTH,
+  validateAssetCategoryForm,
+} from '@/features/assets/categories/lib/asset-category-validation';
+import {
   createAssetCategory,
   deleteAssetCategory,
   fetchAssetCategories,
@@ -64,7 +70,16 @@ const ACTIVE_FILTER_OPTIONS = [
   { value: 'false', label: '미사용' },
 ] as const;
 
-const CODE_PATTERN = /^[A-Za-z][A-Za-z0-9_]{0,49}$/;
+/** 수정 모달 초기화 시 되돌릴 원본 폼 값. */
+function formFromRow(row: AssetCategoryItem): CategoryForm {
+  return {
+    code: row.code,
+    name: row.name,
+    description: row.description ?? '',
+    sortOrder: String(row.sortOrder ?? 0),
+    active: String(row.active),
+  };
+}
 
 export default function AssetCategoriesPage() {
   const { session } = useRbacSession();
@@ -148,42 +163,18 @@ export default function AssetCategoriesPage() {
     (row: AssetCategoryItem) => {
       if (!canUpdate) return;
       setEditing(row);
-      setForm({
-        code: row.code,
-        name: row.name,
-        description: row.description ?? '',
-        sortOrder: String(row.sortOrder ?? 0),
-        active: String(row.active),
-      });
+      setForm(formFromRow(row));
       setFormModalOpen(true);
     },
     [canUpdate],
   );
 
   const submit = async () => {
-    const code = form.code.trim().toUpperCase();
-    const name = form.name.trim();
-    const sortOrder = Number(form.sortOrder.trim() === '' ? '0' : form.sortOrder.trim());
-    if (!CODE_PATTERN.test(code)) {
+    const validation = validateAssetCategoryForm(form);
+    if (!validation.ok) {
       toast({
         title: '자산 분류 저장 실패',
-        description: '분류 코드는 영문으로 시작하고 영문/숫자/밑줄만 사용할 수 있습니다.',
-        variant: 'destructive',
-      });
-      return;
-    }
-    if (name.length === 0) {
-      toast({
-        title: '자산 분류 저장 실패',
-        description: '분류명은 필수입니다.',
-        variant: 'destructive',
-      });
-      return;
-    }
-    if (!Number.isInteger(sortOrder)) {
-      toast({
-        title: '자산 분류 저장 실패',
-        description: '정렬순서는 정수로 입력해 주세요.',
+        description: validation.message,
         variant: 'destructive',
       });
       return;
@@ -191,10 +182,7 @@ export default function AssetCategoriesPage() {
     const ok = await confirmAction('자산 분류를 저장하시겠습니까?');
     if (!ok) return;
     const payload: AssetCategoryWriteRequest = {
-      code,
-      name,
-      description: form.description.trim().length > 0 ? form.description.trim() : null,
-      sortOrder,
+      ...validation.value,
       active: form.active === 'true',
     };
     setSaving(true);
@@ -446,7 +434,9 @@ export default function AssetCategoriesPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setForm(EMPTY_FORM)}
+                onClick={() =>
+                  setForm(editing == null ? EMPTY_FORM : formFromRow(editing))
+                }
                 disabled={saving}
               >
                 <IconRotateCcw className="mr-1" />
@@ -483,19 +473,26 @@ export default function AssetCategoriesPage() {
             <TextField
               label="분류 코드"
               required
+              maxLength={ASSET_CATEGORY_CODE_MAX_LENGTH}
               value={form.code}
-              onChange={(value) => setForm((prev) => ({ ...prev, code: value }))}
+              onChange={(value) =>
+                setForm((prev) => ({ ...prev, code: value }))
+              }
               placeholder="예: PRODUCT_IMAGE (영문/숫자/밑줄)"
             />
             <TextField
               label="분류명"
               required
+              maxLength={ASSET_CATEGORY_NAME_MAX_LENGTH}
               value={form.name}
-              onChange={(value) => setForm((prev) => ({ ...prev, name: value }))}
+              onChange={(value) =>
+                setForm((prev) => ({ ...prev, name: value }))
+              }
               placeholder="예: 제품 이미지"
             />
             <TextField
               label="설명"
+              maxLength={ASSET_CATEGORY_DESCRIPTION_MAX_LENGTH}
               value={form.description}
               onChange={(value) =>
                 setForm((prev) => ({ ...prev, description: value }))
@@ -508,12 +505,14 @@ export default function AssetCategoriesPage() {
               onChange={(value) =>
                 setForm((prev) => ({ ...prev, sortOrder: value }))
               }
-              placeholder="작을수록 먼저 표시"
+              placeholder="0~9999, 작을수록 먼저 표시"
             />
             <SelectField
               label="사용 여부"
               value={form.active}
-              onChange={(value) => setForm((prev) => ({ ...prev, active: value }))}
+              onChange={(value) =>
+                setForm((prev) => ({ ...prev, active: value }))
+              }
               options={[
                 { value: 'true', label: '사용' },
                 { value: 'false', label: '미사용 (신규 지정 불가)' },
