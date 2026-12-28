@@ -708,10 +708,10 @@ author	POST	/api/admin/site/tags	protected	deny	1
 author	PUT	/api/admin/site/tags/{id}	protected	deny	1
 author	DELETE	/api/admin/site/tags/{id}	protected	deny	0
 author	POST	/api/admin/site/tags/merge	protected	deny	1
-author	GET	/api/admin/stats/assets/overview	protected	allow	0
-author	GET	/api/content-hit-stats/contents/{contentId}/daily	protected	allow	0
-author	GET	/api/admin/stats/content/overview	protected	allow	0
-author	GET	/api/admin/stats/content-usage/overview	protected	allow	0
+author	GET	/api/admin/stats/assets/overview	protected	deny	0
+author	GET	/api/content-hit-stats/contents/{contentId}/daily	protected	deny	0
+author	GET	/api/admin/stats/content/overview	protected	deny	0
+author	GET	/api/admin/stats/content-usage/overview	protected	deny	0
 author	GET	/api/admin/system/code/groups	protected	deny	0
 author	GET	/api/admin/system/code/groups/{id}	protected	deny	0
 author	GET	/api/admin/system/code/groups/by-key/{groupKey}	protected	deny	0
