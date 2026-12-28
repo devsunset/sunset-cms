@@ -232,10 +232,30 @@ async function sweepScreen(
   const ctx = await browser.newContext(
     screen.auth ? { storageState: STATE_FILE } : {},
   );
-  const page = await ctx.newPage();
   // UnloadLogoutListener가 pagehide(전체 페이지 이동 포함)에서 logout-author를
   // 호출해 세션을 끊으므로, 스윕 중에는 그 요청만 차단한다(결함 후보로 별도 보고).
-  await page.route('**/api/auth/logout-author', (route) => route.abort());
+  // page.route는 unload keepalive 요청을 잡지 못해 fetch 스텁으로 막는다.
+  await ctx.addInitScript(() => {
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof Request
+            ? input.url
+            : input.href;
+      if (url.includes('/api/auth/logout-author')) {
+        return Promise.resolve(
+          new Response('{}', {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      return originalFetch(input, init);
+    };
+  });
+  const page = await ctx.newPage();
   let confirmShown = false;
   page.on('dialog', async (d) => {
     confirmShown = true;

@@ -100,8 +100,27 @@ async function runCrud(
     );
   };
   const ctx = await browser.newContext({ storageState: STATE_FILE });
+  await ctx.addInitScript(() => {
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof Request
+            ? input.url
+            : input.href;
+      if (url.includes('/api/auth/logout-author')) {
+        return Promise.resolve(
+          new Response('{}', {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      return originalFetch(input, init);
+    };
+  });
   const page = await ctx.newPage();
-  await page.route('**/api/auth/logout-author', (route) => route.abort());
   const fivexx: string[] = [];
   page.on('response', (res) => {
     if (res.status() >= 500) fivexx.push(`${res.status()} ${res.url()}`);
