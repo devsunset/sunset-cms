@@ -45,6 +45,7 @@ dependencies {
     implementation 'co.elastic.clients:elasticsearch-rest5-client'
 
     implementation 'com.fasterxml.jackson.core:jackson-databind'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
 
 
     // SMTP — 미설정 시 OutboundEmailPort 는 로그 스텁만 사용 (결재·알림 메일 연계용)

@@ -15,9 +15,9 @@ dependencies {
     implementation 'org.postgresql:postgresql'
 
     // Flyway 스키마 마이그레이션 (db/migration). 버전은 Spring Boot BOM이 관리한다.
-    // Boot 3.5에는 spring-boot-starter-flyway가 없어(Boot 4 도입) flyway-core를 직접 선언한다.
+    // Boot 4: Flyway 자동구성은 spring-boot-starter-flyway가 제공한다.
     // 실행 주체: author=migrate, publish=validate 전용(cms.flyway.mode), worker=미탑재.
-    api 'org.flywaydb:flyway-core'
+    api 'org.springframework.boot:spring-boot-starter-flyway'
     api 'org.flywaydb:flyway-database-postgresql'
 
     // AWS SDK S3
@@ -27,6 +27,7 @@ dependencies {
     // Elasticsearch
     api 'co.elastic.clients:elasticsearch-java'
     api 'com.fasterxml.jackson.core:jackson-databind'
+    api 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
 
     // Redis (캐시)
     api 'org.springframework.boot:spring-boot-starter-data-redis'
