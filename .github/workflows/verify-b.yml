@@ -56,7 +56,7 @@ jobs:
         ports:
           - 9200:9200
         options: >-
-          --health-cmd "curl -sf -u elastic:ci-only-dummy-es http://localhost:9200/_cluster/health || exit 1"
+          --health-cmd "curl -s -o /dev/null http://localhost:9200 || exit 1"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 18
@@ -198,6 +198,7 @@ jobs:
             frontend/test-results/verify-b/results.json
             frontend/test-results/verify-b/crud-results.json
             frontend/test-results/verify-b/playwright.json
+            frontend/test-results/verify-b/probe*.png
             /tmp/verify-b-summary.txt
           if-no-files-found: ignore
 

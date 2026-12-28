@@ -15,6 +15,8 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:3001';
 export default defineConfig({
   testDir: './tests',
   globalSetup: './tests/global-setup.ts',
+  // 배치 B 실제 스택 스윕은 전용 설정(playwright.verify-b.config.ts)으로만 실행한다.
+  testIgnore: '**/verify-b/**',
   timeout: 60_000,
   expect: { timeout: 10_000 },
   // 장애 주입 모드가 목 서버 전역 상태라 병렬 실행 시 케이스가 서로 간섭한다.

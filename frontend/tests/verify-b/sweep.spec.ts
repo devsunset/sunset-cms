@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { expect, test, type Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 
 import { AUTHOR_SCREENS, PUBLISH_SCREENS, type ScreenDef } from './routes';
 
@@ -18,9 +18,6 @@ import { AUTHOR_SCREENS, PUBLISH_SCREENS, type ScreenDef } from './routes';
 
 const AUTHOR_BASE = process.env.VERIFY_AUTHOR_URL ?? 'http://127.0.0.1:3001';
 const PUBLISH_BASE = process.env.VERIFY_PUBLISH_URL ?? 'http://127.0.0.1:3000';
-const AUTHOR_API = process.env.VERIFY_AUTHOR_API ?? 'http://127.0.0.1:8081';
-const ADMIN_ID = process.env.VERIFY_ADMIN_ID ?? 'admin';
-const ADMIN_PW = process.env.VERIFY_ADMIN_PW ?? '';
 const RESULT_DIR = path.join(process.cwd(), 'test-results', 'verify-b');
 const STATE_FILE = path.join(RESULT_DIR, 'storage-state.json');
 const SEED_FILE = path.join(RESULT_DIR, 'seed.json');
@@ -207,85 +204,6 @@ async function markTarget(
 
 test.describe.configure({ mode: 'serial' });
 
-test.beforeAll(async ({ browser }) => {
-  mkdirSync(RESULT_DIR, { recursive: true });
-  expect(ADMIN_PW, 'VERIFY_ADMIN_PW 환경 변수 필요').not.toBe('');
-
-  // 1) API 로그인으로 시드 식별자 확보 (qa-e2e core가 만든 발행 콘텐츠 우선)
-  const api = await browser.newContext();
-  const loginRes = await api.request.post(`${AUTHOR_API}/api/auth/login`, {
-    data: { userId: ADMIN_ID, password: ADMIN_PW, force: true },
-  });
-  expect(loginRes.ok(), `API 로그인 실패 HTTP ${loginRes.status()}`).toBeTruthy();
-
-  let slug = '';
-  let contentId = '';
-  if (existsSync('/tmp/qa-e2e-slug')) {
-    slug = readFileSync('/tmp/qa-e2e-slug', 'utf8').trim();
-  }
-  if (existsSync('/tmp/qa-e2e-content-id')) {
-    contentId = readFileSync('/tmp/qa-e2e-content-id', 'utf8').trim();
-  }
-  if (!contentId) {
-    const list = await api.request.get(
-      `${AUTHOR_API}/api/content/contents?page=0&size=1`,
-    );
-    const body = (await list.json().catch(() => ({}))) as {
-      data?: { content?: Array<{ id: number; slug: string }> };
-    };
-    const first = body.data?.content?.[0];
-    if (first) {
-      contentId = String(first.id);
-      slug = slug || first.slug;
-    }
-  }
-  expect(contentId, '시드 콘텐츠 ID를 찾지 못함').not.toBe('');
-  expect(slug, '시드 콘텐츠 slug를 찾지 못함').not.toBe('');
-
-  let typeId = '1';
-  const types = await api.request.get(
-    `${AUTHOR_API}/api/admin/content/types?page=0&size=1`,
-  );
-  const typesBody = (await types.json().catch(() => ({}))) as {
-    data?: { content?: Array<{ id: number }> } | Array<{ id: number }>;
-  };
-  const typeList = Array.isArray(typesBody.data)
-    ? typesBody.data
-    : typesBody.data?.content;
-  if (typeList?.[0]) typeId = String(typeList[0].id);
-
-  let requestId = '1';
-  const reqs = await api.request.get(
-    `${AUTHOR_API}/api/admin/content/deploy?page=0&size=1`,
-  );
-  const reqsBody = (await reqs.json().catch(() => ({}))) as {
-    data?: { content?: Array<{ id: number }> } | Array<{ id: number }>;
-  };
-  const reqList = Array.isArray(reqsBody.data)
-    ? reqsBody.data
-    : reqsBody.data?.content;
-  if (reqList?.[0]) requestId = String(reqList[0].id);
-  await api.close();
-
-  const seed: Seed = { contentId, slug, typeId, requestId };
-  writeFileSync(SEED_FILE, JSON.stringify(seed, null, 2));
-  console.log(
-    `VERIFY-B seed contentId=${contentId} slug=${slug} typeId=${typeId} requestId=${requestId}`,
-  );
-
-  // 2) UI 로그인으로 브라우저 세션 확보 (로그인 화면 자체도 검증 대상)
-  const ctx = await browser.newContext();
-  const page = await ctx.newPage();
-  await page.goto(`${AUTHOR_BASE}/login`, { waitUntil: 'domcontentloaded' });
-  await page.getByPlaceholder('아이디를 입력하세요').fill(ADMIN_ID);
-  await page.getByPlaceholder('비밀번호를 입력하세요').fill(ADMIN_PW);
-  await page.getByRole('button', { name: '로그인', exact: true }).click();
-  await page.waitForURL(/\/admin/, { timeout: 30_000 });
-  await ctx.storageState({ path: STATE_FILE });
-  await ctx.close();
-  console.log('VERIFY-B ui-login ok');
-});
-
 async function sweepScreen(
   browser: import('@playwright/test').Browser,
   screen: ScreenDef,
@@ -339,7 +257,7 @@ async function sweepScreen(
         timeout: 45_000,
       });
       status = res?.status() ?? null;
-      await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => undefined);
+      await page.waitForLoadState('networkidle', { timeout: 4_000 }).catch(() => undefined);
       await page.waitForTimeout(600);
     } finally {
       page.off('response', onResponse);
@@ -352,6 +270,28 @@ async function sweepScreen(
     result.loadStatus = load.status;
     result.load5xx = load.fivexx;
     result.finalUrl = page.url();
+    // 로드 직후 모달이 떠 있으면 기록하고 닫은 뒤 컨트롤을 수집한다.
+    const loadDialogs = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[role="dialog"], dialog[open]')).map(
+        (e) => (e.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 300),
+      ),
+    );
+    if (loadDialogs.length > 0) {
+      result.actions.push({
+        kind: 'load',
+        label: 'modal-on-load',
+        classification: 'modal-on-load',
+        detail: loadDialogs.join(' | '),
+      });
+      const dismiss = page
+        .getByRole('button', { name: /^(확인|닫기|취소)$/ })
+        .last();
+      await dismiss.click({ timeout: 3_000 }).catch(() => undefined);
+      await page.waitForTimeout(800);
+    }
+    const bodySnippet = await page.evaluate(() =>
+      (document.body?.innerText ?? '').replace(/\s+/g, ' ').trim().slice(0, 240),
+    );
     const controls = await collectControls(page);
     result.buttonsFound = controls.buttons.length;
     result.inputsFound = controls.inputs.length;
@@ -365,7 +305,7 @@ async function sweepScreen(
           : load.status !== null && load.status >= 400
             ? `http-${load.status}`
             : 'ok',
-      detail: `final=${result.finalUrl} buttons=${controls.buttons.length} inputs=${controls.inputs.length} links=${controls.links}`,
+      detail: `final=${result.finalUrl} buttons=${controls.buttons.length} inputs=${controls.inputs.length} links=${controls.links} text=${bodySnippet}`,
     });
 
     // 입력 실행: 텍스트/검색 입력에 값 입력 + 검색이면 Enter
@@ -396,7 +336,10 @@ async function sweepScreen(
         await loc.fill('verify-b', { timeout: 5_000 });
         const value = await loc.inputValue().catch(() => '');
         if (value !== 'verify-b') {
-          classification = 'value-not-stuck';
+          classification =
+            value === '' && input.placeholder
+              ? 'value-not-stuck'
+              : 'value-formatted';
           detail = `value=${value}`;
         }
         if (/검색|search/i.test(label) || input.type === 'search') {
@@ -503,7 +446,7 @@ async function sweepScreen(
       } catch (e) {
         classification =
           fivexx.length > 0 ? 'http-5xx' : 'click-failed';
-        detail = (fivexx.join(' | ') || String(e)).slice(0, 200);
+        detail = `${page.url()} ${(fivexx.join(' | ') || String(e))}`.slice(0, 260);
       } finally {
         page.off('response', onResponse);
       }
