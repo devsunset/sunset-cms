@@ -40,7 +40,7 @@ dependencies {
 
 
     // OWASP Java Encoder: XSS 방어 (파라미터 + JSON body)
-    api 'org.owasp.encoder:encoder:1.3.1'
+    api 'org.owasp.encoder:encoder:1.6.0'
 
     // HTML sanitizer (rich text body)
     api 'org.jsoup:jsoup:1.24.1'
