@@ -131,8 +131,8 @@ jobs:
             done
             echo "$name failed to boot"; tail -n 200 "/tmp/$name.log"; exit 1
           }
-          boot author backend/cms-api-author/build/libs/cms-api-author.jar 8081 || \
-            boot author "$(ls backend/cms-api-author/build/libs/*.jar | head -1)" 8081
+          ls backend/cms-api-author/build/libs/ backend/cms-api-publish/build/libs/ backend/cms-worker/build/libs/
+          boot author "$(ls backend/cms-api-author/build/libs/*.jar | head -1)" 8081
           boot publish "$(ls backend/cms-api-publish/build/libs/*.jar | head -1)" 8082
           boot worker "$(ls backend/cms-worker/build/libs/*.jar | head -1)" 8093
 
