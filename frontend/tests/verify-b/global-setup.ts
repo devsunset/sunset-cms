@@ -119,6 +119,7 @@ export default async function globalSetup() {
     await ctx.storageState({ path: STATE_FILE });
     console.log('VERIFY-B ui-login ok');
 
+    await page.route('**/api/auth/logout-author', (route) => route.abort());
     // 관리자 화면 프로브: 본문이 실제로 렌더되는지, 모달/실패 응답이 있는지 기록
     for (const probePath of ['/admin', '/admin/geo', '/admin/site/tags']) {
       const bad: string[] = [];

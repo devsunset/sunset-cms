@@ -233,6 +233,9 @@ async function sweepScreen(
     screen.auth ? { storageState: STATE_FILE } : {},
   );
   const page = await ctx.newPage();
+  // UnloadLogoutListener가 pagehide(전체 페이지 이동 포함)에서 logout-author를
+  // 호출해 세션을 끊으므로, 스윕 중에는 그 요청만 차단한다(결함 후보로 별도 보고).
+  await page.route('**/api/auth/logout-author', (route) => route.abort());
   let confirmShown = false;
   page.on('dialog', async (d) => {
     confirmShown = true;

@@ -101,6 +101,7 @@ async function runCrud(
   };
   const ctx = await browser.newContext({ storageState: STATE_FILE });
   const page = await ctx.newPage();
+  await page.route('**/api/auth/logout-author', (route) => route.abort());
   const fivexx: string[] = [];
   page.on('response', (res) => {
     if (res.status() >= 500) fivexx.push(`${res.status()} ${res.url()}`);
