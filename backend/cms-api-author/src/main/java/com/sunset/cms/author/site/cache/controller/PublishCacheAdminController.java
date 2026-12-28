@@ -38,14 +38,14 @@ public class PublishCacheAdminController {
 
     @Operation(summary = "Publish 캐시 상태 조회", description = "Redis 활성화 여부를 조회한다.")
     @GetMapping("/status")
-    @PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
+    @PreAuthorize("@perm.has('SITE_CACHE','READ')")
     public ResponseEntity<ApiResponse<PublishCacheStatusResponse>> status() {
         return ResponseEntity.ok(ApiResponse.ok(publishCacheAdminService.getStatus()));
     }
 
     @Operation(summary = "Publish 캐시 무효화 이력", description = "최근 캐시 무효화 실행 이력을 조회한다.")
     @GetMapping("/history")
-    @PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
+    @PreAuthorize("@perm.has('SITE_CACHE','READ')")
     public ResponseEntity<ApiResponse<List<PublishCacheFlushHistoryRow>>> history(
             @RequestParam(required = false) Integer limit) {
         return ResponseEntity.ok(ApiResponse.ok(publishCacheAdminService.listHistory(limit)));
@@ -53,7 +53,7 @@ public class PublishCacheAdminController {
 
     @Operation(summary = "Publish 캐시 무효화", description = "scope별 공개 콘텐츠 캐시를 무효화한다.")
     @PostMapping("/flush")
-    @PreAuthorize("@perm.has('RBAC_ADMIN','UPDATE')")
+    @PreAuthorize("@perm.has('SITE_CACHE','UPDATE')")
     public ResponseEntity<ApiResponse<PublishCacheFlushResponse>> flush(
             @Valid @RequestBody PublishCacheFlushRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {

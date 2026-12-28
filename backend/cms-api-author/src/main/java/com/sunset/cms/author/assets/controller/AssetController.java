@@ -221,7 +221,7 @@ public class AssetController {
      * 자산 메타데이터 스키마 <b>전체 목록</b>(관리자). 업로드 폼 필드 정의의 마스터 데이터입니다.
      */
     @Operation(summary = "메타데이터 스키마 목록(관리자용)")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('ASSET_CATEGORY','READ')")
     @GetMapping("/metadata-schemas")
     public ResponseEntity<ApiResponse<List<AssetMetadataSchemaAdminResponse>>> listMetadataSchemas(
             Authentication authentication) {
@@ -232,7 +232,7 @@ public class AssetController {
      * 메타데이터 스키마 <b>단건 상세</b>(관리자).
      */
     @Operation(summary = "메타데이터 스키마 상세(관리자용)")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('ASSET_CATEGORY','READ')")
     @GetMapping("/metadata-schemas/{id}")
     public ResponseEntity<ApiResponse<AssetMetadataSchemaAdminResponse>> getMetadataSchema(
             @PathVariable @Positive long id,
@@ -244,7 +244,7 @@ public class AssetController {
      * 메타데이터 스키마 <b>신규 생성</b>(관리자). HTTP 201과 함께 생성된 리소스를 반환합니다.
      */
     @Operation(summary = "메타데이터 스키마 생성(관리자용)")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('ASSET_CATEGORY','CREATE')")
     @PostMapping("/metadata-schemas")
     public ResponseEntity<ApiResponse<AssetMetadataSchemaAdminResponse>> createMetadataSchema(
             @Valid @RequestBody AssetMetadataSchemaCreateRequest request,
@@ -258,7 +258,7 @@ public class AssetController {
      * 메타데이터 스키마 <b>수정</b>(관리자).
      */
     @Operation(summary = "메타데이터 스키마 수정(관리자용)")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('ASSET_CATEGORY','UPDATE')")
     @PatchMapping("/metadata-schemas/{id}")
     public ResponseEntity<ApiResponse<AssetMetadataSchemaAdminResponse>> updateMetadataSchema(
             @PathVariable @Positive long id,
@@ -271,7 +271,7 @@ public class AssetController {
      * 메타데이터 스키마 <b>삭제</b>(관리자). 연관 필드 정책은 서비스에서 처리합니다.
      */
     @Operation(summary = "메타데이터 스키마 삭제(관리자용)")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('ASSET_CATEGORY','DELETE')")
     @DeleteMapping("/metadata-schemas/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteMetadataSchema(
             @PathVariable @Positive long id,
@@ -284,7 +284,7 @@ public class AssetController {
      * 스키마에 속한 메타데이터 <b>필드 정의 생성</b>(관리자).
      */
     @Operation(summary = "메타데이터 필드 생성(관리자용)")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('ASSET_CATEGORY','CREATE')")
     @PostMapping("/metadata-schemas/{schemaId}/fields")
     public ResponseEntity<ApiResponse<AssetMetadataFieldResponse>> createMetadataField(
             @PathVariable @Positive long schemaId,
@@ -299,7 +299,7 @@ public class AssetController {
      * 메타데이터 필드 <b>수정</b>(관리자).
      */
     @Operation(summary = "메타데이터 필드 수정(관리자용)")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('ASSET_CATEGORY','UPDATE')")
     @PatchMapping("/metadata-schemas/{schemaId}/fields/{fieldId}")
     public ResponseEntity<ApiResponse<AssetMetadataFieldResponse>> updateMetadataField(
             @PathVariable @Positive long schemaId,
@@ -313,7 +313,7 @@ public class AssetController {
      * 메타데이터 필드 <b>삭제</b>(관리자).
      */
     @Operation(summary = "메타데이터 필드 삭제(관리자용)")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('ASSET_CATEGORY','DELETE')")
     @DeleteMapping("/metadata-schemas/{schemaId}/fields/{fieldId}")
     public ResponseEntity<ApiResponse<Void>> deleteMetadataField(
             @PathVariable @Positive long schemaId,
@@ -445,7 +445,7 @@ public class AssetController {
     }
 
     @Operation(summary = "자산 심의 승인", description = "SUBMITTED → APPROVED")
-    @PreAuthorize("@perm.has('ASSET_COMPLIANCE','UPDATE') or @perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('ASSET_COMPLIANCE','UPDATE')")
     @PostMapping("/{id}/workflow/approve")
     public ResponseEntity<ApiResponse<AssetResponse>> approveWorkflow(
             @PathVariable @Positive long id, Authentication authentication) {
@@ -454,7 +454,7 @@ public class AssetController {
     }
 
     @Operation(summary = "자산 심의 반려", description = "SUBMITTED → REJECTED")
-    @PreAuthorize("@perm.has('ASSET_COMPLIANCE','UPDATE') or @perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('ASSET_COMPLIANCE','UPDATE')")
     @PostMapping("/{id}/workflow/reject")
     public ResponseEntity<ApiResponse<AssetResponse>> rejectWorkflow(
             @PathVariable @Positive long id,

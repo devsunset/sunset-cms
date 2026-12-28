@@ -34,7 +34,7 @@ public class NotificationTemplateExportController {
 
     @Operation(summary = "알림 템플릿 목록 내보내기", description = "사유 필수. 건수 임계값에 따라 XLSX 또는 CSV.")
     @PostMapping("/export")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('INBOX_TEMPLATE','EXPORT_EXCEL')")
     public void export(
             @Valid @RequestBody NotificationTemplateExportRequest body,
             HttpServletRequest request,

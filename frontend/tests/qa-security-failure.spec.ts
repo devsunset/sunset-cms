@@ -48,25 +48,37 @@ async function expectNoXss(page: Page): Promise<void> {
 }
 
 test.describe('권한: 역할별 메뉴·직접 URL·버튼', () => {
-  test('VIEWER는 허용 메뉴만 보이고 시스템·통계 메뉴가 숨겨진다', async ({ page }) => {
+  test('VIEWER는 실무 메뉴(통계·템플릿·게시물)가 보이고 시스템 메뉴는 숨겨진다', async ({ page }) => {
     await login(page, 'qa-viewer');
     const hrefs = await sidebarHrefs(page);
     expect(hrefs).toContain('/admin/content/contents');
     expect(hrefs).toContain('/admin/assets/list');
+    // 통계·템플릿·게시물은 실무 기능이라 기본 시드로 전 역할에 보인다.
+    expect(hrefs).toContain('/admin/stats/content');
+    expect(hrefs).toContain('/admin/content/types');
+    expect(hrefs).toContain('/admin/site/posts');
     expect(hrefs).not.toContain('/admin/system/users');
     expect(hrefs).not.toContain('/admin/system/rbac/menus');
-    expect(hrefs).not.toContain('/admin/stats/content');
     expect(hrefs).not.toContain('/admin/assets/trash');
     expect(hrefs).not.toContain('/admin/content/taxonomy');
     expect(hrefs).not.toContain('/admin/content/deploy');
   });
 
-  test('EDITOR는 삭제 관리는 보이지만 시스템·통계 메뉴는 숨겨진다', async ({ page }) => {
+  test('EDITOR는 통계·발행 결재·분류 메뉴가 보이지만 시스템 메뉴는 숨겨진다', async ({ page }) => {
     await login(page, 'qa-editor');
     const hrefs = await sidebarHrefs(page);
     expect(hrefs).toContain('/admin/assets/trash');
+    expect(hrefs).toContain('/admin/stats/content');
+    expect(hrefs).toContain('/admin/content/deploy');
+    expect(hrefs).toContain('/admin/content/taxonomy');
     expect(hrefs).not.toContain('/admin/system/users');
     expect(hrefs).not.toContain('/admin/system/rbac/menus');
+  });
+
+  test('STATS가 회수된 계정은 통계 메뉴가 숨겨진다', async ({ page }) => {
+    await login(page, 'qa-limited');
+    const hrefs = await sidebarHrefs(page);
+    expect(hrefs).toContain('/admin/content/contents');
     expect(hrefs).not.toContain('/admin/stats/content');
   });
 
@@ -106,12 +118,22 @@ test.describe('권한: 역할별 메뉴·직접 URL·버튼', () => {
     await expect(page.getByRole('button', { name: '새 콘텐츠', exact: true }).first()).toBeVisible();
   });
 
-  // 통계 메뉴 시드 기준은 RBAC_ADMIN:READ다. DASHBOARD:READ만 있는 VIEWER는
-  // 직접 URL로 접근해도 필터·차트 없이 거부 화면만 보여야 한다.
-  test('VIEWER가 통계 URL로 직접 접근하면 권한 없음 안내가 뜬다', async ({ page }) => {
-    // 통계 3화면을 차례로 여는 케이스라 첫 컴파일 시간을 감안한다.
+  // 통계는 실무 기능이라 기본 시드(STATS:READ)로 실무 역할이 바로 볼 수 있다.
+  test('VIEWER·AUTHOR가 통계 URL에 접근하면 거부 없이 통계가 보인다', async ({ page }) => {
     test.setTimeout(180_000);
-    await login(page, 'qa-viewer');
+    for (const userId of ['qa-viewer', 'qa-author']) {
+      await login(page, userId);
+      await page.goto('/admin/stats/content');
+      await expect(page.getByText(/통계 조회 권한이 없습니다/)).toHaveCount(0);
+      await expect(page.getByText('총 생성', { exact: true }).first()).toBeVisible();
+      await page.context().clearCookies();
+    }
+  });
+
+  // 권한 부여 메뉴에서 STATS를 회수하면 직접 URL로 접근해도 거부 화면만 보여야 한다.
+  test('STATS가 회수된 계정이 통계 URL로 직접 접근하면 권한 없음 안내가 뜬다', async ({ page }) => {
+    test.setTimeout(180_000);
+    await login(page, 'qa-limited');
     for (const path of [
       '/admin/stats/content',
       '/admin/stats/content-usage',
@@ -135,12 +157,16 @@ test.describe('권한: 역할별 메뉴·직접 URL·버튼', () => {
     test.setTimeout(180_000);
     await login(page, 'qa-viewer');
     const cases: ReadonlyArray<readonly [string, RegExp]> = [
-      ['/admin/site/posts', /RBAC_ADMIN 조회 권한이 필요합니다/],
-      ['/admin/content/types', /RBAC_ADMIN 조회 권한이 필요합니다/],
+      ['/admin/site/cache', /조회 권한이 없습니다/],
+      ['/admin/site/search-index', /조회 권한이 없습니다/],
+      ['/admin/system/code', /COMMON_CODE 조회 권한이 필요합니다/],
+      ['/admin/system/templates', /INBOX_TEMPLATE 조회 권한이 필요합니다/],
+      ['/admin/content/deploy', /결재 권한이 없습니다|조회 권한이 필요합니다/],
       ['/admin/assets/categories/manage', /ASSET_CATEGORY 조회 권한이 필요합니다/],
       ['/admin/system/groups', /GROUP_COMPANY 조회 권한이 필요합니다/],
       ['/admin/logs/audit-logs', /AUDIT_LOG 조회 권한이 필요합니다/],
       ['/admin/content/contents/new', /CONTENT 등록 권한이 필요합니다/],
+      ['/admin/content/types/new', /CONTENT_TEMPLATE 등록 권한이 필요합니다/],
     ];
     for (const [path, message] of cases) {
       await page.goto(path);

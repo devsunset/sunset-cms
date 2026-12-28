@@ -1920,6 +1920,8 @@ export function AssetDetailsPanel({
   const canResizeDerivative = canPermission(rbacSession, 'ASSET_EDIT', 'UPDATE');
   const canWorkflowEdit = canPermission(rbacSession, 'ASSET_EDIT', 'UPDATE');
   const canCompliance = canPermission(rbacSession, 'ASSET_COMPLIANCE', 'UPDATE');
+  // 기술/커스텀 메타데이터 JSON·상태 보정은 시스템 데이터 범위라 백엔드도
+  // 최고 관리자만 허용한다(AssetService). 메뉴 권한으로 위임하지 않는다.
   const isSuperAdmin = rbacSession?.superAdmin === true;
 
   const schemaQuery = useAssetMetadataSchema({

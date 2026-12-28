@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
+import { PermissionGate } from '@/features/system/rbac/components/PermissionGate';
 import {
   canPermission,
   useRbacSession,
@@ -381,7 +382,7 @@ function UserPickModal({
   );
 }
 
-export default function InboxApproversPage() {
+function InboxApproversPage() {
   const qc = useQueryClient();
   const { push: toast } = useToast();
   const { session } = useRbacSession();
@@ -664,5 +665,14 @@ export default function InboxApproversPage() {
         existingUserIds={stageIdsSetForPick}
       />
     </div>
+  );
+}
+
+/** 메뉴 숨김 기준(CONTENT:READ)과 같은 권한이 있어야 URL 직접 접근도 열린다. */
+export default function Page() {
+  return (
+    <PermissionGate resource="CONTENT">
+      <InboxApproversPage />
+    </PermissionGate>
   );
 }

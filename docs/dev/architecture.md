@@ -370,7 +370,7 @@ NEXTAUTH_SECRET: JWT 시크릿
 
 - Author API: `POST /api/admin/site/cache/publish/flush`
 - scope: `ALL | CONTENT_ONLY | MODULES_ONLY`
-- 권한: `RBAC_ADMIN:UPDATE`
+- 권한: `SITE_CACHE:UPDATE` (상태·이력 조회는 `SITE_CACHE:READ`)
 - 분산 제한: Redis `setIfAbsent + TTL` 기반 1분 1회
 - Redis 비활성 시: no-op 응답(`redisEnabled=false`)
 
@@ -458,7 +458,7 @@ NEXTAUTH_SECRET: JWT 시크릿
 
 1. BFF 응답 스키마가 `ApiResponse<T>` 형식인지 확인  
 2. React Query `queryKey` 충돌 여부 확인  
-3. `RBAC_ADMIN:READ/UPDATE` 등 권한에 따라 버튼/목록이 숨김 처리되는지 확인
+3. 화면별 전용 권한 코드(예: `STATS:READ`, `CONTENT_TEMPLATE:UPDATE`, `SITE_CACHE:UPDATE`)에 따라 버튼/목록이 숨김 처리되는지 확인
 
 ### 16.2 "Diff/미리보기 화면이 일반 레이아웃(사이드바)로 뜸"
 

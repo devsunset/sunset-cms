@@ -30,15 +30,18 @@
 
 ## 남은 항목
 
-- 통계 메뉴(RBAC_ADMIN:READ, 최고 관리자만 노출)와 API 권한 불일치는 백엔드에서 해소했다.
-  통계 API 3개와 콘텐츠별 조회수(`/api/content-hit-stats/**`), 공통코드
-  (`/api/admin/system/code/**`)를 RBAC_ADMIN으로, 콘텐츠 템플릿 생성·수정·삭제를
-  RBAC_ADMIN으로 정렬했다(템플릿 조회는 콘텐츠 작성 화면의 유형 선택·템플릿 불러오기
-  소비자 때문에 CONTENT:READ 유지, 자산 분류 조회는 자산 목록 필터 소비자 때문에
-  ASSET_CATEGORY OR ASSET_LIST 유지). 어노테이션 고정 테스트
-  (`AdminMenuPermissionAnnotationTest`)와 CI `qa-api.sh`의 VIEWER 403/관리자 200
-  케이스로 고정했다. 화면 게이트(DASHBOARD:READ)와 스펙의 `test.fixme` 해제는
-  프론트 수정에서 함께 맞춘다.
+- 권한 정책은 전용 코드로 정정했다. 통계는 `STATS:READ`(전 역할 기본), 콘텐츠 템플릿은
+  `CONTENT_TEMPLATE` 액션(EDITOR/AUTHOR 전체, REVIEWER READ·UPDATE, VIEWER READ), 공통코드는
+  `COMMON_CODE` 액션(SUPER_ADMIN 기본, 권한 부여 메뉴로 위임 가능), 게시물·팝업·배너·작성자는
+  각각 `SITE_POST`·`SITE_POPUP`·`SITE_BANNER`·`SITE_AUTHOR`, 발행 결재는 `CONTENT_DEPLOY`,
+  캐시·검색 운영은 `SITE_CACHE`·`SEARCH_INDEX`를 메뉴·라우트 게이트·버튼·API에 동일하게 적용한다.
+  `RBAC_ADMIN`은 권한 관리 메뉴 전용으로 남긴다.
+- 자산 분류 조회는 자산 목록 필터 소비자 때문에 `ASSET_CATEGORY OR ASSET_LIST` 예외를 유지한다.
+  공통코드 그룹 by-key/items 조회는 사용자 편집 화면 소비자 때문에
+  `COMMON_CODE:READ or USER_ADMIN:READ` 예외를 유지하며, 시스템 전용 행은 서비스가 숨긴다.
+- 프론트 목·스펙은 VIEWER/AUTHOR 통계 메뉴 노출과 진입, `STATS:READ`가 회수된 계정의 통계 메뉴
+  미노출과 직접 URL 거부, 전용 코드별 직접 URL 거부를 검증한다. 실제 스택에서는 CI `qa-api.sh`가
+  AUTHOR 통계·템플릿 CRUD와 VIEWER `STATS:READ` 회수·재부여 후 메뉴·API 반영을 검증한다.
 
 ## 미검증
 

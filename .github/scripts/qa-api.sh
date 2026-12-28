@@ -69,8 +69,8 @@ lookup_id() { # <목록URL> <필드> <값>
     '[((.data // []) | if type == "array" then . else (.items // []) end)[] | select(.[$f] == $v) | .id][0] // empty' 2>/dev/null
 }
 
-AJAR=/tmp/qa-api-admin.jar; VJAR=/tmp/qa-api-viewer.jar
-rm -f "$AJAR" "$VJAR"
+AJAR=/tmp/qa-api-admin.jar; VJAR=/tmp/qa-api-viewer.jar; AUJAR=/tmp/qa-api-author.jar
+rm -f "$AJAR" "$VJAR" "$AUJAR"
 login "$AJAR" "$ADMIN_ID" "$NEW_PW"
 if [ "$CODE" != "200" ]; then
   login "$AJAR" "$ADMIN_ID" "$BOOT_PW"
@@ -92,10 +92,19 @@ SELECT 'qa-viewer', 'QA 열람자', password, 'ACTIVE', false, 'VIEWER',
          WHERE g.group_key = 'TENANT_GROUP' AND i.code = 'ALPHA'),
        userid, userid FROM cms_user WHERE userid = '$ADMIN_ID'
 ON CONFLICT (userid) DO UPDATE SET group_id = COALESCE(cms_user.group_id, EXCLUDED.group_id);
+INSERT INTO cms_user (userid, username, password, account_status, must_change_password, role_id, group_id, created_by, updated_by)
+SELECT 'qa-author', 'QA 작성자', password, 'ACTIVE', false, 'AUTHOR',
+       (SELECT i.id FROM cms_common_code_item i
+          JOIN cms_common_code_group g ON g.id = i.group_id
+         WHERE g.group_key = 'TENANT_GROUP' AND i.code = 'ALPHA'),
+       userid, userid FROM cms_user WHERE userid = '$ADMIN_ID'
+ON CONFLICT (userid) DO UPDATE SET group_id = COALESCE(cms_user.group_id, EXCLUDED.group_id);
 SQL
 fi
 login "$VJAR" qa-viewer "$NEW_PW"
 expect "VIEWER 로그인" "200"
+login "$AUJAR" qa-author "$NEW_PW"
+expect "AUTHOR 로그인" "200"
 
 # ---------------------------------------------------------------------------
 # 큐레이션 정상 쓰기: 생성 -> 조회 -> (삭제는 전수 루프 뒤 정리 단계)
@@ -363,20 +372,21 @@ req POST "$AUTHOR/api/assets" "$VJAR" \
   "$(jq -n '{fileKey:"qa/x.txt",originalName:"x.txt",mimeType:"text/plain",fileSize:1,altText:"qa"}')"
 expect "VIEWER 자산 등록 거부" "403"
 
-# 관리자 메뉴(RBAC_ADMIN) API 정렬: 메뉴 숨김 역할의 직접 호출 우회 차단
-echo "== admin-menu api alignment (viewer 403 / admin 200) =="
+# 전용 권한 코드 정렬: 실무 역할은 통계·템플릿을 쓸 수 있고, 권한 없는 역할은 거부된다.
+echo "== dedicated permission codes (practitioner allow / no-permission deny) =="
 for STATS_PATH in /api/admin/stats/content/overview /api/admin/stats/content-usage/overview /api/admin/stats/assets/overview; do
   req GET "$AUTHOR$STATS_PATH" "$VJAR" -
-  expect "VIEWER 통계 조회 거부 $STATS_PATH" "403"
+  expect "VIEWER 통계 조회 허용(STATS:READ 기본 시드) $STATS_PATH" "200"
+  req GET "$AUTHOR$STATS_PATH" "$AUJAR" -
+  expect "AUTHOR 통계 조회 허용 $STATS_PATH" "200"
   req GET "$AUTHOR$STATS_PATH" "$AJAR" -
   expect "관리자 통계 조회 $STATS_PATH" "200"
 done
 req GET "$AUTHOR/api/content-hit-stats/contents/${QA_CONTENT_ID:-1}/daily?from=2026-01-01&to=2026-01-07" "$VJAR" -
-expect "VIEWER 콘텐츠 조회수 통계 거부" "403"
-if [ -n "${QA_CONTENT_ID:-}" ]; then
-  req GET "$AUTHOR/api/content-hit-stats/contents/$QA_CONTENT_ID/daily?from=2026-01-01&to=2026-01-07" "$AJAR" -
-  expect "관리자 콘텐츠 조회수 통계 조회" "200"
-else known "QA 콘텐츠 없음: 관리자 조회수 통계 정상 호출 미검증"; fi
+expect "VIEWER 콘텐츠 조회수 통계 허용" "200"
+req GET "$AUTHOR/api/content-hit-stats/contents/${QA_CONTENT_ID:-1}/daily?from=2026-01-01&to=2026-01-07" "$AUJAR" -
+expect "AUTHOR 콘텐츠 조회수 통계 허용" "200"
+# 공통코드는 기본 최고 관리자만(위임 가능): 실무 역할 거부
 req GET "$AUTHOR/api/admin/system/code/groups" "$VJAR" -
 expect "VIEWER 공통코드 조회 거부" "403"
 req POST "$AUTHOR/api/admin/system/code/groups" "$VJAR" \
@@ -384,10 +394,25 @@ req POST "$AUTHOR/api/admin/system/code/groups" "$VJAR" \
 expect "VIEWER 공통코드 그룹 생성 거부" "403"
 req GET "$AUTHOR/api/admin/system/code/groups" "$AJAR" -
 expect "관리자 공통코드 조회" "200"
+# 콘텐츠 템플릿: VIEWER 조회만, AUTHOR 생성·수정·삭제 성공
 req DELETE "$AUTHOR/api/content/types/1" "$VJAR" -
 expect "VIEWER 콘텐츠 템플릿 삭제 거부" "403"
 req GET "$AUTHOR/api/content/types?activeOnly=true" "$VJAR" -
-expect "VIEWER 콘텐츠 템플릿 조회 허용(작성 화면 유형 선택)" "200"
+expect "VIEWER 콘텐츠 템플릿 조회 허용(CONTENT_TEMPLATE:READ)" "200"
+req POST "$AUTHOR/api/content/types" "$AUJAR" \
+  "$(jq -n --arg n "QA AUTHOR 타입 $SUF" '{name:$n,status:"DRAFT",blocks:[{sortOrder:1,blockType:"HEADING",blockData:{}}]}')"
+expect "AUTHOR 콘텐츠 템플릿 생성 허용" "200 201"; AU_CT_ID=$(data_id)
+req PUT "$AUTHOR/api/content/types/$AU_CT_ID" "$AUJAR" \
+  "$(jq -n --arg n "QA AUTHOR 타입 수정 $SUF" '{name:$n,status:"DRAFT",blocks:[{sortOrder:1,blockType:"HEADING",blockData:{}}]}')"
+expect "AUTHOR 콘텐츠 템플릿 수정 허용" "200"
+req DELETE "$AUTHOR/api/content/types/$AU_CT_ID" "$AUJAR" -
+expect "AUTHOR 콘텐츠 템플릿 삭제 허용" "200"
+# 게시물 등 실무 메뉴: VIEWER 조회 허용, 쓰기 거부 / AUTHOR 등록 허용
+req GET "$AUTHOR/api/admin/site/posts" "$VJAR" -
+expect "VIEWER 게시물 조회 허용(SITE_POST:READ)" "200"
+req POST "$AUTHOR/api/admin/site/posts" "$VJAR" \
+  "$(jq -n --argjson g "${PG_ID:-0}" '{groupId:$g,title:"QA VIEWER 게시물",status:"DRAFT",active:true}')"
+expect "VIEWER 게시물 생성 거부" "403"
 req GET "$AUTHOR/api/assets/categories" "$VJAR" -
 expect "VIEWER 자산 분류 조회 허용(자산 목록 필터, ASSET_LIST)" "200"
 
@@ -669,31 +694,31 @@ author	POST	/api/admin/notifications/read-all	protected	allow	0
 author	GET	/api/admin/notifications/unread-count	protected	allow	0
 author	GET	/api/admin/notifications/sent	protected	allow	0
 author	GET	/api/admin/notifications/{id}/recipients	protected	allow	0
-author	GET	/api/admin/site/authors	protected	deny	0
-author	GET	/api/admin/site/authors/{id}	protected	deny	0
+author	GET	/api/admin/site/authors	protected	allow	0
+author	GET	/api/admin/site/authors/{id}	protected	allow	0
 author	POST	/api/admin/site/authors	protected	deny	1
 author	PUT	/api/admin/site/authors/{id}	protected	deny	1
 author	DELETE	/api/admin/site/authors/{id}	protected	deny	0
-author	GET	/api/admin/site/authors/{id}/posts	protected	deny	0
-author	GET	/api/admin/site/banners	protected	deny	0
-author	GET	/api/admin/site/banners/{id}	protected	deny	0
+author	GET	/api/admin/site/authors/{id}/posts	protected	allow	0
+author	GET	/api/admin/site/banners	protected	allow	0
+author	GET	/api/admin/site/banners/{id}	protected	allow	0
 author	POST	/api/admin/site/banners	protected	deny	1
 author	PUT	/api/admin/site/banners/{id}	protected	deny	1
 author	DELETE	/api/admin/site/banners/{id}	protected	deny	0
 author	GET	/api/admin/site/cache/publish/status	protected	deny	0
 author	GET	/api/admin/site/cache/publish/history	protected	deny	0
 author	POST	/api/admin/site/cache/publish/flush	protected	deny	1
-author	GET	/api/admin/site/popups	protected	deny	0
-author	GET	/api/admin/site/popups/{id}	protected	deny	0
+author	GET	/api/admin/site/popups	protected	allow	0
+author	GET	/api/admin/site/popups/{id}	protected	allow	0
 author	POST	/api/admin/site/popups	protected	deny	1
 author	PUT	/api/admin/site/popups/{id}	protected	deny	1
 author	DELETE	/api/admin/site/popups/{id}	protected	deny	0
-author	GET	/api/admin/site/posts/groups	protected	deny	0
+author	GET	/api/admin/site/posts/groups	protected	allow	0
 author	POST	/api/admin/site/posts/groups	protected	deny	1
 author	PUT	/api/admin/site/posts/groups/{id}	protected	deny	1
 author	DELETE	/api/admin/site/posts/groups/{id}	protected	deny	0
-author	GET	/api/admin/site/posts	protected	deny	0
-author	GET	/api/admin/site/posts/{id}	protected	deny	0
+author	GET	/api/admin/site/posts	protected	allow	0
+author	GET	/api/admin/site/posts/{id}	protected	allow	0
 author	POST	/api/admin/site/posts	protected	deny	1
 author	PUT	/api/admin/site/posts/{id}	protected	deny	1
 author	DELETE	/api/admin/site/posts/{id}	protected	deny	0
@@ -708,10 +733,10 @@ author	POST	/api/admin/site/tags	protected	deny	1
 author	PUT	/api/admin/site/tags/{id}	protected	deny	1
 author	DELETE	/api/admin/site/tags/{id}	protected	deny	0
 author	POST	/api/admin/site/tags/merge	protected	deny	1
-author	GET	/api/admin/stats/assets/overview	protected	deny	0
-author	GET	/api/content-hit-stats/contents/{contentId}/daily	protected	deny	0
-author	GET	/api/admin/stats/content/overview	protected	deny	0
-author	GET	/api/admin/stats/content-usage/overview	protected	deny	0
+author	GET	/api/admin/stats/assets/overview	protected	allow	0
+author	GET	/api/content-hit-stats/contents/{contentId}/daily	protected	allow	0
+author	GET	/api/admin/stats/content/overview	protected	allow	0
+author	GET	/api/admin/stats/content-usage/overview	protected	allow	0
 author	GET	/api/admin/system/code/groups	protected	deny	0
 author	GET	/api/admin/system/code/groups/{id}	protected	deny	0
 author	GET	/api/admin/system/code/groups/by-key/{groupKey}	protected	deny	0
@@ -748,7 +773,7 @@ author	PATCH	/api/admin/system/templates/{templateCode}	protected	deny	1
 author	PUT	/api/admin/system/templates/{templateCode}	protected	deny	1
 author	DELETE	/api/admin/system/templates/{templateCode}	protected	deny	0
 author	GET	/api/admin/system/users/meta/roles	protected	deny	0
-author	GET	/api/admin/system/users/meta/departments	protected	deny	0
+author	GET	/api/admin/system/users/meta/departments	protected	allow	0
 author	POST	/api/admin/system/users	protected	deny	1
 author	GET	/api/admin/system/users/{userId}	protected	deny	0
 author	POST	/api/admin/system/users/{userId}/password-reset	protected	deny	0
@@ -774,6 +799,50 @@ publish	GET	/api/site/popups	public	na	0
 ENDPOINTS
 
 # ---------------------------------------------------------------------------
+# 권한 부여 메뉴 흐름: RBAC 관리 API로 VIEWER의 STATS 권한 회수 -> 메뉴 미노출+API 403,
+# 다시 부여 -> 메뉴 노출+API 200. 매트릭스 저장(동기화) 후에도 신규 전용 코드 권한이
+# 사라지지 않는지 세션 권한 키로 확인한다. (통계 메뉴 3개가 STATS 코드를 공유하므로
+# 회수/부여는 3개 메뉴 모두에 적용해야 한다.)
+echo "== rbac matrix delegation (STATS revoke/grant) =="
+req GET "$AUTHOR/api/admin/system/rbac/menus" "$AJAR" -
+expect "RBAC 메뉴 조회(통계 메뉴 ID 확인)" "200"
+STATS_MENU_IDS=$(echo "$BODY" | jq -r '.data[] | select(.resourceCode == "STATS") | .id' 2>/dev/null)
+STATS_MENU_COUNT=$(echo "$STATS_MENU_IDS" | grep -c . || true)
+if [ "$STATS_MENU_COUNT" = "3" ]; then pass; else fail "STATS 메뉴 3개 기대, 실제 $STATS_MENU_COUNT"; fi
+for MID in $STATS_MENU_IDS; do
+  req PATCH "$AUTHOR/api/admin/system/rbac/matrix/access" "$AJAR" \
+    "$(jq -n --argjson m "$MID" '{roleId:"VIEWER",menuId:$m,allowed:false}')"
+  expect "VIEWER 통계 메뉴 접근 회수 menuId=$MID" "200"
+done
+req GET "$AUTHOR/api/admin/stats/content/overview" "$VJAR" -
+expect "STATS 회수 후 VIEWER 통계 API 거부" "403"
+req GET "$AUTHOR/api/admin/system/rbac/session" "$VJAR" -
+expect "STATS 회수 후 VIEWER 세션 조회" "200"
+if echo "$BODY" | jq -e '.data.menus | map(.href) | index("/admin/stats/content") | not' >/dev/null 2>&1 \
+   && echo "$BODY" | jq -e '.data.permissionKeys | index("STATS:READ") | not' >/dev/null 2>&1; then
+  pass
+else
+  fail "STATS 회수 후 통계 메뉴/권한 키가 세션에 남아 있음"
+fi
+for MID in $STATS_MENU_IDS; do
+  req PATCH "$AUTHOR/api/admin/system/rbac/matrix/access" "$AJAR" \
+    "$(jq -n --argjson m "$MID" '{roleId:"VIEWER",menuId:$m,allowed:true}')"
+  expect "VIEWER 통계 메뉴 접근 부여 menuId=$MID" "200"
+  req PATCH "$AUTHOR/api/admin/system/rbac/matrix/actions" "$AJAR" \
+    "$(jq -n --argjson m "$MID" '{roleId:"VIEWER",menuId:$m,allowRead:true,allowCreate:false,allowUpdate:false,allowDelete:false,allowExport:false}')"
+  expect "VIEWER 통계 조회 액션 부여 menuId=$MID" "200"
+done
+req GET "$AUTHOR/api/admin/stats/content/overview" "$VJAR" -
+expect "STATS 재부여 후 VIEWER 통계 API 허용" "200"
+req GET "$AUTHOR/api/admin/system/rbac/session" "$VJAR" -
+expect "STATS 재부여 후 VIEWER 세션 조회" "200"
+if echo "$BODY" | jq -e '.data.menus | map(.href) | index("/admin/stats/content")' >/dev/null 2>&1 \
+   && echo "$BODY" | jq -e '.data.permissionKeys | index("STATS:READ") and index("CONTENT_TEMPLATE:READ") and index("SITE_POST:READ")' >/dev/null 2>&1; then
+  pass
+else
+  fail "매트릭스 저장 후 통계 메뉴 또는 신규 전용 코드 권한이 세션에 없음"
+fi
+
 # 정리: 생성한 자원 삭제(삭제 엔드포인트 정상 호출 겸용)
 # ---------------------------------------------------------------------------
 echo "== cleanup deletes =="

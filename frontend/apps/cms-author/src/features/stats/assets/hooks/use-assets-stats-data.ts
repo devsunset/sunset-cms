@@ -17,8 +17,8 @@ export function useAssetsStatsData(
   searchSeq: number,
 ) {
   const { session, loading: sessionLoading } = useRbacSession();
-  // 통계 메뉴 시드 기준(RBAC_ADMIN:READ). 대시보드 권한만으로는 열리지 않는다.
-  const canRead = canPermission(session, 'RBAC_ADMIN', 'READ');
+  // 통계 메뉴 기준(STATS:READ). 권한 부여 메뉴에서 역할별로 위임·회수한다.
+  const canRead = canPermission(session, 'STATS', 'READ');
   const enabled = !sessionLoading && session != null && canRead;
   const query = useQuery({
     queryKey: [QUERY_ROOT, filter, searchSeq],

@@ -41,7 +41,7 @@ public class PopupController {
 
     @Operation(summary = "팝업 목록 조회", description = "조건으로 팝업 목록을 조회한다.")
     @GetMapping
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POPUP','READ')")
     public ResponseEntity<ApiResponse<List<PopupRow>>> list(
             @RequestParam(required = false) String title,
             @RequestParam(required = false) String channel,
@@ -75,14 +75,14 @@ public class PopupController {
 
     @Operation(summary = "팝업 상세 조회", description = "팝업 ID로 상세 정보를 조회한다.")
     @GetMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POPUP','READ')")
     public ResponseEntity<ApiResponse<PopupRow>> get(@PathVariable @Positive long id) {
         return ResponseEntity.ok(ApiResponse.ok(popupService.get(id)));
     }
 
     @Operation(summary = "팝업 생성", description = "새 팝업을 생성한다.")
     @PostMapping
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POPUP','CREATE')")
     public ResponseEntity<ApiResponse<Boolean>> create(
             @Valid @RequestBody PopupUpsertRequest body, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.ok(popupService.create(body, authentication)));
@@ -90,7 +90,7 @@ public class PopupController {
 
     @Operation(summary = "팝업 수정", description = "기존 팝업을 수정한다.")
     @PutMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POPUP','UPDATE')")
     public ResponseEntity<ApiResponse<Boolean>> update(
             @PathVariable @Positive long id, @Valid @RequestBody PopupUpsertRequest body, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.ok(popupService.update(id, body, authentication)));
@@ -98,7 +98,7 @@ public class PopupController {
 
     @Operation(summary = "팝업 삭제", description = "팝업을 삭제한다.")
     @DeleteMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POPUP','DELETE')")
     public ResponseEntity<ApiResponse<Boolean>> delete(@PathVariable @Positive long id) {
         return ResponseEntity.ok(ApiResponse.ok(popupService.delete(id)));
     }

@@ -41,7 +41,7 @@ public class TagController {
 
     @Operation(summary = "태그 목록 조회", description = "조건으로 태그 목록을 조회한다.")
     @GetMapping
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('TAXONOMY','READ')")
     public ResponseEntity<ApiResponse<List<TagRow>>> list(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String displayLabel,
@@ -54,14 +54,14 @@ public class TagController {
 
     @Operation(summary = "태그 상세 조회", description = "태그 ID로 상세 정보를 조회한다.")
     @GetMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('TAXONOMY','READ')")
     public ResponseEntity<ApiResponse<TagRow>> get(@PathVariable @Positive long id) {
         return ResponseEntity.ok(ApiResponse.ok(tagService.get(id)));
     }
 
     @Operation(summary = "태그 생성", description = "새 태그를 생성한다.")
     @PostMapping
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('TAXONOMY','CREATE')")
     public ResponseEntity<ApiResponse<Boolean>> create(
             @Valid @RequestBody TagUpsertRequest body, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.ok(tagService.create(body, authentication)));
@@ -69,7 +69,7 @@ public class TagController {
 
     @Operation(summary = "태그 수정", description = "기존 태그를 수정한다.")
     @PutMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('TAXONOMY','UPDATE')")
     public ResponseEntity<ApiResponse<Boolean>> update(
             @PathVariable @Positive long id, @Valid @RequestBody TagUpsertRequest body, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.ok(tagService.update(id, body, authentication)));
@@ -77,14 +77,14 @@ public class TagController {
 
     @Operation(summary = "태그 삭제", description = "태그를 삭제한다.")
     @DeleteMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('TAXONOMY','DELETE')")
     public ResponseEntity<ApiResponse<Boolean>> delete(@PathVariable @Positive long id) {
         return ResponseEntity.ok(ApiResponse.ok(tagService.delete(id)));
     }
 
     @Operation(summary = "태그 병합", description = "원본 태그를 대상 태그로 병합한다.")
     @PostMapping("/merge")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('TAXONOMY','UPDATE')")
     public ResponseEntity<ApiResponse<Boolean>> merge(
             @Valid @RequestBody TagMergeRequest body, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.ok(tagService.merge(body, authentication)));

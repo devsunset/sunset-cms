@@ -35,7 +35,7 @@ public class ContentHitStatsController {
     private final ContentHitStatsService contentHitStatsService;
 
     @Operation(summary = "콘텐츠 일별 조회수(히트)", description = "UTC 기준 당일은 raw 집계, 그 전일은 summary 테이블.")
-    @PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
+    @PreAuthorize("@perm.has('STATS','READ')")
     @GetMapping("/contents/{contentId}/daily")
     public ResponseEntity<ApiResponse<List<ContentHitDailyStatResponse>>> daily(
             @PathVariable @Positive long contentId,

@@ -54,9 +54,11 @@ function isListOrderDirty<T extends { id: number }>(
 export function useCommonCodePage() {
   const { push } = useToast();
   const { session, loading } = useRbacSession();
-  const canRead = canPermission(session, 'GROUP_COMPANY', 'READ');
-  const canCreate = canPermission(session, 'GROUP_COMPANY', 'CREATE');
-  const canUpdate = canPermission(session, 'GROUP_COMPANY', 'UPDATE');
+  const canRead = canPermission(session, 'COMMON_CODE', 'READ');
+  const canCreate = canPermission(session, 'COMMON_CODE', 'CREATE');
+  const canUpdate = canPermission(session, 'COMMON_CODE', 'UPDATE');
+  // systemOnly 행 보호는 데이터 범위 성격이라 SUPER_ADMIN 표시 조건을 유지한다.
+  const isSuperAdmin = session?.superAdmin === true;
 
   const [groupSearch, setGroupSearch] = useState('');
   const queryEnabled = !loading && canRead;
@@ -135,13 +137,12 @@ export function useCommonCodePage() {
   const reorderGroupsMutation = useReorderCommonCodeGroups();
   const reorderItemsMutation = useReorderCommonCodeItems();
 
-  const isSuperAdmin = session?.superAdmin === true;
   const groupListUnfiltered = groupSearch.trim() === '';
 
   const [sortGroups, setSortGroups] = useState<CommonCodeGroupRow[]>([]);
+  // 드래그 정렬은 COMMON_CODE:UPDATE 보유자면 가능하다(최고 관리자 전용 아님).
   const dragGroupsEnabled =
     canUpdate &&
-    isSuperAdmin &&
     groupListUnfiltered &&
     totalGroups > 0 &&
     totalGroups <= MAX_DRAG_TOTAL;

@@ -9,7 +9,10 @@ import {
 } from 'react';
 
 import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
-import { useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
 import { ExportReasonDialog } from '@/shared/components/ExportReasonDialog';
 import { FormFieldLabel } from '@/shared/components/field-label';
 import { ModalShell } from '@/shared/components/ModalShell';
@@ -170,15 +173,18 @@ type ColumnsOptions = Readonly<{
   loading: boolean;
   onDelete: (row: TemplateRow) => void;
   onSelect: (row: TemplateRow) => void;
-  /** 백엔드 알림 템플릿 API는 `@perm.isSuperAdmin()` 전용 */
-  canManage: boolean;
+  /** 행 클릭(수정 모달) 가능 여부 — INBOX_TEMPLATE:UPDATE */
+  canUpdate: boolean;
+  /** 삭제 버튼 열 표시 여부 — INBOX_TEMPLATE:DELETE */
+  canDelete: boolean;
 }>;
 
 function getTemplateColumns({
   loading,
   onDelete,
   onSelect,
-  canManage,
+  canUpdate,
+  canDelete,
 }: ColumnsOptions): SystemColumnDef<TemplateRow>[] {
   const cols: SystemColumnDef<TemplateRow>[] = [
     {
@@ -201,7 +207,7 @@ function getTemplateColumns({
         <TemplateNameCell
           row={ctx.row.original}
           onSelect={onSelect}
-          interactive={canManage}
+          interactive={canUpdate}
         />
       ),
     },
@@ -240,7 +246,7 @@ function getTemplateColumns({
       cell: (ctx) => <UpdatedAtCell row={ctx.row.original} />,
     },
   ];
-  if (canManage) {
+  if (canDelete) {
     cols.push({
       id: 'actions',
       header: '관리',
@@ -262,7 +268,10 @@ export default function NotificationTemplatesPage() {
   const { push: toast } = useToast();
   const setActions = useSystemAdminHeaderSetActions();
   const { session: rbacSession } = useRbacSession();
-  const canManageTemplates = rbacSession?.superAdmin === true;
+  const canCreate = canPermission(rbacSession, 'INBOX_TEMPLATE', 'CREATE');
+  const canUpdate = canPermission(rbacSession, 'INBOX_TEMPLATE', 'UPDATE');
+  const canDelete = canPermission(rbacSession, 'INBOX_TEMPLATE', 'DELETE');
+  const canExport = canPermission(rbacSession, 'INBOX_TEMPLATE', 'EXPORT_EXCEL');
   const [rows, setRows] = useState<readonly TemplateRow[]>([]);
   const [listError, setListError] = useState<string | null>(null);
   const [keyword, setKeyword] = useState('');
@@ -327,7 +336,7 @@ export default function NotificationTemplatesPage() {
 
   const deleteTemplate = useCallback(
     async (row: TemplateRow) => {
-      if (!canManageTemplates) return;
+      if (!canDelete) return;
       const ok = await confirmAction(
         `템플릿을 삭제하시겠습니까?\n대상: ${row.templateCode}`,
       );
@@ -366,7 +375,7 @@ export default function NotificationTemplatesPage() {
         setLoading(false);
       }
     },
-    [canManageTemplates, load, toast],
+    [canDelete, load, toast],
   );
 
   const onSelect = useCallback((row: TemplateRow) => {
@@ -388,9 +397,10 @@ export default function NotificationTemplatesPage() {
         loading,
         onDelete: (row) => void deleteTemplate(row),
         onSelect,
-        canManage: canManageTemplates,
+        canUpdate,
+        canDelete,
       }),
-    [canManageTemplates, deleteTemplate, loading, onSelect],
+    [canUpdate, canDelete, deleteTemplate, loading, onSelect],
   );
 
   const canSubmit = useMemo(() => {
@@ -408,7 +418,7 @@ export default function NotificationTemplatesPage() {
   }, []);
 
   useEffect(() => {
-    if (!canManageTemplates) {
+    if (!canExport) {
       setActions(null);
       return;
     }
@@ -426,7 +436,7 @@ export default function NotificationTemplatesPage() {
       </Button>,
     );
     return () => setActions(null);
-  }, [canManageTemplates, loading, setActions]);
+  }, [canExport, loading, setActions]);
 
   const openCreateModal = () => {
     setSelectedCode(null);
@@ -446,7 +456,7 @@ export default function NotificationTemplatesPage() {
         검색 초기화
       </Button>
     );
-  } else if (canManageTemplates) {
+  } else if (canCreate) {
     emptyAction = (
       <Button type="button" size="sm" onClick={openCreateModal}>
         템플릿 생성
@@ -459,7 +469,7 @@ export default function NotificationTemplatesPage() {
   };
 
   const submit = async () => {
-    if (!canManageTemplates) return;
+    if (!(isEditingMode ? canUpdate : canCreate)) return;
     if (!canSubmit) {
       if (duplicateCode) {
         toast({
@@ -516,13 +526,15 @@ export default function NotificationTemplatesPage() {
     }
   };
 
+  const canSaveCurrent = isEditingMode ? canUpdate : canCreate;
+
   return (
     <div className="flex w-full flex-col gap-4">
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-slate-900">
-              알림 템플릿 관리(최고 관리자)
+              알림 템플릿 관리
             </h2>
             <p className="mt-1 text-xs text-slate-500">
               인박스용 제목·본문과 별도로 메일 전용 템플릿을 둘 수 있습니다.
@@ -530,7 +542,7 @@ export default function NotificationTemplatesPage() {
               <span className="font-mono">${'{key}'}</span> 치환은 동일합니다.
             </p>
           </div>
-          {canManageTemplates ? (
+          {canCreate ? (
             <Button
               type="button"
               size="sm"
@@ -756,7 +768,7 @@ export default function NotificationTemplatesPage() {
           </div>
 
           <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-200 px-4 py-3">
-            {canManageTemplates ? (
+            {canCreate || canUpdate || canDelete ? (
               <>
                 <Button
                   type="button"
@@ -784,6 +796,7 @@ export default function NotificationTemplatesPage() {
                 >
                   초기화
                 </Button>
+                {canDelete ? (
                 <Button
                   type="button"
                   variant="destructive"
@@ -799,6 +812,8 @@ export default function NotificationTemplatesPage() {
                   <IconTrash />
                   삭제
                 </Button>
+                ) : null}
+                {canSaveCurrent ? (
                 <Button
                   type="button"
                   disabled={!canSubmit || loading}
@@ -806,6 +821,7 @@ export default function NotificationTemplatesPage() {
                 >
                   저장
                 </Button>
+                ) : null}
               </>
             ) : null}
           </div>

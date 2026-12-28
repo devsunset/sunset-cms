@@ -953,8 +953,6 @@ function GroupNavIcon({ name }: Readonly<{ name: ShellGroupIconKey }>) {
 type AdminLayoutProps = Readonly<{
   children: React.ReactNode;
   userLabel: string | null | undefined;
-  /** 라우트/헤딩용 역할명(JWT 등). 사이드바 메뉴는 RBAC 세션(DB)만 사용 */
-  userRole: string | null | undefined;
 }>;
 
 const SIDEBAR_COLLAPSED_KEY = 'cms-admin-sidebar-collapsed';
@@ -970,11 +968,7 @@ function SidebarToggleIcon({ collapsed }: Readonly<{ collapsed: boolean }>) {
 }
 
 /** `/admin` 레이아웃: 사이드바·헤더·메인 영역. */
-export function AdminLayout({
-  children,
-  userLabel,
-  userRole,
-}: AdminLayoutProps) {
+export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { session, loading, error } = useRbacSession();
@@ -1424,7 +1418,6 @@ export function AdminLayout({
             <AdminHeadingOverrideProvider>
               <div className="flex min-h-0 flex-1 flex-col">
                 <AdminRouteHeading
-                  userRole={userRole}
                   session={session}
                   loading={loading}
                   error={error}

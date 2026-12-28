@@ -859,8 +859,8 @@ CSP_MODE=report-only                   # CSP 모드 (report-only | enforce)
 
 ### 17.3 권한/UX 정책
 
-- `RBAC_ADMIN:READ` 없으면 화면 조회 불가
-- `RBAC_ADMIN:UPDATE` 없으면 실행 버튼 동작 차단
+- `SEARCH_INDEX:READ` 없으면 화면 조회 불가
+- `SEARCH_INDEX:UPDATE` 없으면 실행 버튼 동작 차단
 - 장시간 작업 고려:
   - 실행 중 버튼 비활성
   - 결과 요약 값으로 운영자 피드백 제공

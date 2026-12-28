@@ -33,9 +33,8 @@ import org.springframework.web.bind.annotation.RestController;
  * HTTP 요청을 받아 입력값을 확인하고 서비스 계층으로 위임하는 API 진입점이다.
  * 권한 정책(@PreAuthorize)과 응답 규약(ApiResponse) 적용 여부를 이 계층에서 명확히 드러낸다.
  *
- * 템플릿 관리 메뉴는 RBAC_ADMIN(SUPER_ADMIN만)이므로 생성·수정·삭제는
- * RBAC_ADMIN으로 제한한다. 조회는 콘텐츠 작성 화면의 유형 선택·템플릿 불러오기에서도
- * 쓰이므로 CONTENT READ를 유지한다.
+ * 템플릿 관리 메뉴와 같은 CONTENT_TEMPLATE 코드로 조회·생성·수정·삭제를 통일한다.
+ * 권한 부여 메뉴(매트릭스)에서 역할별로 위임·회수할 수 있다.
  */
 
 @Tag(name = "ContentTypes", description = "콘텐츠 유형(템플릿) 관리 API")
@@ -48,7 +47,7 @@ public class ContentTypesController {
     private final ContentTypesService contentTypesService;
 
     @Operation(summary = "콘텐츠 유형 목록")
-    @PreAuthorize("@perm.has('CONTENT','READ')")
+    @PreAuthorize("@perm.has('CONTENT_TEMPLATE','READ') or @perm.has('CONTENT','READ')")
     @GetMapping
     public ResponseEntity<ApiResponse<List<ContentTypesSummaryResponse>>> list(
             @RequestParam(value = "activeOnly", defaultValue = "false") boolean activeOnly,
@@ -63,14 +62,14 @@ public class ContentTypesController {
     }
 
     @Operation(summary = "콘텐츠 유형 상세(블록 포함)")
-    @PreAuthorize("@perm.has('CONTENT','READ')")
+    @PreAuthorize("@perm.has('CONTENT_TEMPLATE','READ') or @perm.has('CONTENT','READ')")
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<ContentTypesDetailResponse>> findById(@PathVariable @Positive Long id) {
         return ResponseEntity.ok(ApiResponse.ok(contentTypesService.findById(id)));
     }
 
     @Operation(summary = "콘텐츠 유형 생성")
-    @PreAuthorize("@perm.has('RBAC_ADMIN','CREATE')")
+    @PreAuthorize("@perm.has('CONTENT_TEMPLATE','CREATE')")
     @PostMapping
     public ResponseEntity<ApiResponse<ContentTypesDetailResponse>> create(
             @Valid @RequestBody ContentTypesCreateRequest request, Authentication authentication) {
@@ -79,7 +78,7 @@ public class ContentTypesController {
     }
 
     @Operation(summary = "콘텐츠 유형 수정")
-    @PreAuthorize("@perm.has('RBAC_ADMIN','UPDATE')")
+    @PreAuthorize("@perm.has('CONTENT_TEMPLATE','UPDATE')")
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<ContentTypesDetailResponse>> update(
             @PathVariable @Positive Long id,
@@ -92,7 +91,7 @@ public class ContentTypesController {
             summary = "콘텐츠 유형 삭제(초안만)",
             description = "DRAFT 상태인 유형만 행을 삭제(영구)합니다. ACTIVE·INACTIVE 는 편집 API로 상태를 변경하세요. "
                     + "콘텐츠가 참조 중이면 content_type_id 는 ON DELETE SET NULL 로 NULL 됩니다.")
-    @PreAuthorize("@perm.has('RBAC_ADMIN','DELETE')")
+    @PreAuthorize("@perm.has('CONTENT_TEMPLATE','DELETE')")
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteDraft(
             @PathVariable @Positive Long id, Authentication authentication) {

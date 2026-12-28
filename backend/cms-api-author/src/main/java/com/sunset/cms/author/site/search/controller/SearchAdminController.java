@@ -36,7 +36,7 @@ public class SearchAdminController {
 
     @Operation(summary = "전체 재색인 실행", description = "PUBLISHED 콘텐츠를 대상으로 Elasticsearch 전체 재색인을 실행한다.")
     @PostMapping("/reindex-all")
-    @PreAuthorize("@perm.has('RBAC_ADMIN','UPDATE')")
+    @PreAuthorize("@perm.has('SEARCH_INDEX','UPDATE')")
     public ResponseEntity<ApiResponse<SearchReindexRunResponse>> reindexAll(
             @RequestBody(required = false) SearchReindexRunRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {
@@ -47,7 +47,7 @@ public class SearchAdminController {
 
     @Operation(summary = "재색인 실행 이력 조회", description = "최근 재색인 실행 이력을 조회한다.")
     @GetMapping("/reindex-history")
-    @PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
+    @PreAuthorize("@perm.has('SEARCH_INDEX','READ')")
     public ResponseEntity<ApiResponse<List<SearchReindexHistoryRow>>> reindexHistory(
             @RequestParam(required = false) Integer limit) {
         return ResponseEntity.ok(ApiResponse.ok(searchAdminService.listHistory(limit)));

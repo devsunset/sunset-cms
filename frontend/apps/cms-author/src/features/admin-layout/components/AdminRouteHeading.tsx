@@ -12,7 +12,6 @@ import type { RbacSessionDto } from '@/features/system/rbac/types';
 import { cn,PageTitle } from '@sunset/ui';
 
 type AdminRouteHeadingProps = Readonly<{
-  userRole: string | null | undefined;
   session: RbacSessionDto | null;
   loading: boolean;
   error: boolean;
@@ -23,7 +22,7 @@ function isContentNumericEditPath(pathname: string): boolean {
   return /^\/admin\/contents\/\d+$/.test(pathname) || /^\/admin\/contents\/studio\/\d+$/.test(pathname);
 }
 
-export function AdminRouteHeading({ userRole, session, loading, error }: AdminRouteHeadingProps) {
+export function AdminRouteHeading({ session, loading, error }: AdminRouteHeadingProps) {
   const pathname = usePathname();
   const safePathname = pathname ?? '';
   const headerActionsSlot = useOptionalSystemAdminHeaderActionsSlot();
@@ -38,7 +37,8 @@ export function AdminRouteHeading({ userRole, session, loading, error }: AdminRo
     if (loading) {
       return null;
     }
-    const isSuper = userRole === 'SUPER_ADMIN';
+    // 폴백 제목 목록 선택용 표시 판단일 뿐 인가가 아니다. 백엔드 세션 플래그를 쓴다.
+    const isSuper = session?.superAdmin === true;
     if (session?.menus?.length) {
       const m = getAdminPageHeading(safePathname, session.menus, isSuper);
       if (m) {
@@ -49,7 +49,7 @@ export function AdminRouteHeading({ userRole, session, loading, error }: AdminRo
       return getAdminPageHeading(safePathname, null, isSuper);
     }
     return null;
-  }, [headingOverride, safePathname, session, loading, error, userRole]);
+  }, [headingOverride, safePathname, session, loading, error]);
 
   if (meta == null) {
     return null;

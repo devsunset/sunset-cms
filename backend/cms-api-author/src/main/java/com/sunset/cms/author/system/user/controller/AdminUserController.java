@@ -39,7 +39,7 @@ import java.util.List;
  * HTTP 요청을 받아 입력값을 확인하고 서비스 계층으로 위임하는 API 진입점이다.
  * 권한 정책(@PreAuthorize)과 응답 규약(ApiResponse) 적용 여부를 이 계층에서 명확히 드러낸다.
  */
-@Tag(name = "Admin users", description = "사용자 관리 목록 (SUPER_ADMIN)")
+@Tag(name = "Admin users", description = "사용자 관리 목록 (USER_ADMIN)")
 @RestController
 @RequestMapping("/api/admin/system/users")
 @Validated
@@ -49,16 +49,17 @@ public class AdminUserController {
     private final AdminUserService adminUserService;
     private final AdminPasswordResetService adminPasswordResetService;
 
-    @Operation(summary = "역할 선택 목록", description = "사용자 편집 시 역할 드롭다운 (최고 관리자 전용)")
+    @Operation(summary = "역할 선택 목록", description = "사용자 편집 시 역할 드롭다운 (USER_ADMIN·READ)")
     @GetMapping("/meta/roles")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('USER_ADMIN','READ')")
     public ResponseEntity<ApiResponse<List<AdminUserRoleOptionResponse>>> roleOptions() {
         return ResponseEntity.ok(ApiResponse.ok(adminUserService.listRoleOptions()));
     }
 
-    @Operation(summary = "부서 선택 목록", description = "사용자 등록/편집 부서 드롭다운 (USER_ADMIN·READ)")
+    // 본인 프로필 편집에서도 부서 드롭다운이 필요하므로 인증 사용자에게 연다(부서명 목록만).
+    @Operation(summary = "부서 선택 목록", description = "사용자 등록/편집·본인 프로필 부서 드롭다운 (인증 사용자)")
     @GetMapping("/meta/departments")
-    @PreAuthorize("@perm.has('USER_ADMIN','READ')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<List<AdminDepartmentOptionResponse>>> departmentOptions() {
         return ResponseEntity.ok(ApiResponse.ok(adminUserService.listDepartmentOptions()));
     }
@@ -74,9 +75,9 @@ public class AdminUserController {
         return ResponseEntity.ok(ApiResponse.ok(adminUserService.create(body, principal)));
     }
 
-    @Operation(summary = "사용자 상세", description = "본인 또는 최고 관리자만 조회 가능")
+    @Operation(summary = "사용자 상세", description = "본인·최고 관리자 또는 USER_ADMIN·READ 보유자만 조회 가능")
     @GetMapping("/{userId}")
-    @PreAuthorize("@perm.canAccessUser(#userId)")
+    @PreAuthorize("@perm.canAccessUser(#userId) or @perm.has('USER_ADMIN','READ')")
     public ResponseEntity<ApiResponse<AdminUserDetailResponse>> getByUserId(@PathVariable String userId) {
         return ResponseEntity.ok(ApiResponse.ok(adminUserService.getByUserId(userId)));
     }
@@ -85,7 +86,7 @@ public class AdminUserController {
             summary = "비밀번호 초기화(임시 발급)",
             description = "랜덤 임시 비밀번호로 갱신 후 변경 강제 플래그를 켜고 기존 세션을 무효화합니다. 메일 연동 전에는 로그 스텁만.")
     @PostMapping("/{userId}/password-reset")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('USER_ADMIN','UPDATE')")
     public ResponseEntity<ApiResponse<Void>> resetPassword(
             @PathVariable String userId, @AuthenticationPrincipal UserPrincipal principal) {
         adminPasswordResetService.resetPasswordForUser(userId, principal);
@@ -96,9 +97,9 @@ public class AdminUserController {
                                 + "평문 로그 모드가 켜진 경우 담당자 인박스에도 안내됩니다."));
     }
 
-    @Operation(summary = "사용자 정보 수정", description = "본인은 프로필 필드만, 최고 관리자는 역할·계정 상태 등 포함")
+    @Operation(summary = "사용자 정보 수정", description = "본인은 프로필 필드만, USER_ADMIN·UPDATE 보유자는 역할·계정 상태 등 포함(최고 관리자 계정·역할 부여는 최고 관리자만)")
     @PatchMapping("/{userId}")
-    @PreAuthorize("@perm.canAccessUser(#userId)")
+    @PreAuthorize("@perm.canAccessUser(#userId) or @perm.has('USER_ADMIN','UPDATE')")
     public ResponseEntity<ApiResponse<AdminUserDetailResponse>> patch(
             @PathVariable String userId,
             @Valid @RequestBody AdminUserPatchRequest body,
@@ -106,7 +107,7 @@ public class AdminUserController {
         return ResponseEntity.ok(ApiResponse.ok(adminUserService.patch(userId, body, principal)));
     }
 
-    @Operation(summary = "사용자 목록", description = "cms_user 기준 페이징·필터 조회 (SUPER_ADMIN만)")
+    @Operation(summary = "사용자 목록", description = "cms_user 기준 페이징·필터 조회 (USER_ADMIN·READ)")
     @GetMapping
     @PreAuthorize("@perm.has('USER_ADMIN','READ')")
     public ResponseEntity<ApiResponse<SearchResult<AdminUserListItemResponse>>> list(

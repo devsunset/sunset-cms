@@ -44,8 +44,8 @@ const HISTORY_LIMIT = 50;
 
 export default function SearchIndexPage() {
   const { session, loading: sessionLoading } = useRbacSession();
-  const canRead = canPermission(session, 'RBAC_ADMIN', 'READ');
-  const canUpdate = canPermission(session, 'RBAC_ADMIN', 'UPDATE');
+  const canRead = canPermission(session, 'SEARCH_INDEX', 'READ');
+  const canUpdate = canPermission(session, 'SEARCH_INDEX', 'UPDATE');
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [messageIsError, setMessageIsError] = useState(false);
@@ -125,7 +125,7 @@ export default function SearchIndexPage() {
     return <PermissionSessionLoading />;
   }
   if (!canRead) {
-    return <PermissionDenied resource="RBAC_ADMIN" message="조회 권한이 없습니다." />;
+    return <PermissionDenied resource="SEARCH_INDEX" message="조회 권한이 없습니다." />;
   }
 
   return (

@@ -4,7 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useTags } from '@/features/site/tags/hooks/useTags';
 import type { TagWriteRequest } from '@/features/site/tags/types';
-import { useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
 import { AdminScrollableModalCard } from '@/shared/components/AdminScrollableModalCard';
 import {
   FILTER_CONTROL_CLASS,
@@ -122,7 +125,9 @@ function renderTagFilterField(
 
 export default function TagsManagementPage() {
   const { session: rbacSession } = useRbacSession();
-  const canManage = rbacSession?.superAdmin === true;
+  const canCreate = canPermission(rbacSession, 'TAXONOMY', 'CREATE');
+  const canUpdate = canPermission(rbacSession, 'TAXONOMY', 'UPDATE');
+  const canDelete = canPermission(rbacSession, 'TAXONOMY', 'DELETE');
   const { push: toast } = useToast();
   const { fields, api } = useTags();
   const [rows, setRows] = useState<readonly Row[]>([]);
@@ -192,7 +197,7 @@ export default function TagsManagementPage() {
   };
 
   const submit = async () => {
-    if (!canManage) return;
+    if (!(editingId == null ? canCreate : canUpdate)) return;
     const ok = await confirmAction('태그 데이터를 저장하시겠습니까?');
     if (!ok) return;
     const keyword = (form.keyword ?? '').trim();
@@ -230,7 +235,7 @@ export default function TagsManagementPage() {
   };
 
   const remove = async (id: string) => {
-    if (!canManage) return;
+    if (!canDelete) return;
     const ok = await confirmAction(
       `태그 데이터를 삭제하시겠습니까?\n대상 ID: ${id}`,
     );
@@ -251,7 +256,7 @@ export default function TagsManagementPage() {
 
   const openEditModal = useCallback(
     (row: Row) => {
-      if (!canManage) return;
+      if (!canUpdate) return;
       const rowId = toDisplayText(row.id);
       setEditingId(rowId);
       setForm(
@@ -264,7 +269,7 @@ export default function TagsManagementPage() {
       );
       setFormModalOpen(true);
     },
-    [canManage, fields],
+    [canUpdate, fields],
   );
 
   const updateFilterDraft = useCallback((key: string, value: string) => {
@@ -306,7 +311,7 @@ export default function TagsManagementPage() {
           // NOSONAR
           if (fieldIndex !== 0)
             return toTagGridText(field.key, row.original[field.key]);
-          if (!canManage)
+          if (!canUpdate)
             return toTagGridText(field.key, row.original[field.key]);
           return (
             <button
@@ -322,7 +327,7 @@ export default function TagsManagementPage() {
         },
       })),
     ],
-    [canManage, fields, openEditModal, pageSize, safePage, total],
+    [canUpdate, fields, openEditModal, pageSize, safePage, total],
   );
 
   return (
@@ -363,7 +368,7 @@ export default function TagsManagementPage() {
             pageSize={pageSize}
             onPageSizeChange={setPageSize}
             rightSlot={
-              canManage ? (
+              canCreate ? (
                 <Button
                   type="button"
                   onClick={() => {
@@ -389,7 +394,7 @@ export default function TagsManagementPage() {
             emptyLabel="태그 데이터가 없습니다."
             emptyDescription="검색 조건을 바꾸거나 새로 등록해 보세요."
             emptyAction={
-              canManage ? (
+              canCreate ? (
                 <Button
                   type="button"
                   size="sm"
@@ -430,7 +435,7 @@ export default function TagsManagementPage() {
                 <IconRotateCcw className="mr-1" />
                 초기화
               </Button>
-              {editingId == null || !canManage ? null : (
+              {editingId == null || !canDelete ? null : (
                 <Button
                   type="button"
                   variant="destructive"
@@ -444,7 +449,7 @@ export default function TagsManagementPage() {
               <Button
                 type="button"
                 onClick={() => void submit()}
-                disabled={loading || !canManage}
+                disabled={loading || !(editingId == null ? canCreate : canUpdate)}
               >
                 <IconSave className="mr-1" />
                 저장

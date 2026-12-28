@@ -146,7 +146,7 @@ class RbacPermissionServiceTest {
 
         service.syncRolePermissionsFromMenuMatrix("EDITOR");
 
-        verify(rbacMapper).deleteRolePermissionsByRole("EDITOR");
+        verify(rbacMapper).deleteMenuRolePermissionsByRole("EDITOR");
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<RolePermissionBulkItemParams>> captor = ArgumentCaptor.forClass(List.class);
         verify(rbacMapper).insertRolePermissionsBulk(eq("EDITOR"), captor.capture());
@@ -165,7 +165,7 @@ class RbacPermissionServiceTest {
         assertThat(service.hasPermission("EDITOR", "CONTENT", "READ")).isTrue();
         service.syncRolePermissionsFromMenuMatrix("EDITOR");
 
-        verify(rbacMapper).deleteRolePermissionsByRole("EDITOR");
+        verify(rbacMapper).deleteMenuRolePermissionsByRole("EDITOR");
         verify(rbacMapper, never()).insertRolePermissionsBulk(eq("EDITOR"), anyList());
         // 동기화가 캐시를 무효화하므로 이후 판정은 DB를 다시 조회해 거부된다.
         assertThat(service.hasPermission("EDITOR", "CONTENT", "READ")).isFalse();

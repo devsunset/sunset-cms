@@ -41,28 +41,46 @@ export const QA_USERS: Record<string, QaUser> = {
     role: 'VIEWER',
   },
   'qa-active': { userId: 'qa-active', displayName: 'QA 중복로그인', role: 'EDITOR' },
+  // 권한 부여 메뉴에서 STATS를 회수한 VIEWER를 흉내 낸다(통계 메뉴·API 거부 검증).
+  'qa-limited': { userId: 'qa-limited', displayName: 'QA 제한 열람자', role: 'VIEWER' },
 };
 
-/** V1 시드 cms_role_permission 중 화면 검증에 필요한 부분집합 (역할별 실제 권한과 동일 방향) */
+/** V1+V9 시드 cms_role_permission 중 화면 검증에 필요한 부분집합 (역할별 실제 권한과 동일 방향) */
 const ROLE_PERMISSIONS: Record<string, string[]> = {
   SUPER_ADMIN: [],
   EDITOR: [
     'DASHBOARD:READ', 'CONTENT:READ', 'CONTENT:CREATE', 'CONTENT:UPDATE', 'CONTENT:DELETE',
     'CONTENT:EXPORT_EXCEL', 'INBOX:READ', 'ASSET:READ', 'ASSET:CREATE', 'ASSET_LIST:READ',
     'ASSET_TRASH:READ', 'ASSET_TRASH:UPDATE',
+    'STATS:READ',
+    'CONTENT_TEMPLATE:READ', 'CONTENT_TEMPLATE:CREATE', 'CONTENT_TEMPLATE:UPDATE', 'CONTENT_TEMPLATE:DELETE',
+    'CONTENT_DEPLOY:READ', 'CONTENT_DEPLOY:UPDATE',
+    'SITE_POST:READ', 'SITE_POST:CREATE', 'SITE_POST:UPDATE', 'SITE_POST:DELETE',
+    'SITE_POPUP:READ', 'SITE_BANNER:READ', 'SITE_AUTHOR:READ',
+    'TAXONOMY:READ', 'TAXONOMY:CREATE', 'TAXONOMY:UPDATE', 'TAXONOMY:DELETE',
+    'INBOX_TEMPLATE:READ', 'INBOX_TEMPLATE:CREATE', 'INBOX_TEMPLATE:UPDATE', 'INBOX_TEMPLATE:DELETE',
   ],
   REVIEWER: [
     'DASHBOARD:READ', 'CONTENT:READ', 'CONTENT:UPDATE', 'CONTENT:EXPORT_EXCEL',
     'INBOX:READ', 'ASSET:READ', 'ASSET_LIST:READ', 'ASSET_TRASH:READ',
+    'STATS:READ', 'CONTENT_TEMPLATE:READ', 'CONTENT_TEMPLATE:UPDATE',
+    'SITE_POST:READ', 'SITE_POPUP:READ', 'SITE_BANNER:READ', 'SITE_AUTHOR:READ',
   ],
   AUTHOR: [
     'DASHBOARD:READ', 'CONTENT:READ', 'CONTENT:CREATE', 'CONTENT:UPDATE', 'CONTENT:DELETE',
     'CONTENT:EXPORT_EXCEL', 'INBOX:READ', 'ASSET:READ', 'ASSET:CREATE', 'ASSET_LIST:READ',
     'ASSET_TRASH:READ',
+    'STATS:READ',
+    'CONTENT_TEMPLATE:READ', 'CONTENT_TEMPLATE:CREATE', 'CONTENT_TEMPLATE:UPDATE', 'CONTENT_TEMPLATE:DELETE',
+    'SITE_POST:READ', 'SITE_POST:CREATE', 'SITE_POST:UPDATE',
+    'SITE_POPUP:READ', 'SITE_BANNER:READ', 'SITE_AUTHOR:READ',
+    'TAXONOMY:READ', 'TAXONOMY:CREATE', 'TAXONOMY:UPDATE',
   ],
   VIEWER: [
     'DASHBOARD:READ', 'CONTENT:READ', 'CONTENT:EXPORT_EXCEL',
     'INBOX:READ', 'ASSET:READ', 'ASSET_LIST:READ',
+    'STATS:READ', 'CONTENT_TEMPLATE:READ',
+    'SITE_POST:READ', 'SITE_POPUP:READ', 'SITE_BANNER:READ', 'SITE_AUTHOR:READ',
   ],
 };
 
@@ -78,13 +96,15 @@ type MenuSeed = Readonly<{
   matchMode: string;
 }>;
 
-/** V1 시드 cms_menu 중 대표 메뉴 (라벨/href/resource는 시드와 동일) */
+/** V1+V9 시드 cms_menu 중 대표 메뉴 (라벨/href/resource는 시드와 동일) */
 const MENU_SEED: MenuSeed[] = [
   { groupLabel: '홈', groupSortOrder: 1, sortOrder: 1, label: '대시보드', href: '/admin', iconKey: 'home', resourceCode: 'DASHBOARD', requiredAction: 'READ', matchMode: 'EXACT' },
-  { groupLabel: '통계/데이터', groupSortOrder: 2, sortOrder: 1, label: '콘텐츠 현황 통계', href: '/admin/stats/content', iconKey: 'stats-content', resourceCode: 'RBAC_ADMIN', requiredAction: 'READ', matchMode: 'EXACT' },
+  { groupLabel: '통계/데이터', groupSortOrder: 2, sortOrder: 1, label: '콘텐츠 현황 통계', href: '/admin/stats/content', iconKey: 'stats-content', resourceCode: 'STATS', requiredAction: 'READ', matchMode: 'EXACT' },
   { groupLabel: '콘텐츠 관리', groupSortOrder: 3, sortOrder: 1, label: '콘텐츠 작성', href: '/admin/content/contents', iconKey: 'contents', resourceCode: 'CONTENT', requiredAction: 'READ', matchMode: 'PREFIX' },
   { groupLabel: '콘텐츠 관리', groupSortOrder: 3, sortOrder: 2, label: '콘텐츠 분류 관리', href: '/admin/content/taxonomy', iconKey: 'content-category', resourceCode: 'TAXONOMY', requiredAction: 'READ', matchMode: 'PREFIX' },
-  { groupLabel: '콘텐츠 관리', groupSortOrder: 3, sortOrder: 4, label: '콘텐츠 발행·취소 관리', href: '/admin/content/deploy', iconKey: 'deploy', resourceCode: 'RBAC_ADMIN', requiredAction: 'READ', matchMode: 'EXACT' },
+  { groupLabel: '콘텐츠 관리', groupSortOrder: 3, sortOrder: 4, label: '콘텐츠 발행·취소 관리', href: '/admin/content/deploy', iconKey: 'deploy', resourceCode: 'CONTENT_DEPLOY', requiredAction: 'READ', matchMode: 'EXACT' },
+  { groupLabel: '콘텐츠 관리', groupSortOrder: 3, sortOrder: 6, label: '콘텐츠 템플릿 관리', href: '/admin/content/types', iconKey: 'content-type', resourceCode: 'CONTENT_TEMPLATE', requiredAction: 'READ', matchMode: 'PREFIX' },
+  { groupLabel: '사이트 관리', groupSortOrder: 5, sortOrder: 1, label: '게시물 관리', href: '/admin/site/posts', iconKey: 'site-posts', resourceCode: 'SITE_POST', requiredAction: 'READ', matchMode: 'EXACT' },
   { groupLabel: '자산 관리', groupSortOrder: 4, sortOrder: 1, label: '자산 조회', href: '/admin/assets/list', iconKey: 'asset-list', resourceCode: 'ASSET_LIST', requiredAction: 'READ', matchMode: 'PREFIX' },
   { groupLabel: '자산 관리', groupSortOrder: 4, sortOrder: 2, label: '삭제 관리', href: '/admin/assets/trash', iconKey: 'asset-trash', resourceCode: 'ASSET_TRASH', requiredAction: 'READ', matchMode: 'PREFIX' },
   { groupLabel: '시스템 관리', groupSortOrder: 6, sortOrder: 1, label: '사용자 관리', href: '/admin/system/users', iconKey: 'users', resourceCode: 'USER_ADMIN', requiredAction: 'READ', matchMode: 'PREFIX' },
@@ -92,17 +112,28 @@ const MENU_SEED: MenuSeed[] = [
   { groupLabel: '시스템 관리', groupSortOrder: 6, sortOrder: 3, label: '권한 관리', href: '/admin/system/rbac/menus', iconKey: 'rbac', resourceCode: 'RBAC_ADMIN', requiredAction: 'READ', matchMode: 'PREFIX' },
 ];
 
-function menusForRole(role: string): MenuSeed[] {
-  if (role === 'SUPER_ADMIN') return MENU_SEED;
+/** 계정별 권한 회수 흉내: qa-limited는 STATS:READ가 회수된 VIEWER다. */
+const USER_PERMISSION_REMOVALS: Record<string, string[]> = {
+  'qa-limited': ['STATS:READ'],
+};
+
+function permissionKeysForUser(user: QaUser): string[] {
   // eslint-disable-next-line security/detect-object-injection -- QA 목의 고정 역할 맵 조회
-  const keys = new Set(ROLE_PERMISSIONS[role] ?? []);
+  const base = ROLE_PERMISSIONS[user.role] ?? [];
+  // eslint-disable-next-line security/detect-object-injection -- QA 목의 고정 계정 맵 조회
+  const removed = new Set(USER_PERMISSION_REMOVALS[user.userId] ?? []);
+  return base.filter((k) => !removed.has(k));
+}
+
+function menusForUser(user: QaUser): MenuSeed[] {
+  if (user.role === 'SUPER_ADMIN') return MENU_SEED;
+  const keys = new Set(permissionKeysForUser(user));
   return MENU_SEED.filter((m) => keys.has(`${m.resourceCode}:${m.requiredAction}`));
 }
 
-function canAccess(role: string, resource: string, action: string): boolean {
-  if (role === 'SUPER_ADMIN') return true;
-  // eslint-disable-next-line security/detect-object-injection -- QA 목의 고정 역할 맵 조회
-  return (ROLE_PERMISSIONS[role] ?? []).includes(`${resource}:${action}`);
+function canAccess(user: QaUser, resource: string, action: string): boolean {
+  if (user.role === 'SUPER_ADMIN') return true;
+  return permissionKeysForUser(user).includes(`${resource}:${action}`);
 }
 
 let mode: QaMode = 'normal';
@@ -301,7 +332,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 
   if (path === '/api/admin/system/rbac/session') {
     ok(res, {
-      menus: menusForRole(user.role).map((m, i) => ({
+      menus: menusForUser(user).map((m, i) => ({
         id: i + 1,
         ...m,
         description: '',
@@ -309,7 +340,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
         sidebarVisible: true,
         supportsExcelExport: false,
       })),
-      permissionKeys: ROLE_PERMISSIONS[user.role] ?? [],
+      permissionKeys: permissionKeysForUser(user),
       superAdmin: user.role === 'SUPER_ADMIN',
     });
     return;
@@ -333,7 +364,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   }
 
   if (path === '/api/admin/system/users' && method === 'GET') {
-    if (!canAccess(user.role, 'USER_ADMIN', 'READ')) {
+    if (!canAccess(user, 'USER_ADMIN', 'READ')) {
       fail(res, 403, 'AUTH-004', '접근 권한이 없습니다.');
       return;
     }
@@ -358,7 +389,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   }
 
   if (path === '/api/admin/system/users' && method === 'POST') {
-    if (!canAccess(user.role, 'USER_ADMIN', 'CREATE')) {
+    if (!canAccess(user, 'USER_ADMIN', 'CREATE')) {
       fail(res, 403, 'AUTH-004', '접근 권한이 없습니다.');
       return;
     }
@@ -417,7 +448,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
     return;
   }
   if ((path === '/api/content/contents' || path === '/api/admin/content/contents') && method === 'POST') {
-    if (!canAccess(user.role, 'CONTENT', 'CREATE')) {
+    if (!canAccess(user, 'CONTENT', 'CREATE')) {
       fail(res, 403, 'AUTH-004', '접근 권한이 없습니다.');
       return;
     }
@@ -427,19 +458,28 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 
   // 경로별 RBAC 거부 (실제 백엔드 @PreAuthorize와 동일 방향) — 직접 URL 접근 검증용.
   const pathResource: Array<[RegExp, string]> = [
-    // 통계 API·화면·메뉴 모두 RBAC_ADMIN:READ 기준이다.
-    [/^\/api\/admin\/stats\//, 'RBAC_ADMIN'],
+    // 메뉴·화면·API 모두 전용 권한 코드 기준이다(RBAC_ADMIN은 권한 관리 전용).
+    [/^\/api\/admin\/stats\//, 'STATS'],
     [/^\/api\/admin\/system\/users/, 'USER_ADMIN'],
     [/^\/api\/admin\/system\/requests/, 'ACCOUNT_REQUEST'],
+    [/^\/api\/admin\/system\/code/, 'COMMON_CODE'],
+    [/^\/api\/admin\/system\/templates/, 'INBOX_TEMPLATE'],
     [/^\/api\/admin\/system\//, 'RBAC_ADMIN'],
     [/^\/api\/admin\/content\/taxonomy/, 'TAXONOMY'],
-    [/^\/api\/admin\/content\/deploy/, 'RBAC_ADMIN'],
+    [/^\/api\/admin\/content\/deploy/, 'CONTENT_DEPLOY'],
+    [/^\/api\/content\/types/, 'CONTENT_TEMPLATE'],
     [/^\/api\/admin\/assets\/trash/, 'ASSET_TRASH'],
-    [/^\/api\/admin\/site\//, 'RBAC_ADMIN'],
+    [/^\/api\/admin\/site\/posts/, 'SITE_POST'],
+    [/^\/api\/admin\/site\/popups/, 'SITE_POPUP'],
+    [/^\/api\/admin\/site\/banners/, 'SITE_BANNER'],
+    [/^\/api\/admin\/site\/authors/, 'SITE_AUTHOR'],
+    [/^\/api\/admin\/site\/tags/, 'TAXONOMY'],
+    [/^\/api\/admin\/site\/cache/, 'SITE_CACHE'],
+    [/^\/api\/admin\/site\/search/, 'SEARCH_INDEX'],
     [/^\/api\/admin\/logs\//, 'AUDIT_LOG'],
   ];
   for (const [pattern, resource] of pathResource) {
-    if (pattern.test(path) && !canAccess(user.role, resource, 'READ')) {
+    if (pattern.test(path) && !canAccess(user, resource, 'READ')) {
       fail(res, 403, 'AUTH-004', '접근 권한이 없습니다.');
       return;
     }

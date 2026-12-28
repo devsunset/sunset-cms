@@ -957,6 +957,8 @@ export function useContentsPageModel() {
     () => nodeInputClassName(editingNodeDescendantsCount > 0),
     [editingNodeDescendantsCount],
   );
+  // 리프 모듈(개발 콘텐츠 구조 노드)은 시스템 구조 데이터라 전용 메뉴 권한이 없고
+  // 백엔드(SiteNodeService)도 최고 관리자만 허용한다. 역할 비교를 유지한다.
   const canManageLeafModule = authSession?.user?.role === 'SUPER_ADMIN';
 
   return {

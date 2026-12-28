@@ -36,7 +36,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 사용자 상세 조회·수정. 최고 관리자는 전 필드, 그 외에는 본인 프로필 필드만.
+ * 사용자 상세 조회·수정. 사용자 관리 권한(USER_ADMIN·UPDATE) 보유자는 전 필드,
+ * 그 외에는 본인 프로필 필드만. 최고 관리자 계정 수정과 SUPER_ADMIN 역할 부여는
+ * 최고 관리자만 할 수 있다(위임받은 관리자의 권한 상승 방지).
  */
 @Service
 /**
@@ -164,6 +166,9 @@ public class AdminUserService {
     public AdminUserDetailResponse create(AdminUserCreateRequest req, UserPrincipal editor) {
         if (editor == null || editor.userId() == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
+        }
+        if (!isSuperAdmin(editor) && "SUPER_ADMIN".equals(req.getRoleId())) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         String userId = validateCreateUserIdAndStatus(req);
         String emailNorm = validateCreateEmailForNewUser(req);
@@ -296,16 +301,23 @@ public class AdminUserService {
         requireEditor(editor);
         AdminUserDetailResponse existing = getByUserId(targetUserId);
         boolean superAdmin = isSuperAdmin(editor);
-        boolean becameActive = becameActiveByPatch(superAdmin, req, existing);
+        if (!superAdmin
+                && (("SUPER_ADMIN".equals(existing.getRoleId())
+                                && !targetUserId.equals(editor.userId()))
+                        || "SUPER_ADMIN".equals(req.getRoleId()))) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
+        }
+        boolean canManageUsers = superAdmin || hasUserAdminUpdate(editor);
+        boolean becameActive = becameActiveByPatch(canManageUsers, req, existing);
 
-        AdminUserUpdateParams p = buildPatchParams(targetUserId, req, editor, existing, superAdmin);
+        AdminUserUpdateParams p = buildPatchParams(targetUserId, req, editor, existing, canManageUsers);
         applyPatchUpdateIfNeeded(p);
 
         String resultUserId = resolveUserIdAfterUpdate(targetUserId, p);
         if (becameActive) {
             authMapper.resetFailedLoginCount(resultUserId);
         }
-        if (superAdmin && (req.getGroupIds() != null || req.getDefaultGroupId() != null)) {
+        if (canManageUsers && (req.getGroupIds() != null || req.getDefaultGroupId() != null)) {
             // 그룹 변경은 관리자 권한에서만 허용
             applyMemberships(resultUserId, req.getGroupIds(), req.getDefaultGroupId());
         }
@@ -320,6 +332,12 @@ public class AdminUserService {
 
     private static boolean isSuperAdmin(UserPrincipal editor) {
         return editor != null && ROLE_SUPER_ADMIN.equals(editor.role());
+    }
+
+    /** 역할 권한 또는 소속 그룹 추가 권한으로 USER_ADMIN·UPDATE를 보유했는지. */
+    private boolean hasUserAdminUpdate(UserPrincipal editor) {
+        return rbacPermissionService.hasPermission(editor.roleId(), "USER_ADMIN", "UPDATE")
+                || rbacPermissionService.hasGroupPermission(editor.userId(), "USER_ADMIN", "UPDATE");
     }
 
     private static boolean becameActiveByPatch(
@@ -340,14 +358,14 @@ public class AdminUserService {
             AdminUserPatchRequest req,
             UserPrincipal editor,
             AdminUserDetailResponse existing,
-            boolean superAdmin) {
+            boolean canManageUsers) {
         AdminUserUpdateParams p = new AdminUserUpdateParams();
         p.setLoginId(targetUserId);
         p.setUpdatedBy(editor.userId());
 
-        if (superAdmin) {
-            // SUPER_ADMIN은 계정/역할/상태/유효기간까지 수정 가능
-            applySuperAdminPatch(req, existing, p);
+        if (canManageUsers) {
+            // 사용자 관리 권한 보유자는 계정/역할/상태/유효기간까지 수정 가능
+            applyManagerPatch(req, existing, p);
         } else {
             // 일반 사용자는 본인 프로필 필드만 수정 가능
             applySelfPatch(req, p);
@@ -372,7 +390,7 @@ public class AdminUserService {
         return p != null && p.getUserId() != null ? p.getUserId() : targetUserId;
     }
 
-    private static String normalizeSuperAdminAccountStatus(String raw) {
+    private static String normalizeAccountStatus(String raw) {
         String s = raw.trim().toUpperCase(Locale.ROOT);
         if (s.isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "계정 상태가 비었습니다.");
@@ -413,7 +431,7 @@ public class AdminUserService {
         }
     }
 
-    private void applySuperAdminPatch(AdminUserPatchRequest req, AdminUserDetailResponse existing, AdminUserUpdateParams p) {
+    private void applyManagerPatch(AdminUserPatchRequest req, AdminUserDetailResponse existing, AdminUserUpdateParams p) {
         applySelfPatch(req, p);
         if (req.getUserId() != null) {
             String u = req.getUserId().trim();
@@ -426,7 +444,7 @@ public class AdminUserService {
             p.setUserId(u);
         }
         if (req.getAccountStatus() != null) {
-            p.setAccountStatus(normalizeSuperAdminAccountStatus(req.getAccountStatus()));
+            p.setAccountStatus(normalizeAccountStatus(req.getAccountStatus()));
         }
         if (req.getRoleId() != null) {
             if (cmsUserAdminMapper.countRoleById(req.getRoleId()) == 0) {

@@ -95,7 +95,7 @@ public class DeployController {
 
     @Operation(summary = "발행 결재 큐 요약", description = "요청 유형·기간·요청자명·콘텐츠 제목·승인자명·결재단계 검색 조건에 맞는 건을 상태별로 집계합니다(상태 필터는 적용하지 않음).")
     @GetMapping("/queue/summary")
-    @PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
+    @PreAuthorize("@perm.has('CONTENT_DEPLOY','READ')")
     public ResponseEntity<ApiResponse<DeployQueueSummaryResponse>> queueSummary(
             @RequestParam(required = false) String requestType,
             @RequestParam(required = false) String priority,
@@ -134,7 +134,7 @@ public class DeployController {
 
     @Operation(summary = "발행 결재 큐 목록", description = "전체 발행·발행 취소 신청을 검색합니다. 콘텐츠 제목·승인자명은 부분 일치로 필터합니다.")
     @GetMapping("/queue")
-    @PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
+    @PreAuthorize("@perm.has('CONTENT_DEPLOY','READ')")
     public ResponseEntity<ApiResponse<SearchResult<DeployListRow>>> queue(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
@@ -190,7 +190,7 @@ public class DeployController {
 
     @Operation(summary = "발행 결재 상세(단계·이력·액션 가능 여부)")
     @GetMapping("/{id:\\d+}")
-    @PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
+    @PreAuthorize("@perm.has('CONTENT_DEPLOY','READ')")
     public ResponseEntity<ApiResponse<DeployDetailResponse>> getDeployDetail(
             @PathVariable("id") long id,
             @AuthenticationPrincipal UserPrincipal principal
@@ -200,7 +200,7 @@ public class DeployController {
 
     @Operation(summary = "발행 결재 승인(현재 단계 결재자)")
     @PostMapping("/{id:\\d+}/approve")
-    @PreAuthorize("@perm.has('RBAC_ADMIN','UPDATE')")
+    @PreAuthorize("@perm.has('CONTENT_DEPLOY','UPDATE')")
     public ResponseEntity<ApiResponse<Void>> approveDeploy(
             @PathVariable("id") long id,
             @RequestBody(required = false) DeployApproveRequest body,
@@ -213,7 +213,7 @@ public class DeployController {
 
     @Operation(summary = "발행 결재 반려(현재 단계 결재자)")
     @PostMapping("/{id:\\d+}/reject")
-    @PreAuthorize("@perm.has('RBAC_ADMIN','UPDATE')")
+    @PreAuthorize("@perm.has('CONTENT_DEPLOY','UPDATE')")
     public ResponseEntity<ApiResponse<Void>> rejectDeploy(
             @PathVariable("id") long id,
             @Valid @RequestBody DeployRejectRequest body,

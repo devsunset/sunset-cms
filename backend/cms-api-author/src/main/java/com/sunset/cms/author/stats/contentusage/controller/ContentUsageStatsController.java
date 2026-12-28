@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin/stats/content-usage")
 @Validated
 @RequiredArgsConstructor
-@PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
+@PreAuthorize("@perm.has('STATS','READ')")
 public class ContentUsageStatsController {
 
     private final ContentUsageStatsService contentUsageStatsService;

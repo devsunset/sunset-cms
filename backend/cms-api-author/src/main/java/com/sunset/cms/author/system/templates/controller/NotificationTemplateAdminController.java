@@ -40,21 +40,21 @@ public class NotificationTemplateAdminController {
 
     @Operation(summary = "알림 템플릿 목록")
     @GetMapping
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('INBOX_TEMPLATE','READ')")
     public ResponseEntity<ApiResponse<List<NotificationTemplateRow>>> list() {
         return ResponseEntity.ok(ApiResponse.ok(notificationTemplateAdminService.list()));
     }
 
     @Operation(summary = "알림 템플릿 단건")
     @GetMapping("/{templateCode}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('INBOX_TEMPLATE','READ')")
     public ResponseEntity<ApiResponse<NotificationTemplateRow>> get(@PathVariable String templateCode) {
         return ResponseEntity.ok(ApiResponse.ok(notificationTemplateAdminService.get(templateCode)));
     }
 
     @Operation(summary = "알림 템플릿 생성/수정(upsert)")
     @PostMapping("/{templateCode}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('INBOX_TEMPLATE','CREATE')")
     public ResponseEntity<ApiResponse<Boolean>> upsert(
             @PathVariable String templateCode,
             @Valid @RequestBody NotificationTemplateUpsertRequest body,
@@ -64,7 +64,7 @@ public class NotificationTemplateAdminController {
 
     @Operation(summary = "알림 템플릿 수정(기존 템플릿 편집)")
     @PatchMapping("/{templateCode}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('INBOX_TEMPLATE','UPDATE')")
     public ResponseEntity<ApiResponse<Boolean>> update(
             @PathVariable String templateCode,
             @Valid @RequestBody NotificationTemplateUpsertRequest body,
@@ -74,7 +74,7 @@ public class NotificationTemplateAdminController {
 
     @Operation(summary = "알림 템플릿 수정(PUT 호환)")
     @PutMapping("/{templateCode}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('INBOX_TEMPLATE','UPDATE')")
     public ResponseEntity<ApiResponse<Boolean>> updatePut(
             @PathVariable String templateCode,
             @Valid @RequestBody NotificationTemplateUpsertRequest body,
@@ -84,7 +84,7 @@ public class NotificationTemplateAdminController {
 
     @Operation(summary = "알림 템플릿 삭제(미사용 정책)")
     @DeleteMapping("/{templateCode}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('INBOX_TEMPLATE','DELETE')")
     public ResponseEntity<ApiResponse<Boolean>> delete(
             @PathVariable String templateCode, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.ok(notificationTemplateAdminService.delete(templateCode, authentication)));

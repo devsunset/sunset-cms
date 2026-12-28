@@ -15,9 +15,9 @@
    전권이 설계 의도이며, 테이블 행은 그 표현일 뿐 제한 장치가 아니다.
 2. **영구 잠금 방지**: RBAC 관리 API(`RbacAdminController`) 자체가
    `@perm.has('RBAC_ADMIN', ...)`로 보호된다. 메뉴 매트릭스 저장 시
-   `syncRolePermissionsFromMenuMatrix`가 `cms_role_permission`을 메뉴 집계로 재작성하므로,
-   SUPER_ADMIN의 권한 행이 지워지면 권한을 되돌릴 API 자체에 접근할 수 없는 영구 잠금이 된다.
-   메뉴에 연결되지 않은 리소스 키는 매트릭스 동기화 한 번으로 사라질 수도 있다.
+   `syncRolePermissionsFromMenuMatrix`는 메뉴 `resource_code`에 해당하는 역할 권한만
+   재구성하고 메뉴 없는 코드(`ASSET`, `ASSET_DAM` 등)는 보존하지만, SUPER_ADMIN의
+   `RBAC_ADMIN` 행이 지워지면 권한을 되돌릴 API 자체에 접근할 수 없는 영구 잠금이 된다.
 3. **신규 리소스**: 코드에 새 `@perm.has('새리소스', ...)`가 추가돼도 시드/마이그레이션이
    따라오기 전에는 최고 관리자가 자기 시스템의 새 기능에서 거부되는 모순이 생긴다.
 4. **일관성**: `isSuperAdmin()`으로 보호되는 엔드포인트와 `canAccessUser()`는 이미 우회하는데
@@ -42,3 +42,36 @@
 - 다른 인스턴스나 DB 직접 변경은 최대 TTL(기본 60초) 안에 반영된다.
 - 권한 회수도 같은 규칙을 따른다. 즉시 회수가 필요하면 해당 인스턴스 재기동 또는
   매트릭스 재저장으로 무효화한다.
+
+## 전용 권한 코드와 기본 시드
+
+메뉴·라우트 게이트·버튼·API는 같은 전용 코드를 사용한다. `RBAC_ADMIN`은 권한 관리 메뉴
+전용이며, 아래 권한은 권한 부여 메뉴(`/admin/system/rbac/menus`)에서 역할별로 회수·재부여할 수 있다.
+재부여할 때는 메뉴 access 허용과 해당 action 허용을 모두 켜야 API 권한 키가 생성된다.
+통계 메뉴 3개는 `STATS` 코드를 공유하므로 회수·재부여 시 3개 메뉴를 함께 조정한다.
+
+| 코드 | 대상 | 기본 시드 |
+|---|---|---|
+| `STATS:READ` | 통계 3종, 콘텐츠별 조회수 | 전 역할 |
+| `CONTENT_TEMPLATE` R/C/U/D | 콘텐츠 템플릿 | EDITOR/AUTHOR 전체, REVIEWER READ·UPDATE, VIEWER READ, SUPER_ADMIN 전체 |
+| `COMMON_CODE` R/C/U | 공통코드 | SUPER_ADMIN만 기본, 위임 가능 |
+| `SITE_POST`, `SITE_POPUP`, `SITE_BANNER`, `SITE_AUTHOR` R/C/U/D | 게시물·팝업·배너·작성자 | EDITOR 전체, AUTHOR R/C/U, REVIEWER/VIEWER READ, SUPER_ADMIN 전체 |
+| `TAXONOMY` R/C/U/D | 태그 | EDITOR 전체, AUTHOR R/C/U, SUPER_ADMIN 전체 |
+| `INBOX_TEMPLATE` R/C/U/D, `EXPORT_EXCEL` | 인박스 템플릿·내보내기 | SUPER_ADMIN 전체, EDITOR R/C/U/D. 내보내기는 EDITOR 기본 시드 없음 |
+| `CONTENT_DEPLOY` R/U | 발행·취소 결재 큐 | SUPER_ADMIN/EDITOR |
+| `SITE_CACHE`, `SEARCH_INDEX` R/U | 캐시·검색 운영 | SUPER_ADMIN만 기본, 위임 가능 |
+| `ASSET_CATEGORY` R/C/U/D | 자산 분류와 자산 메타데이터 스키마 | 기존 SUPER_ADMIN CRUD 시드 유지 |
+
+자산 메타데이터 스키마는 전용 관리 화면이 없고 프론트는 resolve 조회만 사용하므로, 대응 메뉴가
+없는 전용 코드를 새로 만들지 않고 이미 메뉴가 있는 `ASSET_CATEGORY`로 통일했다. 전용 코드를
+만들면 매트릭스에서 표현할 수 없어 운영자가 위임·회수할 수 없기 때문이다.
+
+소비자 예외는 다음 두 가지다.
+
+- 공통코드 그룹 by-key/items 조회: 사용자 편집 화면의 그룹 드롭다운 때문에
+  `COMMON_CODE:READ or USER_ADMIN:READ`를 허용하고, 시스템 전용 행은 서비스가 숨긴다.
+- 사용자 부서 메타 조회: 본인 프로필 화면 소비자 때문에 인증 사용자에게 부서명 목록만 반환한다.
+
+Flyway V9가 기존 DB의 메뉴 `resource_code`, 기본 시드, 영향 메뉴 15개의 access/action 매트릭스를
+새 코드 기준으로 재계산한다. V1은 체크섬 검증 때문에 수정하지 않으며, 신규 설치도 V1부터 V9까지
+순차 적용되어 같은 최종 상태가 된다. 코드가 바뀌지 않은 메뉴의 관리자 조정값은 건드리지 않는다.

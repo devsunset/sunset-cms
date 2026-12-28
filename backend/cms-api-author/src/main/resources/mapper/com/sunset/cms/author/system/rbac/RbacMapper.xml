@@ -181,8 +181,13 @@
             allow_export = EXCLUDED.allow_export
     </insert>
 
-    <delete id="deleteRolePermissionsByRole">
-        DELETE FROM cms_role_permission WHERE role_id = #{roleId}
+    <!-- 매트릭스가 관리하는 메뉴 resource_code 권한만 지우고 다시 채운다.
+         메뉴 없는 코드(ASSET·ASSET_DAM·ASSET_EDIT·ASSET_VERSION·ASSET_COMPLIANCE 등)는
+         매트릭스 저장 한 번으로 사라지면 안 되므로 보존한다. -->
+    <delete id="deleteMenuRolePermissionsByRole">
+        DELETE FROM cms_role_permission
+        WHERE role_id = #{roleId}
+          AND resource_code IN (SELECT resource_code FROM cms_menu)
     </delete>
 
     <insert id="insertRolePermissionsBulk">

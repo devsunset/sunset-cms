@@ -11,7 +11,10 @@ import {
 import { PopupUpsertModal } from '@/features/site/popups/components/PopupUpsertModal';
 import { usePopups } from '@/features/site/popups/hooks/usePopups';
 import type { PopupWriteRequest } from '@/features/site/popups/types';
-import { useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
 import {
   FILTER_CONTROL_CLASS,
   TextField,
@@ -146,11 +149,11 @@ function PopupDataTableFieldCell(
     isFirst: boolean;
     row: Row;
     onOpenRow: (row: Row) => void;
-    canManage: boolean;
+    canUpdate: boolean;
   }>,
 ): ReactNode {
   const text = toPopupGridText(props.fieldKey, props.row[props.fieldKey]);
-  if (!props.isFirst || !props.canManage) {
+  if (!props.isFirst || !props.canUpdate) {
     return text;
   }
   return (
@@ -168,7 +171,7 @@ function createPopupDataFieldColumn(
   field: CrudField,
   fieldIndex: number,
   onOpenRow: (row: Row) => void,
-  canManage: boolean,
+  canUpdate: boolean,
   size: number,
   meta: SystemColumnDef<Row, unknown>['meta'],
 ): SystemColumnDef<Row, unknown> {
@@ -184,7 +187,7 @@ function createPopupDataFieldColumn(
         isFirst={fieldIndex === 0}
         row={info.row.original}
         onOpenRow={onOpenRow}
-        canManage={canManage}
+        canUpdate={canUpdate}
       />
     ),
   };
@@ -247,7 +250,9 @@ function renderPopupFilterField(
 
 export default function PopupsManagementPage() {
   const { session: rbacSession } = useRbacSession();
-  const canManage = rbacSession?.superAdmin === true;
+  const canCreate = canPermission(rbacSession, 'SITE_POPUP', 'CREATE');
+  const canUpdate = canPermission(rbacSession, 'SITE_POPUP', 'UPDATE');
+  const canDelete = canPermission(rbacSession, 'SITE_POPUP', 'DELETE');
   const { fields, api } = usePopups();
   const { push: toast } = useToast();
   const [rows, setRows] = useState<readonly Row[]>([]);
@@ -324,7 +329,7 @@ export default function PopupsManagementPage() {
   };
 
   const submit = async () => {
-    if (!canManage) return;
+    if (!(editingId == null ? canCreate : canUpdate)) return;
     const ok = await confirmAction('팝업 데이터를 저장하시겠습니까?');
     if (!ok) {
       return;
@@ -373,7 +378,7 @@ export default function PopupsManagementPage() {
   };
 
   const remove = async (id: string) => {
-    if (!canManage) return;
+    if (!canDelete) return;
     const ok = await confirmAction(
       `팝업 데이터를 삭제하시겠습니까?\n대상 ID: ${id}`,
     );
@@ -394,7 +399,7 @@ export default function PopupsManagementPage() {
 
   const openEditModal = useCallback(
     (row: Row) => {
-      if (!canManage) return;
+      if (!canUpdate) return;
       const rowId = toDisplayText(row.id);
       setEditingId(rowId);
       setForm(
@@ -407,7 +412,7 @@ export default function PopupsManagementPage() {
       );
       setFormModalOpen(true);
     },
-    [canManage, fields],
+    [canUpdate, fields],
   );
 
   const updateFilterDraft = useCallback((key: string, value: string) => {
@@ -451,7 +456,7 @@ export default function PopupsManagementPage() {
           field,
           fieldIndex,
           openEditModal,
-          canManage,
+          canUpdate,
           popupColumnSizeByKey[field.key] ?? 160,
           popupCenteredColumnKeys.has(field.key)
             ? { align: 'center' as const }
@@ -459,8 +464,10 @@ export default function PopupsManagementPage() {
         ),
       ),
     ],
-    [canManage, gridFields, openEditModal, pageSize, safePage, total],
+    [canUpdate, gridFields, openEditModal, pageSize, safePage, total],
   );
+
+  const canSubmitCurrent = editingId == null ? canCreate : canUpdate;
 
   return (
     <div className="flex flex-col gap-4">
@@ -499,7 +506,7 @@ export default function PopupsManagementPage() {
             pageSize={pageSize}
             onPageSizeChange={setPageSize}
             rightSlot={
-              canManage ? (
+              canCreate ? (
                 <Button
                   type="button"
                   onClick={() => {
@@ -525,7 +532,7 @@ export default function PopupsManagementPage() {
             emptyLabel="팝업 데이터가 없습니다."
             emptyDescription="검색 조건을 바꾸거나 새로 등록해 보세요."
             emptyAction={
-              canManage ? (
+              canCreate ? (
                 <Button
                   type="button"
                   size="sm"
@@ -555,9 +562,9 @@ export default function PopupsManagementPage() {
         setForm={setForm}
         loading={loading}
         onReset={reset}
-        onSubmit={canManage ? () => void submit() : () => {}}
+        onSubmit={canSubmitCurrent ? () => void submit() : () => {}}
         onRemove={
-          canManage && editingId != null ? () => void remove(editingId) : null
+          canDelete && editingId != null ? () => void remove(editingId) : null
         }
       />
     </div>

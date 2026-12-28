@@ -721,7 +721,7 @@ class ContentControllerTest {
 - 엔드포인트
   - `GET /api/admin/cache/publish/status` (Redis 활성 상태)
   - `POST /api/admin/site/cache/publish/flush` (scope별 무효화)
-- 권한: `@PreAuthorize("@perm.has('RBAC_ADMIN','UPDATE')")`
+- 권한: 상태·이력 조회는 `SITE_CACHE:READ`, flush는 `SITE_CACHE:UPDATE`
 
 ### 14.4 분산 환경(다중 인스턴스) 고려사항
 

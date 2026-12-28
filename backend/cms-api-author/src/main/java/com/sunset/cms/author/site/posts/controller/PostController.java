@@ -43,14 +43,14 @@ public class PostController {
 
     @Operation(summary = "게시물 그룹 목록 조회", description = "게시물 그룹 목록을 조회한다.")
     @GetMapping("/groups")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POST','READ')")
     public ResponseEntity<ApiResponse<List<PostGroupRow>>> listGroups() {
         return ResponseEntity.ok(ApiResponse.ok(postService.listGroups()));
     }
 
     @Operation(summary = "게시물 그룹 생성", description = "새 게시물 그룹을 생성한다.")
     @PostMapping("/groups")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POST','CREATE')")
     public ResponseEntity<ApiResponse<Boolean>> createGroup(
             @Valid @RequestBody PostGroupUpsertRequest body, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.ok(postService.createGroup(body, authentication)));
@@ -58,7 +58,7 @@ public class PostController {
 
     @Operation(summary = "게시물 그룹 수정", description = "기존 게시물 그룹을 수정한다.")
     @PutMapping("/groups/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POST','UPDATE')")
     public ResponseEntity<ApiResponse<Boolean>> updateGroup(
             @PathVariable @Positive long id,
             @Valid @RequestBody PostGroupUpsertRequest body,
@@ -68,14 +68,14 @@ public class PostController {
 
     @Operation(summary = "게시물 그룹 삭제", description = "게시물 그룹을 삭제한다.")
     @DeleteMapping("/groups/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POST','DELETE')")
     public ResponseEntity<ApiResponse<Boolean>> deleteGroup(@PathVariable @Positive long id) {
         return ResponseEntity.ok(ApiResponse.ok(postService.deleteGroup(id)));
     }
 
     @Operation(summary = "게시물 목록 조회", description = "조건으로 게시물 목록을 조회한다.")
     @GetMapping
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POST','READ')")
     public ResponseEntity<ApiResponse<List<PostRow>>> listPosts(
             @RequestParam(required = false) String groupCode,
             @RequestParam(required = false) String title,
@@ -89,14 +89,14 @@ public class PostController {
 
     @Operation(summary = "게시물 상세 조회", description = "게시물 ID로 상세 정보를 조회한다.")
     @GetMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POST','READ')")
     public ResponseEntity<ApiResponse<PostRow>> getPost(@PathVariable @Positive long id) {
         return ResponseEntity.ok(ApiResponse.ok(postService.getPost(id)));
     }
 
     @Operation(summary = "게시물 생성", description = "새 게시물을 생성한다.")
     @PostMapping
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POST','CREATE')")
     public ResponseEntity<ApiResponse<Boolean>> createPost(
             @Valid @RequestBody PostUpsertRequest body, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.ok(postService.createPost(body, authentication)));
@@ -104,7 +104,7 @@ public class PostController {
 
     @Operation(summary = "게시물 수정", description = "기존 게시물을 수정한다.")
     @PutMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POST','UPDATE')")
     public ResponseEntity<ApiResponse<Boolean>> updatePost(
             @PathVariable @Positive long id, @Valid @RequestBody PostUpsertRequest body, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.ok(postService.updatePost(id, body, authentication)));
@@ -112,14 +112,14 @@ public class PostController {
 
     @Operation(summary = "게시물 삭제", description = "게시물을 삭제한다.")
     @DeleteMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POST','DELETE')")
     public ResponseEntity<ApiResponse<Boolean>> deletePost(@PathVariable @Positive long id) {
         return ResponseEntity.ok(ApiResponse.ok(postService.deletePost(id)));
     }
 
     @Operation(summary = "게시물 조회수 증가", description = "게시물 조회수를 1 증가시킨다.")
     @PatchMapping("/{id}/view-count")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_POST','UPDATE')")
     public ResponseEntity<ApiResponse<Boolean>> incrementPostViewCount(@PathVariable @Positive long id) {
         return ResponseEntity.ok(ApiResponse.ok(postService.incrementPostViewCount(id)));
     }

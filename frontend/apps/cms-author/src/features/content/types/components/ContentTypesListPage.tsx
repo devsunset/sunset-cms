@@ -318,10 +318,10 @@ export default function ContentTypesListPage() {
   const setHeaderActions = useSystemAdminHeaderSetActions();
   const { session: rbacSession } = useRbacSession();
   /** POST `/api/admin/content/types` — 유형 신규 등록·블록 복제 등 */
-  const canCreate = canPermission(rbacSession, 'CONTENT', 'CREATE');
+  const canCreate = canPermission(rbacSession, 'CONTENT_TEMPLATE', 'CREATE');
   /** PUT `/api/admin/content/types/{id}` — 유형 수정 저장 */
-  const canUpdate = canPermission(rbacSession, 'CONTENT', 'UPDATE');
-  const canDelete = canPermission(rbacSession, 'CONTENT', 'DELETE');
+  const canUpdate = canPermission(rbacSession, 'CONTENT_TEMPLATE', 'UPDATE');
+  const canDelete = canPermission(rbacSession, 'CONTENT_TEMPLATE', 'DELETE');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');

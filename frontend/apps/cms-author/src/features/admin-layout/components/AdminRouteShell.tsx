@@ -16,12 +16,11 @@ const NO_SHELL_PREFIXES = ['/admin/content/contents/preview', '/admin/content/di
 type AdminRouteShellProps = Readonly<{
   children: ReactNode;
   userLabel?: string | null;
-  userRole?: string | null;
   /** 서버에서 미리 조회한 RBAC 세션. 쿼리 캐시 시딩용(조회 실패 시 null). */
   rbacSession?: RbacSessionDto | null;
 }>;
 
-export function AdminRouteShell({ children, userLabel, userRole, rbacSession }: AdminRouteShellProps) {
+export function AdminRouteShell({ children, userLabel, rbacSession }: AdminRouteShellProps) {
   const pathname = usePathname();
   const queryClient = useQueryClient();
 
@@ -52,7 +51,7 @@ export function AdminRouteShell({ children, userLabel, userRole, rbacSession }: 
   }
 
   return (
-    <AdminLayout userLabel={userLabel} userRole={userRole}>
+    <AdminLayout userLabel={userLabel}>
       {children}
     </AdminLayout>
   );

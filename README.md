@@ -410,7 +410,7 @@ SEO 공개 파일 4종(`sitemap.xml`, `robots.txt`, `llm.txt`, `ai.txt`)과 별�
 - **운영자 수동 무효화:** `cms-author`에 `캐시 운영` 메뉴 추가
   - API: `POST /api/admin/site/cache/publish/flush`
   - scope: `ALL | CONTENT_ONLY | MODULES_ONLY`
-  - 권한: `RBAC_ADMIN:UPDATE`
+  - 권한: `SITE_CACHE:UPDATE` (상태·이력 조회는 `SITE_CACHE:READ`)
   - Redis 활성 시 분산 rate-limit(1분 1회) 적용
 - **Redis 비활성 UX:** 메뉴는 유지하되, `캐시 운영` 화면에서 Redis 상태를 조회하여
   - `Redis 비활성` 배너 노출

@@ -54,8 +54,8 @@ const HISTORY_LIMIT = 50;
 
 export default function PublishCachePage() {
   const { session, loading: sessionLoading } = useRbacSession();
-  const canRead = canPermission(session, 'RBAC_ADMIN', 'READ');
-  const canUpdate = canPermission(session, 'RBAC_ADMIN', 'UPDATE');
+  const canRead = canPermission(session, 'SITE_CACHE', 'READ');
+  const canUpdate = canPermission(session, 'SITE_CACHE', 'UPDATE');
   const [scope, setScope] = useState<FlushScope>('ALL');
   const [reason, setReason] = useState('');
   const [running, setRunning] = useState(false);
@@ -128,7 +128,7 @@ export default function PublishCachePage() {
     return <PermissionSessionLoading />;
   }
   if (!canRead) {
-    return <PermissionDenied resource="RBAC_ADMIN" message="조회 권한이 없습니다." />;
+    return <PermissionDenied resource="SITE_CACHE" message="조회 권한이 없습니다." />;
   }
   const historyResultView = historyLoading ? (
     <LoadingState compact title="이력을 불러오는 중…" />

@@ -41,7 +41,7 @@ public class AuthorController {
 
     @Operation(summary = "저자 목록 조회", description = "조건으로 저자 목록을 조회한다.")
     @GetMapping
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_AUTHOR','READ')")
     public ResponseEntity<ApiResponse<List<AuthorRow>>> list(
             @RequestParam(required = false) String displayName,
             @RequestParam(required = false) String organization,
@@ -58,14 +58,14 @@ public class AuthorController {
 
     @Operation(summary = "저자 상세 조회", description = "저자 ID로 상세 정보를 조회한다.")
     @GetMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_AUTHOR','READ')")
     public ResponseEntity<ApiResponse<AuthorRow>> get(@PathVariable @Positive long id) {
         return ResponseEntity.ok(ApiResponse.ok(authorService.get(id)));
     }
 
     @Operation(summary = "저자 생성", description = "새 저자를 생성한다.")
     @PostMapping
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_AUTHOR','CREATE')")
     public ResponseEntity<ApiResponse<Boolean>> create(
             @Valid @RequestBody AuthorUpsertRequest body, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.ok(authorService.create(body, authentication)));
@@ -73,7 +73,7 @@ public class AuthorController {
 
     @Operation(summary = "저자 수정", description = "기존 저자를 수정한다.")
     @PutMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_AUTHOR','UPDATE')")
     public ResponseEntity<ApiResponse<Boolean>> update(
             @PathVariable @Positive long id, @Valid @RequestBody AuthorUpsertRequest body, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.ok(authorService.update(id, body, authentication)));
@@ -81,14 +81,14 @@ public class AuthorController {
 
     @Operation(summary = "저자 삭제", description = "저자를 삭제한다.")
     @DeleteMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_AUTHOR','DELETE')")
     public ResponseEntity<ApiResponse<Boolean>> delete(@PathVariable @Positive long id) {
         return ResponseEntity.ok(ApiResponse.ok(authorService.delete(id)));
     }
 
     @Operation(summary = "저자 매핑 게시물 조회", description = "저자와 매핑된 게시물 목록을 조회한다.")
     @GetMapping("/{id}/posts")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_AUTHOR','READ')")
     public ResponseEntity<ApiResponse<List<AuthorMappedPostRow>>> listMappedPosts(@PathVariable @Positive long id) {
         return ResponseEntity.ok(ApiResponse.ok(authorService.listMappedPosts(id)));
     }

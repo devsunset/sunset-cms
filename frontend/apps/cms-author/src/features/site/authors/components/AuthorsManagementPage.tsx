@@ -12,7 +12,10 @@ import {
 
 import { useAuthors } from '@/features/site/authors/hooks/useAuthors';
 import type { AuthorWriteRequest } from '@/features/site/authors/types';
-import { useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
 import { AdminImageAssetPickerModal } from '@/shared/components/admin-pickers/AdminImageAssetPickerModal';
 import { AdminScrollableModalCard } from '@/shared/components/AdminScrollableModalCard';
 import {
@@ -242,7 +245,9 @@ function renderAuthorFieldControl(
 
 export default function AuthorsManagementPage() {
   const { session: rbacSession } = useRbacSession();
-  const canManage = rbacSession?.superAdmin === true;
+  const canCreate = canPermission(rbacSession, 'SITE_AUTHOR', 'CREATE');
+  const canUpdate = canPermission(rbacSession, 'SITE_AUTHOR', 'UPDATE');
+  const canDelete = canPermission(rbacSession, 'SITE_AUTHOR', 'DELETE');
   const { push: toast } = useToast();
   const { fields, api, mappedPosts, loadMappedPosts } = useAuthors();
   const [rows, setRows] = useState<readonly Row[]>([]);
@@ -315,7 +320,7 @@ export default function AuthorsManagementPage() {
   };
 
   const submit = async () => {
-    if (!canManage) return;
+    if (!(editingId == null ? canCreate : canUpdate)) return;
     const ok = await confirmAction('작성자 데이터를 저장하시겠습니까?');
     if (!ok) return;
     const displayName = (form.displayName ?? '').trim();
@@ -360,7 +365,7 @@ export default function AuthorsManagementPage() {
   };
 
   const remove = async (id: string) => {
-    if (!canManage) return;
+    if (!canDelete) return;
     const ok = await confirmAction(
       `작성자 데이터를 삭제하시겠습니까?\n대상 ID: ${id}`,
     );
@@ -395,7 +400,7 @@ export default function AuthorsManagementPage() {
 
   const openEditModal = useCallback(
     (row: Row) => {
-      if (!canManage) return;
+      if (!canUpdate) return;
       const rowId = toDisplayText(row.id);
       setEditingId(rowId);
       setForm(
@@ -408,7 +413,7 @@ export default function AuthorsManagementPage() {
       );
       setFormModalOpen(true);
     },
-    [canManage, fields],
+    [canUpdate, fields],
   );
 
   const updateFilterDraft = useCallback((key: string, value: string) => {
@@ -458,7 +463,7 @@ export default function AuthorsManagementPage() {
           // NOSONAR
           if (fieldIndex !== 0)
             return toAuthorGridText(field.key, row.original[field.key]);
-          if (!canManage)
+          if (!canUpdate)
             return toAuthorGridText(field.key, row.original[field.key]);
           return (
             <button
@@ -474,7 +479,7 @@ export default function AuthorsManagementPage() {
         },
       })),
     ],
-    [canManage, gridFields, openEditModal, pageSize, safePage, total],
+    [canUpdate, gridFields, openEditModal, pageSize, safePage, total],
   );
 
   return (
@@ -514,7 +519,7 @@ export default function AuthorsManagementPage() {
             pageSize={pageSize}
             onPageSizeChange={setPageSize}
             rightSlot={
-              canManage ? (
+              canCreate ? (
                 <Button
                   type="button"
                   onClick={() => {
@@ -540,7 +545,7 @@ export default function AuthorsManagementPage() {
             emptyLabel="작성자 데이터가 없습니다."
             emptyDescription="검색 조건을 바꾸거나 새로 등록해 보세요."
             emptyAction={
-              canManage ? (
+              canCreate ? (
                 <Button
                   type="button"
                   size="sm"
@@ -594,7 +599,7 @@ export default function AuthorsManagementPage() {
                 <IconRotateCcw className="mr-1" />
                 초기화
               </Button>
-              {editingId == null || !canManage ? null : (
+              {editingId == null || !canDelete ? null : (
                 <Button
                   type="button"
                   variant="destructive"
@@ -608,7 +613,7 @@ export default function AuthorsManagementPage() {
               <Button
                 type="button"
                 onClick={() => void submit()}
-                disabled={loading || !canManage}
+                disabled={loading || !(editingId == null ? canCreate : canUpdate)}
               >
                 <IconSave className="mr-1" />
                 저장

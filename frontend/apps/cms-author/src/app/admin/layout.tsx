@@ -27,7 +27,6 @@ export default async function AdminRootLayout({ children }: AdminRootLayoutProps
   return (
     <AdminRouteShell
       userLabel={session.user?.name}
-      userRole={session.user?.role ?? null}
       rbacSession={rbacSession}
     >
       {children}

@@ -41,7 +41,7 @@ public class BannerController {
 
     @Operation(summary = "배너 목록 조회", description = "조건으로 배너 목록을 조회한다.")
     @GetMapping
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_BANNER','READ')")
     public ResponseEntity<ApiResponse<List<BannerRow>>> list(
             @RequestParam(required = false) String title,
             @RequestParam(required = false) String placementCode,
@@ -61,14 +61,14 @@ public class BannerController {
 
     @Operation(summary = "배너 상세 조회", description = "배너 ID로 상세 정보를 조회한다.")
     @GetMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_BANNER','READ')")
     public ResponseEntity<ApiResponse<BannerRow>> get(@PathVariable @Positive long id) {
         return ResponseEntity.ok(ApiResponse.ok(bannerService.get(id)));
     }
 
     @Operation(summary = "배너 생성", description = "새 배너를 생성한다.")
     @PostMapping
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_BANNER','CREATE')")
     public ResponseEntity<ApiResponse<Boolean>> create(
             @Valid @RequestBody BannerUpsertRequest body, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.ok(bannerService.create(body, authentication)));
@@ -76,7 +76,7 @@ public class BannerController {
 
     @Operation(summary = "배너 수정", description = "기존 배너를 수정한다.")
     @PutMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_BANNER','UPDATE')")
     public ResponseEntity<ApiResponse<Boolean>> update(
             @PathVariable @Positive long id, @Valid @RequestBody BannerUpsertRequest body, Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.ok(bannerService.update(id, body, authentication)));
@@ -84,7 +84,7 @@ public class BannerController {
 
     @Operation(summary = "배너 삭제", description = "배너를 삭제한다.")
     @DeleteMapping("/{id}")
-    @PreAuthorize("@perm.isSuperAdmin()")
+    @PreAuthorize("@perm.has('SITE_BANNER','DELETE')")
     public ResponseEntity<ApiResponse<Boolean>> delete(@PathVariable @Positive long id) {
         return ResponseEntity.ok(ApiResponse.ok(bannerService.delete(id)));
     }

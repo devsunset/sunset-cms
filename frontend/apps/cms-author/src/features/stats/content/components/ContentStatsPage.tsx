@@ -459,7 +459,7 @@ export function ContentStatsPage() {
 
   if (!canRead) {
     return (
-      <PermissionDenied resource="RBAC_ADMIN" message="통계 조회 권한이 없습니다." />
+      <PermissionDenied resource="STATS" message="통계 조회 권한이 없습니다." />
     );
   }
 

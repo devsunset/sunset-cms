@@ -1,8 +1,8 @@
 # API 전수 감사 (8단계 최종 QA)
 
-- 기준: 공개 저장소 `devsunset/sunset-cms` main `6b48d6e` 로컬 작업본. 컨트롤러 49개(author 42, publish 7)를
-  정적으로 전수 추출했다. **CI 첫 실행 전이므로 실행 검증은 미검증**이며, 아래 스크립트가 CI integration
-  잡에서 처음 실행된다.
+- 기준: 공개 저장소 `devsunset/sunset-cms` main `ad5773e`에서 권한 정책 정정을 적용한 작업본이다.
+  컨트롤러 51개(author 44, publish 7)의 `@PreAuthorize`를 핸들러 기준으로 다시 대조했다.
+  실행 검증은 CI integration 잡의 `qa-api.sh` 결과를 기준으로 한다.
 - 규모: 엔드포인트 **246개** (author 229, publish 17; GET 123, POST 75, PUT 16, PATCH 14, DELETE 18).
   인증+권한 220, 공개 21, 서명 토큰 2, publish SUPER_ADMIN 필터 3.
 - 권한 표기는 `@PreAuthorize` 원문이다. 공개/토큰/필터 항목은 `SecurityConfig` 필터 체인 규칙
@@ -16,11 +16,13 @@
 |---|---|---|
 | 미인증 | 인증+권한 220 + publish SUPER_ADMIN 3 | 401/403 |
 | 미인증 | 공개 21 + 토큰 2 | 401/403/500 아님 (공개 조회 200/404, 빈 본문 400, 토큰 오류 400 계열). 단 `/api/search`는 ES 부재 시 명시적 500(SEARCH-001)이 알려진 기대값 |
-| 권한 부족 | VIEWER 거부 165개 | 쓰기는 400(검증 선행)/403, 조회는 403. 유효 본문 큐레이션 케이스는 403 정확히 |
-| 권한 허용 | VIEWER 허용 55개 조회 | 403/500 아님 |
+| 권한 부족 | VIEWER 거부 154개 | 쓰기는 400(검증 선행)/403, 조회는 403. 유효 본문 큐레이션 케이스는 403 정확히 |
+| 권한 허용 | VIEWER 허용 66개 | 403/500 아님 |
 | 정상 조회 | 관리자 GET 전수(목록은 200 정확히, 단건은 200/404) | 401/403/500 아님 |
 | 잘못된 입력 | 본문 있는 쓰기 83개에 `{}`·깨진 JSON, 숫자 경로변수에 `abc`, 필수 쿼리 누락, 너무 긴 값·스크립트 주입 큐레이션 | 400 계열(또는 대상 없음 404/409), 500이면 실패 |
 | 정상 쓰기 | 생성→조회→삭제 큐레이션(분류·공통코드·태그·배너·팝업·저자·게시물·콘텐츠타입·사이트노드·자산·메타데이터 스키마·인용·템플릿·사용자·계정신청 등) | 200/201 |
+| 실무 역할 | AUTHOR 통계 3종·콘텐츠별 조회수 조회, 콘텐츠 템플릿 생성→수정→삭제 | 200/201 |
+| 권한 부여 메뉴 | RBAC 관리 API로 VIEWER의 `STATS:READ` 회수 후 통계 메뉴 미노출·API 403, 재부여 후 메뉴 노출·API 200. 재부여 시 통계 메뉴 3개의 access와 READ action을 모두 켠다 | 회수·재부여가 세션 메뉴와 API에 실제 반영 |
 
 미검증(사유 명시, 스크립트에도 `KNOWN`으로 기록):
 
@@ -84,7 +86,7 @@ main `04e81c2` CI: core E2E failures=0, qa-api pass=964/fail=7/known=6. 기대�
 | 깨진 JSON 거부 401 (`POST /api/public/account-requests`, `POST /api/content/contents/hits`) | 두 엔드포인트 모두 공개가 맞다(`SecurityConfig` permitAll / publish `allow-public-content-read=true`, 빈 본문 `{}`는 400 통과). 깨진 JSON만 `JsonBodyXssFilter`가 `sendError(400)`을 호출해 ERROR 디스패치가 `/error`에서 `anyRequest().authenticated()`에 걸려 원래 400이 401(AUTH-001)로 가려졌다 | 코드: `SecurityConfig`에 `dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()` 추가(CRLF/SQLi 필터의 `sendError`도 같은 가림 방지) + `JsonBodyXssFilter`가 표준 `ApiResponse`(COM-002) 본문으로 직접 400 반환. 기대값 400 유지 |
 | 태그 병합 500 | 병합이 출발 태그를 하드 삭제한 뒤 `cms_tag_merge_history`에 이력을 넣는데, 이력 FK가 `ON DELETE RESTRICT`라 FK 위반. 순서를 바꿔도 출발 태그 삭제가 막히고, 대상 태그도 이력 때문에 삭제할 수 없는 구조였다 | 코드: Flyway `V5`에서 이력에 출발/대상 키워드 스냅샷 컬럼 추가·백필, FK를 `ON DELETE SET NULL`(ID nullable)로 변경. 서비스는 이력(스냅샷 포함)을 먼저 남기고 출발 태그를 삭제한다. 감사 기록은 키워드로 유지되고 태그 삭제가 이력에 막히지 않는다 |
 
-CI 재실행 전이므로 위 수정 후 qa-api 통과 여부는 미검증이다(로컬에 Java가 없어 컴파일도 CI 확인 필요).
+위 항목은 과거 실행에서 발견된 결함의 처리 기록이다. 권한 정책 정정 후의 통과 여부는 해당 커밋의 CI integration 결과로 확인한다.
 
 ## 엔드포인트 전수 목록
 
@@ -100,14 +102,14 @@ CI 재실행 전이므로 위 수정 후 qa-api 통과 여부는 미검증이다
 | author | POST | `/api/assets/{id}/versions/upload-url` | 인증+권한 | `@perm.has('ASSET_VERSION','CREATE')` | AssetController.createVersionUploadUrl |
 | author | POST | `/api/assets/{id}/versions/complete` | 인증+권한 | `@perm.has('ASSET_VERSION','CREATE')` | AssetController.completeVersionUpload |
 | author | POST | `/api/assets/{id}/versions/{versionNo}/make-current` | 인증+권한 | `@perm.has('ASSET_VERSION','UPDATE')` | AssetController.makeCurrent |
-| author | GET | `/api/assets/metadata-schemas` | 인증+권한 | `@perm.isSuperAdmin()` | AssetController.listMetadataSchemas |
-| author | GET | `/api/assets/metadata-schemas/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | AssetController.getMetadataSchema |
-| author | POST | `/api/assets/metadata-schemas` | 인증+권한 | `@perm.isSuperAdmin()` | AssetController.createMetadataSchema |
-| author | PATCH | `/api/assets/metadata-schemas/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | AssetController.updateMetadataSchema |
-| author | DELETE | `/api/assets/metadata-schemas/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | AssetController.deleteMetadataSchema |
-| author | POST | `/api/assets/metadata-schemas/{schemaId}/fields` | 인증+권한 | `@perm.isSuperAdmin()` | AssetController.createMetadataField |
-| author | PATCH | `/api/assets/metadata-schemas/{schemaId}/fields/{fieldId}` | 인증+권한 | `@perm.isSuperAdmin()` | AssetController.updateMetadataField |
-| author | DELETE | `/api/assets/metadata-schemas/{schemaId}/fields/{fieldId}` | 인증+권한 | `@perm.isSuperAdmin()` | AssetController.deleteMetadataField |
+| author | GET | `/api/assets/metadata-schemas` | 인증+권한 | `@perm.has('ASSET_CATEGORY','READ')` | AssetController.listMetadataSchemas |
+| author | GET | `/api/assets/metadata-schemas/{id}` | 인증+권한 | `@perm.has('ASSET_CATEGORY','READ')` | AssetController.getMetadataSchema |
+| author | POST | `/api/assets/metadata-schemas` | 인증+권한 | `@perm.has('ASSET_CATEGORY','CREATE')` | AssetController.createMetadataSchema |
+| author | PATCH | `/api/assets/metadata-schemas/{id}` | 인증+권한 | `@perm.has('ASSET_CATEGORY','UPDATE')` | AssetController.updateMetadataSchema |
+| author | DELETE | `/api/assets/metadata-schemas/{id}` | 인증+권한 | `@perm.has('ASSET_CATEGORY','DELETE')` | AssetController.deleteMetadataSchema |
+| author | POST | `/api/assets/metadata-schemas/{schemaId}/fields` | 인증+권한 | `@perm.has('ASSET_CATEGORY','CREATE')` | AssetController.createMetadataField |
+| author | PATCH | `/api/assets/metadata-schemas/{schemaId}/fields/{fieldId}` | 인증+권한 | `@perm.has('ASSET_CATEGORY','UPDATE')` | AssetController.updateMetadataField |
+| author | DELETE | `/api/assets/metadata-schemas/{schemaId}/fields/{fieldId}` | 인증+권한 | `@perm.has('ASSET_CATEGORY','DELETE')` | AssetController.deleteMetadataField |
 | author | GET | `/api/assets` | 인증+권한 | `@perm.has('ASSET_LIST','READ')` | AssetController.list |
 | author | GET | `/api/assets/facets` | 인증+권한 | `@perm.has('ASSET_LIST','READ')` | AssetController.facets |
 | author | POST | `/api/assets` | 인증+권한 | `@perm.has('ASSET_EDIT','CREATE')` | AssetController.create |
@@ -117,8 +119,8 @@ CI 재실행 전이므로 위 수정 후 qa-api 통과 여부는 미검증이다
 | author | GET | `/api/assets/{id}/renditions/{variant:.+}` | 인증+권한 | `@perm.has('ASSET_LIST','READ')` | AssetController.redirectToRendition |
 | author | PATCH | `/api/assets/{id}` | 인증+권한 | `@perm.has('ASSET_EDIT','UPDATE')` | AssetController.update |
 | author | POST | `/api/assets/{id}/workflow/submit` | 인증+권한 | `@perm.has('ASSET_EDIT','UPDATE')` | AssetController.submitWorkflow |
-| author | POST | `/api/assets/{id}/workflow/approve` | 인증+권한 | `@perm.has('ASSET_COMPLIANCE','UPDATE') or @perm.isSuperAdmin()` | AssetController.approveWorkflow |
-| author | POST | `/api/assets/{id}/workflow/reject` | 인증+권한 | `@perm.has('ASSET_COMPLIANCE','UPDATE') or @perm.isSuperAdmin()` | AssetController.rejectWorkflow |
+| author | POST | `/api/assets/{id}/workflow/approve` | 인증+권한 | `@perm.has('ASSET_COMPLIANCE','UPDATE')` | AssetController.approveWorkflow |
+| author | POST | `/api/assets/{id}/workflow/reject` | 인증+권한 | `@perm.has('ASSET_COMPLIANCE','UPDATE')` | AssetController.rejectWorkflow |
 | author | POST | `/api/assets/{id}/workflow/withdraw` | 인증+권한 | `@perm.has('ASSET_EDIT','UPDATE')` | AssetController.withdrawWorkflow |
 | author | GET | `/api/assets/{id}/workflow/logs` | 인증+권한 | `@perm.has('ASSET_LIST','READ')` | AssetController.workflowLogs |
 | author | GET | `/api/assets/export` | 인증+권한 | `@perm.has('ASSET_LIST','EXPORT_EXCEL')` | AssetController.exportXlsx |
@@ -170,12 +172,12 @@ CI 재실행 전이므로 위 수정 후 qa-api 통과 여부는 미검증이다
 | author | POST | `/api/admin/content/deploy/requests/by-content` | 인증+권한 | `@perm.has('CONTENT','READ')` | DeployController.latestRequestsByContent |
 | author | POST | `/api/admin/content/deploy` | 인증+권한 | `@perm.has('CONTENT','UPDATE')` | DeployController.create |
 | author | GET | `/api/admin/content/deploy` | 인증+권한 | `@perm.has('CONTENT','READ')` | DeployController.listMyRequested |
-| author | GET | `/api/admin/content/deploy/queue/summary` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | DeployController.queueSummary |
-| author | GET | `/api/admin/content/deploy/queue` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | DeployController.queue |
+| author | GET | `/api/admin/content/deploy/queue/summary` | 인증+권한 | `@perm.has('CONTENT_DEPLOY','READ')` | DeployController.queueSummary |
+| author | GET | `/api/admin/content/deploy/queue` | 인증+권한 | `@perm.has('CONTENT_DEPLOY','READ')` | DeployController.queue |
 | author | POST | `/api/admin/content/deploy/{id}/cancel` | 인증+권한 | `@perm.has('CONTENT','UPDATE')` | DeployController.cancelMyRequest |
-| author | GET | `/api/admin/content/deploy/{id:\\d+}` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | DeployController.getDeployDetail |
-| author | POST | `/api/admin/content/deploy/{id:\\d+}/approve` | 인증+권한 | `@perm.has('RBAC_ADMIN','UPDATE')` | DeployController.approveDeploy |
-| author | POST | `/api/admin/content/deploy/{id:\\d+}/reject` | 인증+권한 | `@perm.has('RBAC_ADMIN','UPDATE')` | DeployController.rejectDeploy |
+| author | GET | `/api/admin/content/deploy/{id:\\d+}` | 인증+권한 | `@perm.has('CONTENT_DEPLOY','READ')` | DeployController.getDeployDetail |
+| author | POST | `/api/admin/content/deploy/{id:\\d+}/approve` | 인증+권한 | `@perm.has('CONTENT_DEPLOY','UPDATE')` | DeployController.approveDeploy |
+| author | POST | `/api/admin/content/deploy/{id:\\d+}/reject` | 인증+권한 | `@perm.has('CONTENT_DEPLOY','UPDATE')` | DeployController.rejectDeploy |
 | author | GET | `/api/content/contents/{contentId}/taxonomies` | 인증+권한 | `@perm.has('CONTENT','READ')` | ContentTaxonomyController.list |
 | author | PUT | `/api/content/contents/{contentId}/taxonomies` | 인증+권한 | `@perm.has('CONTENT','UPDATE')` | ContentTaxonomyController.replace |
 | author | GET | `/api/admin/content/taxonomies/groups` | 인증+권한 | `@perm.has('TAXONOMY','READ')` | TaxonomyAdminController.listGroups |
@@ -192,11 +194,11 @@ CI 재실행 전이므로 위 수정 후 qa-api 통과 여부는 미검증이다
 | author | GET | `/api/admin/content/taxonomies/{groupId}/nodes/{id}/delete-check` | 인증+권한 | `@perm.has('TAXONOMY','READ')` | TaxonomyAdminController.deleteCheck |
 | author | GET | `/api/admin/content/taxonomies/{groupId}/{taxonomyId}/contents` | 인증+권한 | `@perm.has('TAXONOMY','READ')` | TaxonomyAdminController.contentsByTaxonomy |
 | author | GET | `/api/admin/content/taxonomies/{groupId}/search` | 인증+권한 | `@perm.has('TAXONOMY','READ')` | TaxonomyAdminController.search |
-| author | GET | `/api/content/types` | 인증+권한 | `@perm.has('CONTENT','READ')` | ContentTypesController.list |
-| author | GET | `/api/content/types/{id}` | 인증+권한 | `@perm.has('CONTENT','READ')` | ContentTypesController.findById |
-| author | POST | `/api/content/types` | 인증+권한 | `@perm.has('RBAC_ADMIN','CREATE')` | ContentTypesController.create |
-| author | PUT | `/api/content/types/{id}` | 인증+권한 | `@perm.has('RBAC_ADMIN','UPDATE')` | ContentTypesController.update |
-| author | DELETE | `/api/content/types/{id}` | 인증+권한 | `@perm.has('RBAC_ADMIN','DELETE')` | ContentTypesController.deleteDraft |
+| author | GET | `/api/content/types` | 인증+권한 | `@perm.has('CONTENT_TEMPLATE','READ') or @perm.has('CONTENT','READ')` | ContentTypesController.list |
+| author | GET | `/api/content/types/{id}` | 인증+권한 | `@perm.has('CONTENT_TEMPLATE','READ') or @perm.has('CONTENT','READ')` | ContentTypesController.findById |
+| author | POST | `/api/content/types` | 인증+권한 | `@perm.has('CONTENT_TEMPLATE','CREATE')` | ContentTypesController.create |
+| author | PUT | `/api/content/types/{id}` | 인증+권한 | `@perm.has('CONTENT_TEMPLATE','UPDATE')` | ContentTypesController.update |
+| author | DELETE | `/api/content/types/{id}` | 인증+권한 | `@perm.has('CONTENT_TEMPLATE','DELETE')` | ContentTypesController.deleteDraft |
 | author | GET | `/api/admin/dashboard/overview` | 인증+권한 | `@perm.has('DASHBOARD','READ')` | DashboardController.overview |
 | author | GET | `/api/admin/geo/ai/status` | 인증+권한 | `@perm.has('GEO_AI','READ')` | GeoAiController.status |
 | author | POST | `/api/admin/geo/ai/generate` | 인증+권한 | `@perm.has('GEO_AI','CREATE')` | GeoAiController.generate |
@@ -226,7 +228,7 @@ CI 재실행 전이므로 위 수정 후 qa-api 통과 여부는 미검증이다
 | author | GET | `/api/admin/logs/export-download-logs` | 인증+권한 | `@perm.has('DOWNLOAD_EXPORT_LOG','READ')` | ExportDownloadLogController.list |
 | author | POST | `/api/admin/logs/export-download-logs/export` | 인증+권한 | `@perm.has('DOWNLOAD_EXPORT_LOG','EXPORT_EXCEL')` | ExportDownloadLogController.export |
 | author | POST | `/api/admin/notifications/export` | 인증+권한 | `@perm.has('INBOX','EXPORT_EXCEL')` | NotificationExportController.export |
-| author | POST | `/api/admin/system/templates/export` | 인증+권한 | `@perm.isSuperAdmin()` | NotificationTemplateExportController.export |
+| author | POST | `/api/admin/system/templates/export` | 인증+권한 | `@perm.has('INBOX_TEMPLATE','EXPORT_EXCEL')` | NotificationTemplateExportController.export |
 | author | GET | `/api/admin/notifications` | 인증+권한 | `@perm.has('INBOX','READ')` | NotificationController.listInbox |
 | author | GET | `/api/admin/notifications/{id}` | 인증+권한 | `@perm.has('INBOX','READ')` | NotificationController.getInbox |
 | author | POST | `/api/admin/notifications/{id}/read` | 인증+권한 | `@perm.has('INBOX','READ')` | NotificationController.markRead |
@@ -234,61 +236,61 @@ CI 재실행 전이므로 위 수정 후 qa-api 통과 여부는 미검증이다
 | author | GET | `/api/admin/notifications/unread-count` | 인증+권한 | `@perm.has('INBOX','READ')` | NotificationController.unreadCount |
 | author | GET | `/api/admin/notifications/sent` | 인증+권한 | `@perm.has('INBOX','READ')` | NotificationController.listSent |
 | author | GET | `/api/admin/notifications/{id}/recipients` | 인증+권한 | `@perm.has('INBOX','READ')` | NotificationController.recipientsStatus |
-| author | GET | `/api/admin/site/authors` | 인증+권한 | `@perm.isSuperAdmin()` | AuthorController.list |
-| author | GET | `/api/admin/site/authors/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | AuthorController.get |
-| author | POST | `/api/admin/site/authors` | 인증+권한 | `@perm.isSuperAdmin()` | AuthorController.create |
-| author | PUT | `/api/admin/site/authors/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | AuthorController.update |
-| author | DELETE | `/api/admin/site/authors/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | AuthorController.delete |
-| author | GET | `/api/admin/site/authors/{id}/posts` | 인증+권한 | `@perm.isSuperAdmin()` | AuthorController.listMappedPosts |
-| author | GET | `/api/admin/site/banners` | 인증+권한 | `@perm.isSuperAdmin()` | BannerController.list |
-| author | GET | `/api/admin/site/banners/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | BannerController.get |
-| author | POST | `/api/admin/site/banners` | 인증+권한 | `@perm.isSuperAdmin()` | BannerController.create |
-| author | PUT | `/api/admin/site/banners/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | BannerController.update |
-| author | DELETE | `/api/admin/site/banners/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | BannerController.delete |
-| author | GET | `/api/admin/site/cache/publish/status` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | PublishCacheAdminController.status |
-| author | GET | `/api/admin/site/cache/publish/history` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | PublishCacheAdminController.history |
-| author | POST | `/api/admin/site/cache/publish/flush` | 인증+권한 | `@perm.has('RBAC_ADMIN','UPDATE')` | PublishCacheAdminController.flush |
-| author | GET | `/api/admin/site/popups` | 인증+권한 | `@perm.isSuperAdmin()` | PopupController.list |
-| author | GET | `/api/admin/site/popups/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | PopupController.get |
-| author | POST | `/api/admin/site/popups` | 인증+권한 | `@perm.isSuperAdmin()` | PopupController.create |
-| author | PUT | `/api/admin/site/popups/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | PopupController.update |
-| author | DELETE | `/api/admin/site/popups/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | PopupController.delete |
-| author | GET | `/api/admin/site/posts/groups` | 인증+권한 | `@perm.isSuperAdmin()` | PostController.listGroups |
-| author | POST | `/api/admin/site/posts/groups` | 인증+권한 | `@perm.isSuperAdmin()` | PostController.createGroup |
-| author | PUT | `/api/admin/site/posts/groups/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | PostController.updateGroup |
-| author | DELETE | `/api/admin/site/posts/groups/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | PostController.deleteGroup |
-| author | GET | `/api/admin/site/posts` | 인증+권한 | `@perm.isSuperAdmin()` | PostController.listPosts |
-| author | GET | `/api/admin/site/posts/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | PostController.getPost |
-| author | POST | `/api/admin/site/posts` | 인증+권한 | `@perm.isSuperAdmin()` | PostController.createPost |
-| author | PUT | `/api/admin/site/posts/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | PostController.updatePost |
-| author | DELETE | `/api/admin/site/posts/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | PostController.deletePost |
-| author | PATCH | `/api/admin/site/posts/{id}/view-count` | 인증+권한 | `@perm.isSuperAdmin()` | PostController.incrementPostViewCount |
-| author | POST | `/api/admin/site/search/reindex-all` | 인증+권한 | `@perm.has('RBAC_ADMIN','UPDATE')` | SearchAdminController.reindexAll |
-| author | GET | `/api/admin/site/search/reindex-history` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | SearchAdminController.reindexHistory |
+| author | GET | `/api/admin/site/authors` | 인증+권한 | `@perm.has('SITE_AUTHOR','READ')` | AuthorController.list |
+| author | GET | `/api/admin/site/authors/{id}` | 인증+권한 | `@perm.has('SITE_AUTHOR','READ')` | AuthorController.get |
+| author | POST | `/api/admin/site/authors` | 인증+권한 | `@perm.has('SITE_AUTHOR','CREATE')` | AuthorController.create |
+| author | PUT | `/api/admin/site/authors/{id}` | 인증+권한 | `@perm.has('SITE_AUTHOR','UPDATE')` | AuthorController.update |
+| author | DELETE | `/api/admin/site/authors/{id}` | 인증+권한 | `@perm.has('SITE_AUTHOR','DELETE')` | AuthorController.delete |
+| author | GET | `/api/admin/site/authors/{id}/posts` | 인증+권한 | `@perm.has('SITE_AUTHOR','READ')` | AuthorController.listMappedPosts |
+| author | GET | `/api/admin/site/banners` | 인증+권한 | `@perm.has('SITE_BANNER','READ')` | BannerController.list |
+| author | GET | `/api/admin/site/banners/{id}` | 인증+권한 | `@perm.has('SITE_BANNER','READ')` | BannerController.get |
+| author | POST | `/api/admin/site/banners` | 인증+권한 | `@perm.has('SITE_BANNER','CREATE')` | BannerController.create |
+| author | PUT | `/api/admin/site/banners/{id}` | 인증+권한 | `@perm.has('SITE_BANNER','UPDATE')` | BannerController.update |
+| author | DELETE | `/api/admin/site/banners/{id}` | 인증+권한 | `@perm.has('SITE_BANNER','DELETE')` | BannerController.delete |
+| author | GET | `/api/admin/site/cache/publish/status` | 인증+권한 | `@perm.has('SITE_CACHE','READ')` | PublishCacheAdminController.status |
+| author | GET | `/api/admin/site/cache/publish/history` | 인증+권한 | `@perm.has('SITE_CACHE','READ')` | PublishCacheAdminController.history |
+| author | POST | `/api/admin/site/cache/publish/flush` | 인증+권한 | `@perm.has('SITE_CACHE','UPDATE')` | PublishCacheAdminController.flush |
+| author | GET | `/api/admin/site/popups` | 인증+권한 | `@perm.has('SITE_POPUP','READ')` | PopupController.list |
+| author | GET | `/api/admin/site/popups/{id}` | 인증+권한 | `@perm.has('SITE_POPUP','READ')` | PopupController.get |
+| author | POST | `/api/admin/site/popups` | 인증+권한 | `@perm.has('SITE_POPUP','CREATE')` | PopupController.create |
+| author | PUT | `/api/admin/site/popups/{id}` | 인증+권한 | `@perm.has('SITE_POPUP','UPDATE')` | PopupController.update |
+| author | DELETE | `/api/admin/site/popups/{id}` | 인증+권한 | `@perm.has('SITE_POPUP','DELETE')` | PopupController.delete |
+| author | GET | `/api/admin/site/posts/groups` | 인증+권한 | `@perm.has('SITE_POST','READ')` | PostController.listGroups |
+| author | POST | `/api/admin/site/posts/groups` | 인증+권한 | `@perm.has('SITE_POST','CREATE')` | PostController.createGroup |
+| author | PUT | `/api/admin/site/posts/groups/{id}` | 인증+권한 | `@perm.has('SITE_POST','UPDATE')` | PostController.updateGroup |
+| author | DELETE | `/api/admin/site/posts/groups/{id}` | 인증+권한 | `@perm.has('SITE_POST','DELETE')` | PostController.deleteGroup |
+| author | GET | `/api/admin/site/posts` | 인증+권한 | `@perm.has('SITE_POST','READ')` | PostController.listPosts |
+| author | GET | `/api/admin/site/posts/{id}` | 인증+권한 | `@perm.has('SITE_POST','READ')` | PostController.getPost |
+| author | POST | `/api/admin/site/posts` | 인증+권한 | `@perm.has('SITE_POST','CREATE')` | PostController.createPost |
+| author | PUT | `/api/admin/site/posts/{id}` | 인증+권한 | `@perm.has('SITE_POST','UPDATE')` | PostController.updatePost |
+| author | DELETE | `/api/admin/site/posts/{id}` | 인증+권한 | `@perm.has('SITE_POST','DELETE')` | PostController.deletePost |
+| author | PATCH | `/api/admin/site/posts/{id}/view-count` | 인증+권한 | `@perm.has('SITE_POST','UPDATE')` | PostController.incrementPostViewCount |
+| author | POST | `/api/admin/site/search/reindex-all` | 인증+권한 | `@perm.has('SEARCH_INDEX','UPDATE')` | SearchAdminController.reindexAll |
+| author | GET | `/api/admin/site/search/reindex-history` | 인증+권한 | `@perm.has('SEARCH_INDEX','READ')` | SearchAdminController.reindexHistory |
 | author | GET | `/api/admin/site/seo-geo-settings` | 인증+권한 | `@perm.has('SEO_GEO_SETTINGS','READ')` | SeoGeoConfigController.get |
 | author | PATCH | `/api/admin/site/seo-geo-settings` | 인증+권한 | `@perm.has('SEO_GEO_SETTINGS','UPDATE')` | SeoGeoConfigController.update |
-| author | GET | `/api/admin/site/tags` | 인증+권한 | `@perm.isSuperAdmin()` | TagController.list |
-| author | GET | `/api/admin/site/tags/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | TagController.get |
-| author | POST | `/api/admin/site/tags` | 인증+권한 | `@perm.isSuperAdmin()` | TagController.create |
-| author | PUT | `/api/admin/site/tags/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | TagController.update |
-| author | DELETE | `/api/admin/site/tags/{id}` | 인증+권한 | `@perm.isSuperAdmin()` | TagController.delete |
-| author | POST | `/api/admin/site/tags/merge` | 인증+권한 | `@perm.isSuperAdmin()` | TagController.merge |
-| author | GET | `/api/admin/stats/assets/overview` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | AssetStatsController.overview |
-| author | GET | `/api/content-hit-stats/contents/{contentId}/daily` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | ContentHitStatsController.daily |
-| author | GET | `/api/admin/stats/content/overview` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | ContentStatsController.overview |
-| author | GET | `/api/admin/stats/content-usage/overview` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | ContentUsageStatsController.overview |
-| author | GET | `/api/admin/system/code/groups` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | CommonCodeController.listGroups |
-| author | GET | `/api/admin/system/code/groups/{id}` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | CommonCodeController.getGroup |
-| author | GET | `/api/admin/system/code/groups/by-key/{groupKey}` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | CommonCodeController.getGroupByKey |
-| author | POST | `/api/admin/system/code/groups` | 인증+권한 | `@perm.has('RBAC_ADMIN','CREATE')` | CommonCodeController.createGroup |
-| author | PATCH | `/api/admin/system/code/groups/{id}` | 인증+권한 | `@perm.has('RBAC_ADMIN','UPDATE')` | CommonCodeController.patchGroup |
-| author | POST | `/api/admin/system/code/groups/reorder` | 인증+권한 | `@perm.has('RBAC_ADMIN','UPDATE')` | CommonCodeController.reorderGroups |
-| author | GET | `/api/admin/system/code/groups/{groupId}/items` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | CommonCodeController.listChildren |
-| author | GET | `/api/admin/system/code/items/{id}` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | CommonCodeController.getItem |
-| author | POST | `/api/admin/system/code/items` | 인증+권한 | `@perm.has('RBAC_ADMIN','CREATE')` | CommonCodeController.createItem |
-| author | PATCH | `/api/admin/system/code/items/{id}` | 인증+권한 | `@perm.has('RBAC_ADMIN','UPDATE')` | CommonCodeController.patchItem |
-| author | POST | `/api/admin/system/code/groups/{groupId}/items/reorder` | 인증+권한 | `@perm.has('RBAC_ADMIN','UPDATE')` | CommonCodeController.reorderItems |
-| author | GET | `/api/admin/system/code/groups/{groupId}/tree` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | CommonCodeController.tree |
+| author | GET | `/api/admin/site/tags` | 인증+권한 | `@perm.has('TAXONOMY','READ')` | TagController.list |
+| author | GET | `/api/admin/site/tags/{id}` | 인증+권한 | `@perm.has('TAXONOMY','READ')` | TagController.get |
+| author | POST | `/api/admin/site/tags` | 인증+권한 | `@perm.has('TAXONOMY','CREATE')` | TagController.create |
+| author | PUT | `/api/admin/site/tags/{id}` | 인증+권한 | `@perm.has('TAXONOMY','UPDATE')` | TagController.update |
+| author | DELETE | `/api/admin/site/tags/{id}` | 인증+권한 | `@perm.has('TAXONOMY','DELETE')` | TagController.delete |
+| author | POST | `/api/admin/site/tags/merge` | 인증+권한 | `@perm.has('TAXONOMY','UPDATE')` | TagController.merge |
+| author | GET | `/api/admin/stats/assets/overview` | 인증+권한 | `@perm.has('STATS','READ')` | AssetStatsController.overview |
+| author | GET | `/api/content-hit-stats/contents/{contentId}/daily` | 인증+권한 | `@perm.has('STATS','READ')` | ContentHitStatsController.daily |
+| author | GET | `/api/admin/stats/content/overview` | 인증+권한 | `@perm.has('STATS','READ')` | ContentStatsController.overview |
+| author | GET | `/api/admin/stats/content-usage/overview` | 인증+권한 | `@perm.has('STATS','READ')` | ContentUsageStatsController.overview |
+| author | GET | `/api/admin/system/code/groups` | 인증+권한 | `@perm.has('COMMON_CODE','READ')` | CommonCodeController.listGroups |
+| author | GET | `/api/admin/system/code/groups/{id}` | 인증+권한 | `@perm.has('COMMON_CODE','READ')` | CommonCodeController.getGroup |
+| author | GET | `/api/admin/system/code/groups/by-key/{groupKey}` | 인증+권한 | `@perm.has('COMMON_CODE','READ') or @perm.has('USER_ADMIN','READ')` | CommonCodeController.getGroupByKey |
+| author | POST | `/api/admin/system/code/groups` | 인증+권한 | `@perm.has('COMMON_CODE','CREATE')` | CommonCodeController.createGroup |
+| author | PATCH | `/api/admin/system/code/groups/{id}` | 인증+권한 | `@perm.has('COMMON_CODE','UPDATE')` | CommonCodeController.patchGroup |
+| author | POST | `/api/admin/system/code/groups/reorder` | 인증+권한 | `@perm.has('COMMON_CODE','UPDATE')` | CommonCodeController.reorderGroups |
+| author | GET | `/api/admin/system/code/groups/{groupId}/items` | 인증+권한 | `@perm.has('COMMON_CODE','READ') or @perm.has('USER_ADMIN','READ')` | CommonCodeController.listChildren |
+| author | GET | `/api/admin/system/code/items/{id}` | 인증+권한 | `@perm.has('COMMON_CODE','READ')` | CommonCodeController.getItem |
+| author | POST | `/api/admin/system/code/items` | 인증+권한 | `@perm.has('COMMON_CODE','CREATE')` | CommonCodeController.createItem |
+| author | PATCH | `/api/admin/system/code/items/{id}` | 인증+권한 | `@perm.has('COMMON_CODE','UPDATE')` | CommonCodeController.patchItem |
+| author | POST | `/api/admin/system/code/groups/{groupId}/items/reorder` | 인증+권한 | `@perm.has('COMMON_CODE','UPDATE')` | CommonCodeController.reorderItems |
+| author | GET | `/api/admin/system/code/groups/{groupId}/tree` | 인증+권한 | `@perm.has('COMMON_CODE','READ')` | CommonCodeController.tree |
 | author | GET | `/api/admin/system/rbac/menus` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | RbacAdminController.listMenusForAdmin |
 | author | GET | `/api/admin/system/rbac/matrix` | 인증+권한 | `@perm.has('RBAC_ADMIN','READ')` | RbacAdminController.getMatrix |
 | author | PATCH | `/api/admin/system/rbac/matrix/access` | 인증+권한 | `@perm.has('RBAC_ADMIN','UPDATE')` | RbacAdminController.patchMatrixAccess |
@@ -306,18 +308,18 @@ CI 재실행 전이므로 위 수정 후 qa-api 통과 여부는 미검증이다
 | author | GET | `/api/public/account-requests/meta/departments` | 공개 | `(필터 체인)` | PublicAccountRequestController.departmentOptions |
 | author | GET | `/api/public/account-requests/meta/tenant-groups` | 공개 | `(필터 체인)` | PublicAccountRequestController.tenantGroups |
 | author | POST | `/api/public/account-requests` | 공개 | `(필터 체인)` | PublicAccountRequestController.submit |
-| author | GET | `/api/admin/system/templates` | 인증+권한 | `@perm.isSuperAdmin()` | NotificationTemplateAdminController.list |
-| author | GET | `/api/admin/system/templates/{templateCode}` | 인증+권한 | `@perm.isSuperAdmin()` | NotificationTemplateAdminController.get |
-| author | POST | `/api/admin/system/templates/{templateCode}` | 인증+권한 | `@perm.isSuperAdmin()` | NotificationTemplateAdminController.upsert |
-| author | PATCH | `/api/admin/system/templates/{templateCode}` | 인증+권한 | `@perm.isSuperAdmin()` | NotificationTemplateAdminController.update |
-| author | PUT | `/api/admin/system/templates/{templateCode}` | 인증+권한 | `@perm.isSuperAdmin()` | NotificationTemplateAdminController.updatePut |
-| author | DELETE | `/api/admin/system/templates/{templateCode}` | 인증+권한 | `@perm.isSuperAdmin()` | NotificationTemplateAdminController.delete |
-| author | GET | `/api/admin/system/users/meta/roles` | 인증+권한 | `@perm.isSuperAdmin()` | AdminUserController.roleOptions |
-| author | GET | `/api/admin/system/users/meta/departments` | 인증+권한 | `@perm.has('USER_ADMIN','READ')` | AdminUserController.departmentOptions |
+| author | GET | `/api/admin/system/templates` | 인증+권한 | `@perm.has('INBOX_TEMPLATE','READ')` | NotificationTemplateAdminController.list |
+| author | GET | `/api/admin/system/templates/{templateCode}` | 인증+권한 | `@perm.has('INBOX_TEMPLATE','READ')` | NotificationTemplateAdminController.get |
+| author | POST | `/api/admin/system/templates/{templateCode}` | 인증+권한 | `@perm.has('INBOX_TEMPLATE','CREATE')` | NotificationTemplateAdminController.upsert |
+| author | PATCH | `/api/admin/system/templates/{templateCode}` | 인증+권한 | `@perm.has('INBOX_TEMPLATE','UPDATE')` | NotificationTemplateAdminController.update |
+| author | PUT | `/api/admin/system/templates/{templateCode}` | 인증+권한 | `@perm.has('INBOX_TEMPLATE','UPDATE')` | NotificationTemplateAdminController.updatePut |
+| author | DELETE | `/api/admin/system/templates/{templateCode}` | 인증+권한 | `@perm.has('INBOX_TEMPLATE','DELETE')` | NotificationTemplateAdminController.delete |
+| author | GET | `/api/admin/system/users/meta/roles` | 인증+권한 | `@perm.has('USER_ADMIN','READ')` | AdminUserController.roleOptions |
+| author | GET | `/api/admin/system/users/meta/departments` | 인증+권한 | `isAuthenticated()` | AdminUserController.departmentOptions |
 | author | POST | `/api/admin/system/users` | 인증+권한 | `@perm.has('USER_ADMIN','CREATE')` | AdminUserController.create |
-| author | GET | `/api/admin/system/users/{userId}` | 인증+권한 | `@perm.canAccessUser(#userId)` | AdminUserController.getByUserId |
-| author | POST | `/api/admin/system/users/{userId}/password-reset` | 인증+권한 | `@perm.isSuperAdmin()` | AdminUserController.resetPassword |
-| author | PATCH | `/api/admin/system/users/{userId}` | 인증+권한 | `@perm.canAccessUser(#userId)` | AdminUserController.patch |
+| author | GET | `/api/admin/system/users/{userId}` | 인증+권한 | `@perm.canAccessUser(#userId) or @perm.has('USER_ADMIN','READ')` | AdminUserController.getByUserId |
+| author | POST | `/api/admin/system/users/{userId}/password-reset` | 인증+권한 | `@perm.has('USER_ADMIN','UPDATE')` | AdminUserController.resetPassword |
+| author | PATCH | `/api/admin/system/users/{userId}` | 인증+권한 | `@perm.canAccessUser(#userId) or @perm.has('USER_ADMIN','UPDATE')` | AdminUserController.patch |
 | author | GET | `/api/admin/system/users` | 인증+권한 | `@perm.has('USER_ADMIN','READ')` | AdminUserController.list |
 | publish | GET | `/api/asset/{storageUuid}/{resourcePath}` | 공개 | `isAnonymous() or hasAnyRole('SUPER_ADMIN','EDITOR','REVIEWER','AUTHOR','VIEWER')` | PublishAssetController.getAssetObject |
 | publish | GET | `/api/content/contents/by-slug/{slug}` | 공개 | `isAnonymous() or hasAnyRole('SUPER_ADMIN','EDITOR','REVIEWER','AUTHOR','VIEWER')` | PublishController.findByPublishedSlug |

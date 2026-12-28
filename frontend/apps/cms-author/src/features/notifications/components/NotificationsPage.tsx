@@ -155,8 +155,9 @@ export default function NotificationsPage() {
   const total = listData?.total ?? 0;
   const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) || 1 : 1;
 
+  const canReadTemplates = canPermission(session, 'INBOX_TEMPLATE', 'READ');
   useEffect(() => {
-    if (session?.superAdmin !== true) {
+    if (!canReadTemplates) {
       setTemplates([]);
       return;
     }
@@ -172,7 +173,7 @@ export default function NotificationsPage() {
         setTemplates([]);
       }
     })();
-  }, [session?.superAdmin]);
+  }, [canReadTemplates]);
 
   useEffect(() => {
     if (!canExport) {

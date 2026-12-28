@@ -10,7 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 최고 관리자가 사용자 임시 비밀번호를 재발급하고, 최초 로그인 시 변경을 강제한다.
+ * 사용자 관리 권한(USER_ADMIN·UPDATE) 보유자가 임시 비밀번호를 재발급하고,
+ * 최초 로그인 시 변경을 강제한다. 최고 관리자 계정의 비밀번호는
+ * 최고 관리자만 초기화할 수 있다(위임받은 관리자의 계정 탈취 방지).
  */
 @Service
 /**
@@ -48,6 +50,9 @@ public class AdminPasswordResetService {
         AuthService.UserEntity user = authMapper.findByUserId(targetUserId);
         if (user == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+        if ("SUPER_ADMIN".equals(user.roleId()) && !"ROLE_SUPER_ADMIN".equals(actor.role())) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         String plain = compliantTemporaryPasswordGenerator.generate();
         String hash = passwordEncoder.encode(plain);

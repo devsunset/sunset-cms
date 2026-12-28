@@ -67,7 +67,12 @@ public interface RbacMapper {
             @Param("allowDelete") boolean allowDelete,
             @Param("allowExport") boolean allowExport);
 
-    int deleteRolePermissionsByRole(@Param("roleId") String roleId);
+    /**
+     * 메뉴 resource_code에 해당하는 역할 권한만 삭제한다(매트릭스 재구성 대상).
+     * 메뉴로 표현되지 않는 코드(ASSET, ASSET_VERSION 등)는 매트릭스 저장으로
+     * 사라지면 안 되므로 건드리지 않는다.
+     */
+    int deleteMenuRolePermissionsByRole(@Param("roleId") String roleId);
 
     /**
      * 권한 키를 한 번에 삽입. 빈 목록이면 호출하지 말 것.

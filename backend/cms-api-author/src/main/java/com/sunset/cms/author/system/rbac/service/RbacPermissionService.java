@@ -155,10 +155,11 @@ public class RbacPermissionService {
     }
 
     /**
-     * cms_role_menu_access / cms_role_menu_action 기준으로 cms_role_permission을 재구성한다.
+     * cms_role_menu_access / cms_role_menu_action 기준으로 메뉴 resource_code에
+     * 해당하는 cms_role_permission을 재구성한다. 메뉴로 표현되지 않는 코드는 보존한다.
      */
     public void syncRolePermissionsFromMenuMatrix(String roleId) {
-        rbacMapper.deleteRolePermissionsByRole(roleId);
+        rbacMapper.deleteMenuRolePermissionsByRole(roleId);
         List<String> keys = rbacMapper.selectAggregatedPermissionKeysFromMenu(roleId);
         if (keys == null || keys.isEmpty()) {
             evictCacheForRole(roleId);

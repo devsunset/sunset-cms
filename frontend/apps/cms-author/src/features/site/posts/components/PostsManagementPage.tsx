@@ -7,7 +7,10 @@ import {
   isValidPostGroupCode,
   sanitizePostGroupCodeInput,
 } from '@/features/site/posts/lib/postGroupCode';
-import { useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
+import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
 import { AdminScrollableModalCard } from '@/shared/components/AdminScrollableModalCard';
 import { SelectField, TextField } from '@/shared/components/FilterControls';
 import {
@@ -58,7 +61,8 @@ const postColumnSizeByKey: Readonly<
 
 export default function PostsManagementPage() {
   const { session: rbacSession } = useRbacSession();
-  const canManage = rbacSession?.superAdmin === true;
+  const canCreate = canPermission(rbacSession, 'SITE_POST', 'CREATE');
+  const canUpdate = canPermission(rbacSession, 'SITE_POST', 'UPDATE');
   const { push: toast } = useToast();
   const {
     groups,
@@ -129,7 +133,7 @@ export default function PostsManagementPage() {
   }, [loadWithToast]);
 
   const onSaveGroup = async () => {
-    if (!canManage) return;
+    if (!(editingGroupId == null ? canCreate : canUpdate)) return;
     if (!isValidPostGroupCode(groupForm.groupCode)) {
       toast({
         title: '그룹 코드를 확인하세요',
@@ -165,7 +169,7 @@ export default function PostsManagementPage() {
   }, [setEditingGroupId, setGroupForm]);
 
   const openGroupEditFromFilter = useCallback(() => {
-    if (!canManage) return;
+    if (!canUpdate) return;
     const g = groups.find((x) => x.groupCode === selectedGroupCode);
     if (g == null) {
       toast({
@@ -178,11 +182,11 @@ export default function PostsManagementPage() {
     }
     fillGroupForEdit(g);
     setGroupModalOpen(true);
-  }, [canManage, fillGroupForEdit, groups, selectedGroupCode, toast]);
+  }, [canUpdate, fillGroupForEdit, groups, selectedGroupCode, toast]);
 
   const openGroupEditFromPostRow = useCallback(
     (row: (typeof posts)[number]) => {
-      if (!canManage) return;
+      if (!canUpdate) return;
       const g = groups.find((x) => x.id === row.groupId);
       if (g == null) {
         toast({
@@ -194,11 +198,11 @@ export default function PostsManagementPage() {
       fillGroupForEdit(g);
       setGroupModalOpen(true);
     },
-    [canManage, fillGroupForEdit, groups, toast],
+    [canUpdate, fillGroupForEdit, groups, toast],
   );
 
   const onSavePost = async () => {
-    if (!canManage) return;
+    if (!(editingPostId == null ? canCreate : canUpdate)) return;
     const ok = await confirmAction('게시물을 저장하시겠습니까?');
     if (!ok) return;
     const res = await savePost();
@@ -233,7 +237,7 @@ export default function PostsManagementPage() {
   );
 
   const openPostCreateModal = useCallback(() => {
-    if (!canManage) return;
+    if (!canCreate) return;
     resetPostForm();
     const selectedGroup = groups.find(
       (group) => group.groupCode === selectedGroupCode,
@@ -243,15 +247,15 @@ export default function PostsManagementPage() {
       setPostForm((prev) => ({ ...prev, groupId: String(fallbackGroup.id) }));
     }
     setPostModalOpen(true);
-  }, [canManage, groups, resetPostForm, selectedGroupCode, setPostForm]);
+  }, [canCreate, groups, resetPostForm, selectedGroupCode, setPostForm]);
 
   const openPostEditModal = useCallback(
     (row: (typeof posts)[number]) => {
-      if (!canManage) return;
+      if (!canUpdate) return;
       fillPostForEdit(row);
       setPostModalOpen(true);
     },
-    [canManage, fillPostForEdit],
+    [canUpdate, fillPostForEdit],
   );
 
   const resetPostFilters = useCallback(() => {
@@ -330,7 +334,7 @@ export default function PostsManagementPage() {
         size: postColumnSizeByKey.title,
         cell: ({ row }) => {
           // NOSONAR
-          if (!canManage) return row.original.title;
+          if (!canUpdate) return row.original.title;
           return (
             <button
               type="button"
@@ -348,7 +352,7 @@ export default function PostsManagementPage() {
         size: postColumnSizeByKey.groupName,
         cell: ({ row }) => {
           // NOSONAR
-          if (!canManage) return row.original.groupName;
+          if (!canUpdate) return row.original.groupName;
           return (
             <button
               type="button"
@@ -379,7 +383,7 @@ export default function PostsManagementPage() {
       },
     ],
     [
-      canManage,
+      canUpdate,
       openGroupEditFromPostRow,
       openPostEditModal,
       postPageSize,
@@ -430,8 +434,9 @@ export default function PostsManagementPage() {
             pageSize={postPageSize}
             onPageSizeChange={setPostPageSize}
             rightSlot={
-              canManage ? (
+              canCreate || canUpdate ? (
                 <>
+                  {canCreate ? (
                   <Button
                     type="button"
                     variant="outline"
@@ -449,6 +454,8 @@ export default function PostsManagementPage() {
                     <IconPlus className="mr-1" />
                     그룹 등록
                   </Button>
+                  ) : null}
+                  {canUpdate ? (
                   <Button
                     type="button"
                     variant="outline"
@@ -458,6 +465,8 @@ export default function PostsManagementPage() {
                     <IconPencil className="mr-1" />
                     그룹 수정
                   </Button>
+                  ) : null}
+                  {canCreate ? (
                   <Button
                     type="button"
                     onClick={() => {
@@ -468,6 +477,7 @@ export default function PostsManagementPage() {
                     <IconPlus className="mr-1" />
                     등록
                   </Button>
+                  ) : null}
                 </>
               ) : null
             }
@@ -484,7 +494,7 @@ export default function PostsManagementPage() {
             emptyLabel="게시물 데이터가 없습니다."
             emptyDescription="검색 조건을 바꾸거나 새 게시물을 등록해 보세요."
             emptyAction={
-              canManage ? (
+              canCreate ? (
                 <Button
                   type="button"
                   size="sm"
@@ -522,7 +532,7 @@ export default function PostsManagementPage() {
               <Button
                 type="button"
                 onClick={() => void onSavePost()}
-                disabled={!canManage}
+                disabled={!(editingPostId == null ? canCreate : canUpdate)}
               >
                 <IconSave className="mr-1" />
                 저장
@@ -621,7 +631,7 @@ export default function PostsManagementPage() {
               <Button
                 type="button"
                 onClick={() => void onSaveGroup()}
-                disabled={!canManage}
+                disabled={!(editingGroupId == null ? canCreate : canUpdate)}
               >
                 <IconSave className="mr-1" />
                 저장

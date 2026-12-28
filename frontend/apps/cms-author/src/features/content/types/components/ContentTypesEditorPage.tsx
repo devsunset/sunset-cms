@@ -95,8 +95,8 @@ export default function ContentTypesEditorPage({ contentTypeId }: ContentTypesEd
   const queryClient = useQueryClient();
   const { push: toast } = useToast();
   const { session: rbacSession } = useRbacSession();
-  const canCreate = canPermission(rbacSession, 'CONTENT', 'CREATE');
-  const canUpdate = canPermission(rbacSession, 'CONTENT', 'UPDATE');
+  const canCreate = canPermission(rbacSession, 'CONTENT_TEMPLATE', 'CREATE');
+  const canUpdate = canPermission(rbacSession, 'CONTENT_TEMPLATE', 'UPDATE');
   const [isPending, startTransition] = useTransition();
   useTransitionGlobalLoading(isPending);
 

@@ -7,6 +7,10 @@ import { useSession } from 'next-auth/react';
 
 import { useSetAdminHeadingOverride } from '@/features/admin-layout/context/AdminHeadingOverrideContext';
 import {
+  canPermission,
+  useRbacSession,
+} from '@/features/system/rbac/hooks/useRbacSession';
+import {
   useAdminDepartmentOptions,
   useAdminRoleOptions,
   useAdminUserDetail,
@@ -57,10 +61,6 @@ function toDatetimeLocalValue(iso: string | null | undefined): string {
   }
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
-function isSuperAdminSession(role: string | null | undefined): boolean {
-  return role === 'SUPER_ADMIN';
 }
 
 /** 세션의 로그인 ID(NextAuth user.id = cms_user.userid) */
@@ -158,7 +158,7 @@ const selectClass = (disabled: boolean) =>
 type UserDetailFormProps = Readonly<{
   data: AdminUserDetail;
   draft: Draft;
-  isSuper: boolean;
+  canManageUsers: boolean;
   roleOptions: readonly AdminUserRoleOption[] | undefined;
   departmentOptions:
     | ReadonlyArray<{ id: number; code: string; name: string }>
@@ -181,7 +181,7 @@ type UserDetailFormProps = Readonly<{
 function UserDetailForm({
   data,
   draft,
-  isSuper,
+  canManageUsers,
   roleOptions,
   departmentOptions,
   enabledGroups,
@@ -209,7 +209,7 @@ function UserDetailForm({
             </h2>
             <p className="mt-1 text-xs text-slate-500">사용자를 관리합니다.</p>
           </div>
-          {isSuper ? (
+          {canManageUsers ? (
             <Link
               href="/admin/system/users"
               className="text-sm font-medium text-blue-700 hover:text-blue-900"
@@ -219,7 +219,7 @@ function UserDetailForm({
           ) : null}
         </div>
 
-        {isSuper && roleOptionsError ? (
+        {canManageUsers && roleOptionsError ? (
           <output
             className="mt-3 block text-xs text-amber-700"
             aria-live="polite"
@@ -284,9 +284,9 @@ function UserDetailForm({
                 </FormFieldLabel>
                 <Select
                   id="u-status"
-                  className={selectClass(!isSuper)}
+                  className={selectClass(!canManageUsers)}
                   value={draft.accountStatus}
-                  disabled={!isSuper}
+                  disabled={!canManageUsers}
                   onChange={(e) =>
                     onFieldChange('accountStatus', e.target.value)
                   }
@@ -304,7 +304,7 @@ function UserDetailForm({
                   ))}
                 </Select>
               </label>
-              {isSuper ? null : (
+              {canManageUsers ? null : (
                 <p className="mt-1 text-xs text-slate-500">
                   최고 관리자만 변경할 수 있습니다.
                 </p>
@@ -312,7 +312,7 @@ function UserDetailForm({
             </div>
 
             <div>
-              {isSuper && roleOptions != null && roleOptions.length > 0 ? (
+              {canManageUsers && roleOptions != null && roleOptions.length > 0 ? (
                 <label className="flex flex-col gap-1" htmlFor="u-role">
                   <FormFieldLabel
                     required
@@ -405,7 +405,7 @@ function UserDetailForm({
               {...textFieldFormLabel}
             />
 
-            {isSuper ? (
+            {canManageUsers ? (
               <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50/80 p-3 sm:col-span-2">
                 <p className="pl-[1.125rem] text-sm font-medium text-slate-700">
                   그룹 멤버십
@@ -462,7 +462,7 @@ function UserDetailForm({
               </div>
             )}
 
-            {isSuper ? (
+            {canManageUsers ? (
               <div className="sm:col-span-2 sm:grid sm:grid-cols-2 sm:gap-4">
                 <DatetimeLocalField
                   label="계정 유효 시작"
@@ -532,7 +532,7 @@ function UserDetailForm({
         </section>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
-          {isSuper ? (
+          {canManageUsers ? (
             <Button
               type="button"
               variant="outline"
@@ -570,7 +570,7 @@ function UserDetailForm({
   );
 }
 
-/** `/admin/system/users/[userId]` — 본인 프로필 또는 최고 관리자 전체 편집 */
+/** `/admin/system/users/[userId]` — 본인 프로필 또는 USER_ADMIN 권한자 전체 편집 */
 export default function UserDetailPage() {
   const params = useParams();
   const { push: toast } = useToast();
@@ -579,12 +579,14 @@ export default function UserDetailPage() {
   const userKey =
     typeof rawId === 'string' ? decodeURIComponent(rawId).trim() : '';
 
-  const isSuper = isSuperAdminSession(session?.user?.role ?? null);
+  const { session: rbacSession } = useRbacSession();
+  const canReadUsers = canPermission(rbacSession, 'USER_ADMIN', 'READ');
+  const canManageUsers = canPermission(rbacSession, 'USER_ADMIN', 'UPDATE');
   const sessionReady = sessionStatus === 'authenticated';
   const sessionLoginId = parseSessionLoginId(session);
   const idValid = userKey.length > 0;
   const canAccess =
-    sessionReady && idValid && (sessionLoginId === userKey || isSuper);
+    sessionReady && idValid && (sessionLoginId === userKey || canReadUsers);
   const isSelf = sessionReady && idValid && sessionLoginId === userKey;
   const setHeadingOverride = useSetAdminHeadingOverride();
   useEffect(() => {
@@ -608,15 +610,15 @@ export default function UserDetailPage() {
     enabled: canAccess,
   });
   const { data: roleOptions, error: roleOptionsError } = useAdminRoleOptions(
-    isSuper && canAccess,
+    canReadUsers && canAccess,
   );
   const { data: departmentOptions } = useAdminDepartmentOptions(canAccess);
-  const { data: enabledGroups } = useEnabledGroups(isSuper && canAccess);
+  const { data: enabledGroups } = useEnabledGroups(canManageUsers && canAccess);
   const patchMutation = usePatchAdminUser(userKey);
   const passwordResetMutation = useAdminUserPasswordReset(userKey);
 
   const onPasswordReset = useCallback(() => {
-    if (!isSuper || !canAccess) {
+    if (!canManageUsers || !canAccess) {
       return;
     }
     void (async () => {
@@ -638,7 +640,7 @@ export default function UserDetailPage() {
         },
       });
     })();
-  }, [canAccess, isSuper, passwordResetMutation, toast]);
+  }, [canAccess, canManageUsers, passwordResetMutation, toast]);
 
   const invalidIdToast = useRef(false);
   const accessDeniedToast = useRef(false);
@@ -773,7 +775,7 @@ export default function UserDetailPage() {
       );
       if (!ok) return;
 
-      if (isSuper) {
+      if (canManageUsers) {
         const groupIds = draft.groupIds;
         if (groupIds.length > 0 && draft.defaultGroupId == null) {
           toast({
@@ -887,18 +889,18 @@ export default function UserDetailPage() {
     <UserDetailForm
       data={data}
       draft={draft}
-      isSuper={isSuper}
+      canManageUsers={canManageUsers}
       roleOptions={roleOptions}
       departmentOptions={departmentOptions}
       enabledGroups={enabledGroups}
       roleOptionsError={roleOptionsError != null}
       patchPending={patchMutation.isPending}
       dirty={dirty}
-      passwordResetPending={isSuper ? passwordResetMutation.isPending : false}
+      passwordResetPending={canManageUsers ? passwordResetMutation.isPending : false}
       onFieldChange={setField}
       onToggleGroup={toggleGroup}
       onDefaultGroupChange={setDefaultGroup}
-      onPasswordReset={isSuper ? onPasswordReset : () => {}}
+      onPasswordReset={canManageUsers ? onPasswordReset : () => {}}
       onSubmit={onSubmit}
     />
   );

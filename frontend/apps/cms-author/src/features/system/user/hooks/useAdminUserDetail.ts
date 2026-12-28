@@ -71,7 +71,7 @@ export function useEnabledGroups(enabled: boolean) {
   });
 }
 
-/** 최고 관리자: 임시 비밀번호 재발급·메일(또는 로그 스텁) */
+/** USER_ADMIN:UPDATE 보유자: 임시 비밀번호 재발급·메일(또는 로그 스텁) */
 export function useAdminUserPasswordReset(userId: string) {
   const qc = useQueryClient();
   const key = userId.trim();

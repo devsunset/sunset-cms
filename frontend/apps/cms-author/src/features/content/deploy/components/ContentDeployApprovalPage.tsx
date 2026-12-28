@@ -59,7 +59,7 @@ import type { SortingState } from '@tanstack/react-table';
 /** `/admin/content/deploy` — 발행·발행 취소 결재 큐 조회 */
 export default function ContentDeployApprovalPage() {
   const { session, loading: sessionLoading } = useRbacSession();
-  const canRead = canPermission(session, 'RBAC_ADMIN', 'READ');
+  const canRead = canPermission(session, 'CONTENT_DEPLOY', 'READ');
   // 날짜 기본값(7일 전)은 마운트 후 로컬 타임존으로 채운다. 그 전에는
   // 빈 조건으로 조회가 나가지 않게 막는다(SSR/클라이언트 날짜 차이로 인한
   // hydration mismatch 방지).
@@ -252,7 +252,7 @@ export default function ContentDeployApprovalPage() {
   if (!canRead) {
     return (
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-        이 화면을 보려면 메뉴에 해당하는 RBAC_ADMIN 조회 권한이 필요합니다.
+        이 화면을 보려면 메뉴에 해당하는 CONTENT_DEPLOY 조회 권한이 필요합니다.
       </div>
     );
   }

@@ -153,9 +153,8 @@ public class CommonCodeService {
 
     @Transactional
     public void reorderGroups(CommonCodeIdReorderRequest req) {
-        if (!perm.isSuperAdmin()) {
-            throw new BusinessException(ErrorCode.ACCESS_DENIED);
-        }
+        // 정렬 권한은 컨트롤러의 COMMON_CODE:UPDATE가 판정한다(위임 가능).
+        // 시스템 전용(systemOnly) 행은 아래에서 최고 관리자에게만 노출·수정 허용한다.
         List<Long> orderedIds = req.orderedIds();
         validateOrderedIds(orderedIds);
         for (int i = 0; i < orderedIds.size(); i++) {
