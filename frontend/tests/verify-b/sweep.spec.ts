@@ -20,6 +20,26 @@ const AUTHOR_BASE = process.env.VERIFY_AUTHOR_URL ?? 'http://localhost:3001';
 const PUBLISH_BASE = process.env.VERIFY_PUBLISH_URL ?? 'http://localhost:3000';
 const RESULT_DIR = path.join(process.cwd(), 'test-results', 'verify-b');
 const STATE_FILE = path.join(RESULT_DIR, 'storage-state.json');
+const ADMIN_ID = process.env.VERIFY_ADMIN_ID ?? 'admin';
+const ADMIN_PW = process.env.VERIFY_ADMIN_PW ?? '';
+
+async function relogin(page: Page): Promise<boolean> {
+  try {
+    await page.goto(`${AUTHOR_BASE}/login`, { waitUntil: 'domcontentloaded' });
+    await page.getByPlaceholder('아이디를 입력하세요').fill(ADMIN_ID);
+    await page.getByPlaceholder('비밀번호를 입력하세요').fill(ADMIN_PW);
+    await page.getByRole('button', { name: '로그인', exact: true }).click();
+    const forceConfirm = page.getByRole('button', { name: '확인', exact: true });
+    await forceConfirm
+      .waitFor({ state: 'visible', timeout: 4_000 })
+      .then(async () => forceConfirm.click())
+      .catch(() => undefined);
+    await page.waitForURL(/\/admin/, { timeout: 20_000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
 const SEED_FILE = path.join(RESULT_DIR, 'seed.json');
 
 const DESTRUCTIVE =
@@ -289,7 +309,16 @@ async function sweepScreen(
   };
 
   try {
-    const load = await gotoScreen();
+    let load = await gotoScreen();
+    if (screen.auth && page.url().includes('/login')) {
+      const ok = await relogin(page);
+      result.actions.push({
+        kind: 'load',
+        label: 'session-expired-relogin',
+        classification: ok ? 'relogin-ok' : 'relogin-failed',
+      });
+      if (ok) load = await gotoScreen();
+    }
     result.loadStatus = load.status;
     result.load5xx = load.fivexx;
     result.finalUrl = page.url();
@@ -306,11 +335,19 @@ async function sweepScreen(
         classification: 'modal-on-load',
         detail: loadDialogs.join(' | '),
       });
-      const dismiss = page
-        .getByRole('button', { name: /^(확인|닫기|취소)$/ })
-        .last();
-      await dismiss.click({ timeout: 3_000 }).catch(() => undefined);
-      await page.waitForTimeout(800);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(500);
+      const stillOpen = await page.evaluate(
+        () =>
+          document.querySelectorAll('[role="dialog"], dialog[open]').length,
+      );
+      if (stillOpen > 0) {
+        const dismiss = page
+          .getByRole('button', { name: /^(확인|닫기|취소)$/ })
+          .last();
+        await dismiss.click({ timeout: 3_000 }).catch(() => undefined);
+        await page.waitForTimeout(800);
+      }
     }
     const bodySnippet = await page.evaluate(() =>
       (document.body?.innerText ?? '').replace(/\s+/g, ' ').trim().slice(0, 240),
@@ -356,9 +393,9 @@ async function sweepScreen(
         if (!marked) throw new Error('입력 요소를 다시 찾지 못함');
         const loc = page.locator('[data-verify-target="1"]');
         await loc.scrollIntoViewIfNeeded({ timeout: 3_000 }).catch(() => undefined);
-        await loc.fill('verify-b', { timeout: 5_000 });
+        await loc.fill(input.type === 'number' ? '1' : 'verify-b', { timeout: 5_000 });
         const value = await loc.inputValue().catch(() => '');
-        if (value !== 'verify-b') {
+        if (value !== (input.type === 'number' ? '1' : 'verify-b')) {
           classification =
             value === '' && input.placeholder
               ? 'value-not-stuck'
@@ -418,7 +455,11 @@ async function sweepScreen(
       let classification = 'no-response';
       let detail = '';
       try {
-        const marked = await markTarget(page, 'button', domIndex, label);
+        let marked = await markTarget(page, 'button', domIndex, label);
+        if (!marked) {
+          await page.waitForTimeout(1_800);
+          marked = await markTarget(page, 'button', domIndex, label);
+        }
         if (!marked) throw new Error('버튼 요소를 다시 찾지 못함');
         const loc = page.locator('[data-verify-target="1"]');
         await loc.scrollIntoViewIfNeeded({ timeout: 3_000 }).catch(() => undefined);

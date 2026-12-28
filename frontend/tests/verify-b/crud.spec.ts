@@ -30,9 +30,7 @@ function save() {
 }
 
 async function fillVisibleInputs(page: Page, value: string): Promise<number> {
-  const inputs = page.locator(
-    '[role="dialog"] input:visible, [role="dialog"] textarea:visible, main input:visible, main textarea:visible',
-  );
+  const inputs = page.locator('input:visible, textarea:visible');
   const count = await inputs.count();
   let filled = 0;
   for (let i = 0; i < Math.min(count, 12); i += 1) {
