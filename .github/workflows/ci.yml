@@ -472,6 +472,33 @@ jobs:
           done
           podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env ps
 
+      # 최종 기동 검증: 빈 DB 기동 직후 관리자 로그인 상태와 공개 기본
+      # 사이트(홈·메뉴·목록·상세) 렌더링, 캡쳐(390/768/1440)를 확인한다.
+      - name: Final boot verification on compose stack (QA)
+        run: bash .github/scripts/qa-final-boot.sh
+
+      - name: Setup Node 26 (final boot capture)
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Final boot capture 390/768/1440 (QA)
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node tests/qa-final-boot-capture.mjs
+
+      - name: Upload final boot captures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: final-boot-captures
+          path: /tmp/final-boot-captures
+          if-no-files-found: ignore
+
       # 고객 여정: 빈 설치 순서 그대로(로그인->강제 변경->재로그인->작성->
       # 승인 요청->승인->게시->공개 화면/JSON-LD/GEO/검색/sitemap) 실행 검증.
       - name: Customer journey on compose stack (QA)
