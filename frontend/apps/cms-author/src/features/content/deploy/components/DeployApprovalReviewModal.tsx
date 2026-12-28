@@ -696,7 +696,7 @@ export function DeployApprovalReviewModal({
                 {approvePrimaryButtonLabel(data.requestType)}
               </Button>
             ) : null}
-            {!data.canApprove && !data.canReject && !data.canCancelRequest ? (
+            {data.canApprove || data.canReject || data.canCancelRequest ? null : (
               <Button
                 type="button"
                 variant="outline"
@@ -706,7 +706,7 @@ export function DeployApprovalReviewModal({
                 <IconX className="h-4 w-4 text-slate-600" aria-hidden />
                 닫기
               </Button>
-            ) : null}
+            )}
           </div>
         }
       />

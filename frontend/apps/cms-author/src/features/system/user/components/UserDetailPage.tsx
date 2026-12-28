@@ -289,12 +289,12 @@ function UserDetailForm({
                     onFieldChange('accountStatus', e.target.value)
                   }
                 >
-                  {draft.accountStatus !== '' &&
-                  !statusOptions.some((o) => o.value === draft.accountStatus) ? (
+                  {draft.accountStatus === '' ||
+                  statusOptions.some((o) => o.value === draft.accountStatus) ? null : (
                     <option value={draft.accountStatus}>
                       {draft.accountStatus}
                     </option>
-                  ) : null}
+                  )}
                   {statusOptions.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
@@ -328,12 +328,12 @@ function UserDetailForm({
                     {draft.roleId === '' ? (
                       <option value="">선택</option>
                     ) : null}
-                    {draft.roleId !== '' &&
-                    !roleOptions.some((r) => String(r.id) === draft.roleId) ? (
+                    {draft.roleId === '' ||
+                    roleOptions.some((r) => String(r.id) === draft.roleId) ? null : (
                       <option value={draft.roleId}>
                         {data.roleName || draft.roleId}
                       </option>
-                    ) : null}
+                    )}
                     {roleOptions.map((r) => (
                       <option key={r.id} value={String(r.id)}>
                         {r.label} ({r.name})
@@ -376,15 +376,15 @@ function UserDetailForm({
                   }
                 >
                   <option value="">(미지정)</option>
-                  {draft.departmentId !== '' &&
-                  !(departmentOptions ?? []).some(
+                  {draft.departmentId === '' ||
+                  (departmentOptions ?? []).some(
                     (d) => String(d.id) === draft.departmentId,
-                  ) ? (
+                  ) ? null : (
                     <option value={draft.departmentId}>
                       {data.departmentName ?? draft.departmentId}
                       {data.departmentCode ? ` (${data.departmentCode})` : ''}
                     </option>
-                  ) : null}
+                  )}
                   {(departmentOptions ?? []).map((d) => (
                     <option key={d.id} value={String(d.id)}>
                       {d.name} ({d.code})

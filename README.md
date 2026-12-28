@@ -195,7 +195,7 @@ full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 |------|------|
 | **Java** | 21 (`java -version`) |
 | **Gradle** | Wrapper 권장: `backend/gradlew` (Windows: `gradlew.bat`) |
-| **Node.js / npm** | Node 22 (CI·컨테이너 이미지 기준) / npm workspaces 사용 |
+| **Node.js / npm** | Node 26 LTS (CI·컨테이너 이미지 기준) / npm workspaces 사용 |
 | **Podman** | 로컬 PostgreSQL, Redis, Elasticsearch, MinIO 및 전체 스택 실행 |
 | **비밀값** | 환경 변수/Secret으로 주입. 기본값 없음, 미설정 시 기동 실패 (`docs/operations/environment-variables.md`) |
 

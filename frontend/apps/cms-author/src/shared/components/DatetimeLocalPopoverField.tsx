@@ -262,15 +262,18 @@ export function DatetimeLocalField({
                 years_dropdown:
                   'h-8 rounded-md border border-slate-200 bg-white px-2 text-[13px] text-slate-900 shadow-sm hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
                 nav: 'absolute inset-x-0 top-0 flex items-center justify-between px-1',
-                nav_button:
+                button_previous:
                   'inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
-                table: 'w-full border-collapse',
-                head_row: 'flex w-full',
-                head_cell:
+                button_next:
+                  'inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                month_grid: 'w-full border-collapse',
+                weekdays: 'flex w-full',
+                weekday:
                   'w-9 py-1 text-center text-[12px] font-medium text-slate-500',
-                row: 'mt-1 flex w-full',
-                cell: 'relative w-9 p-0 text-center',
-                day: 'h-9 w-9 rounded-md text-[13px] text-slate-900 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                week: 'mt-1 flex w-full',
+                day: 'relative w-9 p-0 text-center',
+                day_button:
+                  'h-9 w-9 rounded-md text-[13px] text-slate-900 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
                 selected:
                   'bg-primary text-primary-foreground hover:brightness-110',
                 today: 'font-semibold text-primary',

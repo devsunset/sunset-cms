@@ -485,11 +485,11 @@ export function GeoScorePanel() {
                                   {item.guidance}
                                 </p>
                               ) : null}
-                              {!item.evidence && !item.guidance ? (
+                              {item.evidence || item.guidance ? null : (
                                 <p className="text-xs text-slate-400">
                                   근거·가이드가 제공되지 않았습니다.
                                 </p>
-                              ) : null}
+                              )}
                             </div>
                           </li>
                         );

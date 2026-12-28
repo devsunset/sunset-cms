@@ -3071,7 +3071,7 @@ function AssetsPageMainView({
               />
             </div>
           ) : null}
-          {!loading && !err ? (
+          {loading || err ? null : (
             <>
               <SystemGridToolbar
                 className="mb-0 shrink-0"
@@ -3115,7 +3115,7 @@ function AssetsPageMainView({
               />
               <AssetsPageMainListMain model={model} />
             </>
-          ) : null}
+          )}
         </div>
       </div>
       <AssetsPageMainViewModals model={model} />

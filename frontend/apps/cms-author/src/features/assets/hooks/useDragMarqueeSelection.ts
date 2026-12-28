@@ -34,7 +34,7 @@ function rectToStyle(r: Rect, container: DOMRect) {
 
 export type DragMarqueeSelectionResult = Readonly<{
   /** 컨테이너에 바인딩할 ref */
-  containerRef: React.RefObject<HTMLDivElement>;
+  containerRef: React.RefObject<HTMLDivElement | null>;
   /** 마퀴 선택 중인지 */
   isMarqueeing: boolean;
   /** 컨테이너 내부 기준 overlay 스타일(absolute) */

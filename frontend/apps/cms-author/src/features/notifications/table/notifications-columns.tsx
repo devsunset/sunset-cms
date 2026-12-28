@@ -4,11 +4,12 @@ import type { NotificationInboxFilterState, NotificationInboxRow } from '@/featu
 import { TableCellText } from '@/shared/components/TableCellText';
 import { descendingListNo } from '@/shared/lib/pagination';
 import { codeLabelIfKnown } from '@/shared/lib/status-labels';
+import { type SystemCellContext,type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { formatDateTimeDisplay } from '@sunset/ui';
-import type { CellContext, ColumnDef } from '@tanstack/react-table';
 
-function CreatedAtCell(ctx: Readonly<CellContext<NotificationInboxRow, unknown>>) {
+
+function CreatedAtCell(ctx: Readonly<SystemCellContext<NotificationInboxRow, unknown>>) {
   const t = formatDateTimeDisplay(ctx.row.original.createdAt);
   return (
     <span className="tabular-nums text-slate-700" title={t === '—' ? undefined : t}>
@@ -17,7 +18,7 @@ function CreatedAtCell(ctx: Readonly<CellContext<NotificationInboxRow, unknown>>
   );
 }
 
-function DeliveredAtCell(ctx: Readonly<CellContext<NotificationInboxRow, unknown>>) {
+function DeliveredAtCell(ctx: Readonly<SystemCellContext<NotificationInboxRow, unknown>>) {
   const t = formatDateTimeDisplay(ctx.row.original.deliveredAt);
   return (
     <span className="tabular-nums text-slate-700" title={t === '—' ? undefined : t}>
@@ -26,7 +27,7 @@ function DeliveredAtCell(ctx: Readonly<CellContext<NotificationInboxRow, unknown
   );
 }
 
-function ReadBadgeCell(ctx: Readonly<CellContext<NotificationInboxRow, unknown>>) {
+function ReadBadgeCell(ctx: Readonly<SystemCellContext<NotificationInboxRow, unknown>>) {
   const row = ctx.row.original;
   if (row.box === 'SENT') {
     const t = codeLabelIfKnown(row.statusDisplayLabel) || '발신';
@@ -41,13 +42,13 @@ function ReadBadgeCell(ctx: Readonly<CellContext<NotificationInboxRow, unknown>>
   );
 }
 
-function BoxCell(ctx: Readonly<CellContext<NotificationInboxRow, unknown>>) {
+function BoxCell(ctx: Readonly<SystemCellContext<NotificationInboxRow, unknown>>) {
   const row = ctx.row.original;
   const text = codeLabelIfKnown(row.boxDisplayLabel) || (row.box === 'SENT' ? '발신' : '수신');
   return <span className="text-slate-700">{text}</span>;
 }
 
-function RecipientCell(ctx: Readonly<CellContext<NotificationInboxRow, unknown>>) {
+function RecipientCell(ctx: Readonly<SystemCellContext<NotificationInboxRow, unknown>>) {
   const v = ctx.row.original.receiverSummary;
   const text = v != null && v.trim().length > 0 ? v : '—';
   return (
@@ -57,7 +58,7 @@ function RecipientCell(ctx: Readonly<CellContext<NotificationInboxRow, unknown>>
   );
 }
 
-function SenderCell(ctx: Readonly<CellContext<NotificationInboxRow, unknown>>) {
+function SenderCell(ctx: Readonly<SystemCellContext<NotificationInboxRow, unknown>>) {
   const v = ctx.row.original.senderUsername;
   const text = v != null && v.trim().length > 0 ? v : '—';
   return (
@@ -97,8 +98,8 @@ function TitleCell({ row, onOpen }: Readonly<{ row: NotificationInboxRow; onOpen
   );
 }
 
-export function buildNotificationsColumns({ onOpen, box, total, page, pageSize }: NotificationsColumnsOptions): ColumnDef<NotificationInboxRow>[] {
-  const commonColumns: ColumnDef<NotificationInboxRow>[] = [
+export function buildNotificationsColumns({ onOpen, box, total, page, pageSize }: NotificationsColumnsOptions): SystemColumnDef<NotificationInboxRow>[] {
+  const commonColumns: SystemColumnDef<NotificationInboxRow>[] = [
     {
       id: 'no',
       header: 'No',

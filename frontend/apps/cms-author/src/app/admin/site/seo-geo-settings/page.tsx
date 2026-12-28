@@ -425,9 +425,9 @@ export default function SeoGeoSettingsPage() {
       {validationMessage != null && (
         <p className="text-xs text-rose-600">{validationMessage}</p>
       )}
-      {loadError != null && savedForm != null ? (
+      {loadError == null || savedForm == null ? null : (
         <ErrorState compact title={loadError} onRetry={() => void loadConfig()} />
-      ) : null}
+      )}
       {message != null && (
         <p
           role={messageIsError ? 'alert' : undefined}

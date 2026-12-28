@@ -9,11 +9,12 @@ import {
   codeLabel,
   codeLabelIfKnown,
 } from '@/shared/lib/status-labels';
+import { type SystemColumnDef } from '@/shared/lib/system-table';
 
 import type { AccountRequestRow } from '../types';
 
 import { formatDateTimeDisplay } from '@sunset/ui';
-import type { ColumnDef } from '@tanstack/react-table';
+
 
 function statusLabel(status: string): string {
   switch (status) {
@@ -37,7 +38,7 @@ type AccountRequestColumnsOptions = Readonly<{
 
 export function buildAccountRequestColumns({
   canOpenDetail,
-}: AccountRequestColumnsOptions): ColumnDef<AccountRequestRow>[] {
+}: AccountRequestColumnsOptions): SystemColumnDef<AccountRequestRow>[] {
   return [
     {
       accessorKey: 'id',

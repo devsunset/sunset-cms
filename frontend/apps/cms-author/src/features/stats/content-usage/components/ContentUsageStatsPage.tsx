@@ -13,9 +13,10 @@ import type {
   ContentUsageStatsOverview,
 } from '@/features/stats/content-usage/types';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
+import { type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { ErrorState, Skeleton, TableSkeleton } from '@sunset/ui';
-import type { ColumnDef } from '@tanstack/react-table';
+
 
 const INITIAL: ContentUsageStatsFilterState = {
   preset: 'last7d',
@@ -302,7 +303,7 @@ export function ContentUsageStatsPage() {
     };
   }, [data]);
 
-  const columns: ColumnDef<
+  const columns: SystemColumnDef<
     ContentUsageStatsOverview['topContentRows'][number],
     unknown
   >[] = useMemo(

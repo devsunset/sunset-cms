@@ -5,7 +5,7 @@
 ARG APP=cms-author
 ARG PORT=3001
 
-FROM docker.io/library/node:22-alpine AS build
+FROM docker.io/library/node:26-alpine AS build
 ARG APP
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
@@ -24,7 +24,7 @@ ENV NEXT_PUBLIC_PATH_SUFFIX=${NEXT_PUBLIC_PATH_SUFFIX} \
     AUTH_SECRET=build-only-placeholder-not-a-real-secret-0123456789
 RUN npm run codegen && npm run build -w apps/${APP}
 
-FROM docker.io/library/node:22-alpine
+FROM docker.io/library/node:26-alpine
 ARG APP
 ARG PORT
 RUN addgroup -S -g 10001 cms && adduser -S -u 10001 -G cms cms

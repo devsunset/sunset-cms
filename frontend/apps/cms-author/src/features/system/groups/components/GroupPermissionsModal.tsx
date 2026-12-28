@@ -200,12 +200,12 @@ export function GroupPermissionsModal({
               ? ''
               : ' 설정 변경은 그룹 관리와 권한 관리(RBAC_ADMIN 수정) 권한을 모두 가진 관리자만 할 수 있어 지금은 조회만 가능합니다.'}
           </p>
-          {group != null && !group.enabled ? (
+          {group == null || group.enabled ? null : (
             <p className="mt-1 text-xs font-medium text-amber-800">
               지금 이 그룹은 미사용 상태라 아래 권한이 소속 사용자에게
               적용되지 않습니다.
             </p>
-          ) : null}
+          )}
         </div>
 
         <div className="flex items-end gap-2">

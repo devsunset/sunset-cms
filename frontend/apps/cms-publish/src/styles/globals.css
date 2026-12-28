@@ -2,9 +2,12 @@
 @import '@sunset/cms-theme/public-themes.css';
 @import '@sunset/cms-theme/app-scrollbars.css';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@config '../../tailwind.config.ts';
+@custom-variant dark (&:where(.dark, .dark *));
+@source '../../../../packages/ui/src';
+@source '../../../../packages/cms-common/src';
+@source '../../../../packages/cms-blocks/src';
 
 
 @layer base {

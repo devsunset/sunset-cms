@@ -124,7 +124,7 @@ export default function PublishCachePage() {
     <LoadingState compact title="이력을 불러오는 중…" />
   ) : null;
   const historyErrorView =
-    !historyLoading && historyError != null ? (
+    historyLoading || historyError == null ? null : (
       <ErrorState
         compact
         title={historyError}
@@ -135,7 +135,7 @@ export default function PublishCachePage() {
         }
         onRetry={() => void loadHistory()}
       />
-    ) : null;
+    );
   const emptyHistoryView =
     !historyLoading && historyError == null && historyRows.length === 0 ? (
       <EmptyState
@@ -198,9 +198,9 @@ export default function PublishCachePage() {
         <h2 className="text-base font-semibold text-slate-900">Publish 캐시 운영</h2>
         <p className="text-xs text-slate-500">공개 콘텐츠 캐시를 수동으로 무효화합니다. 실행 사유 입력이 필요합니다.</p>
       </div>
-      {!statusLoading && statusError != null ? (
+      {statusLoading || statusError == null ? null : (
         <ErrorState compact title={statusError} onRetry={() => void loadStatus()} />
-      ) : null}
+      )}
       {!statusLoading && statusError == null && !redisEnabled ? (
         <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
           Redis 비활성 상태입니다. 캐시 무효화 기능은 사용할 수 없습니다.

@@ -35,7 +35,7 @@ export function DuplicateContentTypeFromQuery({
   const loadErrorToastRef = useRef(false);
 
   const raw = searchParams?.get('duplicateFrom') ?? null;
-  const sourceId = raw != null && raw.trim() !== '' ? Number.parseInt(raw, 10) : Number.NaN;
+  const sourceId = raw == null || raw.trim() === '' ? Number.NaN : Number.parseInt(raw, 10);
   const valid = Number.isFinite(sourceId) && sourceId > 0;
 
   const { data, isError, error, isSuccess } = useQuery({

@@ -173,7 +173,7 @@ export default function SearchIndexPage() {
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-slate-900">재색인 실행 이력 (최근 {HISTORY_LIMIT}건)</h3>
         {historyLoading ? <LoadingState compact title="이력을 불러오는 중…" /> : null}
-        {!historyLoading && historyError != null ? (
+        {historyLoading || historyError == null ? null : (
           <ErrorState
             compact
             title={historyError}
@@ -184,7 +184,7 @@ export default function SearchIndexPage() {
             }
             onRetry={() => void loadHistory()}
           />
-        ) : null}
+        )}
         {!historyLoading && historyError == null && historyRows.length === 0 ? (
           <EmptyState
             compact

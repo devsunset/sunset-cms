@@ -6,9 +6,10 @@ import { IconEye } from '@/shared/components/ui-icons';
 import { descendingListNo } from '@/shared/lib/pagination';
 import { maskIpForDisplay, maskUserAgentForDisplay } from '@/shared/lib/pii-mask';
 import { actionTypeLabel, codeLabel } from '@/shared/lib/status-labels';
+import { type SystemCellContext,type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { Button, formatDateTimeDisplay } from '@sunset/ui';
-import type { CellContext, ColumnDef } from '@tanstack/react-table';
+
 
 type AuditColumnsOptions = Readonly<{
   maskClientIp?: boolean;
@@ -32,7 +33,7 @@ function accessTypeLabel(row: AuditLogRow): string {
   return '-';
 }
 
-function AccessCellType(ctx: Readonly<CellContext<AuditLogRow, unknown>>) {
+function AccessCellType(ctx: Readonly<SystemCellContext<AuditLogRow, unknown>>) {
   return <TableCellText value={accessTypeLabel(ctx.row.original)} />;
 }
 
@@ -49,7 +50,7 @@ function roleLabel(raw: string | null | undefined): string | null {
   return found?.label ?? codeLabel(t);
 }
 
-function AuditCellActionType(ctx: Readonly<CellContext<AuditLogRow, unknown>>) {
+function AuditCellActionType(ctx: Readonly<SystemCellContext<AuditLogRow, unknown>>) {
   const raw = ctx.row.original.actionType;
   return (
     <span className="block min-w-0 max-w-full truncate" title={raw ?? undefined}>
@@ -58,19 +59,19 @@ function AuditCellActionType(ctx: Readonly<CellContext<AuditLogRow, unknown>>) {
   );
 }
 
-function AuditCellRequestUri(ctx: Readonly<CellContext<AuditLogRow, unknown>>) {
+function AuditCellRequestUri(ctx: Readonly<SystemCellContext<AuditLogRow, unknown>>) {
   return <TruncateExpandCell text={ctx.row.original.requestUri} mono />;
 }
 
-function AuditCellUserAgent(ctx: Readonly<CellContext<AuditLogRow, unknown>>) {
+function AuditCellUserAgent(ctx: Readonly<SystemCellContext<AuditLogRow, unknown>>) {
   return <TruncateExpandCell text={ctx.row.original.userAgent} mono />;
 }
 
-function AuditCellUserAgentMasked(ctx: Readonly<CellContext<AuditLogRow, unknown>>) {
+function AuditCellUserAgentMasked(ctx: Readonly<SystemCellContext<AuditLogRow, unknown>>) {
   return <TruncateExpandCell text={maskUserAgentForDisplay(ctx.row.original.userAgent)} mono />;
 }
 
-function AuditCellErrorMessage(ctx: Readonly<CellContext<AuditLogRow, unknown>>) {
+function AuditCellErrorMessage(ctx: Readonly<SystemCellContext<AuditLogRow, unknown>>) {
   return <TruncateExpandCell text={ctx.row.original.errorMessage} mono />;
 }
 
@@ -96,7 +97,7 @@ function AuditLogStackTraceCell({ row, onOpen }: AuditLogStackTraceCellProps) {
   return <TableCellText value={null} />;
 }
 
-function AuditCellCreatedAt(ctx: Readonly<CellContext<AuditLogRow, unknown>>) {
+function AuditCellCreatedAt(ctx: Readonly<SystemCellContext<AuditLogRow, unknown>>) {
   return (
     <span className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600" title={fmtIso(ctx.row.original.createdAt)}>
       {fmtIso(ctx.row.original.createdAt)}
@@ -104,7 +105,7 @@ function AuditCellCreatedAt(ctx: Readonly<CellContext<AuditLogRow, unknown>>) {
   );
 }
 
-function AuditCellUpdatedAt(ctx: Readonly<CellContext<AuditLogRow, unknown>>) {
+function AuditCellUpdatedAt(ctx: Readonly<SystemCellContext<AuditLogRow, unknown>>) {
   return (
     <span className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600" title={fmtIso(ctx.row.original.updatedAt)}>
       {fmtIso(ctx.row.original.updatedAt)}
@@ -113,7 +114,7 @@ function AuditCellUpdatedAt(ctx: Readonly<CellContext<AuditLogRow, unknown>>) {
 }
 
 function createAuditCellStackTrace(onOpen: (logId: number, body: string) => void) {
-  function AuditCellStackTrace(ctx: Readonly<CellContext<AuditLogRow, unknown>>) {
+  function AuditCellStackTrace(ctx: Readonly<SystemCellContext<AuditLogRow, unknown>>) {
     return <AuditLogStackTraceCell row={ctx.row.original} onOpen={onOpen} />;
   }
   return AuditCellStackTrace;
@@ -135,7 +136,7 @@ function AuditLogSnapshotCell({ row, onOpen }: AuditLogSnapshotCellProps) {
 }
 
 function createAuditCellSnapshot(onOpen: (logId: number) => void) {
-  function AuditCellSnapshot(ctx: Readonly<CellContext<AuditLogRow, unknown>>) {
+  function AuditCellSnapshot(ctx: Readonly<SystemCellContext<AuditLogRow, unknown>>) {
     return <AuditLogSnapshotCell row={ctx.row.original} onOpen={onOpen} />;
   }
   return AuditCellSnapshot;
@@ -145,13 +146,13 @@ export function buildAuditLogColumns(
   onOpenStackTrace: (logId: number, body: string) => void,
   onOpenSnapshot: (logId: number) => void,
   options?: AuditColumnsOptions,
-): ColumnDef<AuditLogRow>[] {
+): SystemColumnDef<AuditLogRow>[] {
   const auditCellStackTrace = createAuditCellStackTrace(onOpenStackTrace);
   const auditCellSnapshot = createAuditCellSnapshot(onOpenSnapshot);
   const maskIp = options?.maskClientIp === true;
   const maskUa = options?.maskUserAgent === true;
   const isAccess = maskIp || maskUa;
-  return [
+  const columns: SystemColumnDef<AuditLogRow>[] = [
     {
       id: 'no',
       header: 'No',
@@ -174,7 +175,7 @@ export function buildAuditLogColumns(
             meta: { align: 'center' as const },
             cell: AccessCellType,
           },
-        ] satisfies ColumnDef<AuditLogRow>[])
+        ] satisfies SystemColumnDef<AuditLogRow>[])
       : []),
     {
       accessorKey: 'username',
@@ -208,7 +209,7 @@ export function buildAuditLogColumns(
           {codeLabel(ctx.row.original.resourceType)}
         </span>
       ) },
-    { accessorKey: 'resourceId', header: '리소스 ID', size: 100, sortingFn: 'basic', meta: { align: 'right' as const }, cell: (ctx) => <TableCellText value={ctx.row.original.resourceId} mono /> },
+    { accessorKey: 'resourceId', header: '리소스 ID', size: 100, sortFn: 'basic', meta: { align: 'right' as const }, cell: (ctx) => <TableCellText value={ctx.row.original.resourceId} mono /> },
     { accessorKey: 'resourceSlug', header: '리소스 슬러그', size: 140, cell: (ctx) => <TableCellText value={ctx.row.original.resourceSlug} /> },
     { accessorKey: 'requestUri', header: '요청 URI', size: 260, cell: AuditCellRequestUri },
     { accessorKey: 'httpMethod', header: 'HTTP 메서드', size: 110, meta: { align: 'center' as const }, cell: (ctx) => <TableCellText value={ctx.row.original.httpMethod} mono /> },
@@ -220,14 +221,15 @@ export function buildAuditLogColumns(
     },
     { accessorKey: 'userAgent', header: 'User-Agent', size: 260, cell: maskUa ? AuditCellUserAgentMasked : AuditCellUserAgent },
     { accessorKey: 'success', header: '성공 여부', size: 100, meta: { align: 'center' as const }, cell: (ctx) => <TableCellText value={ctx.row.original.success ? '성공' : '실패'} /> },
-    { accessorKey: 'responseStatus', header: '응답 코드', size: 100, sortingFn: 'basic', meta: { align: 'center' as const }, cell: (ctx) => <TableCellText value={ctx.row.original.responseStatus} /> },
+    { accessorKey: 'responseStatus', header: '응답 코드', size: 100, sortFn: 'basic', meta: { align: 'center' as const }, cell: (ctx) => <TableCellText value={ctx.row.original.responseStatus} /> },
     { accessorKey: 'errorCode', header: '에러 코드', size: 120, cell: (ctx) => <TableCellText value={ctx.row.original.errorCode} mono /> },
     { accessorKey: 'errorMessage', header: '에러 메시지', size: 220, cell: AuditCellErrorMessage },
     { id: 'requestResponse', header: '요청/응답', enableSorting: false, size: 120, meta: { align: 'center' as const }, cell: auditCellSnapshot },
     { id: 'stackTrace', header: '스택 추적', enableSorting: false, size: 120, meta: { align: 'center' as const }, cell: auditCellStackTrace },
     { accessorKey: 'traceId', header: '추적 ID', size: 160, cell: (ctx) => <TruncateExpandCell text={ctx.row.original.traceId} mono /> },
-    { accessorKey: 'elapsedMs', header: '소요(ms)', size: 96, sortingFn: 'basic', meta: { align: 'right' as const }, cell: (ctx) => <TableCellText value={ctx.row.original.elapsedMs} /> },
+    { accessorKey: 'elapsedMs', header: '소요(ms)', size: 96, sortFn: 'basic', meta: { align: 'right' as const }, cell: (ctx) => <TableCellText value={ctx.row.original.elapsedMs} /> },
     { accessorKey: 'createdAt', header: '기록 시각', size: 168, meta: { align: 'center' as const }, cell: AuditCellCreatedAt },
     { accessorKey: 'updatedAt', header: '수정 시각', size: 168, meta: { align: 'center' as const }, cell: AuditCellUpdatedAt },
   ];
+  return columns;
 }

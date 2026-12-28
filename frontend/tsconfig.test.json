@@ -1,1 +1,45 @@
-{"compilerOptions":{"allowJs":true,"esModuleInterop":true,"isolatedModules":true,"jsx":"react-jsx","lib":["dom","dom.iterable","esnext"],"module":"esnext","moduleResolution":"bundler","noEmit":true,"paths":{"@/*":["./apps/cms-author/src/*"]},"resolveJsonModule":true,"skipLibCheck":true,"strict":true,"target":"ES2022","types":["node","vitest/globals"]},"exclude":["node_modules","**/.next/**"],"include":["vitest.config.ts","vitest.setup.ts","playwright.config.ts","tests/**/*.ts","apps/**/src/**/*.test.ts","apps/**/src/**/*.test.tsx","packages/**/src/**/*.test.ts","packages/**/src/**/*.test.tsx"]}
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "paths": {
+      "@/*": [
+        "./apps/cms-author/src/*"
+      ]
+    },
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "ES2022",
+    "types": [
+      "node",
+      "vitest/globals"
+    ],
+    "allowArbitraryExtensions": true,
+    "noUncheckedSideEffectImports": false
+  },
+  "exclude": [
+    "node_modules",
+    "**/.next/**"
+  ],
+  "include": [
+    "vitest.config.ts",
+    "vitest.setup.ts",
+    "playwright.config.ts",
+    "tests/**/*.ts",
+    "apps/**/src/**/*.test.ts",
+    "apps/**/src/**/*.test.tsx",
+    "packages/**/src/**/*.test.ts",
+    "packages/**/src/**/*.test.tsx"
+  ]
+}

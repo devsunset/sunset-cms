@@ -45,9 +45,10 @@ import {
   descendingListNo,
   type PageSizeOption,
 } from '@/shared/lib/pagination';
+import { type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { Button, formatDateTimeDisplay } from '@sunset/ui';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { SortingState } from '@tanstack/react-table';
 
 const CODE_PATTERN = /^[A-Z_]{1,49}$/;
 
@@ -279,7 +280,7 @@ export default function GroupsPage() {
     }
   };
 
-  const columns = useMemo<ColumnDef<GroupRow>[]>(
+  const columns = useMemo<SystemColumnDef<GroupRow>[]>(
     () => [
       {
         id: 'no',

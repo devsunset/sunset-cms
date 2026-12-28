@@ -37,9 +37,10 @@ import {
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { GRID_ROW_LINK_BUTTON_CLASS } from '@/shared/lib/grid-row-link-class';
 import { normalizeApiResponse } from '@/shared/lib/normalize-api-response';
+import { type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { Button, formatDateTimeDisplay } from '@sunset/ui';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { SortingState } from '@tanstack/react-table';
 
 type CategoryForm = Readonly<{
   code: string;
@@ -262,7 +263,7 @@ export default function AssetCategoriesPage() {
     }
   };
 
-  const columns = useMemo<ColumnDef<AssetCategoryItem, unknown>[]>(
+  const columns = useMemo<SystemColumnDef<AssetCategoryItem, unknown>[]>(
     () => [
       {
         id: 'no',

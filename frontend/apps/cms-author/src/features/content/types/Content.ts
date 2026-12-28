@@ -66,7 +66,7 @@ export const contentSchema = z.object({
       return slugRegex.test(s.trim());
     }, 'URL 슬러그: 소문자·숫자·하이픈만 (예: product-guide)'),
   siteNodeId: z.number().int().positive().optional(),
-  metadata: z.record(z.unknown()).optional().nullable(),
+  metadata: z.record(z.string(), z.unknown()).optional().nullable(),
   seoTitle: z.string().max(500).optional(),
   seoDescription: z.string().max(2000).optional(),
   seoKeywords: z.string().max(2000).optional(),

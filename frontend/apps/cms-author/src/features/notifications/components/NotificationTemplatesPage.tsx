@@ -26,10 +26,11 @@ import {
   exportReasonDialogTitle,
   runExportPost,
 } from '@/shared/lib/export-download';
+import { type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { apiFetchJson } from '@sunset/api-common';
 import { Button, formatDateTimeDisplay, Input } from '@sunset/ui';
-import type { ColumnDef } from '@tanstack/react-table';
+
 
 function sanitizeTemplateCode(input: string): string {
   return input.toUpperCase().replaceAll(/[^A-Z0-9-]/g, '');
@@ -178,8 +179,8 @@ function getTemplateColumns({
   onDelete,
   onSelect,
   canManage,
-}: ColumnsOptions): ColumnDef<TemplateRow>[] {
-  const cols: ColumnDef<TemplateRow>[] = [
+}: ColumnsOptions): SystemColumnDef<TemplateRow>[] {
+  const cols: SystemColumnDef<TemplateRow>[] = [
     {
       id: 'no',
       header: 'No',

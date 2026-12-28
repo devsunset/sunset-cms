@@ -339,12 +339,7 @@ function TableHoverActionsV2({
 
       const closestTopCell = getClosestTopCellPosition(tableElement, event.clientX);
 
-      if (!closestTopCell || rowIndex !== 0) {
-        setIsVisible(false);
-        hoveredTopCellRef.current = null;
-        setHoveredTable(null);
-        setHoveredColumnIndex(null);
-      } else {
+      if (closestTopCell && rowIndex === 0) {
         hoveredTopCellRef.current = closestTopCell.cell;
         setHoveredTable(tableElement);
         setHoveredColumnIndex(closestTopCell.cell.cellIndex ?? null);
@@ -353,6 +348,11 @@ function TableHoverActionsV2({
         refs.setPositionReference(virtualRef.current);
         setIsVisible(true);
         update?.();
+      } else {
+        setIsVisible(false);
+        hoveredTopCellRef.current = null;
+        setHoveredTable(null);
+        setHoveredColumnIndex(null);
       }
 
       const tableRect = tableElement.getBoundingClientRect();

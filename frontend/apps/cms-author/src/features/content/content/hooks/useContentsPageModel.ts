@@ -53,6 +53,7 @@ import {
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
 import { confirmAction } from '@/shared/lib/confirm-action';
+import { type SystemColumnDef } from '@/shared/lib/system-table';
 import { useTransitionGlobalLoading } from '@/shared/lib/use-transition-global-loading';
 
 import { apiFetchJson, type ApiResponse } from '@sunset/api-common';
@@ -61,7 +62,7 @@ import {
   listAppScreenBindingSelectOptions,
 } from '@sunset/cms-pages';
 import { useQueryClient } from '@tanstack/react-query';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { SortingState } from '@tanstack/react-table';
 
 type ToastPush = ReturnType<typeof useToast>['push'];
 
@@ -785,7 +786,7 @@ export function useContentsPageModel() {
       'popup=yes,width=1360,height=900,menubar=no,toolbar=no,location=no,status=no,scrollbars=yes,resizable=yes',
     );
   }, []);
-  const contentColumns = useMemo<ColumnDef<ContentResponse, unknown>[]>(
+  const contentColumns = useMemo<SystemColumnDef<ContentResponse, unknown>[]>(
     () =>
       buildContentColumns({
         onLivePreview: openLivePreview,

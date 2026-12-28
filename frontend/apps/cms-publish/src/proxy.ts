@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { parseCommaSeparatedPrefixes, resolveThemeIdFromPath } from '@sunset/cms-theme';
 
 /** Edge 번들 분리: `packages/cms-pages`의 getPublicPathSuffix()와 동일 규칙 유지 */
-function publicPathSuffixForMiddleware(): string {
+function publicPathSuffixForProxy(): string {
   const raw = process.env.NEXT_PUBLIC_PATH_SUFFIX;
   if (raw === '') {
     return '';
@@ -28,14 +28,14 @@ function withThemeRequestHeaders(request: NextRequest, themeId: string): Headers
  *
  * 미리보기 등 URL 래퍼가 다를 때는 `NEXT_PUBLIC_THEME_PATH_STRIP_PREFIXES`(쉼표 구분)로 제거 prefix를 지정.
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith('/_next') || pathname.startsWith('/api')) {
     return NextResponse.next();
   }
 
-  const suffix = publicPathSuffixForMiddleware();
+  const suffix = publicPathSuffixForProxy();
   const stripPrefixes = parseCommaSeparatedPrefixes(process.env.NEXT_PUBLIC_THEME_PATH_STRIP_PREFIXES);
   const themeId =
     resolveThemeIdFromPath({

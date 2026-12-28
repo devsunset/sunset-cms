@@ -40,10 +40,11 @@ import {
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { GRID_ROW_LINK_BUTTON_CLASS } from '@/shared/lib/grid-row-link-class';
 import { normalizeApiResponse } from '@/shared/lib/normalize-api-response';
+import { type SystemColumnDef } from '@/shared/lib/system-table';
 import type { CrudField } from '@/shared/types/crud-field';
 
 import { Button, Select } from '@sunset/ui';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { SortingState } from '@tanstack/react-table';
 
 type Row = Record<string, unknown>;
 
@@ -436,7 +437,7 @@ export default function AuthorsManagementPage() {
     setPage(0);
   }, [filters, pageSize, sorting]);
 
-  const columns = useMemo<ColumnDef<Row, unknown>[]>(
+  const columns = useMemo<SystemColumnDef<Row, unknown>[]>(
     () => [
       {
         id: 'no',
@@ -445,7 +446,7 @@ export default function AuthorsManagementPage() {
         cell: ({ row }) => total - (safePage * pageSize + row.index),
         meta: { align: 'center' },
       }, // NOSONAR
-      ...gridFields.map<ColumnDef<Row, unknown>>((field, fieldIndex) => ({
+      ...gridFields.map<SystemColumnDef<Row, unknown>>((field, fieldIndex) => ({
         id: field.key,
         header: field.label,
         size: authorColumnSizeByKey[field.key] ?? 160,

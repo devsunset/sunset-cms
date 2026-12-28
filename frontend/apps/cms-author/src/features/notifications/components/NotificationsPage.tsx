@@ -386,7 +386,7 @@ export default function NotificationsPage() {
         </div>
       ) : null}
 
-      {!isLoading && !error ? (
+      {isLoading || error ? null : (
         <div className="flex flex-col gap-3">
           <SystemGridToolbar
             className="mb-0 shrink-0"
@@ -402,7 +402,7 @@ export default function NotificationsPage() {
             columns={columns}
           />
         </div>
-      ) : null}
+      )}
 
       <PaginationNumberBar className="shrink-0" page={page} totalPages={totalPages} total={total} onPageChange={setPage} />
 

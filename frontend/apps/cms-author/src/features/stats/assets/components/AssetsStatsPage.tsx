@@ -13,9 +13,10 @@ import type {
   AssetsStatsOverview,
 } from '@/features/stats/assets/types';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
+import { type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { ErrorState, Skeleton, TableSkeleton } from '@sunset/ui';
-import type { ColumnDef } from '@tanstack/react-table';
+
 
 const INITIAL: AssetsStatsFilterState = {
   preset: 'last7d',
@@ -179,7 +180,7 @@ export function AssetsStatsPage() {
     };
   }, [data]);
 
-  const columns: ColumnDef<AssetsStatsOverview['mimeRows'][number], unknown>[] =
+  const columns: SystemColumnDef<AssetsStatsOverview['mimeRows'][number], unknown>[] =
     useMemo(
       () => [
         {

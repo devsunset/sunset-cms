@@ -13,9 +13,10 @@ import type {
   ContentStatsOverview,
 } from '@/features/stats/content/types';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
+import { type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { ErrorState, Skeleton, TableSkeleton } from '@sunset/ui';
-import type { ColumnDef } from '@tanstack/react-table';
+
 
 const INITIAL: ContentStatsFilterState = {
   preset: 'last7d',
@@ -353,7 +354,7 @@ export function ContentStatsPage() {
     };
   }, [taxonomyTopRows]);
 
-  const columns: ColumnDef<
+  const columns: SystemColumnDef<
     ContentStatsOverview['typeRows'][number],
     unknown
   >[] = useMemo(
@@ -392,7 +393,7 @@ export function ContentStatsPage() {
     [],
   );
 
-  const taxonomyColumns: ColumnDef<
+  const taxonomyColumns: SystemColumnDef<
     ContentStatsOverview['taxonomyHierarchyRows'][number],
     unknown
   >[] = useMemo(

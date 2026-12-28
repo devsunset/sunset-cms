@@ -594,12 +594,12 @@ function ComplianceWorkflowLogSection({
               <p className="text-xs text-slate-500">{formatWorkflowLogTime(row.createdAt)}</p>
               <p className="mt-0.5 text-xs text-slate-800">
                 <span className="font-medium">{workflowActionLabel(row.action)}</span>
-                {row.fromStatus != null && row.toStatus != null ? (
+                {row.fromStatus == null || row.toStatus == null ? null : (
                   <span className="text-slate-500">
                     {' '}
                     ({row.fromStatus} → {row.toStatus})
                   </span>
-                ) : null}
+                )}
                 <span className="text-slate-500"> · 사용자 #{row.actorUserId}</span>
               </p>
               {row.comment != null && row.comment.trim().length > 0 ? (

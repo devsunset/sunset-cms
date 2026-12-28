@@ -177,7 +177,7 @@ function PreviewWidthRuler({
     <div className="relative h-[22px] w-full select-none overflow-hidden border border-border bg-background shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]" aria-label="가로 룰러">
       <svg className="block h-[22px] w-full" viewBox={`0 0 ${Math.max(1, width)} ${rulerH}`} preserveAspectRatio="none" aria-hidden>
         <rect x="0" y="0" width={Math.max(1, width)} height={String(rulerH)} fill="rgb(248 250 252)" />
-        {safeContentWidth != null && safeContentOffset != null ? (
+        {safeContentWidth == null || safeContentOffset == null ? null : (
           <rect
             x={Math.max(0, safeContentOffset)}
             y="0"
@@ -186,7 +186,7 @@ function PreviewWidthRuler({
             fill="rgb(59 130 246)"
             opacity="0.12"
           />
-        ) : null}
+        )}
         <line x1="0" y1="0.5" x2={Math.max(1, width)} y2="0.5" stroke="rgb(203 213 225)" strokeWidth="1" />
         <line
           x1="0"

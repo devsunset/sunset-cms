@@ -625,9 +625,9 @@ export function AssetUploadWizard(props: AssetUploadWizardProps) { // NOSONAR - 
 
   const uploadOneCandidate = async (c: UploadCandidate) => {
     const dims =
-      c.width != null && c.height != null
-        ? { width: c.width, height: c.height }
-        : await measureCandidate(c.file, c.previewUrl);
+      c.width == null || c.height == null
+        ? await measureCandidate(c.file, c.previewUrl)
+        : { width: c.width, height: c.height };
 
     const putRes = await fetch(c.uploadUrl, {
       method: 'PUT',

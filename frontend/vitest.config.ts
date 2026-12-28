@@ -11,8 +11,12 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
  * 루트 `pretest` 스크립트(codegen)가 생성한다.
  */
 export default defineConfig({
-  esbuild: {
-    jsx: 'automatic',
+  // Vite 8(Rolldown/Oxc): esbuild 옵션 대신 oxc로 JSX 자동 런타임을 지정한다.
+  // 앱 tsconfig의 jsx: preserve(Next용)가 테스트 변환에 새어 JSX가 남는 것을 막는다.
+  oxc: {
+    jsx: {
+      runtime: 'automatic',
+    },
   },
   resolve: {
     alias: {

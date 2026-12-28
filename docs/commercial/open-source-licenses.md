@@ -111,7 +111,7 @@ Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 | 개발 전용(dev) | 561 | MIT 488, Apache-2.0 28, ISC 20, BSD-2-Clause 11, BlueOak-1.0.0 3, BSD-3-Clause 2, CC0-1.0 2, MIT/CC0 2, Python-2.0 1, MPL-2.0 1, LGPL-3.0-only 1, CC-BY-3.0 1, 미표기 1 |
 
 주의: 항목 수는 플랫폼별 선택적(optional) 패키지를 모두 센 값이다.
-실제 납품 이미지(node:22-alpine, linuxmusl x64/arm64)에 들어가는 것은
+실제 납품 이미지(node:26-alpine, linuxmusl x64/arm64)에 들어가는 것은
 그중 일부다. 정확한 납품 목록은 이미지 기준 SBOM으로 확정할 것(미확인).
 
 ### 3.1 직접 의존성 (런타임)
@@ -157,7 +157,7 @@ Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 | `docker.elastic.co/elasticsearch/elasticsearch:8.17.2` | 8.17.2 | 기본 배포판 **Elastic License 2.0** (소스는 SSPL/AGPLv3/ELv2 중 선택 가능하나 Elastic 배포 바이너리는 ELv2) | ELv2 금지 사항: Elasticsearch를 관리형 서비스로 제공, 라이선스 키 우회, 고지 제거. CMS 내부 검색 부품으로 무수정 사용하는 형태는 일반적으로 허용 범위로 보이나 **법률 검토 필요**. 대안: Apache-2.0인 OpenSearch |
 | `docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z` | Silo (MinIO 포크) | **AGPL-3.0-or-later** | 무수정 별도 프로세스로 S3 API만 쓰는 형태는 CMS 코드에 AGPL이 전파되지 않는 것으로 보는 것이 일반적이나 확정은 법률 검토. 이미지 재배포 시 라이선스 본문+대응 소스 제공. 수정해서 네트워크로 제공하면 그 사용자에게 수정 소스 제공. "MinIO" 상표 사용 금지(문서 표기도 Silo로 정정 필요) |
 | `eclipse-temurin:21-jdk-alpine` (빌드), `21-jre-alpine` (런타임) | OpenJDK 21 | GPL-2.0-with-Classpath-Exception + Alpine GPL 컴포넌트 | 클래스패스 예외로 애플리케이션 코드에 GPL 전파 없음. JRE 재배포 시 고지+소스 제공 제안 |
-| `node:22-alpine` | Node.js 22 | MIT (+동봉 의존성 각종) + Alpine GPL 컴포넌트 | 고지 동봉 |
+| `node:26-alpine` | Node.js 26 | MIT (+동봉 의존성 각종) + Alpine GPL 컴포넌트 | 고지 동봉 |
 | GitHub Actions (checkout/setup-java/setup-node/upload-artifact) | v4 | MIT | 빌드 전용, 납품물 미포함 |
 
 ## 5. 판매 전 필수 조치 체크리스트

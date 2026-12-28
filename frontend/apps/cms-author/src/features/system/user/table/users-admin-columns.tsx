@@ -13,9 +13,10 @@ import {
   codeLabel,
   codeLabelIfKnown,
 } from '@/shared/lib/status-labels';
+import { type SystemCellContext,type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { formatDateTimeDisplay } from '@sunset/ui';
-import type { CellContext, ColumnDef } from '@tanstack/react-table';
+
 
 function fmtIso(s: string | null | undefined): string {
   return formatDateTimeDisplay(s);
@@ -38,7 +39,7 @@ function statusClass(status: string): string {
   }
 }
 
-function UserCellUsername(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
+function UserCellUsername(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>) {
   const row = ctx.row.original;
   const canOpenDetail =
     (ctx.column.columnDef.meta as { canOpenDetail?: boolean } | undefined)
@@ -56,14 +57,14 @@ function UserCellUsername(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
   );
 }
 
-function UserCellEmail(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
+function UserCellEmail(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>) {
   return (
     <TruncateExpandCell text={maskEmailForDisplay(ctx.row.original.email)} />
   );
 }
 
 function UserCellAccountStatus(
-  ctx: Readonly<CellContext<AdminUserRow, unknown>>,
+  ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>,
 ) {
   const status = ctx.row.original.accountStatus;
   return (
@@ -80,7 +81,7 @@ function UserCellAccountStatus(
   );
 }
 
-function UserCellLastLogin(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
+function UserCellLastLogin(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>) {
   const t = fmtIso(ctx.row.original.lastLoginAt);
   return (
     <span
@@ -91,7 +92,7 @@ function UserCellLastLogin(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
     </span>
   );
 }
-function UserCellValidFrom(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
+function UserCellValidFrom(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>) {
   const t = fmtIso(ctx.row.original.validFrom);
   return (
     <span
@@ -102,7 +103,7 @@ function UserCellValidFrom(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
     </span>
   );
 }
-function UserCellValidUntil(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
+function UserCellValidUntil(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>) {
   const t = fmtIso(ctx.row.original.validUntil);
   return (
     <span
@@ -113,7 +114,7 @@ function UserCellValidUntil(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
     </span>
   );
 }
-function UserCellCreatedAt(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
+function UserCellCreatedAt(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>) {
   const t = fmtIso(ctx.row.original.createdAt);
   return (
     <span
@@ -124,7 +125,7 @@ function UserCellCreatedAt(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
     </span>
   );
 }
-function UserCellUpdatedAt(ctx: Readonly<CellContext<AdminUserRow, unknown>>) {
+function UserCellUpdatedAt(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>) {
   const t = fmtIso(ctx.row.original.updatedAt);
   return (
     <span
@@ -149,7 +150,7 @@ export function buildUsersAdminColumns({
   total,
   page,
   pageSize,
-}: UsersAdminColumnsOptions): ColumnDef<AdminUserRow>[] {
+}: UsersAdminColumnsOptions): SystemColumnDef<AdminUserRow>[] {
   return [
     {
       id: 'no',

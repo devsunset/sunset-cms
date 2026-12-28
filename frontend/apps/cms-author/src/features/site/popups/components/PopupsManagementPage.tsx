@@ -29,10 +29,11 @@ import { confirmAction } from '@/shared/lib/confirm-action';
 import { GRID_ROW_LINK_BUTTON_CLASS } from '@/shared/lib/grid-row-link-class';
 import { normalizeApiResponse } from '@/shared/lib/normalize-api-response';
 import { codeLabel, hasCodeLabel } from '@/shared/lib/status-labels';
+import { type SystemColumnDef } from '@/shared/lib/system-table';
 import type { CrudField } from '@/shared/types/crud-field';
 
 import { Button, Select } from '@sunset/ui';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { SortingState } from '@tanstack/react-table';
 
 type Row = Record<string, unknown>;
 
@@ -169,8 +170,8 @@ function createPopupDataFieldColumn(
   onOpenRow: (row: Row) => void,
   canManage: boolean,
   size: number,
-  meta: ColumnDef<Row, unknown>['meta'],
-): ColumnDef<Row, unknown> {
+  meta: SystemColumnDef<Row, unknown>['meta'],
+): SystemColumnDef<Row, unknown> {
   return {
     id: field.key,
     header: field.label,
@@ -436,7 +437,7 @@ export default function PopupsManagementPage() {
     [fields],
   );
 
-  const columns = useMemo<ColumnDef<Row, unknown>[]>(
+  const columns = useMemo<SystemColumnDef<Row, unknown>[]>(
     () => [
       {
         id: 'no',
@@ -445,7 +446,7 @@ export default function PopupsManagementPage() {
         cell: ({ row }) => total - (safePage * pageSize + row.index),
         meta: { align: 'center' },
       }, // NOSONAR
-      ...gridFields.map<ColumnDef<Row, unknown>>((field, fieldIndex) =>
+      ...gridFields.map<SystemColumnDef<Row, unknown>>((field, fieldIndex) =>
         createPopupDataFieldColumn(
           field,
           fieldIndex,

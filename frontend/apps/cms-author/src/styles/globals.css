@@ -2,9 +2,12 @@
 @import '@sunset/cms-theme/public-themes.css';
 @import '@sunset/cms-theme/app-scrollbars.css';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@config '../../tailwind.config.ts';
+@custom-variant dark (&:where(.dark, .dark *));
+@source '../../../../packages/ui/src';
+@source '../../../../packages/cms-blocks/src';
+@source '../../../../packages/cms-pages/src';
 
 
 @layer base {
@@ -436,22 +439,20 @@
   }
 }
 
-@layer utilities {
-  /* 스크롤은 유지하고 스크롤바만 숨김 (관리자 사이드바 등) */
-  .scrollbar-none {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
+/* 스크롤은 유지하고 스크롤바만 숨김 (관리자 사이드바 등) */
+@utility scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 
-  .scrollbar-none::-webkit-scrollbar {
+  &::-webkit-scrollbar {
     display: none;
   }
+}
 
-  /* 회전(animate-spin) + hue 변환으로 그라데이션이 흐르는 원형 스피너 */
-  .cms-gradient-spinner {
-    animation: cms-gradient-spinner-hue 1.05s linear infinite;
-    will-change: filter;
-  }
+/* 회전(animate-spin) + hue 변환으로 그라데이션이 흐르는 원형 스피너 */
+@utility cms-gradient-spinner {
+  animation: cms-gradient-spinner-hue 1.05s linear infinite;
+  will-change: filter;
 }
 
 /**

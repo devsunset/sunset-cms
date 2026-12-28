@@ -244,11 +244,11 @@ export function ContentFormPropertiesModalBody({
               {!slugInvalid && errors.slug ? (
                 <p className="text-xs text-destructive">{errors.slug.message}</p>
               ) : null}
-              {!slugInvalid && !errors.slug ? (
+              {slugInvalid || errors.slug ? null : (
                 <p className="text-xs text-slate-500">
                   소문자/숫자/대시(-)만 입력됩니다. 다른 문자는 자동으로 제거됩니다.
                 </p>
-              ) : null}
+              )}
             </div>
           </FieldBlock>
 

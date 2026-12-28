@@ -11,9 +11,10 @@ import type { DeployLatestRequestByContentRow } from '@/features/content/deploy/
 import type { ContentResponse } from '@/features/content/types/Content';
 import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/SiteNode';
 import { IconSearch } from '@/shared/components/ui-icons';
+import { type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { formatDateTimeDisplay } from '@sunset/ui';
-import type { ColumnDef } from '@tanstack/react-table';
+
 
 export const CONTENT_PAGE_SIZE_OPTIONS = [50, 100, 150, 200, 250] as const;
 export type ContentPageSizeOption = (typeof CONTENT_PAGE_SIZE_OPTIONS)[number];
@@ -210,7 +211,7 @@ export function buildContentColumns(params: {
   canLinkTitleToStudio?: boolean;
   /** 콘텐츠별 최신 발행(또는 취소) 결재 상태 */
   latestDeployReqByContentId?: ReadonlyMap<number, DeployLatestRequestByContentRow>;
-}): ColumnDef<ContentResponse, unknown>[] {
+}): SystemColumnDef<ContentResponse, unknown>[] {
   // 테이블 컬럼 정의를 분리해 화면/모델 훅 양쪽에서 동일 규칙(상태 배지/액션)을 재사용한다.
   const hrefForContent = params.getContentEditHref ?? ((id: number) => `/admin/content/contents/studio/${id}`);
   const canLinkTitleToStudio = params.canLinkTitleToStudio !== false;

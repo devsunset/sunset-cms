@@ -28,10 +28,11 @@ import {
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { GRID_ROW_LINK_BUTTON_CLASS } from '@/shared/lib/grid-row-link-class';
 import { codeLabel } from '@/shared/lib/status-labels';
+import { type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { LexicalBodyEditor } from '@sunset/cms-blocks';
 import { Button } from '@sunset/ui';
-import type { ColumnDef, SortingState } from '@tanstack/react-table';
+import type { SortingState } from '@tanstack/react-table';
 
 const initialPostFilters = {
   title: '',
@@ -312,7 +313,7 @@ export default function PostsManagementPage() {
     setSelectedGroupCode(groups[0]?.groupCode ?? '');
   }, [groups, selectedGroupCode]);
 
-  const postColumns = useMemo<ColumnDef<(typeof posts)[number], unknown>[]>(
+  const postColumns = useMemo<SystemColumnDef<(typeof posts)[number], unknown>[]>(
     () => [
       {
         id: 'no',

@@ -48,7 +48,7 @@ export const publicAccountRequestFormSchema = z.object({
     .refine((v) => !/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(v), '신청 사유에 사용할 수 없는 문자가 포함되어 있습니다'),
   roleId: z.string().trim().min(1, '역할을 선택하세요').max(50, '역할 ID가 너무 깁니다'),
   /** 0 = 미지정 */
-  departmentId: z.coerce.number().int().min(0).default(0),
+  departmentId: z.number().int().min(0),
   validFrom: z.string().trim().min(1, '계정 유효 시작은 필수입니다.'),
   validUntil: z.string().trim().min(1, '계정 유효 종료는 필수입니다.'),
   groupIds: z.array(z.number().int().positive()),

@@ -216,7 +216,7 @@ function ImageAssetThumbnailSlot({
           />
         </div>
       ) : null}
-      {!loading && !hasImage ? (
+      {loading || hasImage ? null : (
         <div className="absolute inset-0 flex items-center justify-center" aria-hidden>
           <ImageIcon
             className={cn('h-11 w-11 shrink-0', isWeb ? 'text-blue-500/65' : 'text-violet-600/70')}
@@ -224,7 +224,7 @@ function ImageAssetThumbnailSlot({
             aria-hidden
           />
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

@@ -11,9 +11,10 @@ import {
 import type { DeployQueueRow } from '@/features/content/deploy/types';
 import { TableCellText } from '@/shared/components/TableCellText';
 import { codeLabel } from '@/shared/lib/status-labels';
+import { type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { cn, formatDateTimeDisplay } from '@sunset/ui';
-import type { ColumnDef } from '@tanstack/react-table';
+
 
 function priorityLabel(p: string): string {
   switch (p) {
@@ -104,7 +105,7 @@ function formatDeployQueueContentTitle(row: DeployQueueRow): string {
 
 export function buildDeployQueueColumns(
   options?: Readonly<{ onContentTitleClick?: (row: DeployQueueRow) => void }>,
-): ColumnDef<DeployQueueRow>[] {
+): SystemColumnDef<DeployQueueRow>[] {
   const onTitle = options?.onContentTitleClick;
   return [
     {

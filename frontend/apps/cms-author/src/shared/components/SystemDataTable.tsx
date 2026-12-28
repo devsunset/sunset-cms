@@ -2,26 +2,26 @@
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
+import {
+  type SystemColumnDef,
+  type SystemColumnMeta,
+  systemTableFeatures,
+} from '@/shared/lib/system-table';
+
 import { cn, EmptyState, ErrorState, Skeleton } from '@sunset/ui';
 import {
-  type ColumnDef,
   type ColumnSizingState,
   flexRender,
-  getCoreRowModel,
-  getSortedRowModel,
   type OnChangeFn,
+  type RowData,
   type SortingState,
-  useReactTable,
+  useTable,
 } from '@tanstack/react-table';
 
 type CellAlign = 'left' | 'center' | 'right';
 
-type SystemColumnMeta = Readonly<{
-  align?: CellAlign;
-}>;
-
-function resolveCellAlign<TData>(
-  columnDef: ColumnDef<TData, unknown>,
+function resolveCellAlign<TData extends RowData>(
+  columnDef: SystemColumnDef<TData, unknown>,
 ): CellAlign {
   const meta = (columnDef.meta as SystemColumnMeta | undefined) ?? undefined;
   if (meta?.align != null) {
@@ -64,9 +64,9 @@ function SortGlyph({ sorted }: { readonly sorted: false | 'asc' | 'desc' }) {
   return <span className="text-[10px] leading-none text-white/70">↕</span>;
 }
 
-type SystemDataTableProps<TData> = Readonly<{
+type SystemDataTableProps<TData extends RowData> = Readonly<{
   data: readonly TData[];
-  columns: ColumnDef<TData, unknown>[];
+  columns: SystemColumnDef<TData, unknown>[];
   getRowId?: (originalRow: TData, index: number) => string;
   sorting?: SortingState;
   onSortingChange?: (next: SortingState) => void;
@@ -97,7 +97,7 @@ type SystemDataTableProps<TData> = Readonly<{
  * 전체 행을 한 번에 받는 목록만 내부 정렬을 쓴다.
  * 가로 스크롤은 부모 `overflow-x-auto`로 처리.
  */
-export function SystemDataTable<TData>({
+export function SystemDataTable<TData extends RowData>({
   data,
   columns,
   getRowId,
@@ -162,14 +162,13 @@ export function SystemDataTable<TData>({
   const optionalGetRowId =
     getRowId === undefined || getRowId === null ? {} : { getRowId };
 
-  const table = useReactTable({
+  const table = useTable({
+    features: systemTableFeatures,
     data: tableData,
     columns,
     state: { sorting, columnSizing },
     onSortingChange: handleSortingChange,
     onColumnSizingChange: setColumnSizing,
-    getCoreRowModel: getCoreRowModel(),
-    ...(manualSorting ? {} : { getSortedRowModel: getSortedRowModel() }),
     manualSorting,
     columnResizeMode: 'onChange',
     enableColumnResizing: true,
