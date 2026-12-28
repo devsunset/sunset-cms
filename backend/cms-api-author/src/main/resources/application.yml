@@ -15,11 +15,12 @@ spring:
     # 시드 알림 템플릿의 ${...} 치환자를 Flyway 플레이스홀더로 오인하지 않게 끈다.
     # 마이그레이션 SQL에서 Flyway 플레이스홀더(${...})를 쓰지 않는다.
     placeholder-replacement: false
-    # 수동 init(구 00+01)을 적용한 기존 DB 전환용. 빈 DB에서는 무시되고 V1부터 적용된다.
-    # 기존 DB는 V2(Quartz)까지 적용된 상태로 보고 베이스라인을 잡은 뒤 V3부터 실행한다.
-    # 전 환경 전환이 끝나면 CMS_FLYWAY_BASELINE_ON_MIGRATE=false로 꺼서 오접속 DB를 막는다.
-    baseline-on-migrate: ${CMS_FLYWAY_BASELINE_ON_MIGRATE:true}
-    baseline-version: ${CMS_FLYWAY_BASELINE_VERSION:2}
+    # 최초 등록 기준선(V1 단일 파일) 방식이다. 빈 DB에 V1 하나를 적용해 최종
+    # 스키마와 기본 시드를 등록한다. 구 V1~V9 DB와는 호환되지 않으므로 기존
+    # DB는 초기화 후 재등록해야 하며, 비어 있지 않은 DB를 베이스라인으로
+    # 받아들이지 않도록 기본값은 false다(docs/operations/database-migration.md).
+    baseline-on-migrate: ${CMS_FLYWAY_BASELINE_ON_MIGRATE:false}
+    baseline-version: ${CMS_FLYWAY_BASELINE_VERSION:1}
     validate-on-migrate: true
     clean-disabled: true
 cms:

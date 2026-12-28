@@ -120,9 +120,20 @@ export default async function RootLayout({ children }: RootLayoutProps) {
                 </div>
               </main>
               <PopupModal />
-              <footer className="h-16 shrink-0 border-t border-border bg-card/60">
-                <div className="container mx-auto flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
-                  &copy; {new Date().getFullYear()} Sunset. All rights reserved.
+              <footer className="shrink-0 border-t border-border bg-card/60">
+                <div className="container mx-auto flex flex-col items-center gap-2 px-4 py-5 text-center text-sm text-muted-foreground">
+                  <nav aria-label="푸터 메뉴" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+                    {menus.map((menu) => (
+                      <Link
+                        key={menu.id}
+                        href={toMenuHref(menu.path)}
+                        className="whitespace-nowrap break-keep font-medium hover:text-primary"
+                      >
+                        {menu.name}
+                      </Link>
+                    ))}
+                  </nav>
+                  <p>&copy; {new Date().getFullYear()} Sunset. All rights reserved.</p>
                 </div>
               </footer>
             </div>

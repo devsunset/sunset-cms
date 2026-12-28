@@ -9,7 +9,7 @@
 
 - 공통 코드 예약 키 `TENANT_GROUP`(계정 테넌트)과
   `ASSET_TENANT_GROUP`(자산 저장소 테넌트)이 있다
-  (`V1__baseline_domain_schema.sql`의 `cms_common_code_group` 시드,
+  (`V1__initial_baseline.sql`의 `cms_common_code_group` 시드,
   예시 코드 ALPHA~EPSILON).
 - `cms_user.group_id`와 다중 멤버십 `cms_user_group`(기본 그룹 1개)으로
   사용자를 그룹에 묶고, 계정 신청 시 그룹 선택을 검증한다

@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# 최초 등록 기준선 검증: 빈 DB에 V1 단일 기준선 적용 후 기본 템플릿·공개
+# 메뉴·기본 페이지가 등록되고, 공개 조회와 JSON-LD/GEO 평가가 동작하는지
+# 실제 스택(author/publish/PostgreSQL)에서 실행 검증한다.
+#
+# 전제: author(8081)/publish(8082) 기동, qa-e2e core가 관리자 비밀번호를
+# 변경한 뒤 실행한다(QA_ADMIN_PASSWORD로 덮어쓸 수 있음). 비밀값은 출력하지 않는다.
+set -u
+
+AUTHOR="${AUTHOR_URL:-http://localhost:8081}"
+PUBLISH="${PUBLISH_URL:-http://localhost:8082}"
+ADMIN_ID="${CMS_BOOTSTRAP_ADMIN_USERID:-admin}"
+ADMIN_PW="${QA_ADMIN_PASSWORD:-CiE2e!Passw0rd}"
+FAILURES=0
+
+pass() { echo "PASS: $1"; }
+fail() { echo "FAIL: $1"; FAILURES=$((FAILURES + 1)); }
+
+req() {
+  local method="$1" url="$2" jar="$3" body="$4" out
+  local args=(-s --max-time 60 -X "$method" -H 'Content-Type: application/json')
+  [ "$jar" != "-" ] && args+=(-b "$jar" -c "$jar")
+  [ "$body" != "-" ] && args+=(--data "$body")
+  out=$(curl "${args[@]}" -w $'\n%{http_code}' "$url" 2>/dev/null) || out=$'\n000'
+  CODE="${out##*$'\n'}"
+  BODY="${out%$'\n'*}"
+}
+
+db() {
+  PGPASSWORD="${QA_DB_PASSWORD:-ci-only-dummy}" psql -h "${QA_DB_HOST:-localhost}" \
+    -U "${QA_DB_USER:-cms_user}" -d "${QA_DB_NAME:-sunset-cms}" -tAc "$1" 2>/dev/null
+}
+
+expect_db() { # <설명> <SQL> <기대값>
+  local got
+  got=$(db "$2")
+  if [ "$got" = "$3" ]; then pass "$1 ($got)"; else fail "$1 (기대 $3, 실제 $got)"; fi
+}
+
+# 1) 기준선 이력: V1 단일 행만 존재
+expect_db "Flyway 기준선 단일 적용" \
+  "SELECT count(*) FROM flyway_schema_history WHERE version = '1' AND success" "1"
+expect_db "Flyway 추가 마이그레이션 없음" \
+  "SELECT count(*) FROM flyway_schema_history WHERE version <> '1'" "0"
+
+# 2) 기본 템플릿 5종 ACTIVE + 블록 존재, IMAGE 블록 없음
+expect_db "기본 템플릿 5종 ACTIVE" \
+  "SELECT count(*) FROM cms_content_type WHERE status = 'ACTIVE' AND code IN ('tpl-article','tpl-page','tpl-notice','tpl-faq','tpl-guide')" "5"
+expect_db "템플릿 IMAGE 블록 없음" \
+  "SELECT count(*) FROM cms_content_type_block WHERE block_type = 'IMAGE'" "0"
+expect_db "템플릿 블록 등록" \
+  "SELECT count(*) > 0 FROM cms_content_type_block" "t"
+
+# 3) 공개 메뉴 이름과 기본 페이지 8건 PUBLISHED + MERGED 리비전 연결
+expect_db "공개 메뉴 기본형 이름" \
+  "SELECT string_agg(name, ',' ORDER BY sort_order) FROM cms_site_node WHERE parent_id IS NOT NULL" \
+  "소개,공지사항,가이드,FAQ,자료실"
+expect_db "기본 페이지 8건 발행·활성 리비전 연결" \
+  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms','service-opening','content-guidelines','getting-started','writing-with-templates','faq','resource-library','brand-assets')" "8"
+expect_db "기본 페이지 GEO 메타 충족" \
+  "SELECT count(*) FROM cms_content WHERE slug IN ('about-sunset-cms','service-opening','content-guidelines','getting-started','writing-with-templates','faq','resource-library','brand-assets') AND length(metadata->'page'->'geo'->>'aiSummary') >= 80 AND jsonb_array_length(metadata->'page'->'geo'->'faqSchema') >= 3 AND coalesce(metadata->'page'->'source'->>'name','') <> ''" "8"
+
+# 4) 관리자 로그인 후 템플릿 API 확인
+jar=/tmp/qa-baseline.jar
+rm -f "$jar"
+req POST "$AUTHOR/api/auth/login" "$jar" \
+  "$(jq -n --arg u "$ADMIN_ID" --arg p "$ADMIN_PW" '{userId:$u,password:$p,force:true}')"
+if [ "$CODE" = "200" ]; then pass "관리자 로그인 (HTTP 200)"; else fail "관리자 로그인 (HTTP $CODE)"; fi
+req GET "$AUTHOR/api/content/types?activeOnly=true" "$jar" -
+if [ "$CODE" = "200" ] && [ "$(echo "$BODY" | jq '[.data[] | select(.code | startswith("tpl-"))] | length' 2>/dev/null)" = "5" ]; then
+  pass "템플릿 API 기본 5종 노출"
+else
+  fail "템플릿 API 기본 5종 노출 (HTTP $CODE) body=$(echo "$BODY" | head -c 300)"
+fi
+
+# 5) 공개 메뉴·목록·상세(resolve) 표시
+req GET "$PUBLISH/api/content/contents/modules/top-level" - -
+if [ "$CODE" = "200" ] && echo "$BODY" | jq -e '[.data[].name] | contains(["소개","공지사항","가이드","FAQ","자료실"])' >/dev/null 2>&1; then
+  pass "공개 헤더 메뉴 기본형 표시"
+else
+  fail "공개 헤더 메뉴 기본형 표시 (HTTP $CODE) body=$(echo "$BODY" | head -c 300)"
+fi
+for path in menu1 menu2 menu3 menu4 menu5; do
+  req GET "$PUBLISH/api/content/contents/by-path-prefix?path=/$path&page=0&size=30" - -
+  total=$(echo "$BODY" | jq -r '.data.total // 0' 2>/dev/null)
+  if [ "$CODE" = "200" ] && [ "${total:-0}" -ge 1 ] 2>/dev/null; then
+    pass "공개 목록 /$path 기본 페이지 ${total}건"
+  else
+    fail "공개 목록 /$path (HTTP $CODE, total=$total)"
+  fi
+done
+req GET "$PUBLISH/api/content/contents/resolve?path=%2Fmenu3%2Fgetting-started" - -
+if [ "$CODE" = "200" ] && [ "$(echo "$BODY" | jq -r '.data.content.slug // empty' 2>/dev/null)" = "getting-started" ]; then
+  pass "공개 상세 resolve /menu3/getting-started"
+else
+  fail "공개 상세 resolve (HTTP $CODE) body=$(echo "$BODY" | head -c 300)"
+fi
+
+# 6) JSON-LD 유효 + GEO 점수
+content_id=$(db "SELECT id FROM cms_content WHERE slug = 'getting-started'")
+if [ -n "$content_id" ]; then
+  req GET "$AUTHOR/api/admin/geo/contents/$content_id/jsonld" "$jar" -
+  if [ "$CODE" = "200" ] && [ "$(echo "$BODY" | jq -r '.data.valid // empty' 2>/dev/null)" = "true" ]; then
+    pass "기본 페이지 JSON-LD 유효"
+  else
+    fail "기본 페이지 JSON-LD 유효 (HTTP $CODE) body=$(echo "$BODY" | head -c 300)"
+  fi
+  req POST "$AUTHOR/api/admin/geo/contents/$content_id/score/evaluate" "$jar" '{}'
+  score=$(echo "$BODY" | jq -r '.data.totalScore // empty' 2>/dev/null)
+  if [ "$CODE" = "200" ] && [ "${score:-0}" -ge 70 ] 2>/dev/null; then
+    pass "기본 페이지 GEO 점수 ${score}점 (70 이상)"
+  else
+    fail "기본 페이지 GEO 점수 (HTTP $CODE, score=$score) body=$(echo "$BODY" | head -c 300)"
+  fi
+else
+  fail "getting-started 콘텐츠 ID 없음"
+fi
+
+if [ "$FAILURES" -gt 0 ]; then
+  echo "qa-baseline: $FAILURES failure(s)"
+  exit 1
+fi
+echo "qa-baseline: all checks passed"

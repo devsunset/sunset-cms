@@ -1,7 +1,7 @@
 # GEO 운영 가이드 (5단계)
 
 범용 CMS의 GEO(생성형 엔진 최적화) 백엔드 운영 규칙이다.
-API 베이스는 `/api/admin/geo`, 스키마는 Flyway `V4__geo_core.sql`
+API 베이스는 `/api/admin/geo`, 스키마는 Flyway 최초 등록 기준선 `V1__initial_baseline.sql`
 (author가 실행, publish는 validate 전용, worker는 미실행).
 
 ## 1. 평가 대상 스냅샷

@@ -29,8 +29,8 @@
 | `ELASTICSEARCH_USERNAME` | prod 필수 | ES 사용자 (운영에서는 최소 권한 전용 계정) |
 | `ELASTICSEARCH_PASSWORD` | 필수 | ES 비밀번호 |
 | `CMS_STORAGE_TYPE` | 아니오 | `cloud`(기본, MinIO/S3) 또는 `server`(로컬 디스크). 바꿀 때는 author·publish·worker 전부에 동일 설정 |
-| `CMS_FLYWAY_BASELINE_ON_MIGRATE` | 아니오 | 기존 DB Flyway 전환용, 기본 `true`. 전 환경 전환 후 `false` 권장(`database-migration.md`) |
-| `CMS_FLYWAY_BASELINE_VERSION` | 아니오 | 기존 DB 베이스라인 버전, 기본 `2` |
+| `CMS_FLYWAY_BASELINE_ON_MIGRATE` | 아니오 | 비어 있지 않은 DB의 베이스라인 허용 여부, 기본 `false`(최초 등록 기준선 방식, `database-migration.md`) |
+| `CMS_FLYWAY_BASELINE_VERSION` | 아니오 | 베이스라인 버전, 기본 `1` |
 | `STORAGE_CLOUD_ENDPOINT` | prod 필수 | S3 호환 엔드포인트 (MinIO 등) |
 | `STORAGE_CLOUD_ACCESS_KEY` | 필수 | 스토리지 액세스 키 |
 | `STORAGE_CLOUD_SECRET_KEY` | 필수 | 스토리지 시크릿 키 |

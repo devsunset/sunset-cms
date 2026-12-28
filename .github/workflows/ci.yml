@@ -257,6 +257,12 @@ jobs:
       - name: Core flow E2E and RBAC (QA)
         run: bash .github/scripts/qa-e2e.sh core
 
+      # 최초 등록 기준선: 빈 DB V1 단일 적용 후 기본 템플릿·공개 메뉴·
+      # 기본 페이지·공개 조회·JSON-LD/GEO 평가를 실제 스택에서 검증한다.
+      # core가 변경한 관리자 비밀번호를 사용한다.
+      - name: Initial baseline seed verification (QA)
+        run: bash .github/scripts/qa-baseline.sh
+
       # 8단계 QA: 엔드포인트 246개 전수(미인증/VIEWER/정상 조회/잘못된 입력/생성-삭제).
       # core가 만든 관리자 세션 전제(비밀번호 변경·VIEWER 시드·발행 콘텐츠)를 사용한다.
       - name: API exhaustive verification (QA)

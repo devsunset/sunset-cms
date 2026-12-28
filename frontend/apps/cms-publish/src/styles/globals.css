@@ -8,6 +8,7 @@
 @source '../../../../packages/ui/src';
 @source '../../../../packages/cms-common/src';
 @source '../../../../packages/cms-blocks/src';
+@source '../../../../packages/cms-pages/src';
 
 
 @layer base {
