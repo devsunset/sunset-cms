@@ -273,26 +273,56 @@ function Wait-DockerApiPipe([int]$TimeoutSec) {
     return $true
 }
 $script:DockerApiHint = '오류에 "failed to connect to the docker API" 또는 npipe가 보이면 Podman 머신의 Docker API 파이프(win-sshproxy)가 뜨지 않은 것입니다. 이 경우 compose 로그 명령도 같은 이유로 실패하므로, 컨테이너 로그는 podman logs <컨테이너 이름> 으로 확인하세요.'
+function Stop-SunsetContainers {
+    # 복구용 종료: Sunset CMS 컨테이너만 멈춘다. 삭제가 아니므로
+    # 볼륨·데이터는 그대로이고, 다른 프로젝트 컨테이너는 건드리지 않는다.
+    # 실행 중인 컨테이너가 머신 종료/파이프 생성을 방해하는 경우를 제거한다.
+    if (-not (Test-Cmd 'podman')) { return }
+    $running = & podman ps --format '{{.Names}}' 2>$null
+    foreach ($name in @($running | Where-Object { $_ -match '^sunset-cms[-_]' })) {
+        Info "기존 Sunset CMS 컨테이너 종료(복구용, 데이터 유지): $name"
+        & podman stop -t 10 $name *> $null
+    }
+}
+function Stop-WinSshProxyResidual {
+    # 머신 종료 후에도 남은 win-sshproxy 프로세스가 파이프 이름을
+    # 점유하면 다음 시작에서 파이프가 다시 뜨지 않을 수 있다.
+    foreach ($proc in @(Get-Process -Name 'win-sshproxy' -ErrorAction SilentlyContinue)) {
+        Info "win-sshproxy 잔재 프로세스 종료: PID $($proc.Id)"
+        Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+    }
+}
+function Invoke-DockerApiRecovery([int]$WaitSec) {
+    # 자동 복구 1회: Sunset 컨테이너 종료 -> 머신 재시작 -> 파이프 재검사.
+    Stop-SunsetContainers
+    & podman machine stop | Out-Host
+    Stop-WinSshProxyResidual
+    & podman machine start | Out-Host
+    return (Wait-DockerApiPipe $WaitSec)
+}
 if ($DryRun) {
-    Info '[dry-run] docker-compose 제공자면 Docker API 파이프 연결을 검사하고, 안 되면 Podman 머신을 자동 재시작(stop/start)해 재검사합니다. 그래도 안 되면 podman-compose로 우회하거나 수동 조치 안내 후 중단합니다.'
+    Info '[dry-run] docker-compose 제공자면 Docker API 파이프 연결을 검사하고, 안 되면 기존 Sunset CMS 컨테이너를 종료(데이터 유지)한 뒤 Podman 머신을 자동 재시작(stop/start)해 재검사합니다. 그래도 안 되면 한 번 더 시도하고, 최후에만 podman-compose로 우회하거나 수동 조치 안내 후 중단합니다.'
 } elseif ($script:ComposeUsesDockerApi) {
     $apiWaitSec = 60
     if ($env:FULL_SETUP_DOCKER_API_WAIT_SEC) { $apiWaitSec = [int]$env:FULL_SETUP_DOCKER_API_WAIT_SEC }
     if (Wait-DockerApiPipe ([Math]::Min(10, $apiWaitSec))) {
         Info 'Docker API 파이프 연결 확인'
     } else {
-        Warn 'Docker API 파이프에 연결할 수 없습니다(win-sshproxy 미기동 추정). Podman 머신을 재시작합니다. 실행 중인 컨테이너가 잠시 멈출 수 있지만 볼륨 데이터는 유지됩니다.'
-        & podman machine stop | Out-Host
-        & podman machine start | Out-Host
-        if (Wait-DockerApiPipe $apiWaitSec) {
-            Info 'Podman 머신 재시작 후 Docker API 파이프 연결 확인'
+        Warn 'Docker API 파이프에 연결할 수 없습니다(win-sshproxy 미기동 추정). 기존 Sunset CMS 컨테이너를 종료하고 Podman 머신을 재시작해 자동 복구합니다. 볼륨 데이터는 유지됩니다.'
+        $recovered = Invoke-DockerApiRecovery $apiWaitSec
+        if (-not $recovered) {
+            Warn '첫 자동 복구로 파이프가 뜨지 않았습니다. 컨테이너 종료와 머신 재시작을 한 번 더 시도합니다.'
+            $recovered = Invoke-DockerApiRecovery $apiWaitSec
+        }
+        if ($recovered) {
+            Info '자동 복구 후 Docker API 파이프 연결 확인'
             & podman machine ssh 'sudo sysctl -w vm.max_map_count=262144' *> $null
         } elseif (Test-Cmd 'podman-compose') {
-            Warn 'Docker API 파이프가 여전히 없습니다. Docker API가 필요 없는 podman-compose 제공자로 우회합니다.'
+            Warn '자동 복구 후에도 Docker API 파이프가 없습니다. 최후 수단으로 Docker API가 필요 없는 podman-compose 제공자로 우회합니다.'
             $Compose = @('podman-compose')
             $script:ComposeUsesDockerApi = $false
         } else {
-            Die 3 'Podman 머신을 재시작해도 Docker API 파이프(npipe:////./pipe/podman-machine-default)가 뜨지 않아 docker-compose 제공자가 연결하지 못합니다. 기존 데이터는 삭제하지 않았습니다. 수동 조치: (1) 새 PowerShell에서 "podman machine stop" 후 "podman machine start" 를 실행하고 시작 출력에 win-sshproxy 실패가 없는지 확인, (2) 그래도 안 되면 "podman machine set --rootful" 후 다시 시작, (3) Podman을 최신 버전으로 업데이트하거나 재설치, (4) 또는 podman-compose를 설치(pip install podman-compose)한 뒤 full-setup.bat 를 다시 실행하세요.'
+            Die 3 '기존 Sunset CMS 컨테이너를 종료하고 Podman 머신을 두 번 재시작해도 Docker API 파이프(npipe:////./pipe/podman-machine-default)가 뜨지 않아 docker-compose 제공자가 연결하지 못합니다. 기존 데이터(볼륨·비밀값)는 삭제하지 않았습니다. 수동 조치: (1) 새 PowerShell에서 "podman machine stop" 후 "podman machine start" 를 실행하고 시작 출력에 win-sshproxy 실패가 없는지 확인, (2) 그래도 안 되면 "podman machine set --rootful" 후 다시 시작, (3) Podman을 최신 버전으로 업데이트하거나 재설치, (4) 또는 podman-compose를 설치(pip install podman-compose)한 뒤 full-setup.bat 를 다시 실행하세요.'
         }
     }
 }

@@ -12,6 +12,8 @@
 #   3) 파이프 없음 -> 재시작해도 복구 안 됨 -> 종료 코드 3, 수동 조치 안내,
 #      compose 빌드 미실행, 기존 .env 유지.
 #   4) 파이프 없음 + 재시작 실패 + podman-compose 있음 -> 우회해 성공.
+#   5) 파이프 없음 + 기존 컨테이너 실행 중 -> Sunset 컨테이너 종료 ->
+#      머신 재시작 -> 파이프 복구 -> 성공. 다른 프로젝트 컨테이너는 미종료.
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -68,7 +70,13 @@ case "${1:-}" in
       list) echo "podman-machine-default"; exit 0 ;;
       stop) rm -f "$FULL_SETUP_DOCKER_API_PIPE"; exit 0 ;;
       start)
-        [ "${QA_STUB_PIPE_RECOVER:-0}" = "1" ] && : > "$FULL_SETUP_DOCKER_API_PIPE"
+        if [ "${QA_STUB_PIPE_RECOVER:-0}" = "1" ]; then
+          : > "$FULL_SETUP_DOCKER_API_PIPE"
+        elif [ "${QA_STUB_PIPE_RECOVER:-0}" = "stopped" ] \
+             && ! grep -q '^sunset-cms' "$STATE/running" 2>/dev/null; then
+          # 실행 중인 Sunset 컨테이너가 없을 때만 파이프가 뜬다.
+          : > "$FULL_SETUP_DOCKER_API_PIPE"
+        fi
         exit 0 ;;
       ssh) exit 0 ;;
       *) exit 0 ;;
@@ -82,8 +90,14 @@ case "${1:-}" in
     esac
     exit $?
     ;;
-  ps) cat "$STATE/containers"; exit 0 ;;
-  rm) remove_line "$STATE/containers" "${@: -1}"; exit 0 ;;
+  ps)
+    case " $* " in
+      *" -a "*) cat "$STATE/containers" ;;
+      *) cat "$STATE/running" ;;
+    esac
+    exit 0 ;;
+  stop) remove_line "$STATE/running" "${@: -1}"; exit 0 ;;
+  rm) remove_line "$STATE/containers" "${@: -1}"; remove_line "$STATE/running" "${@: -1}"; exit 0 ;;
   compose)
     shift
     sub=""
@@ -98,12 +112,13 @@ case "${1:-}" in
         echo '>>>> Executing external compose provider "docker-compose.exe". <<<<' >&2
         echo "Docker Compose version v2.0.0 (stub)"; exit 0 ;;
       build|pull) exit 0 ;;
-      down) : > "$STATE/containers"; : > "$STATE/volumes"; exit 0 ;;
+      down) : > "$STATE/containers"; : > "$STATE/running"; : > "$STATE/volumes"; exit 0 ;;
       up)
         printf '%s\n' sunset-cms_postgres-data sunset-cms_redis-data \
           sunset-cms_es-data sunset-cms_minio-data > "$STATE/volumes"
         printf '%s\n' sunset-cms-postgres-1 sunset-cms-api-author-1 \
           sunset-cms-fe-author-1 > "$STATE/containers"
+        cp "$STATE/containers" "$STATE/running"
         exit 0 ;;
       exec)
         case " $* " in
@@ -132,12 +147,13 @@ done
 case "$sub" in
   version) echo "podman-compose version 1.0.0 (stub)"; exit 0 ;;
   build|pull) exit 0 ;;
-  down) : > "$STATE/containers"; : > "$STATE/volumes"; exit 0 ;;
+  down) : > "$STATE/containers"; : > "$STATE/running"; : > "$STATE/volumes"; exit 0 ;;
   up)
     printf '%s\n' sunset-cms_postgres-data sunset-cms_redis-data \
       sunset-cms_es-data sunset-cms_minio-data > "$STATE/volumes"
     printf '%s\n' sunset-cms-postgres-1 sunset-cms-api-author-1 \
       sunset-cms-fe-author-1 > "$STATE/containers"
+    cp "$STATE/containers" "$STATE/running"
     exit 0 ;;
   exec)
     case " $* " in
@@ -191,6 +207,8 @@ reset_state() { # <pipe: present|absent>
     sunset-cms_es-data sunset-cms_minio-data > "$WORK/state/volumes"
   printf '%s\n' sunset-cms-postgres-1 sunset-cms-api-author-1 \
     sunset-cms-fe-author-1 > "$WORK/state/containers"
+  printf '%s\n' sunset-cms-postgres-1 sunset-cms-api-author-1 \
+    sunset-cms-fe-author-1 other-app-1 > "$WORK/state/running"
   : > "$WORK/state/log"
   cat > "$WORK/repo/deploy/compose/.env" <<'ENV'
 POSTGRES_PASSWORD=stub
@@ -237,7 +255,7 @@ if log_has "machine stop"; then fail "파이프 정상인데 머신 재시작함
 reset_state absent
 run_ps1 1 ""
 check_code 0 "파이프 복구 후 전체 성공"
-check_contains "재시작 후 연결 확인 안내" "재시작 후 Docker API 파이프 연결 확인"
+check_contains "자동 복구 후 연결 확인 안내" "자동 복구 후 Docker API 파이프 연결 확인"
 stop_at="$(log_line 'machine stop')"
 start_at="$(log_line 'machine start')"
 build_at="$(log_line 'compose -f .* build')"
@@ -255,8 +273,9 @@ check_code 3 "파이프 복구 실패 시 중단"
 check_contains "원인 안내(win-sshproxy)" "win-sshproxy"
 check_contains "수동 조치 안내(rootful)" "podman machine set --rootful"
 check_contains "수동 조치 안내(podman-compose 설치)" "pip install podman-compose"
-check_contains "기존 데이터 유지 안내" "기존 데이터는 삭제하지 않았습니다"
+check_contains "기존 데이터 유지 안내" "기존 데이터(볼륨·비밀값)는 삭제하지 않았습니다"
 if log_has "compose -f .* build"; then fail "복구 실패인데 빌드 실행됨"; else pass "복구 실패 시 빌드 미실행"; fi
+if [ -s "$WORK/state/volumes" ]; then pass "복구 실패 후 볼륨 유지"; else fail "복구 실패 후 볼륨이 사라짐"; fi
 if cmp -s "$WORK/env.before" "$WORK/repo/deploy/compose/.env"; then
   pass "복구 실패 후 .env 불변"
 else
@@ -269,6 +288,39 @@ run_ps1 0 "$WORK/bin-compose"
 check_code 0 "podman-compose 우회 후 전체 성공"
 check_contains "우회 안내" "podman-compose 제공자로 우회"
 if log_has "podman-compose -f .* build"; then pass "우회 제공자로 빌드 수행"; else fail "우회 제공자 빌드 없음"; fi
+
+# --- 5) 기존 컨테이너 실행 중: 종료 후 재시작해야 파이프 복구 ---
+reset_state absent
+run_ps1 stopped ""
+check_code 0 "컨테이너 종료 후 자동 복구로 전체 성공"
+check_contains "컨테이너 종료 안내" "기존 Sunset CMS 컨테이너 종료(복구용, 데이터 유지)"
+cstop_at="$(log_line 'podman stop -t 10 sunset-cms-postgres-1')"
+mstop_at="$(log_line 'machine stop')"
+mstart_at="$(log_line 'machine start')"
+build_at="$(log_line 'compose -f .* build')"
+if [ -n "$cstop_at" ] && [ -n "$mstop_at" ] && [ -n "$mstart_at" ] && [ -n "$build_at" ] \
+   && [ "$cstop_at" -lt "$mstop_at" ] && [ "$mstop_at" -lt "$mstart_at" ] \
+   && [ "$mstart_at" -lt "$build_at" ]; then
+  pass "순서: 컨테이너 종료 -> machine stop -> start -> compose build"
+else
+  fail "자동 복구 순서 이상 (cstop=$cstop_at mstop=$mstop_at mstart=$mstart_at build=$build_at)"
+fi
+if log_has "podman stop .*other-app"; then
+  fail "다른 프로젝트 컨테이너까지 종료함"
+else
+  pass "다른 프로젝트 컨테이너 미종료"
+fi
+if log_has "volume rm"; then
+  # 초기화 단계의 볼륨 삭제는 정상. 복구 단계(빌드 전)에는 없어야 한다.
+  vrm_at="$(log_line 'volume rm')"
+  if [ "$vrm_at" -gt "$build_at" ]; then
+    pass "복구 단계에서 볼륨 삭제 없음(삭제는 초기화 단계에서만)"
+  else
+    fail "복구 단계에서 볼륨 삭제 발생"
+  fi
+else
+  pass "복구 단계에서 볼륨 삭제 없음"
+fi
 
 echo "qa-full-setup-ps1 checks=$CHECKS failures=$FAILURES"
 [ "$FAILURES" -eq 0 ]
