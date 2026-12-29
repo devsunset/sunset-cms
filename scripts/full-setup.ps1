@@ -69,6 +69,8 @@ function Die($code, $msg) {
 }
 function Test-Cmd($name) { return [bool](Get-Command $name -ErrorAction SilentlyContinue) }
 function Refresh-Path {
+    # $env:PATH 대문자로 쓴다: Windows는 대소문자 구분이 없지만
+    # Linux pwsh(스텁 검증)에서는 $env:Path가 별도 변수가 된다.
     # winget 설치 직후 같은 창에서는 PATH가 갱신되지 않아 podman을 못 찾을 수 있다.
     # 레지스트리의 Machine/User PATH를 다시 읽고, 현재 세션 PATH 항목은 유지한다.
     $machine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
@@ -76,10 +78,10 @@ function Refresh-Path {
     $sep = [System.IO.Path]::PathSeparator
     $merged = @()
     # 레지스트리 값은 Windows 형식(;)이고 현재 세션 PATH는 OS 구분자를 쓴다.
-    foreach ($part in (@("$machine;$user" -split ';') + @($env:Path -split [regex]::Escape($sep)))) {
+    foreach ($part in (@("$machine;$user" -split ';') + @($env:PATH -split [regex]::Escape($sep)))) {
         if ($part -and ($merged -notcontains $part)) { $merged += $part }
     }
-    $env:Path = $merged -join $sep
+    $env:PATH = $merged -join $sep
 }
 function Add-KnownToolPaths {
     # PATH 등록이 늦거나 누락된 설치를 알려진 설치 폴더로 보완한다.
@@ -94,7 +96,7 @@ function Add-KnownToolPaths {
     $sep = [System.IO.Path]::PathSeparator
     foreach ($dir in $candidates) {
         if ((Test-Path (Join-Path $dir 'podman.exe')) -or (Test-Path (Join-Path $dir 'docker-compose.exe'))) {
-            if (($env:Path -split [regex]::Escape($sep)) -notcontains $dir) { $env:Path = "$dir$sep$env:Path" }
+            if (($env:PATH -split [regex]::Escape($sep)) -notcontains $dir) { $env:PATH = "$dir$sep$env:PATH" }
         }
     }
 }
@@ -132,8 +134,8 @@ function Resolve-PodmanExe {
         $script:PodmanExe = $candidate
         $dir = Split-Path -Parent $candidate
         $sep = [System.IO.Path]::PathSeparator
-        if ($dir -and (($env:Path -split [regex]::Escape($sep)) -notcontains $dir)) {
-            $env:Path = "$dir$sep$env:Path"
+        if ($dir -and (($env:PATH -split [regex]::Escape($sep)) -notcontains $dir)) {
+            $env:PATH = "$dir$sep$env:PATH"
         }
     }
     return $script:PodmanExe
@@ -379,8 +381,8 @@ function Add-PythonScriptsPaths {
     # Scripts 폴더가 PATH에 없을 수 있어 알려진 위치를 PATH에 보완한다.
     $sep = [System.IO.Path]::PathSeparator
     foreach ($scripts in (Get-PythonScriptsDirs)) {
-        if ((Test-Path $scripts) -and (($env:Path -split [regex]::Escape($sep)) -notcontains $scripts)) {
-            $env:Path = "$scripts$sep$env:Path"
+        if ((Test-Path $scripts) -and (($env:PATH -split [regex]::Escape($sep)) -notcontains $scripts)) {
+            $env:PATH = "$scripts$sep$env:PATH"
         }
     }
 }
