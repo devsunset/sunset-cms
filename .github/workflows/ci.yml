@@ -479,6 +479,10 @@ jobs:
               sleep 5
             done
             echo "$url ok=$ok"
+            if [ -z "$ok" ]; then
+              podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env ps || true
+              podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env logs --tail 80 publish-proxy fe-publish || true
+            fi
             test -n "$ok"
           done
           podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env ps
@@ -626,7 +630,7 @@ jobs:
           done
           out="$(PATH="/tmp/fakebin:$PATH" podman-compose \
             -f deploy/compose/compose.yaml --env-file /tmp/ci-compose.env \
-            build api-author fe-publish)"
+            build api-author fe-publish publish-proxy)"
           echo "$out"
           echo "$out" | grep -q "Containerfile.backend"
           echo "$out" | grep -q "Containerfile.frontend"
