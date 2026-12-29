@@ -22,14 +22,14 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service
-@Slf4j
 /**
  * SeoArtifactProcessor 클래스.
  *
  * 배치/워커 실행 흐름에서 작업 단계를 수행하는 처리 구성 요소이다.
  * 주기 실행, 상태 전이, 후속 작업 트리거를 운영 정책에 맞춰 조정한다.
  */
+@Service
+@Slf4j
 public class SeoArtifactProcessor {
 
     private static final String DEFAULT_SITE_KEY = "DEFAULT";

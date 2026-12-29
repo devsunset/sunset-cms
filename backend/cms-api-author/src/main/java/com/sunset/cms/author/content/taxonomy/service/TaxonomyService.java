@@ -44,14 +44,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.sunset.cms.common.dto.response.SearchResult;
 
-@Service
-@RequiredArgsConstructor
 /**
  * TaxonomyService 클래스.
  *
  * 도메인 규칙을 조합하고 트랜잭션 경계를 관리하는 비즈니스 서비스이다.
  * Mapper/외부 연동을 묶어 유스케이스 단위로 처리 결과와 실패 조건을 통제한다.
  */
+@Service
+@RequiredArgsConstructor
 public class TaxonomyService {
 
     /** 그룹 코드: 기존 운영 호환을 위해 숫자 허용 */

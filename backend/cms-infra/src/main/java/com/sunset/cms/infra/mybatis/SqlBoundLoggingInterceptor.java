@@ -32,6 +32,12 @@ import java.util.Properties;
  * <p><b>주의:</b> 로그에 개인정보가 섞일 수 있으므로 prod 정책에 맞게 마스킹/레벨을 조정하세요.</p>
  * <p><b>실행 범위:</b> {@link Executor#update} 및 {@link Executor#query}를 가로채므로 SELECT/INSERT/UPDATE/DELETE 모두 포함됩니다.</p>
  */
+/**
+ * SqlBoundLoggingInterceptor 클래스.
+ *
+ * 공통 인프라 연동을 캡슐화해 상위 계층이 도메인 로직에 집중하도록 돕는다.
+ * 스토리지·캐시·검색·감사 같은 기술 구현 세부사항을 일관된 인터페이스로 제공한다.
+ */
 @Intercepts({
         @Signature(type = Executor.class, method = "update", args = {MappedStatement.class, Object.class}),
         @Signature(type = Executor.class, method = "query",
@@ -40,12 +46,6 @@ import java.util.Properties;
                 args = {MappedStatement.class, Object.class, RowBounds.class, ResultHandler.class, org.apache.ibatis.cache.CacheKey.class, BoundSql.class})
 })
 @Slf4j(topic = "SQL_BIND")
-/**
- * SqlBoundLoggingInterceptor 클래스.
- *
- * 공통 인프라 연동을 캡슐화해 상위 계층이 도메인 로직에 집중하도록 돕는다.
- * 스토리지·캐시·검색·감사 같은 기술 구현 세부사항을 일관된 인터페이스로 제공한다.
- */
 public class SqlBoundLoggingInterceptor implements Interceptor {
 
     private static final String AUDIT_LOG_MAPPER_NS = "com.sunset.cms.infra.audit.AuditLogMapper.";

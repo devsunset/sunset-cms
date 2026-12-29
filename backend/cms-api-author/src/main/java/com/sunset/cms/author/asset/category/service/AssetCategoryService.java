@@ -17,14 +17,14 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-@Service
-@RequiredArgsConstructor
 /**
  * AssetCategoryService 클래스.
  *
  * 자산 분류 등록·수정·삭제 규칙(코드 정규화·중복, 연결 자산이 있는 분류 삭제 거부)을 통제한다.
  * 정렬은 매퍼의 화이트리스트 ORDER BY로 전체 데이터 기준 수행한다.
  */
+@Service
+@RequiredArgsConstructor
 public class AssetCategoryService {
     private final AssetCategoryMapper assetCategoryMapper;
 
