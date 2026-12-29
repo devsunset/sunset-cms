@@ -577,9 +577,11 @@ jobs:
         run: |
           bash -n full-setup.sh
           bash -n .github/scripts/qa-full-setup.sh
+          bash -n .github/scripts/qa-full-setup-ps1.sh
           bash -n .github/scripts/qa-final-boot.sh
           bash -n .github/scripts/qa-compose-baseline.sh
           shellcheck full-setup.sh .github/scripts/qa-full-setup.sh \
+            .github/scripts/qa-full-setup-ps1.sh \
             .github/scripts/qa-final-boot.sh .github/scripts/qa-compose-baseline.sh
 
       - name: Full-setup dry-run smoke test
@@ -587,6 +589,9 @@ jobs:
 
       - name: Full-setup stub journey (reset, cancel, dry-run, failure guidance)
         run: bash .github/scripts/qa-full-setup.sh
+
+      - name: PowerShell full-setup Docker API pipe recovery (stub)
+        run: bash .github/scripts/qa-full-setup-ps1.sh
 
       - name: PowerShell parse check
         shell: pwsh

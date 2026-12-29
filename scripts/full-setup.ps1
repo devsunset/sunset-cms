@@ -193,10 +193,17 @@ if ($DryRun) {
 # ------------------------------------------------------- compose 제공자 확인
 Step '4/9 compose 제공자 확인'
 $Compose = $null
+# podman compose가 docker-compose.exe에 위임하면 Podman 머신의 Docker API
+# 파이프(npipe:////./pipe/podman-machine-default)가 떠 있어야 한다.
+# win-sshproxy가 뜨지 않으면 podman 자체 명령은 되는데 compose만
+# "failed to connect to the docker API"로 실패한다. 아래에서 검사·복구한다.
+$script:ComposeUsesDockerApi = $false
 function Test-PodmanCompose {
     if (-not (Test-Cmd 'podman')) { return $false }
-    & podman compose version *> $null
-    return ($LASTEXITCODE -eq 0)
+    $out = & podman compose version 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) { return $false }
+    if ($out -match 'docker-compose') { $script:ComposeUsesDockerApi = $true }
+    return $true
 }
 if (Test-PodmanCompose) {
     $Compose = @('podman', 'compose')
@@ -233,6 +240,61 @@ function Invoke-Compose {
         & $Compose[0] -f $ComposeFile --env-file $EnvFileOverride @ComposeArgs | Out-Host
     }
     return $LASTEXITCODE
+}
+
+# ------------------------------------------- Docker API 파이프 검사·복구
+function Get-PodmanMachineName {
+    $names = & podman machine list --format '{{.Name}}' 2>$null
+    foreach ($name in @($names)) {
+        $trimmed = "$name".Trim().TrimEnd('*')
+        if ($trimmed) { return $trimmed }
+    }
+    return 'podman-machine-default'
+}
+function Test-DockerApiPipe {
+    # 테스트/스텁 검증용: 파일 존재 여부로 파이프 상태를 흉내 낼 수 있다.
+    if ($env:FULL_SETUP_DOCKER_API_PIPE) {
+        return (Test-Path $env:FULL_SETUP_DOCKER_API_PIPE)
+    }
+    $pipeName = Get-PodmanMachineName
+    try {
+        $pipes = [System.IO.Directory]::GetFiles('\\.\pipe\')
+        return ($pipes -contains "\\.\pipe\$pipeName")
+    } catch {
+        return $false
+    }
+}
+function Wait-DockerApiPipe([int]$TimeoutSec) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSec)
+    while (-not (Test-DockerApiPipe)) {
+        if ((Get-Date) -ge $deadline) { return $false }
+        Start-Sleep -Seconds 2
+    }
+    return $true
+}
+$script:DockerApiHint = '오류에 "failed to connect to the docker API" 또는 npipe가 보이면 Podman 머신의 Docker API 파이프(win-sshproxy)가 뜨지 않은 것입니다. 이 경우 compose 로그 명령도 같은 이유로 실패하므로, 컨테이너 로그는 podman logs <컨테이너 이름> 으로 확인하세요.'
+if ($DryRun) {
+    Info '[dry-run] docker-compose 제공자면 Docker API 파이프 연결을 검사하고, 안 되면 Podman 머신을 자동 재시작(stop/start)해 재검사합니다. 그래도 안 되면 podman-compose로 우회하거나 수동 조치 안내 후 중단합니다.'
+} elseif ($script:ComposeUsesDockerApi) {
+    $apiWaitSec = 60
+    if ($env:FULL_SETUP_DOCKER_API_WAIT_SEC) { $apiWaitSec = [int]$env:FULL_SETUP_DOCKER_API_WAIT_SEC }
+    if (Wait-DockerApiPipe ([Math]::Min(10, $apiWaitSec))) {
+        Info 'Docker API 파이프 연결 확인'
+    } else {
+        Warn 'Docker API 파이프에 연결할 수 없습니다(win-sshproxy 미기동 추정). Podman 머신을 재시작합니다. 실행 중인 컨테이너가 잠시 멈출 수 있지만 볼륨 데이터는 유지됩니다.'
+        & podman machine stop | Out-Host
+        & podman machine start | Out-Host
+        if (Wait-DockerApiPipe $apiWaitSec) {
+            Info 'Podman 머신 재시작 후 Docker API 파이프 연결 확인'
+            & podman machine ssh 'sudo sysctl -w vm.max_map_count=262144' *> $null
+        } elseif (Test-Cmd 'podman-compose') {
+            Warn 'Docker API 파이프가 여전히 없습니다. Docker API가 필요 없는 podman-compose 제공자로 우회합니다.'
+            $Compose = @('podman-compose')
+            $script:ComposeUsesDockerApi = $false
+        } else {
+            Die 3 'Podman 머신을 재시작해도 Docker API 파이프(npipe:////./pipe/podman-machine-default)가 뜨지 않아 docker-compose 제공자가 연결하지 못합니다. 기존 데이터는 삭제하지 않았습니다. 수동 조치: (1) 새 PowerShell에서 "podman machine stop" 후 "podman machine start" 를 실행하고 시작 출력에 win-sshproxy 실패가 없는지 확인, (2) 그래도 안 되면 "podman machine set --rootful" 후 다시 시작, (3) Podman을 최신 버전으로 업데이트하거나 재설치, (4) 또는 podman-compose를 설치(pip install podman-compose)한 뒤 full-setup.bat 를 다시 실행하세요.'
+        }
+    }
 }
 
 # ----------------------------------------------------------- 기존 상태 감지
@@ -335,7 +397,7 @@ if ($DryRun) {
 } else {
     $code = Invoke-Compose @('build') $BuildEnvFile
     if ($code -ne 0) {
-        Die 6 "이미지 빌드에 실패했습니다(종료 코드 $code). 기존 데이터는 삭제하지 않았습니다. 위 오류를 확인하고 다시 실행하세요. 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs --tail 100 을 실행하세요."
+        Die 6 "이미지 빌드에 실패했습니다(종료 코드 $code). 기존 데이터는 삭제하지 않았습니다. 위 오류를 확인하고 다시 실행하세요. $script:DockerApiHint 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs --tail 100 을 실행하세요."
     }
     $code = Invoke-Compose @('pull', 'postgres', 'redis', 'elasticsearch', 'minio') $BuildEnvFile
     if ($code -ne 0) {
@@ -504,7 +566,7 @@ if ($DryRun) {
 } else {
     $code = Invoke-Compose @('up', '-d')
     if ($code -ne 0) {
-        Die 6 "기동에 실패했습니다(종료 코드 $code). 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs --tail 100 을 실행하세요. (포트 $FePublishPort/$FeAuthorPort/$ApiAuthorPort/$ApiPublishPort 사용 여부와 Podman 머신 메모리 8GB 이상인지 확인하세요)"
+        Die 6 "기동에 실패했습니다(종료 코드 $code). $script:DockerApiHint 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs --tail 100 을 실행하세요. (포트 $FePublishPort/$FeAuthorPort/$ApiAuthorPort/$ApiPublishPort 사용 여부와 Podman 머신 메모리 8GB 이상인지 확인하세요)"
     }
 }
 
