@@ -43,8 +43,8 @@ cms:
       max-concurrency: ${CMS_ASSETS_RENDITION_INTERNAL_MAX_CONCURRENCY:2}
       temp-dir: ${CMS_ASSETS_RENDITION_INTERNAL_TEMP_DIR:}
 openapi:
-  title: Sunset CMS Author API
-  description: Sunset CMS Author
+  title: SUNSET CMS Author API
+  description: SUNSET CMS Author
   version: v1.0.0
 
 cache:

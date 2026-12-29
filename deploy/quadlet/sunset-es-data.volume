@@ -1,5 +1,5 @@
 [Unit]
-Description=Sunset CMS es-data
+Description=SUNSET CMS es-data
 
 [Volume]
 VolumeName=sunset-es-data

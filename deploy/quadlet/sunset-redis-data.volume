@@ -1,5 +1,5 @@
 [Unit]
-Description=Sunset CMS redis-data
+Description=SUNSET CMS redis-data
 
 [Volume]
 VolumeName=sunset-redis-data

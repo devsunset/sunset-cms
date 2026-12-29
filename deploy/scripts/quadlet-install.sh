@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install Sunset CMS Quadlet units (rootless Podman + systemd user units).
+# Install SUNSET CMS Quadlet units (rootless Podman + systemd user units).
 # Usage: deploy/scripts/quadlet-install.sh [env-file]
 #   env-file defaults to deploy/compose/.env and must contain the variables
 #   from deploy/compose/.env.example. Values are stored as podman secrets,

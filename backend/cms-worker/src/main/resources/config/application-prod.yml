@@ -4,8 +4,8 @@
 # 운영 권장: 크론/배치 크기는 처리량과 DB/Redis 부하를 함께 모니터링하며 조정한다.
 # prod: dev/local과 동일 구조. 포트/SSL/CORS·로깅만 다르고, 민감값은 ENC·환경변수 주입
 openapi:
-  title: Sunset CMS Worker
-  description: Sunset CMS Worker (Quartz / background tasks)
+  title: SUNSET CMS Worker
+  description: SUNSET CMS Worker (Quartz / background tasks)
   version: v1.0.0
 
 cms:

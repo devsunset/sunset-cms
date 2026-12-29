@@ -12,7 +12,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        /* Sunset "Dusk Ledger" 팔레트 매핑: 기존 slate/blue 유틸을 새 브랜드 색으로 재해석 */
+        /* SUNSET "Dusk Ledger" 팔레트 매핑: 기존 slate/blue 유틸을 새 브랜드 색으로 재해석 */
         white: '#FFFDF8',
         slate: {50:'#F7F2E9',100:'#EFE7D8',200:'#E2D6BF',300:'#C9BBA0',400:'#A6957A',500:'#7E6F58',600:'#5D5142',700:'#333D55',800:'#1D2740',900:'#131C30',950:'#0B1120'},
         gray: {50:'#F7F2E9',100:'#EFE7D8',200:'#E2D6BF',300:'#C9BBA0',400:'#A6957A',500:'#7E6F58',600:'#5D5142',700:'#333D55',800:'#1D2740',900:'#131C30',950:'#0B1120'},

@@ -80,7 +80,7 @@ public class PasswordResetEmailNotificationAdapter implements PasswordResetNotif
         OutboundEmailMessage msg =
                 new OutboundEmailMessage(
                         emailNorm.trim(),
-                        "[Sunset CMS] \uC784\uC2DC \uBE44\uBC00\uBC88\uD638 \uC548\uB0B4",
+                        "[SUNSET CMS] \uC784\uC2DC \uBE44\uBC00\uBC88\uD638 \uC548\uB0B4",
                         buildBody(safeLogin, plainTemporaryPassword));
         try {
             outboundEmailPort.send(msg);
@@ -139,7 +139,7 @@ public class PasswordResetEmailNotificationAdapter implements PasswordResetNotif
 
     private static String buildBody(String loginId, String plainPassword) {
         return "\uC548\uB155\uD558\uC138\uC694.\n\n"
-                + "Sunset CMS \uAD00\uB9AC\uC790\uAC00 \uC784\uC2DC \uBE44\uBC00\uBC88\uD638\uB97C \uBC1C\uAE09\uD588\uC2B5\uB2C8\uB2E4.\n\n"
+                + "SUNSET CMS \uAD00\uB9AC\uC790\uAC00 \uC784\uC2DC \uBE44\uBC00\uBC88\uD638\uB97C \uBC1C\uAE09\uD588\uC2B5\uB2C8\uB2E4.\n\n"
                 + "\uB85C\uADF8\uC778 ID: "
                 + loginId
                 + "\n"

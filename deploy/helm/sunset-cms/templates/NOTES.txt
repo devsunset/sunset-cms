@@ -1,4 +1,4 @@
-Sunset CMS installed as {{ .Release.Name }}.
+SUNSET CMS installed as {{ .Release.Name }}.
 
 Before first use:
 1. Ensure Secret "{{ .Values.existingSecret }}" exists with the keys listed in

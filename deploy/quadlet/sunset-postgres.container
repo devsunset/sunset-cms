@@ -1,5 +1,5 @@
 [Unit]
-Description=Sunset CMS PostgreSQL
+Description=SUNSET CMS PostgreSQL
 After=sunset-network.service
 Requires=sunset-network.service
 

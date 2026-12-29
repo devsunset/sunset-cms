@@ -55,8 +55,8 @@ metadata_json() {
             keywords:["설치","사용법"]},
       geo: {aiSummary:"제품 설치 절차와 기본 사용법을 단계별로 안내합니다. 요구 사항을 먼저 확인하세요.",
             faqSchema:[{question:"설치 요구 사항은 무엇인가요?", answer:"지원 운영체제와 최소 사양을 확인하세요."}],
-            llm:{aiKeyPoints:["설치 절차","기본 사용법"], aiEntities:["Sunset CMS"]}},
-      source: {name:"Sunset CMS 공식 문서", url:"https://example.com/docs"}
+            llm:{aiKeyPoints:["설치 절차","기본 사용법"], aiEntities:["SUNSET CMS"]}},
+      source: {name:"SUNSET CMS 공식 문서", url:"https://example.com/docs"}
     },
     blocks: [
       {id:"b1", type:"HEADING", data:{text:"제품 설치 안내"}},

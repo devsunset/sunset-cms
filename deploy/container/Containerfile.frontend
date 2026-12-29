@@ -1,4 +1,4 @@
-# Sunset CMS frontend image (one Next.js app per container, standalone output).
+# SUNSET CMS frontend image (one Next.js app per container, standalone output).
 # Build: podman build -f deploy/container/Containerfile.frontend \
 #          --build-arg APP=cms-author --build-arg PORT=3001 \
 #          -t sunset-cms-fe-author:latest .

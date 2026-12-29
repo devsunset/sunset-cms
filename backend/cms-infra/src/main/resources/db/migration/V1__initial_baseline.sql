@@ -2632,63 +2632,63 @@ VALUES (
         '결재 요청',
         '${sender}님이 결재를 요청했습니다 — ${title}',
         E'신청 건: ${title}\n신청 내용: ${requestMessage}\n대상 콘텐츠: ${contentTitles}\n링크: ${linkLabel}',
-        '[Sunset CMS] 결재 요청 — ${title}',
-        E'안녕하세요.\n\nSunset CMS에서 결재 요청 알림입니다.\n\n• 요청자: ${sender}\n• 신청 건: ${title}\n• 신청 내용: ${requestMessage}\n• 대상 콘텐츠: ${contentTitles}\n• 바로가기: ${linkLabel}\n\n감사합니다.'
+        '[SUNSET CMS] 결재 요청 — ${title}',
+        E'안녕하세요.\n\nSUNSET CMS에서 결재 요청 알림입니다.\n\n• 요청자: ${sender}\n• 신청 건: ${title}\n• 신청 내용: ${requestMessage}\n• 대상 콘텐츠: ${contentTitles}\n• 바로가기: ${linkLabel}\n\n감사합니다.'
     ),
     (
         'APPROVAL_APPROVED',
         '결재 승인',
         '${sender}님이 결재를 승인했습니다 — ${title}',
         E'신청 건: ${title}\n신청 내용: ${requestMessage}\n대상 콘텐츠: ${contentTitles}\n링크: ${linkLabel}',
-        '[Sunset CMS] 결재 승인 — ${title}',
-        E'안녕하세요.\n\nSunset CMS에서 결재가 승인되었습니다.\n\n• 처리자: ${sender}\n• 신청 건: ${title}\n• 신청 내용: ${requestMessage}\n• 대상 콘텐츠: ${contentTitles}\n• 바로가기: ${linkLabel}\n\n감사합니다.'
+        '[SUNSET CMS] 결재 승인 — ${title}',
+        E'안녕하세요.\n\nSUNSET CMS에서 결재가 승인되었습니다.\n\n• 처리자: ${sender}\n• 신청 건: ${title}\n• 신청 내용: ${requestMessage}\n• 대상 콘텐츠: ${contentTitles}\n• 바로가기: ${linkLabel}\n\n감사합니다.'
     ),
     (
         'APPROVAL_REJECTED',
         '결재 반려',
         '${sender}님이 결재를 반려했습니다 — ${title}',
         E'신청 건: ${title}\n신청 내용: ${requestMessage}\n대상 콘텐츠: ${contentTitles}\n반려 사유: ${reason}\n링크: ${linkLabel}',
-        '[Sunset CMS] 결재 반려 — ${title}',
-        E'안녕하세요.\n\nSunset CMS에서 결재가 반려되었습니다.\n\n• 처리자: ${sender}\n• 신청 건: ${title}\n• 신청 내용: ${requestMessage}\n• 대상 콘텐츠: ${contentTitles}\n• 반려 사유: ${reason}\n• 바로가기: ${linkLabel}\n\n감사합니다.'
+        '[SUNSET CMS] 결재 반려 — ${title}',
+        E'안녕하세요.\n\nSUNSET CMS에서 결재가 반려되었습니다.\n\n• 처리자: ${sender}\n• 신청 건: ${title}\n• 신청 내용: ${requestMessage}\n• 대상 콘텐츠: ${contentTitles}\n• 반려 사유: ${reason}\n• 바로가기: ${linkLabel}\n\n감사합니다.'
     ),
     (
         'ACCOUNT_REQUEST_SUBMITTED',
         '계정 신청 접수',
         '계정 신청: ${requestedUserid}',
         E'사용자 ID: ${requestedUserid}\n\n사용자명: ${username}\n\n이메일: ${email}\n\n신청 사유: ${reason}\n\n신청 번호: ${requestId}',
-        '[Sunset CMS] 계정 신청이 접수되었습니다 (${requestedUserid})',
-        E'안녕하세요.\n\nSunset CMS에 새 계정 신청이 접수되었습니다.\n\n• 신청 로그인 ID: ${requestedUserid}\n• 사용자명: ${username}\n• 이메일: ${email}\n• 신청 사유: ${reason}\n• 신청 번호: ${requestId}\n\n관리 화면에서 검토해 주세요.\n\n감사합니다.'
+        '[SUNSET CMS] 계정 신청이 접수되었습니다 (${requestedUserid})',
+        E'안녕하세요.\n\nSUNSET CMS에 새 계정 신청이 접수되었습니다.\n\n• 신청 로그인 ID: ${requestedUserid}\n• 사용자명: ${username}\n• 이메일: ${email}\n• 신청 사유: ${reason}\n• 신청 번호: ${requestId}\n\n관리 화면에서 검토해 주세요.\n\n감사합니다.'
     ),
     (
         'DEPLOY_REQUEST_SUBMITTED',
         '발행 신청 접수(요청자)',
         '발행 신청이 접수되었습니다 (${priorityLabel}) — ${title}',
         E'신청 건: ${title}\n요청 유형: ${requestTypeLabel}\n신청 내용: ${requestMessage}\n대상 콘텐츠(${contentCount}건): ${contentTitles}\n요청자: ${sender}\n\n링크: ${linkLabel}',
-        '[Sunset CMS] 발행 신청 접수 — ${requestTypeLabel} (${priorityLabel})',
-        E'안녕하세요.\n\nSunset CMS에서 발행 신청이 접수되었습니다.\n\n• 신청 건: ${title}\n• 요청 유형: ${requestTypeLabel}\n• 우선순위: ${priorityLabel}\n• 신청 내용: ${requestMessage}\n• 대상 콘텐츠(${contentCount}건): ${contentTitles}\n• 요청자: ${sender}\n• 바로가기: ${linkLabel}\n\n감사합니다.'
+        '[SUNSET CMS] 발행 신청 접수 — ${requestTypeLabel} (${priorityLabel})',
+        E'안녕하세요.\n\nSUNSET CMS에서 발행 신청이 접수되었습니다.\n\n• 신청 건: ${title}\n• 요청 유형: ${requestTypeLabel}\n• 우선순위: ${priorityLabel}\n• 신청 내용: ${requestMessage}\n• 대상 콘텐츠(${contentCount}건): ${contentTitles}\n• 요청자: ${sender}\n• 바로가기: ${linkLabel}\n\n감사합니다.'
     ),
     (
         'DEPLOY_REQUEST_ACTION_REQUIRED',
         '발행 신청 결재 필요(결재자)',
         '발행 신청 결재가 필요합니다 (${priorityLabel}) — ${title}',
         E'신청 건: ${title}\n요청 유형: ${requestTypeLabel}\n신청 내용: ${requestMessage}\n대상 콘텐츠(${contentCount}건): ${contentTitles}\n요청자: ${sender}\n현재 단계: ${stageNo}단계\n\n링크: ${linkLabel}',
-        '[Sunset CMS] 발행 신청 결재 필요 — ${requestTypeLabel} (${priorityLabel})',
-        E'안녕하세요.\n\nSunset CMS에서 발행 신청 결재가 필요합니다.\n\n• 신청 건: ${title}\n• 요청 유형: ${requestTypeLabel}\n• 우선순위: ${priorityLabel}\n• 신청 내용: ${requestMessage}\n• 대상 콘텐츠(${contentCount}건): ${contentTitles}\n• 요청자: ${sender}\n• 현재 단계: ${stageNo}단계\n• 바로가기: ${linkLabel}\n\n감사합니다.'
+        '[SUNSET CMS] 발행 신청 결재 필요 — ${requestTypeLabel} (${priorityLabel})',
+        E'안녕하세요.\n\nSUNSET CMS에서 발행 신청 결재가 필요합니다.\n\n• 신청 건: ${title}\n• 요청 유형: ${requestTypeLabel}\n• 우선순위: ${priorityLabel}\n• 신청 내용: ${requestMessage}\n• 대상 콘텐츠(${contentCount}건): ${contentTitles}\n• 요청자: ${sender}\n• 현재 단계: ${stageNo}단계\n• 바로가기: ${linkLabel}\n\n감사합니다.'
     ),
     (
         'DEPLOY_REQUEST_CANCELLED',
         '발행 신청 취소',
         '${sender}님이 발행 신청을 취소했습니다 — ${title}',
         E'신청 건: ${title}\n신청 내용: ${requestMessage}\n대상 콘텐츠: ${contentTitles}\n취소 사유: ${cancelReason}\n\n링크: ${linkLabel}',
-        '[Sunset CMS] 발행 신청 취소',
-        E'안녕하세요.\n\nSunset CMS에서 발행 신청이 취소되었습니다.\n\n• 신청 건: ${title}\n• 요청자: ${sender}\n• 신청 내용: ${requestMessage}\n• 대상 콘텐츠: ${contentTitles}\n• 취소 사유: ${cancelReason}\n• 바로가기: ${linkLabel}\n\n감사합니다.'
+        '[SUNSET CMS] 발행 신청 취소',
+        E'안녕하세요.\n\nSUNSET CMS에서 발행 신청이 취소되었습니다.\n\n• 신청 건: ${title}\n• 요청자: ${sender}\n• 신청 내용: ${requestMessage}\n• 대상 콘텐츠: ${contentTitles}\n• 취소 사유: ${cancelReason}\n• 바로가기: ${linkLabel}\n\n감사합니다.'
     ),
     (
         'PASSWORD_RESET_OPERATOR_HANDOFF',
         '임시 비밀번호(담당자 전달용)',
         '[임시 비밀번호] ${targetLoginId} 계정 — 담당자 확인',
         E'메일 미연동·평문 로그 모드에서 임시 비밀번호가 발급되었습니다. 대상 사용자에게 안전한 채널로 전달하세요.\n\n• 처리 담당(로그인 ID): ${operatorLoginId}\n• 대상 로그인 ID: ${targetLoginId}\n• 대상 내부 사용자 번호: ${targetUserId}\n• 등록 이메일: ${targetEmail}\n• 임시 비밀번호: ${plainTempPassword}\n\n※ 본 알림은 cms.auth.password-reset.log-plain-temp-password=true 일 때만 발송됩니다.',
-        '[Sunset CMS] 임시 비밀번호 발급(담당자 안내)',
+        '[SUNSET CMS] 임시 비밀번호 발급(담당자 안내)',
         E'안녕하세요.\n\n임시 비밀번호가 발급되었습니다.\n\n• 처리 담당(로그인 ID): ${operatorLoginId}\n• 대상 로그인 ID: ${targetLoginId}\n• 대상 내부 사용자 번호: ${targetUserId}\n\n보안을 위해 임시 비밀번호는 관리자 인박스 본문에서만 확인할 수 있습니다.\n\n감사합니다.'
     );
 CREATE TABLE cms_notification (

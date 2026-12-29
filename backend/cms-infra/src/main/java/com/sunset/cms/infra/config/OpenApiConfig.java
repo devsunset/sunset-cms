@@ -23,7 +23,7 @@ import org.springframework.context.annotation.Configuration;
  */
 public class OpenApiConfig {
 
-    @Value("${openapi.title:Sunset CMS API}")
+    @Value("${openapi.title:SUNSET CMS API}")
     private String title;
 
     @Value("${openapi.description:API 문서}")

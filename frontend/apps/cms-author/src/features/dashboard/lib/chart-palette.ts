@@ -1,4 +1,4 @@
-/** Sunset "Dusk Ledger" 차트 시리즈 색: 앰버·코랄·잉크·플럼·뮤트 틸 순환 */
+/** SUNSET "Dusk Ledger" 차트 시리즈 색: 앰버·코랄·잉크·플럼·뮤트 틸 순환 */
 const CHART_COLORS = [
   '#D95F1E',
   '#2E3A5C',

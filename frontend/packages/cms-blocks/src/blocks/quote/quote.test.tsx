@@ -33,10 +33,10 @@ describe('quoteBlockDefinition.parseData', () => {
 describe('QuoteBlockView', () => {
   it('인용문과 출처를 렌더링한다', () => {
     render(
-      <QuoteBlockView blockId="q1" data={{ quote: '콘텐츠는 신뢰다', cite: 'Sunset', align: 'left', variant: 'default' }} />,
+      <QuoteBlockView blockId="q1" data={{ quote: '콘텐츠는 신뢰다', cite: 'SUNSET', align: 'left', variant: 'default' }} />,
     );
     expect(screen.getByText(/콘텐츠는 신뢰다/)).toBeInTheDocument();
-    expect(screen.getByText(/Sunset/)).toBeInTheDocument();
+    expect(screen.getByText(/SUNSET/)).toBeInTheDocument();
   });
 
   it('출처가 비어 있으면 figcaption을 렌더링하지 않는다', () => {

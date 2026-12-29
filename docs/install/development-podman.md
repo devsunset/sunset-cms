@@ -62,7 +62,7 @@ cd frontend && npm ci && npm run dev:author       # 별도 터미널에서 dev:p
 ## full-setup 초기화 정책
 
 full-setup(`full-setup.sh` / `full-setup.bat`)은 **초기화 설치**입니다.
-실행할 때마다 기존 Sunset CMS 상태를 모두 지우고 새로 등록합니다.
+실행할 때마다 기존 SUNSET CMS 상태를 모두 지우고 새로 등록합니다.
 
 삭제되는 항목:
 

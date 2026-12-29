@@ -1,5 +1,5 @@
 [Unit]
-Description=Sunset CMS Elasticsearch
+Description=SUNSET CMS Elasticsearch
 After=sunset-network.service
 Requires=sunset-network.service
 

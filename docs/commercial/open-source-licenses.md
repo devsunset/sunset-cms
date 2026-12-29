@@ -173,7 +173,7 @@ Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 - [ ] `rendition-bin` libwebp 고지 파일 동봉 여부 확인.
 - [ ] 계약서에 고객이 직접 설치하는 외부 바이너리(ffmpeg 등)와
       관리형 서비스(Helm 배포 시)의 라이선스 책임 범위 명시.
-- [ ] 상표 검토: 제품명 "Sunset CMS", 타사 상표(MinIO, Elasticsearch,
+- [ ] 상표 검토: 제품명 "SUNSET CMS", 타사 상표(MinIO, Elasticsearch,
       Redis 등) 표기 방식. 호환성 설명 목적의 지명 사용 범위를 정할 것.
 
 ## 6. 미확인 사항

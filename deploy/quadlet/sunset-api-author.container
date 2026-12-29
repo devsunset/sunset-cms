@@ -1,5 +1,5 @@
 [Unit]
-Description=Sunset CMS Author API
+Description=SUNSET CMS Author API
 After=sunset-postgres.service sunset-redis.service sunset-elasticsearch.service sunset-minio.service
 Requires=sunset-postgres.service sunset-redis.service sunset-elasticsearch.service sunset-minio.service
 

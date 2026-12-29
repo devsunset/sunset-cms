@@ -4,7 +4,7 @@ import Link from 'next/link';
 export default function NotFound() {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-slate-100 p-8 text-center dark:bg-slate-950">
-      <p className="text-sm font-semibold tracking-wider text-slate-500">Sunset CMS</p>
+      <p className="text-sm font-semibold tracking-wider text-slate-500">SUNSET CMS</p>
       <p className="text-4xl font-bold tracking-tight text-slate-900 dark:text-slate-100">404</p>
       <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
         요청하신 페이지를 찾을 수 없습니다.

@@ -45,8 +45,8 @@ cms:
     enabled: false
 
 openapi:
-  title: Sunset CMS Publish API
-  description: Sunset CMS Publish
+  title: SUNSET CMS Publish API
+  description: SUNSET CMS Publish
   version: v1.0.0
 
 springdoc:

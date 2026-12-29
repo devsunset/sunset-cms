@@ -56,8 +56,8 @@ cms:
     from: ""
 
 openapi:
-  title: Sunset CMS Worker
-  description: Sunset CMS Worker (Quartz / background tasks)
+  title: SUNSET CMS Worker
+  description: SUNSET CMS Worker (Quartz / background tasks)
   version: v1.0.0
 
 springdoc:

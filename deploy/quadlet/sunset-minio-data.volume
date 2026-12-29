@@ -1,5 +1,5 @@
 [Unit]
-Description=Sunset CMS minio-data
+Description=SUNSET CMS minio-data
 
 [Volume]
 VolumeName=sunset-minio-data

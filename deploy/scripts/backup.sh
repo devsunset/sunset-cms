@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Back up Sunset CMS database and object storage.
+# Back up SUNSET CMS database and object storage.
 # Modes:
 #   MODE=podman (default)  containers sunset-postgres / sunset-minio
 #   MODE=kubectl           set NAMESPACE and RELEASE; uses kubectl exec

@@ -1,5 +1,5 @@
 [Unit]
-Description=Sunset CMS MinIO
+Description=SUNSET CMS MinIO
 After=sunset-network.service
 Requires=sunset-network.service
 

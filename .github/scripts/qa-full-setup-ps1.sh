@@ -12,7 +12,7 @@
 #   3) 파이프 없음 -> 재시작해도 복구 안 됨 -> 종료 코드 3, 수동 조치 안내,
 #      compose 빌드 미실행, 기존 .env 유지.
 #   4) 파이프 없음 + 재시작 실패 + podman-compose 있음 -> 우회해 성공.
-#   5) 파이프 없음 + 기존 컨테이너 실행 중 -> Sunset 컨테이너 종료 ->
+#   5) 파이프 없음 + 기존 컨테이너 실행 중 -> SUNSET 컨테이너 종료 ->
 #      머신 재시작 -> 파이프 복구 -> 성공. 다른 프로젝트 컨테이너는 미종료.
 #   6) 파이프 복구 실패 -> podman-compose 자동 설치(pip) -> 우회 성공.
 #      시나리오 3은 자동 설치까지 실패해 안내 후 중단되는 경우다.
@@ -78,7 +78,7 @@ case "${1:-}" in
           : > "$FULL_SETUP_DOCKER_API_PIPE"
         elif [ "${QA_STUB_PIPE_RECOVER:-0}" = "stopped" ] \
              && ! grep -q '^sunset-cms' "$STATE/running" 2>/dev/null; then
-          # 실행 중인 Sunset 컨테이너가 없을 때만 파이프가 뜬다.
+          # 실행 중인 SUNSET 컨테이너가 없을 때만 파이프가 뜬다.
           : > "$FULL_SETUP_DOCKER_API_PIPE"
         fi
         exit 0 ;;
@@ -341,7 +341,7 @@ if log_has "podman-compose -f .* build"; then pass "우회 제공자로 빌드 �
 reset_state absent
 run_ps1 stopped ""
 check_code 0 "컨테이너 종료 후 자동 복구로 전체 성공"
-check_contains "컨테이너 종료 안내" "기존 Sunset CMS 컨테이너 종료(복구용, 데이터 유지)"
+check_contains "컨테이너 종료 안내" "기존 SUNSET CMS 컨테이너 종료(복구용, 데이터 유지)"
 cstop_at="$(log_line 'podman stop -t 10 sunset-cms-postgres-1')"
 mstop_at="$(log_line 'machine stop')"
 mstart_at="$(log_line 'machine start')"

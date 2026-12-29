@@ -83,9 +83,9 @@ export function ChangePasswordForm() {
         target="_blank"
         rel="noreferrer"
         className="absolute right-4 top-4 sm:right-10 sm:top-6 inline-flex items-center text-white/95 hover:text-white"
-        title="Sunset"
+        title="SUNSET"
       >
-        <Image src="/sunset-logo.svg" alt="Sunset" width={132} height={40} priority />
+        <Image src="/sunset-logo.svg" alt="SUNSET" width={132} height={40} priority />
       </a>
 
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[520px] items-center px-4 py-10">

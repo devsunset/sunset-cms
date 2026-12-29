@@ -1,4 +1,4 @@
-# Sunset CMS development stack for Podman Compose.
+# SUNSET CMS development stack for Podman Compose.
 # Usage (from repo root):
 #   cp deploy/compose/.env.example deploy/compose/.env   # fill real values
 #   podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env up -d --build

@@ -1,5 +1,5 @@
 [Unit]
-Description=Sunset CMS Author frontend
+Description=SUNSET CMS Author frontend
 After=sunset-api-author.service
 Requires=sunset-api-author.service
 

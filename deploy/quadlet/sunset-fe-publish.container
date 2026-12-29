@@ -1,5 +1,5 @@
 [Unit]
-Description=Sunset CMS Publish frontend
+Description=SUNSET CMS Publish frontend
 After=sunset-api-publish.service
 Requires=sunset-api-publish.service
 

@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal EnableExtensions EnableDelayedExpansion
 
 rem ==========================================================
-rem Sunset CMS one-shot runner (Windows)
+rem SUNSET CMS one-shot runner (Windows)
 rem - Starts infra via podman compose (skip if already running)
 rem - Rebuilds & runs backend (author/publish/worker) in new CMD windows (bootJar + java -jar)
 rem - Frontend (default): npm install, next build, then next start

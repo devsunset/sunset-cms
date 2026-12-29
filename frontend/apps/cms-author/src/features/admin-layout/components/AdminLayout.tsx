@@ -1224,13 +1224,13 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
       {collapsed ? (
         <p
           className="text-center text-[10px] font-medium text-slate-400"
-          title={`© ${copyrightYear} Sunset. All rights reserved.`}
+          title={`© ${copyrightYear} SUNSET. All rights reserved.`}
         >
           ©
         </p>
       ) : (
         <p className="text-[10px] leading-snug text-slate-400">
-          © {copyrightYear} Sunset.
+          © {copyrightYear} SUNSET.
           <span className="mt-0.5 block">All rights reserved.</span>
         </p>
       )}
@@ -1261,7 +1261,7 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
           {effectiveCollapsed ? null : (
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-semibold tracking-wider text-white">
-                Sunset
+                SUNSET
               </p>
               <div className="mt-0.5 flex items-center gap-2">
                 <p className="text-lg font-semibold leading-tight text-white">
@@ -1323,7 +1323,7 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-700/80 px-4 py-4">
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold tracking-wider text-white">
-                  Sunset
+                  SUNSET
                 </p>
                 <p className="text-lg font-semibold leading-tight text-white">
                   CMS 메뉴
@@ -1374,7 +1374,7 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
             메뉴
           </button>
           <p className="min-w-0 truncate text-sm font-semibold text-slate-800 dark:text-slate-100 lg:hidden">
-            Sunset CMS
+            SUNSET CMS
           </p>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <button

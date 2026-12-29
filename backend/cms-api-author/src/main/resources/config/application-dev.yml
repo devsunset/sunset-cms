@@ -60,8 +60,8 @@ spring:
       password: ${SPRING_DATA_REDIS_PASSWORD}
 
 openapi:
-  title: Sunset CMS Author API
-  description: Sunset CMS Author
+  title: SUNSET CMS Author API
+  description: SUNSET CMS Author
   version: v1.0.0
 
 springdoc:

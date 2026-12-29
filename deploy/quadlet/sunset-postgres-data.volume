@@ -1,5 +1,5 @@
 [Unit]
-Description=Sunset CMS postgres-data
+Description=SUNSET CMS postgres-data
 
 [Volume]
 VolumeName=sunset-postgres-data

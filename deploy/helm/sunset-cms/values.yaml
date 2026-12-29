@@ -1,4 +1,4 @@
-# Sunset CMS Helm values. Secrets are NEVER stored here.
+# SUNSET CMS Helm values. Secrets are NEVER stored here.
 # Create the Secret externally (or via External Secrets) and set existingSecret.
 image:
   registry: ""

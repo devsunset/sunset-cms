@@ -29,7 +29,7 @@ export async function generateMetadata({
   const path = `/${slug.join('/')}`;
   const { resolved, error } = await resolvePublishedPath(path);
   if (resolved == null || error) {
-    return { title: 'Sunset CMS' };
+    return { title: 'SUNSET CMS' };
   }
   if (resolved.bindingType === 'EXTERNAL_URL') {
     return { title: resolved.nodeName?.trim() ? resolved.nodeName : '이동' };
@@ -46,7 +46,7 @@ export async function generateMetadata({
   }
   const content = resolved.content;
   if (!content) {
-    return { title: 'Sunset CMS' };
+    return { title: 'SUNSET CMS' };
   }
   const slugKey = content.slug?.trim() ? content.slug : path.replace(/^\//, '');
   return buildContentMetadata(content, slugKey, { publicPath: path });

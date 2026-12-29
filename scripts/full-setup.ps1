@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Sunset CMS 원클릭 풀셋업 (Windows)
+  SUNSET CMS 원클릭 풀셋업 (Windows)
 .DESCRIPTION
   git clone 후 저장소 루트의 full-setup.bat 를 실행하면 이 스크립트가 호출됩니다.
   하는 일: winget으로 Podman 설치 -> podman machine init/start (WSL2)
@@ -9,7 +9,7 @@
               (author/publish/worker + PostgreSQL/Redis/Elasticsearch/Silo)
            -> 헬스체크 대기 -> DB 마이그레이션·최초 관리자 확인
            -> 접속 주소와 관리자 계정 안내
-  초기화 정책: 실행할 때마다 기존 Sunset CMS 데이터(컨테이너, 볼륨 4개,
+  초기화 정책: 실행할 때마다 기존 SUNSET CMS 데이터(컨테이너, 볼륨 4개,
     비밀값 .env, 최초 관리자 파일)를 모두 지우고 새로 등록합니다.
     기존 데이터가 있으면 삭제 직전에 확인을 묻고(기본값: 취소),
     비대화형 실행은 -Yes 없이는 중단됩니다. 최초 설치(기존 상태 없음)는
@@ -113,8 +113,8 @@ if (-not (Test-Path $ComposeFile)) {
     Die 2 "저장소 루트에서 실행해야 합니다($ComposeFile 를 찾을 수 없음). git clone 한 폴더에서 full-setup.bat 를 실행하세요."
 }
 Write-Host '============================================================'
-Write-Host '[경고] Sunset CMS full-setup은 초기화 설치입니다.'
-Write-Host '  실행할 때마다 기존 Sunset CMS 데이터(컨테이너, 볼륨 4개,'
+Write-Host '[경고] SUNSET CMS full-setup은 초기화 설치입니다.'
+Write-Host '  실행할 때마다 기존 SUNSET CMS 데이터(컨테이너, 볼륨 4개,'
 Write-Host "  비밀값 $EnvFile, 최초 관리자 파일)를 모두 지우고 새로 등록합니다."
 Write-Host '  기존 데이터가 있으면 삭제 직전에 확인을 묻습니다(기본값: 취소).'
 Write-Host '  비대화형 실행은 -Yes 없이는 중단됩니다.'
@@ -272,13 +272,13 @@ function Wait-DockerApiPipe([int]$TimeoutSec) {
 }
 $script:DockerApiHint = '오류에 "failed to connect to the docker API" 또는 npipe가 보이면 Podman 머신의 Docker API 파이프(win-sshproxy)가 뜨지 않은 것입니다. 이 경우 compose 로그 명령도 같은 이유로 실패하므로, 컨테이너 로그는 podman logs <컨테이너 이름> 으로 확인하세요.'
 function Stop-SunsetContainers {
-    # 복구용 종료: Sunset CMS 컨테이너만 멈춘다. 삭제가 아니므로
+    # 복구용 종료: SUNSET CMS 컨테이너만 멈춘다. 삭제가 아니므로
     # 볼륨·데이터는 그대로이고, 다른 프로젝트 컨테이너는 건드리지 않는다.
     # 실행 중인 컨테이너가 머신 종료/파이프 생성을 방해하는 경우를 제거한다.
     if (-not (Test-Cmd 'podman')) { return }
     $running = & podman ps --format '{{.Names}}' 2>$null
     foreach ($name in @($running | Where-Object { $_ -match '^sunset-cms[-_]' })) {
-        Info "기존 Sunset CMS 컨테이너 종료(복구용, 데이터 유지): $name"
+        Info "기존 SUNSET CMS 컨테이너 종료(복구용, 데이터 유지): $name"
         & podman stop -t 10 $name *> $null
     }
 }
@@ -291,7 +291,7 @@ function Stop-WinSshProxyResidual {
     }
 }
 function Invoke-DockerApiRecovery([int]$WaitSec) {
-    # 자동 복구 1회: Sunset 컨테이너 종료 -> 머신 재시작 -> 파이프 재검사.
+    # 자동 복구 1회: SUNSET 컨테이너 종료 -> 머신 재시작 -> 파이프 재검사.
     Stop-SunsetContainers
     & podman machine stop | Out-Host
     Stop-WinSshProxyResidual
@@ -390,14 +390,14 @@ function Install-PodmanCompose {
     return $null
 }
 if ($DryRun) {
-    Info '[dry-run] docker-compose 제공자면 Docker API 파이프 연결을 검사하고, 안 되면 기존 Sunset CMS 컨테이너를 종료(데이터 유지)한 뒤 Podman 머신을 자동 재시작(stop/start)해 재검사합니다. 그래도 안 되면 한 번 더 시도하고, 최후에는 podman-compose를 자동 설치해 우회하고, 자동 설치까지 실패했을 때만 수동 조치 안내 후 중단합니다.'
+    Info '[dry-run] docker-compose 제공자면 Docker API 파이프 연결을 검사하고, 안 되면 기존 SUNSET CMS 컨테이너를 종료(데이터 유지)한 뒤 Podman 머신을 자동 재시작(stop/start)해 재검사합니다. 그래도 안 되면 한 번 더 시도하고, 최후에는 podman-compose를 자동 설치해 우회하고, 자동 설치까지 실패했을 때만 수동 조치 안내 후 중단합니다.'
 } elseif ($script:ComposeUsesDockerApi) {
     $apiWaitSec = 60
     if ($env:FULL_SETUP_DOCKER_API_WAIT_SEC) { $apiWaitSec = [int]$env:FULL_SETUP_DOCKER_API_WAIT_SEC }
     if (Wait-DockerApiPipe ([Math]::Min(10, $apiWaitSec))) {
         Info 'Docker API 파이프 연결 확인'
     } else {
-        Warn 'Docker API 파이프에 연결할 수 없습니다(win-sshproxy 미기동 추정). 기존 Sunset CMS 컨테이너를 종료하고 Podman 머신을 재시작해 자동 복구합니다. 볼륨 데이터는 유지됩니다.'
+        Warn 'Docker API 파이프에 연결할 수 없습니다(win-sshproxy 미기동 추정). 기존 SUNSET CMS 컨테이너를 종료하고 Podman 머신을 재시작해 자동 복구합니다. 볼륨 데이터는 유지됩니다.'
         $recovered = Invoke-DockerApiRecovery $apiWaitSec
         if (-not $recovered) {
             Warn '첫 자동 복구로 파이프가 뜨지 않았습니다. 컨테이너 종료와 머신 재시작을 한 번 더 시도합니다.'
@@ -418,7 +418,7 @@ if ($DryRun) {
                 $env:PODMAN_COMPOSE_PROVIDER = $fallback[0]
                 Info "podman-compose 제공자로 우회합니다: $($fallback -join ' ')"
             } else {
-                Die 3 '기존 Sunset CMS 컨테이너를 종료하고 Podman 머신을 두 번 재시작해도 Docker API 파이프(npipe:////./pipe/podman-machine-default)가 뜨지 않았고, podman-compose 자동 설치도 실패했습니다. 기존 데이터(볼륨·비밀값)는 삭제하지 않았습니다. 수동 조치: (1) Python 설치 후 "py -m pip install --user podman-compose" 실행, (2) 또는 Podman을 최신 버전으로 업데이트/재설치한 뒤 "podman machine stop" 후 "podman machine start" 출력에 win-sshproxy 실패가 없는지 확인, (3) 그 뒤 full-setup.bat 를 다시 실행하세요.'
+                Die 3 '기존 SUNSET CMS 컨테이너를 종료하고 Podman 머신을 두 번 재시작해도 Docker API 파이프(npipe:////./pipe/podman-machine-default)가 뜨지 않았고, podman-compose 자동 설치도 실패했습니다. 기존 데이터(볼륨·비밀값)는 삭제하지 않았습니다. 수동 조치: (1) Python 설치 후 "py -m pip install --user podman-compose" 실행, (2) 또는 Podman을 최신 버전으로 업데이트/재설치한 뒤 "podman machine stop" 후 "podman machine start" 출력에 win-sshproxy 실패가 없는지 확인, (3) 그 뒤 full-setup.bat 를 다시 실행하세요.'
             }
         }
     }
@@ -465,10 +465,10 @@ function Write-ExistingItems {
     foreach ($item in $ExistingItems) { Info "- $item" }
 }
 if ($HasExisting) {
-    Info '기존 Sunset CMS 상태를 발견했습니다. 이번 실행에서 아래 항목을 모두 삭제하고 새로 등록합니다:'
+    Info '기존 SUNSET CMS 상태를 발견했습니다. 이번 실행에서 아래 항목을 모두 삭제하고 새로 등록합니다:'
     Write-ExistingItems
 } else {
-    Info '기존 Sunset CMS 상태가 없습니다(최초 설치). 삭제 확인 없이 진행합니다.'
+    Info '기존 SUNSET CMS 상태가 없습니다(최초 설치). 삭제 확인 없이 진행합니다.'
 }
 # 비대화형인데 삭제 확인을 받을 수 없으면 긴 빌드 전에 중단한다.
 if ($HasExisting -and -not $DryRun -and -not $Yes -and [Console]::IsInputRedirected) {
@@ -551,7 +551,7 @@ if (-not $HasExisting) {
         Info '-Yes: 삭제 확인을 생략하고 아래 항목을 모두 삭제합니다:'
         Write-ExistingItems
     } else {
-        Write-Host "`n[경고] 아래 기존 Sunset CMS 항목을 모두 삭제하고 새로 등록합니다. 복구할 수 없습니다."
+        Write-Host "`n[경고] 아래 기존 SUNSET CMS 항목을 모두 삭제하고 새로 등록합니다. 복구할 수 없습니다."
         Write-ExistingItems
         $answer = Read-Host '계속하시겠습니까? [y/N]'
         if ($answer -notmatch '^(y|yes)$') {
@@ -647,7 +647,7 @@ if ($DryRun) {
     Info "[dry-run] $EnvFile 를 새로 만들고 비밀값 9키를 전부 자동 생성합니다."
     Info "[dry-run] 최초 관리자 비밀번호도 새로 생성해 1회 표시하고 $AdminFile 에 저장합니다."
 } else {
-    $envLines = @('# Sunset CMS full-setup 자동 생성 파일. 커밋 금지, 외부 공유 금지.')
+    $envLines = @('# SUNSET CMS full-setup 자동 생성 파일. 커밋 금지, 외부 공유 금지.')
     foreach ($key in $PreserveKeys) {
         if ($Preserved.Contains($key)) { $envLines += "$key=$($Preserved[$key])" }
     }
@@ -671,7 +671,7 @@ if ($DryRun) {
         Die 5 "$EnvFile 를 쓰지 못했습니다: $($_.Exception.Message) 폴더 쓰기 권한을 확인하세요."
     }
     $adminText = @(
-        'Sunset CMS 최초 관리자 계정 (full-setup 자동 생성)'
+        'SUNSET CMS 최초 관리자 계정 (full-setup 자동 생성)'
         "관리자 포털: http://localhost:$FeAuthorPort"
         "공개 사이트: http://localhost:$FePublishPort"
         "아이디: $AdminUserid"
@@ -751,7 +751,7 @@ if ($DryRun) {
 
 # -------------------------------------------------------------------- 완료
 Write-Host "`n============================================================"
-Write-Host 'Sunset CMS 셋업 완료 (초기화 후 새로 등록됨)'
+Write-Host 'SUNSET CMS 셋업 완료 (초기화 후 새로 등록됨)'
 Write-Host "  공개 사이트 (publish): http://localhost:$FePublishPort"
 Write-Host "  관리자 포털 (author) : http://localhost:$FeAuthorPort"
 Write-Host "  관리자 아이디        : $AdminUserid"

@@ -1,7 +1,7 @@
 @echo off
-rem Sunset CMS one-click full setup (Windows)
+rem SUNSET CMS one-click full setup (Windows)
 rem Usage: double-click this file, or run: full-setup.bat [-Yes] [-DryRun]
-rem WARNING: every run deletes existing Sunset CMS data (containers,
+rem WARNING: every run deletes existing SUNSET CMS data (containers,
 rem volumes, secret .env, initial-admin file) and registers it fresh.
 rem Existing data asks for confirmation first (default: cancel);
 rem non-interactive runs abort unless -Yes is given.

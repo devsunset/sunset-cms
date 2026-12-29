@@ -1,5 +1,5 @@
 [Unit]
-Description=Sunset CMS Redis
+Description=SUNSET CMS Redis
 After=sunset-network.service
 Requires=sunset-network.service
 

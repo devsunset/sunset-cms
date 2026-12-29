@@ -173,7 +173,7 @@ export default function RequestAccountPage() {
           <div className="px-5 py-5 sm:px-7 sm:py-6">
             <div className="border-b border-slate-100 pb-3 sm:pb-4">
               <p className="text-[11px] font-semibold tracking-wide text-sky-700/90">
-                Sunset CMS
+                SUNSET CMS
               </p>
               <PageTitle
                 title="계정 신청"

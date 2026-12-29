@@ -13,8 +13,8 @@ import '../styles/globals.css';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Sunset CMS',
-  description: 'Sunset CMS 관리자',
+  title: 'SUNSET CMS',
+  description: 'SUNSET CMS 관리자',
   icons: {
     icon: '/icon.svg',
   },

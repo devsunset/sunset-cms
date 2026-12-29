@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sunset CMS 원클릭 풀셋업 (Linux)
+# SUNSET CMS 원클릭 풀셋업 (Linux)
 #
 #   git clone <저장소 URL> && cd sunset-cms && ./full-setup.sh
 #
@@ -9,7 +9,7 @@
 #          -> 헬스체크 대기 -> DB 마이그레이션·최초 관리자 확인
 #          -> 접속 주소와 관리자 계정 안내
 #
-# 초기화 정책: 실행할 때마다 기존 Sunset CMS 데이터(컨테이너, 볼륨 4개,
+# 초기화 정책: 실행할 때마다 기존 SUNSET CMS 데이터(컨테이너, 볼륨 4개,
 #   비밀값 .env, 최초 관리자 파일)를 모두 지우고 새로 등록합니다.
 #   기존 데이터가 있으면 삭제 직전에 확인을 묻고(기본값: 취소),
 #   비대화형 실행은 --yes 없이는 중단됩니다. 최초 설치(기존 상태 없음)는
@@ -88,8 +88,8 @@ if [ "$(uname -s)" != "Linux" ]; then
 fi
 
 printf '============================================================\n'
-printf '[경고] Sunset CMS full-setup은 초기화 설치입니다.\n'
-printf '  실행할 때마다 기존 Sunset CMS 데이터(컨테이너, 볼륨 4개,\n'
+printf '[경고] SUNSET CMS full-setup은 초기화 설치입니다.\n'
+printf '  실행할 때마다 기존 SUNSET CMS 데이터(컨테이너, 볼륨 4개,\n'
 printf '  비밀값 %s, 최초 관리자 파일)를 모두 지우고 새로 등록합니다.\n' "$ENV_FILE"
 printf '  기존 데이터가 있으면 삭제 직전에 확인을 묻습니다(기본값: 취소).\n'
 printf '  비대화형 실행은 --yes 없이는 중단됩니다.\n'
@@ -256,10 +256,10 @@ print_existing_items() {
 }
 detect_existing
 if [ "$HAS_EXISTING" = "1" ]; then
-  info "기존 Sunset CMS 상태를 발견했습니다. 이번 실행에서 아래 항목을 모두 삭제하고 새로 등록합니다:"
+  info "기존 SUNSET CMS 상태를 발견했습니다. 이번 실행에서 아래 항목을 모두 삭제하고 새로 등록합니다:"
   print_existing_items
 else
-  info "기존 Sunset CMS 상태가 없습니다(최초 설치). 삭제 확인 없이 진행합니다."
+  info "기존 SUNSET CMS 상태가 없습니다(최초 설치). 삭제 확인 없이 진행합니다."
 fi
 # 비대화형인데 삭제 확인을 받을 수 없으면 긴 빌드 전에 중단한다.
 if [ "$HAS_EXISTING" = "1" ] && [ "$DRY_RUN" != "1" ] && [ "$ASSUME_YES" != "1" ] && [ ! -t 0 ]; then
@@ -352,7 +352,7 @@ else
     info "--yes: 삭제 확인을 생략하고 아래 항목을 모두 삭제합니다:"
     print_existing_items
   else
-    printf '\n[경고] 아래 기존 Sunset CMS 항목을 모두 삭제하고 새로 등록합니다. 복구할 수 없습니다.\n'
+    printf '\n[경고] 아래 기존 SUNSET CMS 항목을 모두 삭제하고 새로 등록합니다. 복구할 수 없습니다.\n'
     print_existing_items
     printf '계속하시겠습니까? [y/N] '
     answer=""
@@ -453,7 +453,7 @@ if [ "$DRY_RUN" = "1" ]; then
 else
   umask 077
   {
-    echo "# Sunset CMS full-setup 자동 생성 파일. 커밋 금지, 외부 공유 금지."
+    echo "# SUNSET CMS full-setup 자동 생성 파일. 커밋 금지, 외부 공유 금지."
     for key in $PRESERVE_KEYS; do
       if [ -n "${PRESERVED[$key]:-}" ]; then
         echo "$key=${PRESERVED[$key]}"
@@ -480,7 +480,7 @@ else
   done
   chmod 600 "$ENV_FILE" || warn "$ENV_FILE 권한을 600으로 바꾸지 못했습니다. 수동 실행: chmod 600 $ENV_FILE"
   {
-    echo "Sunset CMS 최초 관리자 계정 (full-setup 자동 생성)"
+    echo "SUNSET CMS 최초 관리자 계정 (full-setup 자동 생성)"
     echo "관리자 포털: http://localhost:$FE_AUTHOR_PORT"
     echo "공개 사이트: http://localhost:$FE_PUBLISH_PORT"
     echo "아이디: $ADMIN_USERID"
@@ -552,7 +552,7 @@ fi
 
 # -------------------------------------------------------------------- 완료
 printf '\n============================================================\n'
-printf 'Sunset CMS 셋업 완료 (초기화 후 새로 등록됨)\n'
+printf 'SUNSET CMS 셋업 완료 (초기화 후 새로 등록됨)\n'
 printf '  공개 사이트 (publish): http://localhost:%s\n' "$FE_PUBLISH_PORT"
 printf '  관리자 포털 (author) : http://localhost:%s\n' "$FE_AUTHOR_PORT"
 printf '  관리자 아이디        : %s\n' "$ADMIN_USERID"

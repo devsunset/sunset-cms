@@ -1,5 +1,5 @@
 [Unit]
-Description=Sunset CMS network
+Description=SUNSET CMS network
 
 [Network]
 NetworkName=sunset

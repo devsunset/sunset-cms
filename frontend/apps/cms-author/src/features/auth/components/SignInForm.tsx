@@ -259,16 +259,16 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
         target="_blank"
         rel="noreferrer"
         className="absolute right-4 top-4 inline-flex items-center text-white/95 hover:text-white sm:right-10 sm:top-6"
-        title="Sunset"
+        title="SUNSET"
       >
-        <Image src="/sunset-logo.svg" alt="Sunset" width={132} height={40} priority />
+        <Image src="/sunset-logo.svg" alt="SUNSET" width={132} height={40} priority />
       </a>
 
       <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 items-center justify-center px-4 pb-8 pt-20 sm:py-10">
         <div className="mx-auto grid w-full max-w-[980px] grid-cols-1 items-stretch overflow-hidden rounded-3xl border border-white/15 bg-black/40 shadow-2xl ring-1 ring-amber-400/20 lg:grid-cols-[1.1fr_0.9fr]">
           <section className="p-8 lg:p-10">
             <h1 className="max-w-[20ch] text-[32px] font-extrabold leading-[1.15] text-slate-100 sm:text-[40px]">
-              Sunset에 오신 것을
+              SUNSET에 오신 것을
               <br />
               환영합니다
             </h1>
@@ -342,7 +342,7 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
           <span>이용약관</span>
           <span>개인정보 처리방침</span>
         </div>
-        <span>© {new Date().getFullYear()} Sunset. 모든 권리 보유.</span>
+        <span>© {new Date().getFullYear()} SUNSET. 모든 권리 보유.</span>
       </footer>
     </div>
   );

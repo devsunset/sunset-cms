@@ -83,7 +83,7 @@ const DEFAULT_FORM: FormState = {
     'Disallow: /',
   ].join('\n'),
   llmTxtIntro: [
-    'Sunset CMS 공식 콘텐츠 가이드입니다.',
+    'SUNSET CMS 공식 콘텐츠 가이드입니다.',
     '- 우선 참고 경로: /sitemap.xml, /robots.txt, /ai.txt',
     '- 콘텐츠 신뢰 기준: 게시 상태(PUBLISHED) 기준 문서만 사용',
     '- 최신성 기준: 최신 수정/게시일이 최근인 콘텐츠를 우선 반영',

@@ -24,7 +24,7 @@ function shortDateLabel(value: unknown): string {
 }
 
 /**
- * Sunset 테마·라벨 안전장치 중앙 적용:
+ * SUNSET 테마·라벨 안전장치 중앙 적용:
  * - 다크/라이트 라벨 색상, 범례 색상
  * - grid containLabel로 축 라벨 잘림 방지, hideOverlap으로 겹침 방지
  * - 파이 라벨 겹침 회피

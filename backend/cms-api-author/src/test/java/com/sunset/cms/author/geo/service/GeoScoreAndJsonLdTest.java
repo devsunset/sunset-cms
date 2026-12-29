@@ -17,7 +17,7 @@ class GeoScoreAndJsonLdTest {
     @Test
     void fullMetadataScoresHighAndJsonLdHasGraph() {
         var snapshot = GeoTestFixtures.snapshot(GeoTestFixtures.fullMetadata());
-        var jsonLd = GeoJsonLdBuilder.build(snapshot, "https://example.com", "Sunset");
+        var jsonLd = GeoJsonLdBuilder.build(snapshot, "https://example.com", "SUNSET");
 
         assertThat(jsonLd.schemaType()).isEqualTo("Article");
         assertThat(jsonLd.valid()).isTrue();

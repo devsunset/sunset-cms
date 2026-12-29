@@ -4,8 +4,8 @@
 # 운영 권장: 공개 API 접근 정책(cms.security.allow-public-*)은 보안 정책 확정 후 고정 운용.
 # prod: local과 동일 구조. 포트/SSL/CORS 등만 다르고, 환경변수로 값 주입 (기본값은 local 호환)
 openapi:
-  title: Sunset CMS Publish API
-  description: Sunset CMS Publish
+  title: SUNSET CMS Publish API
+  description: SUNSET CMS Publish
   version: v1.0.0
 
 cms:

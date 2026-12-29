@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "license": "Apache-2.0",
   "private": true,
-  "description": "Sunset CMS Author frontend (internal network).",
+  "description": "SUNSET CMS Author frontend (internal network).",
   "type": "module",
   "scripts": {
     "predev": "npm run codegen -w @sunset/cms-blocks",

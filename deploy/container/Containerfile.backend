@@ -1,4 +1,4 @@
-# Sunset CMS backend image (one process per container).
+# SUNSET CMS backend image (one process per container).
 # Build: podman build -f deploy/container/Containerfile.backend \
 #          --build-arg MODULE=cms-api-author --build-arg PORT=8081 \
 #          -t sunset-cms-api-author:latest .
