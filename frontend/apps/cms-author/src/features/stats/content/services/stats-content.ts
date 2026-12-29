@@ -1,4 +1,4 @@
-﻿import { toDateQuery } from '@/features/stats/content/services/date-range';
+import { toDateQuery } from '@/features/stats/content/services/date-range';
 import type { ContentStatsFilterState, ContentStatsOverview } from '@/features/stats/content/types';
 
 import { apiFetchJson } from '@sunset/api-common';

@@ -5,6 +5,8 @@ on:
     branches:
       - main
       - 'revamp/**'
+    tags:
+      - 'v*'
   pull_request:
 
 permissions:
@@ -18,6 +20,7 @@ jobs:
   code-guide:
     name: Code guide checks
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -27,6 +30,7 @@ jobs:
   backend:
     name: Backend compile and test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: backend
@@ -55,6 +59,7 @@ jobs:
   frontend:
     name: Frontend typecheck, lint and build
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: frontend
@@ -84,6 +89,9 @@ jobs:
       - name: Lint publish
         run: npm run lint:publish
 
+      - name: Lint packages
+        run: npm run lint:packages
+
       - name: Unit tests (Vitest)
         run: npm test
 
@@ -107,22 +115,30 @@ jobs:
   secret-scan:
     name: Secret scan (working tree)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Checkout
+      - name: Checkout (full history for secret scan)
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-      - name: Install gitleaks
+      - name: Install gitleaks (checksum verified)
         run: |
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz" -o /tmp/gitleaks.tar.gz
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_checksums.txt" -o /tmp/gitleaks_checksums.txt
+          (cd /tmp && grep 'gitleaks_8.24.3_linux_x64.tar.gz' gitleaks_checksums.txt | sed 's|gitleaks_8.24.3_linux_x64.tar.gz|gitleaks.tar.gz|' | sha256sum -c -)
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
           /tmp/gitleaks version
 
-      - name: Scan working tree for secrets
-        run: /tmp/gitleaks detect --source . --no-git --redact --config .gitleaks.toml --verbose
+      - name: Scan working tree and git history for secrets
+        run: |
+          /tmp/gitleaks detect --source . --no-git --redact --config .gitleaks.toml --verbose
+          /tmp/gitleaks detect --source . --redact --config .gitleaks.toml --verbose
 
   integration:
     name: Runtime integration (Flyway, bootstrap, boot)
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:17
@@ -331,6 +347,7 @@ jobs:
   e2e:
     name: Frontend E2E (Playwright)
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: frontend
@@ -447,6 +464,7 @@ jobs:
       - name: Compose config validation
         run: |
           cat > /tmp/ci.env <<ENVEOF
+          SPRING_PROFILES_ACTIVE=local
           POSTGRES_PASSWORD=$POSTGRES_PASSWORD
           REDIS_PASSWORD=$REDIS_PASSWORD
           ES_PASSWORD=$ES_PASSWORD
@@ -471,6 +489,7 @@ jobs:
           podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env up -d --no-build
           for url in http://127.0.0.1:8081/actuator/health/liveness \
                      http://127.0.0.1:8082/actuator/health/liveness \
+                     http://127.0.0.1:8093/actuator/health/liveness \
                      http://localhost:3001/api/health \
                      http://localhost:3000/api/health; do
             ok=""
@@ -486,15 +505,59 @@ jobs:
             test -n "$ok"
           done
           podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env ps
-          # publish 앞단 nginx 검증: 보안 헤더, 압축, 캐시 상태 헤더,
+          # publish 앞단 nginx 검증: 보안 헤더 중복 없음, 압축, 공개 페이지
+          # 공유 캐시가 실제로 저장(HIT)되는지, 언어 분리, 개인화/RSC 우회,
           # 동적 경로는 캐시하지 않음
           curl -sf http://localhost:3000/nginx-health | grep -q ok
-          headers=$(curl -sI -H 'Accept-Encoding: gzip' http://localhost:3000/)
+          cache_status() { curl -s -o /dev/null -D - "$@" http://localhost:3000/ | grep -i '^x-proxy-cache:' | tr -d '\r' | awk '{print $2}'; }
+          curl -sf http://localhost:3000/ > /dev/null
+          test "$(cache_status)" = "HIT"
+          # 영어 쿠키는 한국어 캐시와 분리되어야 한다 (첫 요청 MISS, 다음 HIT)
+          test "$(cache_status -H 'Cookie: sunset-locale=en')" != "HIT"
+          test "$(cache_status -H 'Cookie: sunset-locale=en')" = "HIT"
+          test "$(cache_status)" = "HIT"
+          # 개인화 쿠키와 RSC 요청은 공유 캐시를 우회한다
+          test "$(cache_status -H 'Cookie: sunset-ab=variant-a')" = "BYPASS"
+          test "$(cache_status -H 'RSC: 1')" = "BYPASS"
+          headers=$(curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' http://localhost:3000/)
           echo "$headers"
           echo "$headers" | grep -qi 'x-content-type-options: nosniff'
-          echo "$headers" | grep -qi 'x-proxy-cache:'
+          echo "$headers" | grep -qi 'content-encoding: gzip'
+          test "$(echo "$headers" | grep -ci '^x-frame-options:')" = "1"
+          test "$(echo "$headers" | grep -ci '^x-content-type-options:')" = "1"
           api_headers=$(curl -sI http://localhost:3000/api/health)
           echo "$api_headers" | grep -qi 'cache-control: no-store'
+          search_headers=$(curl -s -o /dev/null -D - 'http://localhost:3000/search.html?q=ci')
+          echo "$search_headers" | grep -qi 'cache-control: no-store'
+          test "$(echo "$search_headers" | grep -ci '^cache-control:')" = "1"
+          # 정적 자산: immutable 단일 헤더 + HIT
+          asset=$(curl -s http://localhost:3000/ | grep -o '/_next/static/[^"]*\.js' | head -1)
+          test -n "$asset"
+          curl -sf "http://localhost:3000$asset" > /dev/null
+          asset_headers=$(curl -s -o /dev/null -D - "http://localhost:3000$asset")
+          echo "$asset_headers" | grep -qi 'x-proxy-cache: HIT'
+          echo "$asset_headers" | grep -qi 'cache-control: public, max-age=31536000, immutable'
+          test "$(echo "$asset_headers" | grep -ci '^cache-control:')" = "1"
+          # brotli 압축
+          br_headers=$(curl -s -o /dev/null -D - -H 'Accept-Encoding: br' http://localhost:3000/)
+          echo "$br_headers" | grep -qi 'content-encoding: br'
+          # TLS: 자체 서명 인증서로 HTTPS 기동 + HTTP 리다이렉트 검증 후 원복
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' \
+            -keyout deploy/compose/nginx-certs/tls.key \
+            -out deploy/compose/nginx-certs/tls.crt 2> /dev/null
+          cp /tmp/ci.env /tmp/ci.env.bak
+          printf 'NGINX_TLS_CERT=/etc/nginx/certs/tls.crt\nNGINX_TLS_KEY=/etc/nginx/certs/tls.key\nNGINX_TLS_REDIRECT_PORT=3443\n' >> /tmp/ci.env
+          podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env up -d --force-recreate publish-proxy
+          for i in $(seq 1 30); do curl -sfk https://localhost:3443/nginx-health > /dev/null && break; sleep 2; done
+          curl -sfk https://localhost:3443/nginx-health | grep -q ok
+          curl -s -o /dev/null -D - http://localhost:3000/ | grep -qi '^location: https://localhost:3443/'
+          curl -sf http://localhost:3000/nginx-health | grep -q ok
+          mv /tmp/ci.env.bak /tmp/ci.env
+          rm -f deploy/compose/nginx-certs/tls.crt deploy/compose/nginx-certs/tls.key
+          # 이후 QA 단계가 캐시된 홈을 보지 않도록 프록시를 재시작해 비운다
+          podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env up -d --force-recreate publish-proxy
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/nginx-health > /dev/null && break; sleep 2; done
+          curl -sf http://localhost:3000/nginx-health | grep -q ok
 
       # 최종 기동 검증: 빈 DB 기동 직후 관리자 로그인 상태와 공개 기본
       # 사이트(홈·메뉴·목록·상세) 렌더링, 캡쳐(390/768/1440)를 확인한다.
@@ -562,9 +625,13 @@ jobs:
       - name: Install Helm and kubeconform
         run: |
           curl -sSfL https://get.helm.sh/helm-v3.16.3-linux-amd64.tar.gz -o /tmp/helm.tgz
+          curl -sSfL https://get.helm.sh/helm-v3.16.3-linux-amd64.tar.gz.sha256sum -o /tmp/helm.sha256sum
+          (cd /tmp && sed 's|helm-v3.16.3-linux-amd64.tar.gz|helm.tgz|' helm.sha256sum | sha256sum -c -)
           tar -xzf /tmp/helm.tgz -C /tmp linux-amd64/helm
           sudo mv /tmp/linux-amd64/helm /usr/local/bin/helm
           curl -sSfL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz -o /tmp/kubeconform.tgz
+          curl -sSfL https://github.com/yannh/kubeconform/releases/download/v0.6.7/CHECKSUMS -o /tmp/kubeconform.CHECKSUMS
+          (cd /tmp && grep 'kubeconform-linux-amd64.tar.gz' kubeconform.CHECKSUMS | sed 's|kubeconform-linux-amd64.tar.gz|kubeconform.tgz|' | sha256sum -c -)
           tar -xzf /tmp/kubeconform.tgz -C /tmp kubeconform
           sudo mv /tmp/kubeconform /usr/local/bin/kubeconform
           helm version && kubeconform -v
@@ -574,8 +641,45 @@ jobs:
           helm lint deploy/helm/sunset-cms
           helm template sunset deploy/helm/sunset-cms > /tmp/rendered.yaml
           kubeconform -strict -summary -ignore-missing-schemas /tmp/rendered.yaml
-          grep -c "kind: Deployment" /tmp/rendered.yaml
+          test "$(grep -c 'kind: Deployment' /tmp/rendered.yaml)" = "6"
           grep -q "cms.migration.only=true" /tmp/rendered.yaml
+          # 마이그레이션 훅은 최초 설치 시 ConfigMap/SA가 없으므로 참조 금지,
+          # 컨테이너 인자는 ENTRYPOINT가 "$@"로 전달해야 한다
+          awk '/kind: Job/,/^---/' /tmp/rendered.yaml > /tmp/migration.yaml
+          ! grep -q "configMapKeyRef" /tmp/migration.yaml
+          ! grep -q "serviceAccountName" /tmp/migration.yaml
+          grep -q '"$@"' deploy/container/Containerfile.backend
+          # fe-publish headless Service (nginx replica failover)
+          grep -q "fe-publish-headless" /tmp/rendered.yaml
+          grep -q "clusterIP: None" /tmp/rendered.yaml
+          # 변형 렌더링: TLS, ExternalSecret, 긴 릴리스 이름, 포트 변경,
+          # 외부 ServiceAccount, autoscaling 끔
+          helm template sunset deploy/helm/sunset-cms \
+            --set services.publishProxy.tlsSecretName=proxy-tls \
+            --set ingress.publish.useProxyTls=true > /tmp/rendered-tls.yaml
+          kubeconform -strict -summary -ignore-missing-schemas /tmp/rendered-tls.yaml
+          grep -q "name: https" /tmp/rendered-tls.yaml
+          helm template sunset deploy/helm/sunset-cms \
+            --set externalSecrets.enabled=true \
+            --set externalSecrets.secretStoreRef.name=store > /tmp/rendered-es.yaml
+          kubeconform -strict -summary -ignore-missing-schemas /tmp/rendered-es.yaml
+          grep -q "external-secrets.io/v1" /tmp/rendered-es.yaml
+          helm template a-very-long-customer-release-name-for-sunset deploy/helm/sunset-cms > /tmp/rendered-long.yaml
+          kubeconform -strict -summary -ignore-missing-schemas /tmp/rendered-long.yaml
+          awk '/^  name: /{print length($2)}' /tmp/rendered-long.yaml | sort -rn | head -1 | awk '{exit ($1 > 63)}'
+          helm template sunset deploy/helm/sunset-cms \
+            --set services.apiAuthor.port=18081 --set services.fePublish.port=13000 \
+            --set services.publishProxy.port=18080 > /tmp/rendered-ports.yaml
+          grep -q "api-author:18081" /tmp/rendered-ports.yaml
+          grep -q "fe-publish-headless:13000" /tmp/rendered-ports.yaml
+          grep -q 'value: "18080"' /tmp/rendered-ports.yaml
+          helm template sunset deploy/helm/sunset-cms \
+            --set serviceAccount.create=false --set serviceAccount.name=existing-sa \
+            --set autoscaling.enabled=false > /tmp/rendered-sa.yaml
+          kubeconform -strict -summary -ignore-missing-schemas /tmp/rendered-sa.yaml
+          grep -q "serviceAccountName: existing-sa" /tmp/rendered-sa.yaml
+          # serviceAccount.create=false + 이름 없음은 렌더링 실패해야 한다
+          ! helm template sunset deploy/helm/sunset-cms --set serviceAccount.create=false > /dev/null 2>&1
           echo "helm render ok"
 
       - name: Quadlet unit static check
@@ -584,8 +688,10 @@ jobs:
           test "$(ls deploy/quadlet/*.container | wc -l)" = "10"
           test "$(ls deploy/quadlet/*.volume | wc -l)" = "4"
           test "$(ls deploy/quadlet/*.network | wc -l)" = "1"
+          grep -q "sunset-worker" deploy/scripts/quadlet-install.sh
+          grep -q "sunset-worker" docs/install/single-server-podman.md
           if command -v quadlet >/dev/null; then
-            quadlet -dryrun deploy/quadlet/ || true
+            quadlet -dryrun deploy/quadlet/
           else
             echo "quadlet generator not on runner; static check only"
           fi
@@ -593,6 +699,7 @@ jobs:
   setup-scripts:
     name: Full-setup script syntax (bash, PowerShell, batch)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -604,9 +711,9 @@ jobs:
           bash -n .github/scripts/qa-full-setup-ps1.sh
           bash -n .github/scripts/qa-final-boot.sh
           bash -n .github/scripts/qa-compose-baseline.sh
-          shellcheck full-setup.sh .github/scripts/qa-full-setup.sh \
-            .github/scripts/qa-full-setup-ps1.sh \
-            .github/scripts/qa-final-boot.sh .github/scripts/qa-compose-baseline.sh
+          # 저장소 전체 셸 스크립트 검사(생성물·의존성 제외)
+          git ls-files '*.sh' | grep -v '^deploy/nginx/entrypoint.sh$' | xargs shellcheck
+          shellcheck -s sh deploy/nginx/entrypoint.sh
 
       - name: Full-setup dry-run smoke test
         run: ./full-setup.sh --dry-run
@@ -619,10 +726,11 @@ jobs:
 
       - name: podman-compose build context interpretation
         run: |
-          pip install --quiet podman-compose
+          pip install --quiet "podman-compose==1.5.0"
           mkdir -p /tmp/fakebin
           printf '#!/bin/sh\necho "PODMAN-ARGS: $@"\nif [ "$1" = version ]; then echo "podman version 5.0.0"; fi\nexit 0\n' > /tmp/fakebin/podman
           chmod +x /tmp/fakebin/podman
+          echo "SPRING_PROFILES_ACTIVE=local" >> /tmp/ci-compose.env
           for k in POSTGRES_PASSWORD REDIS_PASSWORD ES_PASSWORD MINIO_ROOT_USER \
               MINIO_ROOT_PASSWORD CMS_AUTH_PASSWORD_PEPPER \
               CMS_STORAGE_SIGNED_URL_SECRET AUTH_SECRET CMS_BOOTSTRAP_ADMIN_PASSWORD; do
@@ -681,3 +789,27 @@ jobs:
           grep -q '\-Yes' full-setup.bat
           grep -q 'switch\]\$Yes' scripts/full-setup.ps1
           echo 'full-setup.bat ok'
+
+  setup-scripts-windows:
+    name: Full-setup PowerShell on Windows (parse, dry-run)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: PowerShell parse check
+        shell: pwsh
+        run: |
+          $tokens = $null; $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path 'scripts/full-setup.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
+          Write-Host 'full-setup.ps1 parse ok'
+
+      - name: PowerShell full-setup dry-run execution
+        shell: pwsh
+        run: |
+          & pwsh -NoProfile -File ./scripts/full-setup.ps1 -DryRun
+          if ($LASTEXITCODE -ne 0) { Write-Host "dry-run exit=$LASTEXITCODE"; exit 1 }
+          Write-Host 'full-setup.ps1 dry-run ok'

@@ -2,7 +2,10 @@
 # Placeholders are rendered by entrypoint.sh from environment variables:
 #   __UPSTREAM__        publish frontend host:port (default fe-publish:3000)
 #   __LISTEN_PORT__     HTTP listen port inside the container (default 8080)
+#   __HTTP_LOCATIONS__  publish locations, or an HTTPS redirect when TLS is
+#                       on and NGINX_TLS_REDIRECT is not disabled
 #   __TLS_SERVER__      extra HTTPS server block, only when a certificate is set
+#   __REAL_IP__         real-IP directives when NGINX_TRUSTED_PROXIES is set
 #   __BROTLI_MODULES__  load_module lines when the brotli module is present
 #   __BROTLI_DIRECTIVES__ brotli settings when the module is present
 __BROTLI_MODULES__
@@ -44,16 +47,39 @@ http {
                text/javascript text/xml application/xml application/rss+xml
                image/svg+xml font/woff2;
 __BROTLI_DIRECTIVES__
+__REAL_IP__
 
-    # Locale segment for the cache key: the sunset-locale cookie wins,
-    # otherwise fall back to Accept-Language so KO/EN pages never mix.
+    # Scheme the client actually used. An Ingress in front of this proxy
+    # terminates TLS and forwards plain HTTP with X-Forwarded-Proto: https;
+    # overwriting it with $scheme would make the app generate http:// URLs.
+    # Only a well-formed http/https value is honoured.
+    map $http_x_forwarded_proto $forwarded_proto {
+        default $scheme;
+        "~^(https?)(,.*)?$" $1;
+    }
+    map $scheme $hsts_value {
+        https   "max-age=31536000; includeSubDomains";
+        default "";
+    }
+
+    # Locale segment for the cache key. The app resolves language as:
+    # sunset-locale cookie, else the highest-q supported Accept-Language
+    # entry (ko/en), else ko. The key must never merge two requests the app
+    # would render differently:
+    # - cookie value is keyed verbatim (invalid values fall back to
+    #   Accept-Language in the app, and stay in their own key space here);
+    # - Accept-Language with only en (and no q=0) is "en", with no en at
+    #   all is "ko"; anything ambiguous (ko and en both present, q=0)
+    #   keys on the raw header, which is exact by construction.
     map $cookie_sunset_locale $locale_segment {
         default $cookie_sunset_locale;
         ""      "";
     }
     map $http_accept_language $language_segment {
-        default "ko";
-        "~*^en" "en";
+        default $http_accept_language;
+        ""      "ko";
+        "~*^(?!.*(^|,)\s*ko(\s*[-_;]|\s*,|$))(?!.*;\s*q=0(\.0+)?(,|$)).*(^|,)\s*en(\s*[-_;]|\s*,|$)" "en";
+        "~*^(?!.*(^|,)\s*en(\s*[-_;]|\s*,|$)).*$" "ko";
     }
     # Any cookie other than the locale cookie may carry personalization or
     # A/B state, so such requests bypass the shared cache entirely.
@@ -62,18 +88,56 @@ __BROTLI_DIRECTIVES__
         "" 0;
         "~^sunset-locale=[^;]+$" 0;
     }
+    # React Server Components payloads (client-side navigation/prefetch)
+    # must never enter or be served from the HTML page cache. Requests
+    # carrying _rsc are already separated by $request_uri in the key, but
+    # header-only RSC requests are not.
+    map $http_rsc $rsc_header {
+        default 0;
+        "~^(1|true)$" 1;
+    }
+    map $http_next_router_state_tree $router_tree {
+        default 1;
+        "" 0;
+    }
+    map $http_accept $accept_component {
+        default 0;
+        "~*text/x-component" 1;
+    }
+
+    # Browser Cache-Control per location, applied only on success so error
+    # responses are never stored by browsers as immutable/long-lived.
+    map $status $static_cache_control {
+        200     "public, max-age=31536000, immutable";
+        default "no-store";
+    }
+    map $status $seed_cache_control {
+        200     "public, max-age=86400";
+        default "no-store";
+    }
+    map $status $asset_cache_control {
+        200     "public, max-age=60";
+        default "no-store";
+    }
 
     # Re-resolve the upstream name so replica replacement (Kubernetes) or
     # container recreation (compose) is picked up without a proxy restart.
+    # In Kubernetes PUBLISH_UPSTREAM points at the headless fe-publish
+    # Service, so DNS returns every replica IP and each becomes an upstream
+    # peer; a ClusterIP name would resolve to a single virtual IP and
+    # proxy_next_upstream could not fail over between replicas.
     resolver __RESOLVER__ valid=10s ipv6=off;
     resolver_timeout 5s;
 
     upstream publish_frontend {
+        zone publish_frontend 64k;
         server __UPSTREAM__ resolve;
         keepalive 32;
     }
 
-    # Fail over to another replica on connection errors/timeouts.
+    # Fail over to another replica on connection errors/timeouts. Only
+    # idempotent requests are retried (nginx default): POSTs such as banner
+    # events/view counts are never replayed to a second replica.
     proxy_connect_timeout 3s;
     proxy_send_timeout 30s;
     proxy_read_timeout 30s;
@@ -85,14 +149,17 @@ __BROTLI_DIRECTIVES__
         listen __LISTEN_PORT__;
         server_name _;
 
-        # Security headers (also re-declared in locations that add headers).
+        # Headers for responses nginx generates itself (health, redirect,
+        # errors). Proxied locations re-declare the same set via
+        # proxy-common.conf because add_header is not inherited past a
+        # location that defines its own.
         add_header X-Content-Type-Options nosniff always;
-        add_header X-Frame-Options SAMEORIGIN always;
+        add_header X-Frame-Options DENY always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;
         add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
         add_header X-Proxy-Cache $upstream_cache_status always;
 
-        include /etc/nginx/publish-locations.conf;
+__HTTP_LOCATIONS__
     }
 __TLS_SERVER__
 }

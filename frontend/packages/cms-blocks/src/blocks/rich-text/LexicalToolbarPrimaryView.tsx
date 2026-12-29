@@ -242,12 +242,12 @@ export function LexicalToolbarPrimaryView({ model }: LexicalToolbarPrimaryViewPr
             onBlur={() => {
               linkUrlInputFocusedRef.current = false;
             }}
-            className="rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-blue-500"
+            className="rounded border border-slate-200 px-2 py-1.5 text-sm outline-none focus:border-slate-500"
             placeholder="https://..."
           />
           <button
             type="button"
-            className="rounded-md bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700"
+            className="rounded-md bg-foreground px-3 py-1.5 text-sm text-background hover:opacity-90"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               editor.focus();

@@ -53,11 +53,30 @@
         </foreach>
     </select>
 
+    <!--
+      이벤트 위조·성과 조작 방지:
+      - 활성 + 노출 기간 안 + 언어 일치 배너만 기록한다.
+      - 같은 방문자의 같은 배너·같은 이벤트는 하루 1건만 센다(반복 전송으로 CTR 조작 방지).
+        visitor_key가 없으면 중복 제거를 할 수 없어 기록하지 않는다.
+    -->
     <insert id="insertBannerEvent">
         INSERT INTO cms_banner_event (banner_id, event_type, ab_group, ab_variant, locale, device, visitor_key)
-        SELECT id, #{eventType}, ab_group, ab_variant, #{locale}, #{device}, #{visitorKey}
-        FROM cms_banner
-        WHERE id = #{bannerId} AND active = true
+        SELECT b.id, #{eventType}, b.ab_group, b.ab_variant, #{locale}, #{device}, #{visitorKey}
+        FROM cms_banner b
+        WHERE b.id = #{bannerId}
+          AND b.active = true
+          AND (b.expose_from IS NULL OR b.expose_from &lt;= NOW())
+          AND (b.expose_to IS NULL OR b.expose_to &gt;= NOW())
+          AND (b.locale IS NULL OR #{locale} IS NULL
+               OR split_part(b.locale, '-', 1) = #{locale})
+          AND #{visitorKey} IS NOT NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM cms_banner_event e
+              WHERE e.banner_id = b.id
+                AND e.event_type = #{eventType}
+                AND e.visitor_key = #{visitorKey}
+                AND e.created_at &gt;= date_trunc('day', NOW())
+          )
     </insert>
     <select id="selectActivePopups" resultType="com.sunset.cms.publish.site.dto.row.PublicPopupRow">
         SELECT id, title, channel, target_path AS targetPath, content_type AS contentType,

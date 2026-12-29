@@ -105,10 +105,10 @@ export function splitPair(line: string): readonly [string, string] {
 
 /** 외부 링크는 새 창, 내부 경로는 같은 창. javascript: 등 위험 스킴은 차단한다. */
 export function safeHref(href: string): string | null {
-  const v = href.trim();
+  const v = href.trim().replace(/[\u0000-\u0020]/g, '');
   if (v.length === 0) return null;
-  // 프로토콜 상대 주소(//evil.example, /\evil.example)는 내부 경로로 위장한 외부 이동이라 차단한다.
-  if (v.startsWith('//') || v.startsWith('/\\')) return null;
+  // 프로토콜 상대 주소(//evil.example, /\evil.example, 탭·개행 낀 형태)는 내부 경로 위장이라 차단한다.
+  if (v.includes('\\') || v.startsWith('//')) return null;
   if (v.startsWith('/') || v.startsWith('#')) return v;
   if (/^https?:\/\//i.test(v) || /^mailto:/i.test(v) || /^tel:/i.test(v)) return v;
   return null;
@@ -116,9 +116,9 @@ export function safeHref(href: string): string | null {
 
 /** 이미지·동영상 파일 주소: 내부 경로 또는 http(s)만 허용한다(mailto·data·javascript 등 차단). */
 export function safeMediaUrl(url: string): string | null {
-  const v = url.trim();
+  const v = url.trim().replace(/[\u0000-\u0020]/g, '');
   if (v.length === 0) return null;
-  if (v.startsWith('//') || v.startsWith('/\\')) return null;
+  if (v.includes('\\') || v.startsWith('//')) return null;
   if (v.startsWith('/')) return v;
   if (/^https?:\/\//i.test(v)) return v;
   return null;

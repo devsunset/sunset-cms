@@ -24,6 +24,10 @@ spring:
     validate-on-migrate: true
     clean-disabled: true
 cms:
+  seed:
+    assets:
+      # 공개 앱은 시드 자산 등록(DB 쓰기·업로드)을 하지 않는다.
+      enabled: false
   flyway:
     mode: validate
 

@@ -20,9 +20,12 @@ ENV NEXT_PUBLIC_PATH_SUFFIX=${NEXT_PUBLIC_PATH_SUFFIX} \
     NEXT_TELEMETRY_DISABLED=1 \
     AUTHOR_API_URL=http://api-author:8081 \
     PUBLISH_API_URL=http://api-publish:8082 \
-    AUTH_URL=http://localhost:3001 \
-    AUTH_SECRET=build-only-placeholder-not-a-real-secret-0123456789
-RUN npm run codegen && npm run build -w apps/${APP}
+    AUTH_URL=http://localhost:3001
+# AUTH_SECRET only satisfies build-time config checks; generate an ephemeral
+# one per build so no fixed secret is baked into any layer or image history.
+RUN npm run codegen \
+ && AUTH_SECRET="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')" \
+    npm run build -w apps/${APP}
 
 FROM docker.io/library/node:26-alpine
 ARG APP
@@ -40,6 +43,7 @@ ENV APP=${APP} \
     HOSTNAME=0.0.0.0 \
     NEXT_TELEMETRY_DISABLED=1
 EXPOSE ${PORT}
+# \$PORT expands at runtime so a PORT override (Helm values) is honoured.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
-  CMD wget -qO- "http://127.0.0.1:${PORT}/api/health" | grep -q ok || exit 1
-ENTRYPOINT ["sh","-c","exec node apps/${APP}/server.js"]
+  CMD sh -c 'wget -qO- "http://127.0.0.1:\$PORT/api/health" | grep -q ok'
+ENTRYPOINT ["sh","-c","exec node apps/${APP}/server.js \"$@\"","sunset-cms"]

@@ -6,20 +6,28 @@ import type {
 /**
  * 예약 발행·만료·리비전 UI 공용 로직.
  *
- * 서버는 타임존 없는 LocalDateTime을 받는다. 운영자 브라우저의 로컬 시각을
- * 그대로 보내며(서버와 같은 시간대 운영 전제), 화면 표시는 로컬 기준으로 한다.
+ * 서버는 타임존 없는 LocalDateTime을 받으며 그 값은 UTC 벽시각으로 정의한다.
+ * 브라우저 로컬 입력은 UTC로 변환해 보내고, 서버 값은 UTC로 해석해 로컬로
+ * 표시한다. 브라우저와 서버 시간대가 달라도 예약·만료가 어긋나지 않는다.
  */
 
 function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-/** 서버 ISO 문자열 → `datetime-local` 입력값(로컬 기준). 없거나 잘못되면 ''. */
+function parseServerTime(iso: string): Date {
+  const trimmed = iso.trim();
+  // 오프셋 없는 서버 값은 UTC 벽시각이다.
+  const hasOffset = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
+  return new Date(hasOffset ? trimmed : `${trimmed}Z`);
+}
+
+/** 서버 ISO 문자열(UTC) → `datetime-local` 입력값(로컬 기준). 없거나 잘못되면 ''. */
 export function toDatetimeLocalValue(
   iso: string | null | undefined,
 ): string {
   if (iso == null || iso.trim().length === 0) return '';
-  const date = new Date(iso);
+  const date = parseServerTime(iso);
   if (Number.isNaN(date.getTime())) return '';
   return (
     `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}` +
@@ -27,21 +35,21 @@ export function toDatetimeLocalValue(
   );
 }
 
-/** `datetime-local` 입력값 → 서버 전송용 ISO local date-time(초 포함). */
+/** `datetime-local` 입력값(로컬) → 서버 전송용 UTC 벽시각 ISO(초 포함). */
 export function fromDatetimeLocalValue(value: string): string | null {
   const trimmed = value.trim();
   if (trimmed.length === 0) return null;
   const date = new Date(trimmed);
   if (Number.isNaN(date.getTime())) return null;
   return (
-    `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}` +
-    `T${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`
+    `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}` +
+    `T${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())}:${pad2(date.getUTCSeconds())}`
   );
 }
 
 function parseTime(value: string | null | undefined): number | null {
   if (value == null || value.trim().length === 0) return null;
-  const time = new Date(value).getTime();
+  const time = parseServerTime(value).getTime();
   return Number.isNaN(time) ? null : time;
 }
 
@@ -113,7 +121,7 @@ function displayValue(value: string | null | undefined): string {
 
 function displayDateTime(value: string | null | undefined): string {
   if (value == null || value.trim().length === 0) return '—';
-  const date = new Date(value);
+  const date = parseServerTime(value);
   if (Number.isNaN(date.getTime())) return value;
   return (
     `${date.getFullYear()}.${pad2(date.getMonth() + 1)}.${pad2(date.getDate())} ` +
@@ -129,6 +137,17 @@ export function diffRevisionFields(
   const rows: Array<Readonly<{ label: string; from: string; to: string }>> = [
     { label: '제목', from: displayValue(from.title), to: displayValue(to.title) },
     { label: '슬러그', from: displayValue(from.slug), to: displayValue(to.slug) },
+    {
+      label: '콘텐츠 유형',
+      from:
+        from.contentTypeId === null || from.contentTypeId === undefined
+          ? '—'
+          : `#${from.contentTypeId}`,
+      to:
+        to.contentTypeId === null || to.contentTypeId === undefined
+          ? '—'
+          : `#${to.contentTypeId}`,
+    },
     {
       label: '워크플로 상태',
       from: workflowStatusLabel(from.workflowStatus),

@@ -73,7 +73,11 @@ export function ContentLifecycleModal({
   const [revisionPage, setRevisionPage] = useState(0);
   const [scheduleValue, setScheduleValue] = useState('');
   const [expiresValue, setExpiresValue] = useState('');
-  const [compareIds, setCompareIds] = useState<number[]>([]);
+  // 페이지가 바뀌어도 비교 선택이 유지되도록 선택한 리비전 객체 자체를 보관한다.
+  const [compareSelected, setCompareSelected] = useState<
+    ContentRevisionResponse[]
+  >([]);
+  const compareIds = compareSelected.map((revision) => revision.id);
   const [comparePair, setComparePair] = useState<
     readonly [number, number] | null
   >(null);
@@ -121,7 +125,7 @@ export function ContentLifecycleModal({
   useEffect(() => {
     if (!open) return;
     setRevisionPage(0);
-    setCompareIds([]);
+    setCompareSelected([]);
     setComparePair(null);
     setExpiresValue(toDatetimeLocalValue(content.expiresAt));
     setScheduleValue('');
@@ -239,20 +243,17 @@ export function ContentLifecycleModal({
 
   const toggleCompare = (revision: ContentRevisionResponse) => {
     setComparePair(null);
-    setCompareIds((prev) => {
-      if (prev.includes(revision.id)) {
-        return prev.filter((id) => id !== revision.id);
+    setCompareSelected((prev) => {
+      if (prev.some((item) => item.id === revision.id)) {
+        return prev.filter((item) => item.id !== revision.id);
       }
-      return [...prev.slice(-1), revision.id];
+      return [...prev.slice(-1), revision];
     });
   };
 
   const runCompare = () => {
-    const selected = revisions.filter((revision) =>
-      compareIds.includes(revision.id),
-    );
-    if (selected.length !== 2) return;
-    const [from, to] = orderRevisionPair(selected[0], selected[1]);
+    if (compareSelected.length !== 2) return;
+    const [from, to] = orderRevisionPair(compareSelected[0], compareSelected[1]);
     setComparePair([from.id, to.id]);
   };
 

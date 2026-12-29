@@ -9,6 +9,7 @@ import {
   type AdminSkin,
   applySkin,
   currentSkin,
+  onSkinChange,
   SKIN_OPTIONS,
 } from '@/shared/lib/theme';
 
@@ -82,14 +83,18 @@ function SkinIcon({ skin }: Readonly<{ skin: AdminSkin }>) {
  */
 export function ThemeToggleButton() {
   const { push: toast } = useToast();
-  const [skin, setSkin] = useState<AdminSkin>('dark');
+  const [skin, setSkin] = useState<AdminSkin>(() =>
+    typeof document === 'undefined' ? 'dark' : currentSkin(),
+  );
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // 초기 스크립트/계정 저장값이 이미 붙인 스킨을 읽어 표시와 실제 상태를 맞춘다.
+    // 초기 스크립트/계정 저장값이 이미 붙인 스킨을 읽고, 이후 비동기 적용
+    // (applySavedSkin·개인 설정 변경)도 구독해 아이콘이 실제 스킨을 따라간다.
     setSkin(currentSkin());
+    return onSkinChange(setSkin);
   }, []);
 
   useEffect(() => {

@@ -109,4 +109,83 @@ public final class AssetUploadPolicy {
             default -> false;
         };
     }
+
+    /** 파일명 확장자가 MIME 규칙과 일치하는지 검사한다. */
+    public static boolean isExtensionAllowed(String mimeType, String filename) {
+        if (filename == null || filename.isBlank()) {
+            return false;
+        }
+        String name = filename.trim().toLowerCase(Locale.ROOT);
+        int dot = name.lastIndexOf('.');
+        if (dot < 0 || dot == name.length() - 1) {
+            return false;
+        }
+        String ext = name.substring(dot + 1);
+        return ruleForMime(mimeType).map(r -> r.extensions().contains(ext)).orElse(false);
+    }
+
+    /** MIME·확장자·선언 크기를 한 번에 검사한다(업로드 URL 발급 단계). */
+    public static boolean isUploadAllowed(String mimeType, String filename, long fileSize) {
+        return isAllowedMime(mimeType)
+                && isExtensionAllowed(mimeType, filename)
+                && (fileSize <= 0 || isFileSizeAllowed(mimeType, fileSize));
+    }
+
+    /**
+     * 실제 바이트 앞부분(매직 넘버)이 선언 MIME과 맞는지 검사한다.
+     * 텍스트 계열(txt/csv/svg)은 NUL 바이트 부재와 SVG 루트 요소로 판정한다.
+     */
+    public static boolean matchesMagic(String mimeType, byte[] bytes) {
+        String mime = normalizeMimeOrNull(mimeType);
+        if (mime == null || bytes == null || bytes.length == 0) {
+            return false;
+        }
+        return switch (mime) {
+            case "image/jpeg" -> startsWith(bytes, 0xFF, 0xD8, 0xFF);
+            case "image/png" -> startsWith(bytes, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A);
+            case "image/gif" -> startsWithAscii(bytes, "GIF87a") || startsWithAscii(bytes, "GIF89a");
+            case "image/webp" -> bytes.length >= 12
+                    && startsWithAscii(bytes, "RIFF")
+                    && "WEBP".equals(new String(bytes, 8, 4, java.nio.charset.StandardCharsets.US_ASCII));
+            case "application/pdf" -> startsWithAscii(bytes, "%PDF-");
+            case MIME_DOCX, MIME_XLSX, MIME_PPTX -> startsWith(bytes, 0x50, 0x4B, 0x03, 0x04);
+            case "image/svg+xml" -> {
+                String head = new String(bytes, 0, Math.min(bytes.length, 4096),
+                        java.nio.charset.StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
+                yield !head.contains("\u0000") && head.contains("<svg");
+            }
+            case "text/plain", "text/csv" -> {
+                boolean hasNul = false;
+                for (int i = 0; i < Math.min(bytes.length, 8192); i++) {
+                    if (bytes[i] == 0) { hasNul = true; break; }
+                }
+                yield !hasNul;
+            }
+            default -> false;
+        };
+    }
+
+    private static boolean startsWith(byte[] bytes, int... prefix) {
+        if (bytes.length < prefix.length) {
+            return false;
+        }
+        for (int i = 0; i < prefix.length; i++) {
+            if ((bytes[i] & 0xFF) != prefix[i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean startsWithAscii(byte[] bytes, String prefix) {
+        if (bytes.length < prefix.length()) {
+            return false;
+        }
+        for (int i = 0; i < prefix.length(); i++) {
+            if (bytes[i] != (byte) prefix.charAt(i)) {
+                return false;
+            }
+        }
+        return true;
+    }
 }

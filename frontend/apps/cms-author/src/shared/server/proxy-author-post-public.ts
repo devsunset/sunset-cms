@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { forwardedForHeader } from './client-ip';
+import { isCrossOriginRequest } from './csrf-origin';
+
 const CLIENT_UA_HEADER = 'X-Client-User-Agent';
 
 function forwardBrowserUaFromRequest(req: NextRequest): Record<string, string> {
@@ -11,6 +14,9 @@ function forwardBrowserUaFromRequest(req: NextRequest): Record<string, string> {
  * 세션 없이 Author API로 POST(JSON) 전달 — 공개 엔드포인트 전용.
  */
 export async function proxyAuthorPostPublic(apiPath: string, req: NextRequest) {
+  if (isCrossOriginRequest(req)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
   const authorApi = process.env.AUTHOR_API_URL;
   if (!authorApi) {
     return NextResponse.json(
@@ -39,6 +45,7 @@ export async function proxyAuthorPostPublic(apiPath: string, req: NextRequest) {
       headers: {
         'Content-Type': req.headers.get('content-type') ?? 'application/json',
         ...forwardBrowserUaFromRequest(req),
+        ...forwardedForHeader(req),
       },
       body,
     });

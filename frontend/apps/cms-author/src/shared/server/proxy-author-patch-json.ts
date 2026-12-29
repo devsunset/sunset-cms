@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { getAuthorSessionCookie } from '@/shared/server/author-session-cookie';
 
+import { isCrossOriginRequest } from './csrf-origin';
+
 const CLIENT_UA_HEADER = 'X-Client-User-Agent';
 
 function forwardBrowserUaFromRequest(req: NextRequest): Record<string, string> {
@@ -11,6 +13,9 @@ function forwardBrowserUaFromRequest(req: NextRequest): Record<string, string> {
 
 /** Author API로 PATCH 요청(JSON 응답 기대). */
 export async function proxyAuthorPatchJson(apiPath: string, req: NextRequest) {
+  if (isCrossOriginRequest(req)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
   const authorApi = process.env.AUTHOR_API_URL;
   if (!authorApi) throw new Error('Missing AUTHOR_API_URL');
   const authorSessionCookie = await getAuthorSessionCookie();

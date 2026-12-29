@@ -20,7 +20,7 @@ export async function GET(
   });
 
   const headers = new Headers();
-  for (const key of ['content-type', 'cache-control']) {
+  for (const key of ['content-type', 'cache-control', 'content-security-policy', 'x-content-type-options']) {
     const v = upstream.headers.get(key);
     if (v) headers.set(key, v);
   }

@@ -14,10 +14,13 @@ export function BannerCarousel({
   banners,
   strings = CHROME_STRINGS.ko,
   onBannerClick,
+  onBannerVisible,
 }: Readonly<{
   banners: readonly PublicBanner[];
   strings?: ChromeStrings;
   onBannerClick?: (banner: PublicBanner) => void;
+  /** 현재 슬라이드가 화면에 실제로 보일 때 호출(노출 기록용). */
+  onBannerVisible?: (banner: PublicBanner) => void;
 }>) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -43,8 +46,31 @@ export function BannerCarousel({
     };
   }, [paused, count]);
 
-  if (count === 0) return null;
-  const banner = banners[Math.min(index, count - 1)];
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [inViewport, setInViewport] = useState(false);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setInViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => setInViewport(entries.some((e) => e.isIntersecting)),
+      { threshold: 0.5 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [count]);
+  const currentBanner = count > 0 ? banners[Math.min(index, count - 1)] : null;
+  useEffect(() => {
+    if (inViewport && currentBanner) {
+      onBannerVisible?.(currentBanner);
+    }
+  }, [inViewport, currentBanner, onBannerVisible]);
+
+  if (count === 0 || !currentBanner) return null;
+  const banner = currentBanner;
   const slide = (
     <>
       {banner.imageUrl ? (
@@ -92,6 +118,7 @@ export function BannerCarousel({
   }`;
   return (
     <section
+      ref={sectionRef}
       aria-label={strings.heroBannerRegion}
       aria-roledescription="캐러셀"
       className="mb-10"

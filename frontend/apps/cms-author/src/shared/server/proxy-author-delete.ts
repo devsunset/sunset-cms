@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { getAuthorSessionCookie } from '@/shared/server/author-session-cookie';
 
+import { isCrossOriginRequest } from './csrf-origin';
+
 const CLIENT_UA_HEADER = 'X-Client-User-Agent';
 
 function forwardBrowserUaFromRequest(req: NextRequest): Record<string, string> {
@@ -13,6 +15,9 @@ function forwardBrowserUaFromRequest(req: NextRequest): Record<string, string> {
  * Author API로 DELETE 요청을 프록시하고, 응답 바디·상태·주요 헤더를 그대로 전달한다.
  */
 export async function proxyAuthorDelete(apiPath: string, req: NextRequest) {
+  if (isCrossOriginRequest(req)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
   const authorApi = process.env.AUTHOR_API_URL;
   if (!authorApi) throw new Error('Missing AUTHOR_API_URL');
   const authorSessionCookie = await getAuthorSessionCookie();

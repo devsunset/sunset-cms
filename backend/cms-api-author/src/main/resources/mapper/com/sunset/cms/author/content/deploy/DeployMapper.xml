@@ -33,6 +33,13 @@
         )
     </insert>
 
+    <select id="selectActiveRevisionIdByContentId" resultType="long">
+        SELECT active_revision_id
+        FROM cms_content
+        WHERE id = #{contentId}
+          AND deleted_at IS NULL
+    </select>
+
     <insert id="insertDeployRequestItem">
         INSERT INTO cms_deploy_request_item (
             deploy_request_id,

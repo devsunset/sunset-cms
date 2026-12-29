@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { Children, type ReactNode } from 'react';
 

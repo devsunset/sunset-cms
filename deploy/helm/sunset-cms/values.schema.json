@@ -1,17 +1,147 @@
 {
-  "$schema": "https://json-schema.org/draft-07/schema#",
-  "type": "object",
-  "properties": {
-    "existingSecret": { "type": "string", "minLength": 1 },
-    "services": {
-      "type": "object",
-      "properties": {
-        "worker": {
-          "type": "object",
-          "properties": { "replicas": { "const": 1 } }
+    "$schema": "https://json-schema.org/draft-07/schema#",
+    "definitions": {
+        "hpa": {
+            "properties": {
+                "maxReplicas": {
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "minReplicas": {
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "targetCPU": {
+                    "maximum": 100,
+                    "minimum": 1,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "service": {
+            "properties": {
+                "port": {
+                    "maximum": 65535,
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "replicas": {
+                    "minimum": 1,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
         }
-      }
-    }
-  },
-  "required": ["existingSecret", "services", "config"]
+    },
+    "properties": {
+        "autoscaling": {
+            "properties": {
+                "apiPublish": {
+                    "$ref": "#/definitions/hpa"
+                },
+                "feAuthor": {
+                    "$ref": "#/definitions/hpa"
+                },
+                "fePublish": {
+                    "$ref": "#/definitions/hpa"
+                },
+                "publishProxy": {
+                    "$ref": "#/definitions/hpa"
+                }
+            },
+            "type": "object"
+        },
+        "existingSecret": {
+            "minLength": 1,
+            "type": "string"
+        },
+        "networkPolicy": {
+            "properties": {
+                "dataEgressPorts": {
+                    "items": {
+                        "maximum": 65535,
+                        "minimum": 1,
+                        "type": "integer"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object"
+        },
+        "podDisruptionBudget": {
+            "properties": {
+                "minAvailable": {
+                    "minimum": 1,
+                    "type": "integer"
+                }
+            },
+            "type": "object"
+        },
+        "services": {
+            "properties": {
+                "apiAuthor": {
+                    "$ref": "#/definitions/service"
+                },
+                "apiPublish": {
+                    "$ref": "#/definitions/service"
+                },
+                "feAuthor": {
+                    "$ref": "#/definitions/service"
+                },
+                "fePublish": {
+                    "$ref": "#/definitions/service"
+                },
+                "publishProxy": {
+                    "properties": {
+                        "port": {
+                            "maximum": 65535,
+                            "minimum": 1,
+                            "type": "integer"
+                        },
+                        "replicas": {
+                            "minimum": 1,
+                            "type": "integer"
+                        },
+                        "tlsPort": {
+                            "maximum": 65535,
+                            "minimum": 1,
+                            "type": "integer"
+                        },
+                        "tlsRedirect": {
+                            "type": "boolean"
+                        },
+                        "trustedProxies": {
+                            "items": {
+                                "minLength": 1,
+                                "type": "string"
+                            },
+                            "type": "array"
+                        }
+                    },
+                    "type": "object"
+                },
+                "worker": {
+                    "properties": {
+                        "port": {
+                            "maximum": 65535,
+                            "minimum": 1,
+                            "type": "integer"
+                        },
+                        "replicas": {
+                            "const": 1
+                        }
+                    },
+                    "type": "object"
+                }
+            },
+            "type": "object"
+        }
+    },
+    "required": [
+        "existingSecret",
+        "services",
+        "config"
+    ],
+    "type": "object"
 }

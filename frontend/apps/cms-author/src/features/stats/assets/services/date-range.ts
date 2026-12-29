@@ -1,4 +1,4 @@
-﻿import type { StatsBaseFilterState } from '@/features/stats/assets/types';
+import type { StatsBaseFilterState } from '@/features/stats/assets/types';
 
 function toIsoDate(date: Date): string {
   const year = date.getFullYear();

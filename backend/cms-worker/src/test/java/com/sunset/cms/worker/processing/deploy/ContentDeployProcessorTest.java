@@ -238,6 +238,8 @@ class ContentDeployProcessorTest {
         when(contentDeployMapper.selectActiveRevisionIdByContentId(5L)).thenReturn(9L);
         when(contentDeployMapper.selectRevisionByIdForUpdate(9L))
                 .thenReturn(revision(9L, 5L, "hello-world", "APPROVED"));
+        when(contentDeployMapper.updateMasterFromRevision(
+                any(), any(), any(), any(), any(), anyString(), any())).thenReturn(1);
 
         processor.processOneApprovedDeployRequest(request);
 

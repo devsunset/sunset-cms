@@ -38,7 +38,7 @@ for arg in "$@"; do
     --dry-run) DRY_RUN=1 ;;
     --yes) ASSUME_YES=1 ;;
     --help|-h)
-      sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'
+      awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "$0"
       exit 0
       ;;
     *)
@@ -57,8 +57,8 @@ HEALTH_TIMEOUT="${FULL_SETUP_TIMEOUT:-900}"
 VOLUME_BASES="postgres-data redis-data es-data minio-data"
 REQUIRED_KEYS="POSTGRES_PASSWORD REDIS_PASSWORD ES_PASSWORD MINIO_ROOT_USER MINIO_ROOT_PASSWORD CMS_AUTH_PASSWORD_PEPPER CMS_STORAGE_SIGNED_URL_SECRET AUTH_SECRET CMS_BOOTSTRAP_ADMIN_PASSWORD"
 # 초기화해도 보존하는 비비밀 설정. 비밀값과 그 외 키는 전부 버린다.
-PRESERVE_KEYS="POSTGRES_USER CMS_BOOTSTRAP_ADMIN_USERID POSTGRES_PORT REDIS_PORT ES_PORT MINIO_PORT MINIO_CONSOLE_PORT API_AUTHOR_PORT API_PUBLISH_PORT FE_AUTHOR_PORT FE_PUBLISH_PORT IMAGE_TAG SPRING_PROFILES_ACTIVE STORAGE_CLOUD_BUCKET AUTH_URL FE_PUBLISH_TLS_PORT NGINX_TLS_CERT NGINX_TLS_KEY NGINX_TLS_CERT_DIR"
-PORT_KEYS="POSTGRES_PORT REDIS_PORT ES_PORT MINIO_PORT MINIO_CONSOLE_PORT API_AUTHOR_PORT API_PUBLISH_PORT FE_AUTHOR_PORT FE_PUBLISH_PORT"
+PRESERVE_KEYS="POSTGRES_USER CMS_BOOTSTRAP_ADMIN_USERID CMS_BOOTSTRAP_ADMIN_EMAIL MINIO_CORS_ALLOW_ORIGIN POSTGRES_PORT REDIS_PORT ES_PORT MINIO_PORT MINIO_CONSOLE_PORT API_AUTHOR_PORT API_PUBLISH_PORT WORKER_PORT FE_AUTHOR_PORT FE_PUBLISH_PORT IMAGE_TAG STORAGE_CLOUD_BUCKET STORAGE_CLOUD_PUBLIC_ENDPOINT CORS_ALLOWED_ORIGINS AUTH_URL FE_PUBLISH_TLS_PORT NGINX_TLS_CERT NGINX_TLS_KEY NGINX_TLS_CERT_DIR NGINX_TLS_REDIRECT NGINX_TLS_REDIRECT_PORT NGINX_TRUSTED_PROXIES"
+PORT_KEYS="POSTGRES_PORT REDIS_PORT ES_PORT MINIO_PORT MINIO_CONSOLE_PORT API_AUTHOR_PORT API_PUBLISH_PORT WORKER_PORT FE_AUTHOR_PORT FE_PUBLISH_PORT FE_PUBLISH_TLS_PORT NGINX_TLS_REDIRECT_PORT"
 
 step() { printf '\n==> %s\n' "$*"; }
 info() { printf '    %s\n' "$*"; }
@@ -323,6 +323,48 @@ if ! env_is_complete; then
 fi
 COMPOSE_BUILD_CMD=("${COMPOSE[@]}" -f "$COMPOSE_FILE" --env-file "$BUILD_ENV_FILE")
 
+# ------------------------------------------------------------ 사전점검
+# 삭제·빌드 전에 자원 부족을 먼저 알린다(삭제 후 실패 방지).
+step "사전점검 (디스크·메모리·포트)"
+avail_kb="$(df -Pk . 2>/dev/null | awk 'NR==2{print $4}')"
+if [ -n "$avail_kb" ] && [ "$avail_kb" -lt 10485760 ]; then
+  die 6 "디스크 여유 공간이 10GB 미만입니다(현재 약 $((avail_kb / 1048576))GB). 공간을 확보한 뒤 다시 실행하세요. 기존 데이터는 삭제하지 않았습니다."
+fi
+mem_kb="$(awk '/MemTotal/{print $2}' /proc/meminfo 2>/dev/null)"
+if [ -n "$mem_kb" ] && [ "$mem_kb" -lt 8388608 ]; then
+  warn "메모리가 8GB 미만입니다(약 $((mem_kb / 1048576))GB). Elasticsearch 포함 스택이 느리거나 기동에 실패할 수 있습니다."
+fi
+for port_key in FE_PUBLISH_PORT FE_AUTHOR_PORT API_AUTHOR_PORT API_PUBLISH_PORT; do
+  case "$port_key" in
+    FE_PUBLISH_PORT) default_port=3000 ;; FE_AUTHOR_PORT) default_port=3001 ;;
+    API_AUTHOR_PORT) default_port=8081 ;; *) default_port=8082 ;;
+  esac
+  check_port="${PRESERVED[$port_key]:-$default_port}"
+  if command -v ss >/dev/null 2>&1 && ss -ltn 2>/dev/null | grep -q ":$check_port "; then
+    if [ "$HAS_EXISTING" != "1" ]; then
+      warn "포트 $check_port 가 이미 사용 중입니다. 다른 프로그램이 쓰고 있으면 기동이 실패합니다($port_key 변경 또는 해당 프로그램 종료)."
+    fi
+  fi
+done
+# Elasticsearch vm.max_map_count: 현재 값 설정 + 재부팅 후에도 유지 시도
+if [ "$DRY_RUN" != "1" ] && [ -r /proc/sys/vm/max_map_count ]; then
+  current_map="$(cat /proc/sys/vm/max_map_count)"
+  if [ "$current_map" -lt 262144 ]; then
+    if sysctl -w vm.max_map_count=262144 >/dev/null 2>&1 || sudo -n sysctl -w vm.max_map_count=262144 >/dev/null 2>&1; then
+      info "vm.max_map_count를 262144로 설정했습니다."
+      if [ -w /etc/sysctl.d ] || sudo -n true 2>/dev/null; then
+        echo 'vm.max_map_count=262144' | sudo -n tee /etc/sysctl.d/99-sunset-cms.conf >/dev/null 2>&1 \
+          && info "재부팅 후에도 유지되도록 /etc/sysctl.d/99-sunset-cms.conf 에 기록했습니다." \
+          || warn "vm.max_map_count 영구 기록에 실패했습니다. 재부팅 후에는 sudo sysctl -w vm.max_map_count=262144 를 다시 실행하세요."
+      else
+        warn "재부팅 후에는 vm.max_map_count가 초기화됩니다. 영구 적용: echo 'vm.max_map_count=262144' | sudo tee /etc/sysctl.d/99-sunset-cms.conf"
+      fi
+    else
+      warn "vm.max_map_count($current_map)가 낮아 Elasticsearch 기동이 실패할 수 있습니다. 실행: sudo sysctl -w vm.max_map_count=262144"
+    fi
+  fi
+fi
+
 # ------------------------------------------------------------ 이미지 빌드
 step "3/8 이미지 빌드 (기존 데이터는 아직 삭제하지 않습니다)"
 info "서비스: postgres, redis, elasticsearch, minio(Silo), api-author, api-publish, worker, fe-author, fe-publish, publish-proxy(nginx)"
@@ -465,6 +507,7 @@ FE_AUTHOR_PORT="$(port_of FE_AUTHOR_PORT 3001)"
 FE_PUBLISH_PORT="$(port_of FE_PUBLISH_PORT 3000)"
 API_AUTHOR_PORT="$(port_of API_AUTHOR_PORT 8081)"
 API_PUBLISH_PORT="$(port_of API_PUBLISH_PORT 8082)"
+WORKER_PORT="$(port_of WORKER_PORT 8093)"
 if [ "$DRY_RUN" = "1" ]; then
   info "[dry-run] $ENV_FILE 를 새로 만들고 비밀값 9키를 전부 자동 생성합니다(권한 600)."
   info "[dry-run] 최초 관리자 비밀번호도 새로 생성해 1회 표시하고 $ADMIN_FILE 에 저장합니다."
@@ -479,6 +522,8 @@ else
     done
     [ -n "${PRESERVED[POSTGRES_USER]:-}" ] || echo "POSTGRES_USER=cms_user"
     [ -n "${PRESERVED[CMS_BOOTSTRAP_ADMIN_USERID]:-}" ] || echo "CMS_BOOTSTRAP_ADMIN_USERID=admin"
+    # full-setup은 로컬 설치용이다. compose 기본값(prod)과 무관하게 명시한다.
+    echo "SPRING_PROFILES_ACTIVE=local"
   } > "$ENV_FILE" || die 5 "$ENV_FILE 를 만들지 못했습니다. 폴더 쓰기 권한을 확인하세요."
   for key in $REQUIRED_KEYS; do
     case "$key" in
@@ -512,7 +557,15 @@ fi
 # ---------------------------------------------------------------- 전체 기동
 step "6/8 전체 스택 기동 (처음에는 수 분 걸릴 수 있습니다)"
 if ! run "${COMPOSE_CMD[@]}" up -d --force-recreate; then
-  die 6 "기동에 실패했습니다. 위 오류를 확인하고, 로그는 다음으로 보세요: ${COMPOSE[*]} -f $COMPOSE_FILE --env-file $ENV_FILE logs --tail 100  (포트 $FE_PUBLISH_PORT/$FE_AUTHOR_PORT/$API_AUTHOR_PORT/$API_PUBLISH_PORT 가 이미 사용 중인지도 확인하세요)"
+  warn "기동에 실패했습니다. 10초 후 한 번 더 시도합니다."
+  sleep 10
+  if ! run "${COMPOSE_CMD[@]}" up -d --force-recreate; then
+    if [ "$DRY_RUN" != "1" ]; then
+      warn "최근 로그(자동 출력):"
+      "${COMPOSE_CMD[@]}" logs --tail 50 >&2 || true
+    fi
+    die 6 "기동에 실패했습니다. 위 로그를 확인하세요. (포트 $FE_PUBLISH_PORT/$FE_AUTHOR_PORT/$API_AUTHOR_PORT/$API_PUBLISH_PORT 가 이미 사용 중인지도 확인하세요)"
+  fi
 fi
 
 # ---------------------------------------------------------------- 헬스체크
@@ -527,7 +580,7 @@ http_ok() {
   fi
 }
 if [ "$DRY_RUN" = "1" ]; then
-  info "[dry-run] http://127.0.0.1:$API_AUTHOR_PORT, $API_PUBLISH_PORT (백엔드), http://localhost:$FE_AUTHOR_PORT, $FE_PUBLISH_PORT (프론트) 헬스체크를 기다립니다."
+  info "[dry-run] http://127.0.0.1:$API_AUTHOR_PORT, $API_PUBLISH_PORT, $WORKER_PORT (백엔드·worker), http://localhost:$FE_AUTHOR_PORT, $FE_PUBLISH_PORT (프론트) 헬스체크를 기다립니다."
 elif ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
   warn "curl/wget이 없어 헬스체크를 건너뜁니다. 브라우저에서 http://localhost:$FE_AUTHOR_PORT 접속으로 확인하세요."
 else
@@ -535,11 +588,15 @@ else
   for url in \
     "http://127.0.0.1:$API_AUTHOR_PORT/actuator/health/liveness" \
     "http://127.0.0.1:$API_PUBLISH_PORT/actuator/health/liveness" \
+    "http://127.0.0.1:$WORKER_PORT/actuator/health/liveness" \
     "http://localhost:$FE_AUTHOR_PORT/api/health" \
     "http://localhost:$FE_PUBLISH_PORT/api/health"; do
     until http_ok "$url"; do
       if [ "$(date +%s)" -ge "$deadline" ]; then
-        die 7 "헬스체크 시간 초과: $url 이 응답하지 않습니다. 상태 확인: ${COMPOSE[*]} -f $COMPOSE_FILE --env-file $ENV_FILE ps / logs --tail 100. 메모리 부족(Elasticsearch 포함 최소 8GB 권장)과 vm.max_map_count를 확인하세요."
+        warn "헬스체크 시간 초과. 최근 로그(자동 출력):"
+        "${COMPOSE_CMD[@]}" ps >&2 || true
+        "${COMPOSE_CMD[@]}" logs --tail 50 >&2 || true
+        die 7 "헬스체크 시간 초과: $url 이 응답하지 않습니다. 메모리 부족(Elasticsearch 포함 최소 8GB 권장)과 vm.max_map_count를 확인하세요."
       fi
       sleep 5
     done

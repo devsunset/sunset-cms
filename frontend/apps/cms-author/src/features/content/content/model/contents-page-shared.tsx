@@ -56,7 +56,7 @@ const ALLOWED_BINDING_TYPES_BY_ROLE: Record<
   SiteNodeUpsertRequest['nodeRole'],
   readonly SiteNodeUpsertRequest['bindingType'][]
 > = {
-  FOLDER: ['NONE'],
+  FOLDER: ['NONE', 'APP_SCREEN'],
   LEAF_CMS: ['CMS_CONTENT'],
   LEAF_MODULE: ['APP_SCREEN'],
 };

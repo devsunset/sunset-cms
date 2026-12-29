@@ -17,4 +17,6 @@ public record BannerStatsRow(
         Long impressions,
         Long clicks,
         Boolean active,
-        OffsetDateTime abWinnerAt) {}
+        OffsetDateTime abWinnerAt,
+        String localeLang,
+        String targetingText) {}

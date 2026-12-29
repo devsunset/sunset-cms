@@ -45,8 +45,13 @@ public class AuthorStorageUrlIssuer {
      * 클라이언트가 바이너리를 PUT 할 수 있는 URL을 반환합니다. cloud면 presigned PUT, server면 {@code storage.content-path} + 서명 토큰입니다.
      */
     public String buildClientUploadUrl(String fileKey, String contentType, HttpServletRequest request) {
+        return buildClientUploadUrl(fileKey, contentType, 0L, request);
+    }
+
+    public String buildClientUploadUrl(String fileKey, String contentType, long contentLength,
+                                       HttpServletRequest request) {
         if (isCloud()) {
-            return objectStorage.generateUploadUrl(fileKey, contentType);
+            return objectStorage.generateUploadUrl(fileKey, contentType, contentLength);
         }
         if (!signedUrlService.isSigningConfigured()) {
             throw new BusinessException(

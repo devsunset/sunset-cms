@@ -42,11 +42,20 @@ function randomVisitorKey(): string {
   }
 }
 
+let cachedVisitorContext: VisitorContext | null = null;
+
 /**
  * 브라우저 방문자 컨텍스트를 읽는다. 첫 방문이면 방문자 키와 첫 방문 시각을
  * 기록하고 NEW로 판정한다. 저장소가 막힌 환경에서는 매번 신규로 본다.
+ *
+ * 같은 페이지 로드에서는 결과를 캐시한다. 슬롯마다 다시 읽으면 첫 슬롯이
+ * 첫 방문 기록을 저장한 뒤라 같은 첫 페이지에서도 슬롯별로 NEW/RETURNING
+ * 판정이 달라진다.
  */
 export function readVisitorContext(now: Date = new Date()): VisitorContext {
+  if (cachedVisitorContext) {
+    return cachedVisitorContext;
+  }
   let visitorKey = '';
   let isNewVisitor = true;
   try {
@@ -63,13 +72,14 @@ export function readVisitorContext(now: Date = new Date()): VisitorContext {
   } catch {
     if (!visitorKey) visitorKey = randomVisitorKey();
   }
-  return {
+  cachedVisitorContext = {
     visitorKey,
     isNewVisitor,
     device: deviceFromWidth(window.innerWidth),
     hour: now.getHours(),
     weekday: now.getDay(),
   };
+  return cachedVisitorContext;
 }
 
 function hourMatches(hour: number, from: number | undefined, to: number | undefined): boolean {
@@ -138,17 +148,22 @@ export function selectBannersForVisitor(
   ctx: VisitorContext,
 ): PublicBanner[] {
   const matched = banners.filter((banner) => matchesTargeting(banner, ctx));
+  // A/B 세그먼트는 그룹+언어+타게팅이다(백엔드 승자 판정과 동일).
+  // 언어·타게팅이 다른 변형은 서로 다른 실험이라 함께 묶지 않는다.
+  const segmentOf = (banner: PublicBanner) =>
+    `${banner.abGroup}\n${banner.locale ?? ''}\n${JSON.stringify(banner.targeting ?? null)}`;
   const groups = new Map<string, PublicBanner[]>();
   for (const banner of matched) {
     if (banner.abGroup) {
-      const list = groups.get(banner.abGroup) ?? [];
+      const segment = segmentOf(banner);
+      const list = groups.get(segment) ?? [];
       list.push(banner);
-      groups.set(banner.abGroup, list);
+      groups.set(segment, list);
     }
   }
   const chosen = new Set<number>();
-  for (const [group, candidates] of groups) {
-    const picked = pickAbVariant(candidates, ctx.visitorKey, group);
+  for (const [segment, candidates] of groups) {
+    const picked = pickAbVariant(candidates, ctx.visitorKey, segment);
     if (picked) chosen.add(picked.id);
   }
   return matched.filter((banner) => !banner.abGroup || chosen.has(banner.id));

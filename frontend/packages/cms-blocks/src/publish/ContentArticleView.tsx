@@ -179,11 +179,18 @@ export function articleTags(
 ): string[] {
   const raw = pageMeta(metadata)?.tags;
   if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
   return raw
     .filter(
       (tag): tag is string => typeof tag === 'string' && tag.trim().length > 0,
     )
     .map((tag) => tag.trim())
+    .filter((tag) => {
+      const key = tag.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
     .slice(0, 6);
 }
 
@@ -220,6 +227,18 @@ export function articleAuthorName(
     }
   }
   return articleSourceName(metadata);
+}
+
+/** metadata.page.meta.authorProfile — 조직·직책 표기(선택 시점 스냅샷). */
+export function articleAuthorDetail(
+  metadata: Record<string, unknown> | null | undefined,
+): string {
+  const profile = pageMeta(metadata)?.authorProfile;
+  if (!isRecord(profile)) return '';
+  return [profile.organization, profile.positionName]
+    .map((v) => (typeof v === 'string' ? v.trim() : ''))
+    .filter((v) => v.length > 0)
+    .join(' · ');
 }
 
 function headingText(block: AnyContentBlock): string {
@@ -488,12 +507,16 @@ function ArticleHeader({
   const type = articleContentType(metadata);
   const tags = articleTags(metadata);
   const author = articleAuthorName(metadata);
+  const authorDetail = articleAuthorDetail(metadata);
+  const readingTime = articleReadingTime(metadata);
   const isImportantNotice =
     type === 'NOTICE' &&
     tags.some((tag) => tag.includes('중요') || tag.includes('긴급'));
   const bylineParts: string[] = [];
-  if (author) bylineParts.push(author);
+  if (author)
+    bylineParts.push(authorDetail ? `${author} (${authorDetail})` : author);
   if (dateLabel) bylineParts.push(`게시일 ${dateLabel}`);
+  if (readingTime > 0) bylineParts.push(`읽는 시간 약 ${readingTime}분`);
   return (
     <header className="pt-2 sm:pt-4">
       {category || isImportantNotice ? (

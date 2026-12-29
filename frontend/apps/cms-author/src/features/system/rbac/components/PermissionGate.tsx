@@ -14,6 +14,8 @@ const ACTION_LABEL: Record<RbacAction, string> = {
   UPDATE: '수정',
   DELETE: '삭제',
   EXPORT_EXCEL: '엑셀 다운로드',
+  PUBLISH: '발행',
+  APPROVE: '승인',
 };
 
 /** RBAC 세션을 확인하는 동안의 대기 화면 (발행 결재 화면과 동일 패턴). */

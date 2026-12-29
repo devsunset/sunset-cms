@@ -993,6 +993,7 @@
         JOIN cms_common_code_item g ON a.group_id = g.id
         JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
         WHERE a.file_key = #{fileKey}
+          AND a.deleted = FALSE
         UNION ALL
         SELECT g.code
         FROM cms_asset_version v
@@ -1000,6 +1001,7 @@
         JOIN cms_common_code_item g ON a.group_id = g.id
         JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
         WHERE v.file_key = #{fileKey}
+          AND a.deleted = FALSE
         LIMIT 1
     </select>
 
@@ -1443,9 +1445,11 @@
         UPDATE cms_asset
         SET deleted = FALSE,
             deleted_at = NULL,
-            deleted_by = #{restoredBy},
+            deleted_by = NULL,
+            updated_by = #{restoredBy},
             updated_at = NOW()
         WHERE id = #{id}
+          AND deleted = TRUE
     </update>
 
     <delete id="deleteById">

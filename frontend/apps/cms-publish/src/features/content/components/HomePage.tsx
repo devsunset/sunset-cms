@@ -1,5 +1,8 @@
 import Link from 'next/link';
 
+import { chromeStrings, pageStrings } from '@/features/site/lib/locale';
+import { getSiteLocale } from '@/features/site/services/locale-server';
+
 import {
   contentCategory,
   contentOgImage,
@@ -15,7 +18,10 @@ import {
 
 /** 기본 홈(목록형): 큰 타이포 히어로 + 최신 콘텐츠 기사 행. */
 export async function HomePage() {
-  const { contents, error } = await getLatestContents(6);
+  const locale = await getSiteLocale();
+  const strings = pageStrings(locale);
+  const chrome = chromeStrings(locale);
+  const { contents, error } = await getLatestContents(6, locale);
   const hasContents = contents.length > 0;
   const showEmpty = !error && !hasContents;
 
@@ -29,14 +35,14 @@ export async function HomePage() {
           SUNSET CMS
         </h1>
         <p className="text-muted-foreground mt-6 max-w-2xl text-lg leading-relaxed break-keep">
-          최신 게시 콘텐츠를 확인하세요.
+          {strings.homeIntro}
         </p>
         <div className="mt-8 flex">
           <Link
             href={withPublicPathSuffix('/search')}
             className="bg-foreground text-background hover:bg-primary hover:text-primary-foreground inline-flex h-12 items-center justify-center rounded-full px-7 text-[15px] font-medium transition-colors"
           >
-            검색
+            {chrome.searchButton}
           </Link>
         </div>
       </section>
@@ -44,13 +50,13 @@ export async function HomePage() {
       <section>
         <div className="border-border mb-2 flex items-end justify-between gap-4 border-b pb-5">
           <h2 className="text-foreground text-3xl font-semibold tracking-tight sm:text-4xl">
-            최신 콘텐츠
+            {strings.latestContents}
           </h2>
           <Link
             href={withPublicPathSuffix('/contents')}
             className="text-primary inline-flex min-h-11 shrink-0 items-center text-sm font-medium underline-offset-4 hover:underline"
           >
-            전체 보기
+            {strings.viewAll}
           </Link>
         </div>
 
@@ -114,7 +120,7 @@ export async function HomePage() {
 
         {showEmpty && (
           <p className="border-border text-muted-foreground border-b px-6 py-16 text-center">
-            게시된 콘텐츠가 없습니다.
+            {strings.noContents}
           </p>
         )}
       </section>

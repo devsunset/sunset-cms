@@ -29,7 +29,9 @@ describe('ContentArticleView 표시 규칙', () => {
       { id: '1', type: 'HEADING', data: { text: '설치 안내', level: 2 } },
       { id: '2', type: 'RICH_TEXT', data: { html: '<p>본문</p>' } },
     ];
-    expect(dropDuplicateTitleBlock(blocks, '설치 안내').map((b) => b.id)).toEqual(['2']);
+    expect(
+      dropDuplicateTitleBlock(blocks, '설치 안내').map((b) => b.id),
+    ).toEqual(['2']);
     expect(dropDuplicateTitleBlock(blocks, '다른 제목')).toHaveLength(2);
   });
 
@@ -60,11 +62,20 @@ describe('ContentArticleView 표시 규칙', () => {
       },
     };
     expect(articleContentType(metadata)).toBe('GUIDE');
-    expect(articleContentType({ page: { meta: { contentType: 'UNKNOWN' } } })).toBe('');
+    expect(
+      articleContentType({ page: { meta: { contentType: 'UNKNOWN' } } }),
+    ).toBe('');
     expect(articleReadingTime(metadata)).toBe(3);
-    expect(articleReadingTime({ page: { meta: { readingTimeMinutes: 0 } } })).toBe(0);
+    expect(
+      articleReadingTime({ page: { meta: { readingTimeMinutes: 0 } } }),
+    ).toBe(0);
     expect(articleTags(metadata)).toEqual(['가이드', '시작하기']);
     expect(articleSourceName(metadata)).toBe('SUNSET CMS 운영 가이드');
     expect(articleSourceName(null)).toBe('');
+  });
+
+  it('중복 태그는 한 번만 표시한다', () => {
+    const metadata = { page: { meta: { tags: ['CMS', 'cms', 'SEO', 'SEO'] } } };
+    expect(articleTags(metadata)).toEqual(['CMS', 'SEO']);
   });
 });

@@ -26,6 +26,8 @@ const ACTIONS: readonly { action: GroupPermissionAction; label: string }[] = [
   { action: 'UPDATE', label: '수정' },
   { action: 'DELETE', label: '삭제' },
   { action: 'EXPORT_EXCEL', label: '엑셀' },
+  { action: 'PUBLISH', label: '발행' },
+  { action: 'APPROVE', label: '승인' },
 ];
 
 /** 부여하면 관리 권한 자체를 넘기는 민감 리소스 — 저장 전 경고한다. */
@@ -287,7 +289,9 @@ export function GroupPermissionsModal({
                     {ACTIONS.map(({ action, label }) => {
                       const disabled =
                         !canEdit ||
-                        (action === 'EXPORT_EXCEL' && !row.supportsExport);
+                        (action === 'EXPORT_EXCEL' && !row.supportsExport) ||
+                        ((action === 'PUBLISH' || action === 'APPROVE') &&
+                          row.resourceCode !== 'CONTENT');
                       return (
                         <td key={action} className="px-2 py-2 text-center">
                           <input
@@ -301,7 +305,10 @@ export function GroupPermissionsModal({
                             title={
                               action === 'EXPORT_EXCEL' && !row.supportsExport
                                 ? '엑셀 다운로드를 지원하지 않는 리소스입니다.'
-                                : undefined
+                                : (action === 'PUBLISH' || action === 'APPROVE') &&
+                                    row.resourceCode !== 'CONTENT'
+                                  ? '발행·승인 권한은 콘텐츠 리소스에만 부여할 수 있습니다.'
+                                  : undefined
                             }
                             onChange={(e) =>
                               toggle(row.resourceCode, action, e.target.checked)

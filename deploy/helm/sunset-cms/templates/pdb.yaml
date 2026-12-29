@@ -1,6 +1,21 @@
 {{- if .Values.podDisruptionBudget.enabled }}
 {{- $root := . -}}
-{{- range $name := list "api-publish" "fe-publish" "publish-proxy" }}
+{{- /* A PDB whose minAvailable meets/exceeds the replica count blocks node
+       drains forever, so only render one when the effective floor
+       (HPA minReplicas when autoscaling, else values replicas) leaves at
+       least one pod evictable. */ -}}
+{{- $candidates := dict
+  "api-publish" (dict "replicas" .Values.services.apiPublish.replicas "hpa" .Values.autoscaling.apiPublish)
+  "fe-publish" (dict "replicas" .Values.services.fePublish.replicas "hpa" .Values.autoscaling.fePublish)
+  "publish-proxy" (dict "replicas" .Values.services.publishProxy.replicas "hpa" .Values.autoscaling.publishProxy)
+  "fe-author" (dict "replicas" .Values.services.feAuthor.replicas "hpa" .Values.autoscaling.feAuthor)
+-}}
+{{- range $name, $def := $candidates }}
+{{- $floor := $def.replicas }}
+{{- if $root.Values.autoscaling.enabled }}
+{{- $floor = max $floor $def.hpa.minReplicas }}
+{{- end }}
+{{- if gt (int $floor) (int $root.Values.podDisruptionBudget.minAvailable) }}
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget
@@ -13,5 +28,6 @@ spec:
     matchLabels:
       app.kubernetes.io/instance: {{ $root.Release.Name }}
       app.kubernetes.io/component: {{ $name }}
+{{- end }}
 {{- end }}
 {{- end }}

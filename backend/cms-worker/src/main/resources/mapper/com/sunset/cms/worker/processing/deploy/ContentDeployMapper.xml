@@ -249,6 +249,14 @@
         ORDER BY id ASC
     </select>
 
+    <select id="selectDeployRequestItems"
+            resultType="com.sunset.cms.worker.processing.deploy.dto.row.DeployRequestItemRow">
+        SELECT content_id AS contentId, revision_id AS revisionId
+        FROM cms_deploy_request_item
+        WHERE deploy_request_id = #{deployRequestId}
+        ORDER BY id ASC
+    </select>
+
     <update id="markDeployRequestProcessing">
         UPDATE cms_deploy_request
         SET status = 'PROCESSING', updated_at = NOW()

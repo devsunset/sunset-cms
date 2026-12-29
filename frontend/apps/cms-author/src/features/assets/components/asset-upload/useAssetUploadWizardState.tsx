@@ -162,6 +162,7 @@ export function useAssetUploadWizardState(props: AssetUploadWizardProps) {
         const upload = await requestUploadUrl({
           filename: c.file.name,
           contentType: c.file.type,
+          fileSize: c.file.size,
           groupCode,
         });
         next.push({

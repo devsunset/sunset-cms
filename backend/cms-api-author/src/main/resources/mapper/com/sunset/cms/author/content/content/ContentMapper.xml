@@ -988,6 +988,44 @@
         LIMIT 1
     </select>
 
+    <select id="selectRevisionUpdatedBy" resultType="string">
+        SELECT updated_by FROM cms_content_revision WHERE id = #{revisionId}
+    </select>
+
+    <select id="selectContentAuthorId" resultType="string">
+        SELECT author_id FROM cms_content WHERE id = #{contentId}
+    </select>
+
+    <update id="updateMasterExpiresAt">
+        UPDATE cms_content
+        SET expires_at = #{expiresAt},
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+    <select id="selectMasterSlug" resultType="string">
+        SELECT slug FROM cms_content WHERE id = #{id}
+    </select>
+
+    <select id="selectMasterExpiresAt" resultType="java.time.LocalDateTime">
+        SELECT expires_at::timestamp FROM cms_content WHERE id = #{id}
+    </select>
+
+    <select id="selectContentTypeStatus" resultType="string">
+        SELECT status FROM cms_content_type WHERE id = #{contentTypeId}
+    </select>
+
+    <select id="countActiveDeployRequestsForRevision" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_deploy_request_item i
+                 JOIN cms_deploy_request r ON r.id = i.deploy_request_id
+        WHERE r.status IN ('SUBMITTED', 'IN_REVIEW', 'APPROVED', 'PROCESSING')
+          AND r.request_type IN ('DEPLOY', 'SCHEDULE_DEPLOY')
+          AND ((i.revision_id = #{revisionId})
+               OR (i.revision_id IS NULL AND i.content_id = #{contentId}))
+    </select>
+
     <select id="selectTrash" resultMap="contentResult">
         SELECT
             <include refid="contentProjection"/>

@@ -5,6 +5,12 @@ spring:
   application:
     name: cms-worker
 
+cms:
+  seed:
+    assets:
+      # 시드 자산 등록은 author만 수행한다.
+      enabled: false
+
 # Pod liveness/readiness 프로브(/actuator/health/liveness|readiness)를
 # Kubernetes 밖(로컬·CI·Podman)에서도 노출한다.
 management:

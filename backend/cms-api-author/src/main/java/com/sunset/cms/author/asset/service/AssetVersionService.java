@@ -94,6 +94,7 @@ public class AssetVersionService {
             String filename,
             String contentType,
             String comment,
+            long fileSize,
             Authentication authentication,
             HttpServletRequest httpRequest
     ) {
@@ -114,8 +115,12 @@ public class AssetVersionService {
         String root = AssetSupport.assetRootKey(existing.fileKey());
         String stableName = requireStableOriginalName(existing);
         String key = AssetSupport.sanitizeFileKey(root + "/v" + next + "/" + stableName);
-        String ct = (contentType == null || contentType.isBlank()) ? "application/octet-stream" : contentType.trim();
-        String url = storageUrlIssuer.buildClientUploadUrl(key, ct, httpRequest);
+        String ct = AssetUploadPolicy.normalizeMimeOrNull(contentType);
+        if (!AssetUploadPolicy.isUploadAllowed(ct, stableName, fileSize)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "허용되지 않는 파일 형식·확장자·크기입니다.");
+        }
+        String url = storageUrlIssuer.buildClientUploadUrl(key, ct, fileSize, httpRequest);
 
         return new AssetVersionUploadUrlResponse(url, key, next, comment, filename);
     }
@@ -185,6 +190,13 @@ public class AssetVersionService {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "파일 용량 제한을 초과했거나 fileSize가 올바르지 않습니다.");
         }
         validateUploadedVersionObject(existing, safeKey);
+        byte[] actualVersionBytes = objectStorage.getObjectBytes(safeKey);
+        if (!AssetUploadPolicy.isFileSizeAllowed(normalizedVersionMime, actualVersionBytes.length)
+                || !AssetUploadPolicy.matchesMagic(normalizedVersionMime, actualVersionBytes)
+                || !AssetUploadPolicy.isExtensionAllowed(normalizedVersionMime, request.originalName())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "업로드된 파일 내용·크기·확장자가 선언한 형식과 일치하지 않습니다.");
+        }
+        long actualVersionSize = actualVersionBytes.length;
         boolean wantUploadWebpDerivative =
                 Boolean.TRUE.equals(request.saveWebpDerivative())
                         && AssetUploadPolicy.requiresAsyncRendition(normalizedVersionMime);
@@ -199,7 +211,7 @@ public class AssetVersionService {
                 request.originalName(),
                 existing.description(),
                 normalizedVersionMime,
-                request.fileSize(),
+                actualVersionSize,
                 request.width(),
                 request.height(),
                 existing.tags() == null ? List.of() : existing.tags(),
@@ -225,7 +237,7 @@ public class AssetVersionService {
                             safeKey,
                             existing.originalName(),
                             normalizedVersionMime,
-                            request.fileSize(),
+                            actualVersionSize,
                             request.width(),
                             request.height(),
                             inserted.checksumSha256(),

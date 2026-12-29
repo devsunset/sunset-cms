@@ -71,14 +71,14 @@ class ContentLifecycleAuthorTest {
         assertThatThrownBy(() -> workflowService.scheduleRevision(5L, 9L, null, "author1"))
                 .isInstanceOf(BusinessException.class);
         assertThatThrownBy(() -> workflowService.scheduleRevision(
-                5L, 9L, LocalDateTime.now().minusMinutes(1), "author1"))
+                5L, 9L, LocalDateTime.now(java.time.ZoneOffset.UTC).minusMinutes(1), "author1"))
                 .isInstanceOf(BusinessException.class);
         verify(contentMapper, never()).updateRevisionWorkflow(any());
     }
 
     @Test
     void scheduleRegistersAndActivatesRevision() {
-        LocalDateTime at = LocalDateTime.now().plusDays(1);
+        LocalDateTime at = LocalDateTime.now(java.time.ZoneOffset.UTC).plusDays(1);
         when(contentMapper.selectRevisionById(9L)).thenReturn(revision(9L, "DRAFT", null));
         workflowService.scheduleRevision(5L, 9L, at, "author1");
         ArgumentCaptor<RevisionWorkflowUpdateRequest> captor =
@@ -102,7 +102,7 @@ class ContentLifecycleAuthorTest {
 
     @Test
     void submitterCannotScheduleOrPublishPendingRevision() {
-        LocalDateTime at = LocalDateTime.now().plusDays(1);
+        LocalDateTime at = LocalDateTime.now(java.time.ZoneOffset.UTC).plusDays(1);
         when(contentMapper.selectRevisionById(9L)).thenReturn(revision(9L, "PENDING_APPROVAL", null));
         when(contentMapper.selectLatestSubmitActorByRevisionId(9L)).thenReturn("author1");
         assertThatThrownBy(() -> workflowService.scheduleRevision(5L, 9L, at, "author1"))
@@ -119,9 +119,38 @@ class ContentLifecycleAuthorTest {
     }
 
     @Test
+    void authorCannotDirectlyPublishOrScheduleOwnDraft() {
+        // 상신하지 않은 DRAFT라도 작성자·최종 수정자 본인의 직접 발행·예약은 자기 승인 우회다.
+        LocalDateTime at = LocalDateTime.now(java.time.ZoneOffset.UTC).plusDays(1);
+        when(contentMapper.selectRevisionById(9L)).thenReturn(revision(9L, "DRAFT", null));
+        when(contentMapper.selectRevisionUpdatedBy(9L)).thenReturn("author1");
+        assertThatThrownBy(() -> workflowService.scheduleRevision(5L, 9L, at, "author1"))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.SELF_APPROVAL_NOT_ALLOWED);
+        assertThatThrownBy(() -> workflowService.applyStatusRequest(5L, 9L, "PUBLISHED", null, "author1"))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.SELF_APPROVAL_NOT_ALLOWED);
+        verify(contentMapper, never()).updateMasterFromRevision(
+                any(), any(), any(), any(), any(), anyString(), any());
+    }
+
+    @Test
+    void rejectedRevisionCannotBeScheduledBySubmitter() {
+        LocalDateTime at = LocalDateTime.now(java.time.ZoneOffset.UTC).plusDays(1);
+        when(contentMapper.selectRevisionById(9L)).thenReturn(revision(9L, "REJECTED", null));
+        when(contentMapper.selectLatestSubmitActorByRevisionId(9L)).thenReturn("author1");
+        assertThatThrownBy(() -> workflowService.scheduleRevision(5L, 9L, at, "author1"))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.SELF_APPROVAL_NOT_ALLOWED);
+    }
+
+    @Test
     void expiredRevisionCannotBePublished() {
         when(contentMapper.selectRevisionById(9L))
-                .thenReturn(revision(9L, "DRAFT", LocalDateTime.now().minusHours(1)));
+                .thenReturn(revision(9L, "DRAFT", LocalDateTime.now(java.time.ZoneOffset.UTC).minusHours(1)));
         assertThatThrownBy(() -> workflowService.applyStatusRequest(5L, 9L, "PUBLISHED", null, "author1"))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
@@ -174,6 +203,7 @@ class ContentLifecycleAuthorTest {
     @Test
     void restoreFromTrashRejectsSlugConflict() {
         when(contentMapper.selectTrashedById(5L)).thenReturn(contentRow("PUBLISHED"));
+        when(contentMapper.selectMasterSlug(5L)).thenReturn("hello");
         when(contentMapper.countBySlugAndSiteNodeExcludingId("hello", null, 5L)).thenReturn(1L);
         assertThatThrownBy(() -> trashService.restoreFromTrash(5L, "author1"))
                 .isInstanceOf(BusinessException.class)

@@ -23,14 +23,17 @@ export function effectiveDismissPolicy(
 
 export function dismissButtonLabel(
   popup: Pick<PublicPopup, 'dismissPolicy' | 'hideForDay' | 'dismissDays'>,
+  locale: 'ko' | 'en' = 'ko',
 ): string | null {
   switch (effectiveDismissPolicy(popup)) {
     case 'ONE_DAY':
-      return '오늘 하루 보지 않기';
+      return locale === 'en' ? "Don't show today" : '오늘 하루 보지 않기';
     case 'DAYS':
-      return `${dismissDaysOf(popup)}일 동안 보지 않기`;
+      return locale === 'en'
+        ? `Don't show for ${dismissDaysOf(popup)} days`
+        : `${dismissDaysOf(popup)}일 동안 보지 않기`;
     case 'UNTIL_END':
-      return '다시 보지 않기';
+      return locale === 'en' ? "Don't show again" : '다시 보지 않기';
     default:
       return null;
   }

@@ -3,6 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
+import {
+  chromeStrings,
+  clientSiteLocale,
+  pageStrings,
+} from '../../site/lib/locale';
 import { searchContents } from '../services/search';
 import type { SearchItem, SearchResult } from '../types/search';
 
@@ -23,13 +28,6 @@ function contentPathFromSearchItem(item: SearchItem): string | null {
 }
 
 const RECENT_SEARCHES_KEY = 'sunset:recent-searches';
-const SUGGESTED_SEARCHES = [
-  '처음 시작하기',
-  '템플릿',
-  '발행 절차',
-  '공지사항',
-  'GEO 점수',
-];
 const MAX_RECENT_SEARCHES = 8;
 
 function loadRecentSearches(): string[] {
@@ -47,6 +45,9 @@ function loadRecentSearches(): string[] {
 }
 
 export function SearchPage() {
+  const locale = clientSiteLocale();
+  const strings = pageStrings(locale);
+  const chrome = chromeStrings(locale);
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState('');
   const [page, setPage] = useState(0);
@@ -165,25 +166,25 @@ export function SearchPage() {
     <div className="space-y-10">
       <header className="pt-2 sm:pt-4">
         <nav
-          aria-label="현재 위치"
+          aria-label={strings.breadcrumb}
           className="text-muted-foreground flex items-center gap-1.5 text-sm"
         >
           <Link
             href="/"
             className="hover:text-foreground inline-flex min-h-11 shrink-0 items-center transition-colors"
           >
-            홈
+            {chrome.home}
           </Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page" className="text-foreground font-medium">
-            통합검색
+            {chrome.search}
           </span>
         </nav>
         <h1 className="text-foreground mt-2 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
-          통합검색
+          {chrome.search}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-base leading-relaxed break-keep">
-          게시된 모든 안내와 공지를 제목과 본문으로 한 번에 찾으세요.
+          {strings.searchIntro}
         </p>
         <form
           onSubmit={handleSearch}
@@ -193,12 +194,12 @@ export function SearchPage() {
           <div className="min-w-0 flex-1">
             <Input
               type="text"
-              placeholder="예: 처음 시작하기, 템플릿, 발행 절차"
+              placeholder={strings.searchPlaceholder}
               value={query}
               onChange={(e) => handleQueryChange(e.target.value)}
               className="border-input bg-card text-foreground h-12 w-full rounded-full px-5 text-base shadow-none"
-              clearAriaLabel="검색어 지우기"
-              aria-label="검색어"
+              clearAriaLabel={strings.searchClear}
+              aria-label={strings.searchKeyword}
             />
           </div>
           <Button
@@ -206,19 +207,19 @@ export function SearchPage() {
             disabled={loading}
             className="bg-foreground text-background hover:bg-primary hover:text-primary-foreground h-12 shrink-0 rounded-full px-7 text-[15px] font-medium"
           >
-            {loading ? '검색 중' : '검색'}
+            {loading ? strings.searching : chrome.searchButton}
           </Button>
         </form>
       </header>
 
       {!result && !loading && (
-        <section aria-label="검색 안내" className="space-y-4">
+        <section aria-label={strings.searchGuide} className="space-y-4">
           <div>
             <h2 className="text-muted-foreground text-sm font-medium">
-              추천 검색어
+              {strings.suggestedSearches}
             </h2>
             <ul className="mt-1 flex flex-wrap gap-x-5">
-              {SUGGESTED_SEARCHES.map((term) => (
+              {strings.suggestedTerms.map((term) => (
                 <li key={term}>
                   <button
                     type="button"
@@ -232,21 +233,20 @@ export function SearchPage() {
             </ul>
           </div>
           <p className="text-muted-foreground text-sm">
-            찾으시는 안내의 핵심 단어를 입력해 보세요. 예를 들어 가이드 제목,
-            템플릿 이름, 공지 주제를 입력하면 관련 콘텐츠를 찾아드립니다.
+            {strings.searchGuideText}
           </p>
           {recentSearches.length > 0 && (
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="text-muted-foreground text-sm font-medium">
-                  최근 검색어
+                  {strings.recentSearches}
                 </h2>
                 <button
                   type="button"
                   className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center text-xs"
                   onClick={clearRecentSearches}
                 >
-                  전체 삭제
+                  {strings.clearAll}
                 </button>
               </div>
               <ul className="flex flex-wrap gap-x-5">
@@ -265,14 +265,14 @@ export function SearchPage() {
             </div>
           )}
           <p className="text-muted-foreground text-sm">
-            무엇을 찾을지 정하지 못했다면{' '}
+            {strings.searchFallbackPrefix}{' '}
             <Link
               href={withPublicPathSuffix('/contents')}
               className="text-primary hover:underline"
             >
-              전체 콘텐츠
+              {chrome.allContents}
             </Link>
-            에서 최신 글을 먼저 살펴보세요.
+            {strings.searchFallbackSuffix}
           </p>
         </section>
       )}
@@ -289,20 +289,20 @@ export function SearchPage() {
             <span className="text-foreground text-base font-semibold">
               &quot;{submitted}&quot;
             </span>{' '}
-            검색 결과{' '}
+            {strings.searchResults}{' '}
             <span className="text-foreground text-base font-semibold">
-              {total}건
+              {strings.resultCount(total)}
             </span>
           </p>
           <div>
             {items.map((item: SearchItem, idx: number) => {
-              const title = item.title ? String(item.title) : '(제목 없음)';
+              const title = item.title ? String(item.title) : strings.untitled;
               const path = contentPathFromSearchItem(item);
               const body = item.body ? stripHtml(String(item.body)) : '';
               const card = (
                 <>
                   <span className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">
-                    검색 결과
+                    {strings.searchResults}
                   </span>
                   <h2
                     className="text-foreground mt-1.5 line-clamp-2 text-xl leading-snug font-semibold tracking-tight break-keep group-hover:underline group-hover:underline-offset-4 sm:text-2xl"
@@ -345,7 +345,7 @@ export function SearchPage() {
                 disabled={loading}
                 className="border-input hover:border-foreground h-12 rounded-full px-8 font-medium"
               >
-                {loading ? '불러오는 중...' : '더 보기'}
+                {loading ? strings.loadingMore : strings.loadMore}
               </Button>
             </div>
           )}
@@ -355,16 +355,16 @@ export function SearchPage() {
       {showEmpty && (
         <div className="border-border border-b px-6 py-16 text-center">
           <p className="text-foreground font-medium">
-            &quot;{submitted}&quot;에 대한 검색 결과가 없습니다.
+            {strings.noSearchResults(submitted)}
           </p>
           <p className="text-muted-foreground mt-2 text-sm">
-            검색어를 줄이거나 다른 표현으로 다시 검색해 보세요.
+            {strings.noSearchResultsHint}
           </p>
           <Link
             href={withPublicPathSuffix('/contents')}
             className="border-input text-foreground hover:border-foreground mt-5 inline-flex h-11 items-center justify-center rounded-full border px-5 text-sm font-medium transition-colors"
           >
-            전체 콘텐츠 보기
+            {strings.viewAllContents}
           </Link>
         </div>
       )}

@@ -99,23 +99,21 @@ export function matchAdminMenuPath(pathname: string, href: string, iconKey: Menu
   // 아이콘 키는 확장될 수 있으므로, 경로 매칭은 기본적으로 href 기반으로 처리한다.
   // (콘텐츠/새 콘텐츠처럼 기존에 특수 규칙이 있던 항목만 예외로 둔다.)
   if (iconKey === 'contents') {
-    if (
-      pathname === '/admin/content/contents/new' ||
-      pathname.startsWith('/admin/content/contents/new/') ||
-      /^\/admin\/content\/contents\/studio\/\d+$/.test(pathname) ||
-      pathname.startsWith('/admin/content/contents/studio/')
-    ) {
-      return false;
-    }
+    // 신규 작성·스튜디오·Diff도 콘텐츠 메뉴 소속이다. 별도 'new' 메뉴가
+    // 시드에 없을 때 활성 메뉴가 사라지지 않게 여기서 받는다.
+    // 'new' 메뉴가 함께 있으면 groupMenusForShell이 그쪽을 우선한다.
     return (
       pathname === '/admin/content/contents' ||
-      /^\/admin\/content\/contents\/[^/]+/.test(pathname)
+      pathname.startsWith('/admin/content/contents/') ||
+      pathname === '/admin/content/diff' ||
+      pathname.startsWith('/admin/content/diff/')
     );
   }
   if (iconKey === 'new') {
     return (
       pathname === '/admin/content/contents/new' ||
-      /^\/admin\/content\/contents\/studio\/\d+$/.test(pathname)
+      pathname.startsWith('/admin/content/contents/new/') ||
+      pathname.startsWith('/admin/content/contents/studio/')
     );
   }
   if (iconKey === 'content-type') {
@@ -214,6 +212,7 @@ export function groupMenusForShell(menus: readonly RbacMenuItemDto[]): ReadonlyA
     order.splice(homeIndex + 1, 0, statsTitle);
   }
 
+  const hasNewMenu = sorted.some((m) => parseMenuIconKey(m.iconKey) === 'new');
   return order.map((title) => ({
     title,
     groupIcon: groupIconFromLabel(title),
@@ -224,7 +223,18 @@ export function groupMenusForShell(menus: readonly RbacMenuItemDto[]): ReadonlyA
         href: menuHref,
         label: m.label,
         icon,
-        match: (p: string) => matchMenuPath(p, m),
+        match: (p: string) => {
+          if (
+            hasNewMenu &&
+            icon === 'contents' &&
+            (p === '/admin/content/contents/new' ||
+              p.startsWith('/admin/content/contents/new/') ||
+              p.startsWith('/admin/content/contents/studio/'))
+          ) {
+            return false;
+          }
+          return matchMenuPath(p, m);
+        },
       };
     }),
   }));

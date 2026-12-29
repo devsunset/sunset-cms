@@ -89,20 +89,32 @@ public class PublishService {
      */
     @Transactional(readOnly = true)
     public SearchResult<ContentResponse> findAllPublished(int page, int size) {
+        return findAllPublished(page, size, null);
+    }
+
+    /** locale(ko/en)이 있으면 해당 언어 콘텐츠만 반환한다(미지정 언어는 ko로 간주). */
+    @Transactional(readOnly = true)
+    public SearchResult<ContentResponse> findAllPublished(int page, int size, String locale) {
         int normalizedPage = CommonUtil.normalizePage(page);
         int normalizedSize = normalizePageSize(size);
-        String key = KEY_LIST_PATH_PREFIX + "ALL:page:" + normalizedPage + ":size:" + normalizedSize + ":sort:updatedAt-desc";
+        String lang = locale != null && locale.trim().toLowerCase(java.util.Locale.ROOT)
+                .matches("[a-z]{2}") ? locale.trim().toLowerCase(java.util.Locale.ROOT) : null;
+        String key = KEY_LIST_PATH_PREFIX + "ALL:page:" + normalizedPage + ":size:" + normalizedSize
+                + ":locale:" + (lang == null ? "all" : lang) + ":sort:updatedAt-desc";
         return readThrough(
                 key,
                 new TypeReference<>() {},
                 () -> {
                     int offset = normalizedPage * normalizedSize;
-                    List<ContentResponse> items = ContentResponse.fromList(publishMapper.selectAllPublished(offset, normalizedSize));
-                    long total = publishMapper.countAllPublished();
-                    if (items == null || items.isEmpty()) {
-                        return SearchResult.of(0L, normalizedPage, normalizedSize, List.of());
-                    }
-                    return SearchResult.of(total, normalizedPage, normalizedSize, items);
+                    List<ContentResponse> items = ContentResponse.fromList(lang == null
+                            ? publishMapper.selectAllPublished(offset, normalizedSize)
+                            : publishMapper.selectAllPublishedByLocale(offset, normalizedSize, lang));
+                    long total = lang == null
+                            ? publishMapper.countAllPublished()
+                            : publishMapper.countAllPublishedByLocale(lang);
+                    // 범위 초과 페이지에서도 전체 건수는 실제 total을 유지한다(빈 상태 위장 방지).
+                    return SearchResult.of(total, normalizedPage, normalizedSize,
+                            items == null ? List.of() : items);
                 });
     }
 
@@ -123,10 +135,9 @@ public class PublishService {
                     List<ContentResponse> items =
                             ContentResponse.fromList(publishMapper.selectPublishedByPathPrefix(normalized, offset, normalizedSize));
                     long total = publishMapper.countPublishedByPathPrefix(normalized);
-                    if (items == null || items.isEmpty()) {
-                        return SearchResult.of(0L, normalizedPage, normalizedSize, List.of());
-                    }
-                    return SearchResult.of(total, normalizedPage, normalizedSize, items);
+                    // 범위 초과 페이지에서도 전체 건수는 실제 total을 유지한다(빈 상태 위장 방지).
+                    return SearchResult.of(total, normalizedPage, normalizedSize,
+                            items == null ? List.of() : items);
                 });
     }
 
@@ -201,7 +212,11 @@ public class PublishService {
                     String bindingType = node.bindingType();
                     ContentResponse content = null;
                     if ("CMS_CONTENT".equals(bindingType) && siteNodeId != null) {
-                        content = ContentResponse.from(publishMapper.selectPublishedBySiteNodeId(siteNodeId));
+                        // bindingRef(slug-segment)가 지정한 글을 연다. 비어 있는 레거시 노드만 최신 글로 폴백.
+                        String ref = node.bindingRef() == null ? "" : node.bindingRef().trim();
+                        content = ContentResponse.from(ref.isEmpty()
+                                ? publishMapper.selectPublishedBySiteNodeId(siteNodeId)
+                                : publishMapper.selectPublishedBySiteNodeIdAndSlug(siteNodeId, ref));
                     }
                     return new ResolvedPathResponse(
                             node.name(),

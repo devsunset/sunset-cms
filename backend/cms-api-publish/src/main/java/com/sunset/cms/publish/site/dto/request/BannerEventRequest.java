@@ -14,7 +14,7 @@ import jakarta.validation.constraints.Size;
 public record BannerEventRequest(
         @NotBlank @Pattern(regexp = "IMPRESSION|CLICK", message = "eventType은 IMPRESSION 또는 CLICK이어야 합니다.")
         String eventType,
-        @Size(max = 10) @Pattern(regexp = "[a-z]{2}(-[A-Z]{2})?", message = "locale 형식이 올바르지 않습니다.")
+        @Size(max = 10) @Pattern(regexp = "(?i)[a-z]{2}(-[a-z]{2})?", message = "locale 형식이 올바르지 않습니다.")
         String locale,
         @Pattern(regexp = "MOBILE|TABLET|DESKTOP", message = "device는 MOBILE, TABLET, DESKTOP 중 하나여야 합니다.")
         String device,

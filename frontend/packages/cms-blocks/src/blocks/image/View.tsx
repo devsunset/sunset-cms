@@ -5,6 +5,7 @@ import {
 } from '../../publish/publishAssetUrls';
 import { studioAuthorOriginalUrl } from '../../shared/authorAssetUrls';
 import type { BlockViewProps, ImageBlockData } from '../../types';
+import { safeMediaUrl } from '../simple/definitions';
 
 function previewSrc(
   data: ImageBlockData,
@@ -38,6 +39,8 @@ export function ImageBlockView({ data }: BlockViewProps<ImageBlockData>) {
   const webAltTrimmed = data.webAlt.trim();
   const mobileAltTrimmed = data.mobileAlt.trim();
   const altAttr = webAltTrimmed.length > 0 ? webAltTrimmed : mobileAltTrimmed;
+  const mobileAltAttr =
+    mobileAltTrimmed.length > 0 ? mobileAltTrimmed : webAltTrimmed;
 
   if (web == null && mobile == null) {
     return <div className={PLACEHOLDER_CLASS}>이미지 자산을 지정하세요</div>;
@@ -47,10 +50,19 @@ export function ImageBlockView({ data }: BlockViewProps<ImageBlockData>) {
     const mobileFig = mobileCap.length > 0 ? mobileCap : webCap;
     return (
       <figure className={FIGURE_CLASS}>
-        <picture>
-          <source media="(max-width: 767px)" srcSet={mobile} />
-          <img src={web} alt={altAttr} className={IMG_CLASS} />
-        </picture>
+        {/* alt가 화면별로 달라야 하므로 picture 대신 브레이크포인트별 img를 쓴다(공개와 동일). */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- 스튜디오 상대 경로 미리보기 */}
+        <img
+          src={mobile}
+          alt={mobileAltAttr}
+          className={`${IMG_CLASS} md:hidden`}
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element -- 스튜디오 상대 경로 미리보기 */}
+        <img
+          src={web}
+          alt={altAttr}
+          className={`${IMG_CLASS} hidden md:block`}
+        />
         {webCap.length > 0 ? (
           <figcaption className={`${CAPTION_CLASS} hidden md:block`}>
             {webCap}
@@ -80,15 +92,18 @@ export function ImageBlockView({ data }: BlockViewProps<ImageBlockData>) {
 
 type ImageBlockDataShape = Readonly<Record<string, unknown>>;
 
-function resolveAlt(data: ImageBlockDataShape): string {
+function resolveAlts(data: ImageBlockDataShape): {
+  web: string;
+  mobile: string;
+} {
   const legacy = typeof data.alt === 'string' ? data.alt.trim() : '';
   const webAlt = typeof data.webAlt === 'string' ? data.webAlt.trim() : '';
   const mobileAlt =
     typeof data.mobileAlt === 'string' ? data.mobileAlt.trim() : '';
-  if (webAlt.length > 0) return webAlt;
-  if (mobileAlt.length > 0) return mobileAlt;
-  if (legacy.length > 0) return legacy;
-  return '이미지';
+  return {
+    web: webAlt || mobileAlt || legacy || '이미지',
+    mobile: mobileAlt || webAlt || legacy || '이미지',
+  };
 }
 
 function resolveCaptions(data: ImageBlockDataShape): {
@@ -130,29 +145,35 @@ function LegacySrcFigure({
 function DualResponsiveFigure({
   web,
   mobile,
-  alt,
+  webAlt,
+  mobileAlt,
   webCap,
   mobileCap,
 }: Readonly<{
   web: string;
   mobile: string;
-  alt: string;
+  webAlt: string;
+  mobileAlt: string;
   webCap: string;
   mobileCap: string;
 }>) {
-  const srcSet = `${mobile} 767w, ${web} 1920w`;
-  const sizes = '(max-width: 767px) 100vw, min(100vw, 1920px)';
   const captionClass = 'block w-full text-center text-sm text-muted-foreground';
   const mobileFig = mobileCap.length > 0 ? mobileCap : webCap;
+  // srcSet 밀도 선택은 데스크톱에서 모바일 이미지를 고를 수 있어, 편집 미리보기와
+  // 같은 767px 브레이크포인트로 결정적으로 나눈다. alt도 표시 이미지 기준으로 맞춘다.
   return (
     <figure className="mx-auto w-full max-w-full space-y-2.5 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element -- CMS URL */}
       <img
+        src={mobile}
+        alt={mobileAlt}
+        className="mx-auto h-auto max-w-full rounded-lg md:hidden"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element -- CMS URL */}
+      <img
         src={web}
-        srcSet={srcSet}
-        sizes={sizes}
-        alt={alt}
-        className="mx-auto h-auto max-w-full rounded-lg"
+        alt={webAlt}
+        className="mx-auto hidden h-auto max-w-full rounded-lg md:block"
       />
       {webCap.length > 0 ? (
         <figcaption className={`${captionClass} hidden md:block`}>
@@ -192,11 +213,13 @@ function SingleUrlFigure({
 
 export function ImageServerView({ block }: ContentBlockViewProps) {
   const data: ImageBlockDataShape = (block.data ?? {}) as ImageBlockDataShape;
-  const alt = resolveAlt(data);
+  const alts = resolveAlts(data);
+  const alt = alts.web;
   const { web: webCap, mobile: mobileCap } = resolveCaptions(data);
 
-  const legacySrc = typeof data.src === 'string' ? data.src.trim() : '';
-  if (legacySrc.length > 0) {
+  const legacySrc =
+    typeof data.src === 'string' ? safeMediaUrl(data.src) : null;
+  if (legacySrc != null) {
     const cap = webCap.length > 0 ? webCap : mobileCap;
     return <LegacySrcFigure legacySrc={legacySrc} alt={alt} caption={cap} />;
   }
@@ -212,7 +235,8 @@ export function ImageServerView({ block }: ContentBlockViewProps) {
       <DualResponsiveFigure
         web={web}
         mobile={mobile}
-        alt={alt}
+        webAlt={alts.web}
+        mobileAlt={alts.mobile}
         webCap={webCap}
         mobileCap={mobileCap}
       />
@@ -221,5 +245,6 @@ export function ImageServerView({ block }: ContentBlockViewProps) {
 
   const single = web.length > 0 ? web : mobile;
   const singleCap = web.length > 0 ? webCap : mobileCap;
-  return <SingleUrlFigure src={single} alt={alt} caption={singleCap} />;
+  const singleAlt = web.length > 0 ? alts.web : alts.mobile;
+  return <SingleUrlFigure src={single} alt={singleAlt} caption={singleCap} />;
 }

@@ -35,6 +35,16 @@ public class ContentDeployCacheSearchService {
     private final ObjectProvider<StringRedisTemplate> stringRedisTemplateProvider;
     private final ObjectProvider<MeterRegistry> meterRegistryProvider;
 
+    /** 공개 프론트(Next) 주소. 비어 있으면 프론트 캐시 무효화를 건너뛴다. */
+    @org.springframework.beans.factory.annotation.Value(
+            "${cms.worker.publish-frontend.url:}")
+    private String publishFrontendUrl;
+
+    /** 프론트 /api/revalidate 공유 비밀. 프론트 CMS_REVALIDATE_SECRET과 같은 값. */
+    @org.springframework.beans.factory.annotation.Value(
+            "${cms.worker.publish-frontend.revalidate-secret:}")
+    private String revalidateSecret;
+
     public boolean handleContentRemovedEvent(ContentDeployRow row) {
         boolean esOk = true;
         Long contentId = row.aggregateId();
@@ -67,7 +77,7 @@ public class ContentDeployCacheSearchService {
         }
         ContentResponse content = ContentResponse.from(contentDeployMapper.selectById(contentId));
         if (content == null || !SERVICE_PUBLISHED.equals(content.serviceStatus())
-                || (content.expiresAt() != null && !content.expiresAt().isAfter(LocalDateTime.now()))) {
+                || (content.expiresAt() != null && !content.expiresAt().isAfter(LocalDateTime.now(java.time.ZoneOffset.UTC)))) {
             // 발행 이벤트가 도착하기 전에 취소/삭제된 경우 등: 색인에 남은 문서를 제거한다.
             log.warn("[CONTENT-DEPLOY] Remove ES doc instead of indexing: contentId={} serviceStatus={}",
                     contentId, content != null ? content.serviceStatus() : null);
@@ -123,6 +133,9 @@ public class ContentDeployCacheSearchService {
     }
 
     public void evictPublishPublicCache(ContentDeployRow row) {
+        // Next 데이터 캐시도 함께 만료시킨다. 그러지 않으면 삭제·만료·예약 발행이
+        // 프론트 fetch 캐시(60~180초)와 nginx HTML 캐시에 수 분간 남는다.
+        notifyPublishFrontendRevalidate();
         String slug = resolveSlugForEvent(row);
         StringRedisTemplate template = stringRedisTemplateProvider.getIfAvailable();
         if (template == null) {
@@ -135,6 +148,34 @@ public class ContentDeployCacheSearchService {
         deleteByPattern(template, PUB_CACHE_PREFIX + "list:pathPrefix:*");
         deleteByPattern(template, PUB_CACHE_PREFIX + "modules:top:*");
         deleteByPattern(template, PUB_CACHE_PREFIX + "site:tree:*");
+    }
+
+    private void notifyPublishFrontendRevalidate() {
+        if (publishFrontendUrl == null || publishFrontendUrl.isBlank()
+                || revalidateSecret == null || revalidateSecret.isBlank()) {
+            return;
+        }
+        try {
+            java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder()
+                    .connectTimeout(java.time.Duration.ofSeconds(2))
+                    .build();
+            java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder()
+                    .uri(java.net.URI.create(
+                            publishFrontendUrl.replaceAll("/+$", "") + "/api/revalidate"))
+                    .timeout(java.time.Duration.ofSeconds(3))
+                    .header("x-cms-revalidate-secret", revalidateSecret)
+                    .POST(java.net.http.HttpRequest.BodyPublishers.noBody())
+                    .build();
+            java.net.http.HttpResponse<Void> response = client.send(
+                    request, java.net.http.HttpResponse.BodyHandlers.discarding());
+            if (response.statusCode() >= 300) {
+                log.warn("[CONTENT-DEPLOY] publish frontend revalidate rejected: status={}",
+                        response.statusCode());
+            }
+        } catch (Exception e) {
+            // 프론트 무효화 실패가 발행 후처리를 막지 않는다(시간 기반 revalidate 폴백).
+            log.warn("[CONTENT-DEPLOY] publish frontend revalidate failed: {}", e.getMessage());
+        }
     }
 
     private String resolveSlugForEvent(ContentDeployRow row) {

@@ -15,7 +15,7 @@ class BannerServiceAbStatusTest {
             OffsetDateTime winnerAt) {
         return new BannerStatsRow(
                 id, "배너" + id, "HOME_HERO", "hero", id == 1 ? "A" : "B",
-                weight, impressions, clicks, active, winnerAt);
+                weight, impressions, clicks, active, winnerAt, "ko", null);
     }
 
     @Test

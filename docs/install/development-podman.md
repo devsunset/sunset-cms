@@ -70,7 +70,7 @@ full-setup(`full-setup.sh` / `full-setup.bat`)은 **초기화 설치**입니다.
 4. `down -v`로 컨테이너·볼륨을 지우고, 남은 컨테이너/볼륨은 개별 삭제합니다. 그래도 남으면 새 비밀값을 만들지 않고 종료 코드 10으로 중단합니다 (`.env`도 삭제하지 않으므로 볼륨과 비밀값 쌍이 깨지지 않습니다).
 5. `.env`와 `initial-admin.txt`를 삭제한 뒤 비밀값을 전부 새로 생성하고 전체 스택을 기동해 헬스체크와 최초 관리자 확인까지 수행합니다.
 
-보존되는 설정: `.env`의 비비밀 설정 중 허용목록(`POSTGRES_USER`, `CMS_BOOTSTRAP_ADMIN_USERID`, 포트 재정의 `*_PORT`, `IMAGE_TAG`, `SPRING_PROFILES_ACTIVE`, `STORAGE_CLOUD_BUCKET`, `AUTH_URL`)만 새 `.env`로 이어집니다. 비밀값과 허용목록 밖 키는 버려집니다. 보존한 포트는 헬스체크와 완료 안내 주소에도 반영됩니다.
+보존되는 설정: `.env`의 비비밀 설정 중 허용목록(`POSTGRES_USER`, `CMS_BOOTSTRAP_ADMIN_USERID`, 포트 재정의 `*_PORT`, `IMAGE_TAG`, `STORAGE_CLOUD_BUCKET`, `STORAGE_CLOUD_PUBLIC_ENDPOINT`, `CORS_ALLOWED_ORIGINS`, `AUTH_URL`, publish-proxy TLS 설정 `NGINX_TLS_CERT`/`NGINX_TLS_KEY`/`NGINX_TLS_CERT_DIR`/`NGINX_TLS_REDIRECT`/`NGINX_TLS_REDIRECT_PORT`/`NGINX_TRUSTED_PROXIES`)만 새 `.env`로 이어집니다. `SPRING_PROFILES_ACTIVE`는 보존하지 않습니다(full-setup은 로컬 프로필로 기동하는 개발용 설치입니다). 비밀값과 허용목록 밖 키는 버려집니다. 보존한 포트는 헬스체크와 완료 안내 주소에도 반영됩니다.
 
 삭제 계획만 보려면 `--dry-run`(Windows `-DryRun`)을 실행하세요. 아무것도 지우거나 만들지 않고 삭제 항목과 수행 단계만 출력합니다.
 

@@ -133,7 +133,7 @@ export function PlaygroundColorPopover({
               onChange(v);
             }
           }}
-          className="w-28 rounded border border-slate-200 px-2 py-1 font-mono text-xs outline-none focus:border-blue-500"
+          className="w-28 rounded border border-slate-200 px-2 py-1 font-mono text-xs outline-none focus:border-slate-500"
           spellCheck={false}
         />
       </div>
@@ -241,7 +241,7 @@ export function TablePicker({
               aria-label={`${r}행 ${c}열 선택`}
               className={
                 active
-                  ? 'h-5 w-5 rounded border border-blue-500 bg-blue-100'
+                  ? 'h-5 w-5 rounded border border-slate-500 bg-slate-100'
                   : 'h-5 w-5 rounded border border-slate-300 bg-white hover:bg-slate-100'
               }
               onMouseEnter={() => {

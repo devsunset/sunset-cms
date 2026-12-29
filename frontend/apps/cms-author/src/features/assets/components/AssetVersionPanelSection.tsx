@@ -119,6 +119,7 @@ export function AssetVersionPanelSection({
           assetId,
           filename: f.name,
           contentType: f.type || 'application/octet-stream',
+          fileSize: f.size,
           comment: 'upload',
         });
 

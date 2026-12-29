@@ -1,6 +1,7 @@
 package com.sunset.cms.author.site.banner.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sunset.cms.author.site.banner.dto.request.BannerUpsertRequest;
 import java.util.List;
@@ -37,14 +38,35 @@ class BannerServiceNormalizeTest {
     }
 
     @Test
-    void normalizeDropsInvalidTargetingAndHalfAb() {
-        var normalized = BannerService.normalize(request(
-                " ", Map.of("visitor", "VIP", "hourFrom", 25), "hero-test", null, 150));
+    void normalizeCanonicalizesRegionLocale() {
+        // ko-KR은 DB 체크(^[a-z]{2}(-[A-Z]{2})?$)를 통과하는 형태로 저장돼야 한다.
+        assertThat(BannerService.normalize(request("ko-kr", null, null, null, null)).locale())
+                .isEqualTo("ko-KR");
+        assertThat(BannerService.normalize(request("ko-KR", null, null, null, null)).locale())
+                .isEqualTo("ko-KR");
+    }
 
-        assertThat(normalized.locale()).isNull();
-        assertThat(normalized.targeting()).isNull();
-        assertThat(normalized.abGroup()).isNull();
-        assertThat(normalized.abVariant()).isNull();
-        assertThat(normalized.abWeight()).isEqualTo(100);
+    @Test
+    void normalizeRejectsInvalidTargetingInsteadOfDropping() {
+        // 잘못된 타게팅을 조용히 버리면 전체 노출 배너가 되므로 거부한다.
+        assertThatThrownBy(() -> BannerService.normalize(request(
+                " ", Map.of("visitor", "VIP"), null, null, null)))
+                .isInstanceOf(com.sunset.cms.common.exception.BusinessException.class);
+        assertThatThrownBy(() -> BannerService.normalize(request(
+                null, Map.of("hourFrom", 25), null, null, null)))
+                .isInstanceOf(com.sunset.cms.common.exception.BusinessException.class);
+        assertThatThrownBy(() -> BannerService.normalize(request(
+                null, Map.of("hourFrom", "9"), null, null, null)))
+                .isInstanceOf(com.sunset.cms.common.exception.BusinessException.class);
+        assertThatThrownBy(() -> BannerService.normalize(request(
+                null, Map.of("weekdays", List.of(1, 9)), null, null, null)))
+                .isInstanceOf(com.sunset.cms.common.exception.BusinessException.class);
+    }
+
+    @Test
+    void normalizeRejectsHalfAbPair() {
+        assertThatThrownBy(() -> BannerService.normalize(request(
+                null, null, "hero-test", null, 150)))
+                .isInstanceOf(com.sunset.cms.common.exception.BusinessException.class);
     }
 }

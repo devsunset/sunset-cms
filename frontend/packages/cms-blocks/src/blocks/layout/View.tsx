@@ -1,7 +1,7 @@
 'use client';
 
 import { CmsBlockView } from '../../dynamic';
-import type { BlockViewProps, LayoutRowData } from '../../types';
+import type { BlockViewProps, LayoutRowData, StudioBlock } from '../../types';
 
 import { cn } from '@sunset/ui';
 
@@ -18,32 +18,38 @@ const RATIO_GRID: Record<LayoutRowData['ratio'], string> = {
   '2:1': 'grid-cols-1 md:grid-cols-[2fr_1fr]',
 };
 
-function interleaveColumns(columns: LayoutRowData['columns']) {
-  const { left, right } = columns;
-  const out: Array<(typeof left)[number]> = [];
-  const max = Math.max(left.length, right.length);
-  for (let i = 0; i < max; i += 1) {
-    const l = left.at(i);
-    const r = right.at(i);
-    if (l) out.push(l);
-    if (r) out.push(r);
-  }
-  return out;
-}
-
-export function LayoutRowBlockView({ blockId, data }: BlockViewProps<LayoutRowData>) {
-  const children = interleaveColumns(data.columns);
+function LayoutColumn({
+  blocks,
+  gap,
+}: Readonly<{ blocks: readonly StudioBlock[]; gap: string }>) {
   return (
-    <section
-      className={cn('grid min-w-0', GAP_CLASS[data.gap], RATIO_GRID[data.ratio])}
-      data-studio-block-id={blockId}
-      aria-label="행 레이아웃"
-    >
-      {children.map((child) => (
+    <div className={cn('flex min-w-0 flex-col', gap)}>
+      {blocks.map((child) => (
         <div key={child.id} className="min-w-0">
           <CmsBlockView block={child} />
         </div>
       ))}
+    </div>
+  );
+}
+
+export function LayoutRowBlockView({
+  blockId,
+  data,
+}: BlockViewProps<LayoutRowData>) {
+  // 좌/우 열을 열 단위로 쌓는다(개수가 달라도 오른쪽 블록이 왼쪽 열로 넘어가지 않는다).
+  return (
+    <section
+      className={cn(
+        'grid min-w-0',
+        GAP_CLASS[data.gap],
+        RATIO_GRID[data.ratio],
+      )}
+      data-studio-block-id={blockId}
+      aria-label="행 레이아웃"
+    >
+      <LayoutColumn blocks={data.columns.left} gap={GAP_CLASS[data.gap]} />
+      <LayoutColumn blocks={data.columns.right} gap={GAP_CLASS[data.gap]} />
     </section>
   );
 }

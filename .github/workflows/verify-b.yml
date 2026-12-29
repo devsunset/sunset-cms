@@ -5,9 +5,11 @@ name: Verify B (full-screen actions on real stack)
 # 붙여 Playwright로 실행하고 클릭 결과를 분류한다.
 # 값은 전부 CI 전용 더미다. 실제 비밀값을 넣지 말 것.
 
-# main 통합 후에는 수동 실행(workflow_dispatch)으로만 돌린다.
+# 수동 실행 + 주 1회 정기 실행으로 화면 회귀를 놓치지 않는다.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '0 18 * * 0'
 
 permissions:
   contents: read

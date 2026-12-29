@@ -49,6 +49,18 @@ export function resolveInitialSkin(
   return 'dark';
 }
 
+/** 스킨 변경 이벤트: 헤더 아이콘·개인 설정이 계정 저장 스킨 적용을 즉시 따라간다. */
+export const SKIN_CHANGE_EVENT = 'cms-admin-skin-change';
+
+export function onSkinChange(listener: (skin: AdminSkin) => void): () => void {
+  const handler = (event: Event) => {
+    const detail = (event as CustomEvent<unknown>).detail;
+    listener(isAdminSkin(detail) ? detail : currentSkin());
+  };
+  window.addEventListener(SKIN_CHANGE_EVENT, handler);
+  return () => window.removeEventListener(SKIN_CHANGE_EVENT, handler);
+}
+
 /** 스킨을 문서에 실제 적용하고 캐시한다. 적용된 스킨을 반환한다. */
 export function applySkin(skin: AdminSkin): AdminSkin {
   const root = document.documentElement;
@@ -65,6 +77,7 @@ export function applySkin(skin: AdminSkin): AdminSkin {
   } catch {
     // 저장 실패(프라이빗 모드 등) 시에도 화면 적용은 유지한다.
   }
+  window.dispatchEvent(new CustomEvent(SKIN_CHANGE_EVENT, { detail: skin }));
   return skin;
 }
 

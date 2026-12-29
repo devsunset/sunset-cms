@@ -41,6 +41,8 @@ export type ParsedBindingParams = Readonly<{
   showSearch: boolean;
   sections: readonly string[] | null;
   features: readonly BindingFeature[];
+  /** binding_params에 features 키가 명시됐는지. 빈 배열이면 기본 기능을 되살리지 않는다. */
+  featuresConfigured: boolean;
   stats: readonly BindingStat[];
   quickLinks: readonly BindingLink[];
 }>;
@@ -56,8 +58,8 @@ function str(record: Record<string, unknown>, key: string): string {
 
 /** 내부 경로·http(s)·mailto·tel만 허용한다(프로토콜 상대 주소 차단). */
 export function safeBindingHref(href: string): string {
-  const value = href.trim();
-  if (!value || value.startsWith('//') || value.startsWith('/\\')) return '';
+  const value = href.trim().replace(/[\u0000-\u0020]/g, '');
+  if (!value || value.includes('\\') || value.startsWith('//')) return '';
   if (value.startsWith('/') || value.startsWith('#')) return value;
   return /^(https?:\/\/|mailto:|tel:)/i.test(value) ? value : '';
 }
@@ -140,8 +142,9 @@ export function parseBindingParams(
     listStyle: parseListStyle(root.listStyle),
     pageSize: parsePageSize(root.pageSize),
     showSearch: root.showSearch !== false,
-    sections: sections && sections.length > 0 ? sections : null,
+    sections,
     features: parseFeatures(root.features),
+    featuresConfigured: Array.isArray(root.features),
     stats: parseStats(root.stats),
     quickLinks: parseQuickLinks(root.quickLinks),
   };

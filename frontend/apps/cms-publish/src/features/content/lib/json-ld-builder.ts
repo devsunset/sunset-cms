@@ -45,6 +45,12 @@ export type JsonLdBuildInput = Readonly<{
   geo?: Record<string, unknown>;
   /** metadata.page.structuredData */
   structuredData?: Record<string, unknown>;
+  /** 본문 소제목. geo.howToSteps가 없을 때 HowTo 단계 폴백(관리자 미리보기와 동일). */
+  headings?: readonly string[];
+  publisherName?: string;
+  keywords?: readonly string[];
+  inLanguage?: string;
+  articleSection?: string;
 }>;
 
 const SCHEMA_TYPES: readonly JsonLdSchemaType[] = [
@@ -56,7 +62,7 @@ const SCHEMA_TYPES: readonly JsonLdSchemaType[] = [
 
 const CONTENT_TYPE_MAP: Readonly<Record<string, JsonLdSchemaType>> = {
   article: 'Article',
-  guide: 'Article',
+  guide: 'HowTo',
   insight: 'Article',
   news: 'NewsArticle',
   newsarticle: 'NewsArticle',
@@ -233,7 +239,25 @@ function buildArticleNode(
     ...(authorName.length > 0
       ? { author: { '@type': 'Person', name: authorName } }
       : {}),
+    ...(input.publisherName?.trim()
+      ? {
+          publisher: {
+            '@type': 'Organization',
+            name: input.publisherName.trim(),
+          },
+        }
+      : {}),
+    ...(input.keywords && input.keywords.length > 0
+      ? { keywords: input.keywords.join(', ') }
+      : {}),
+    ...(input.inLanguage?.trim()
+      ? { inLanguage: input.inLanguage.trim() }
+      : {}),
+    ...(input.articleSection?.trim()
+      ? { articleSection: input.articleSection.trim() }
+      : {}),
     mainEntityOfPage: { '@type': 'WebPage', '@id': input.url },
+    url: input.url,
   };
 }
 
@@ -329,7 +353,15 @@ export function buildContentJsonLd(input: JsonLdBuildInput): JsonLdBuildResult {
       });
     }
   } else if (selected === 'HowTo') {
-    mainNode = buildHowToNode(input, parseHowToSteps(input.geo), warnings);
+    const steps = parseHowToSteps(input.geo);
+    const effectiveSteps =
+      steps.length > 0
+        ? steps
+        : (input.headings ?? [])
+            .map((h) => h.trim())
+            .filter((h) => h.length > 0)
+            .map((h) => ({ name: h, text: h }));
+    mainNode = buildHowToNode(input, effectiveSteps, warnings);
     if (mainNode == null) {
       warnings.push({
         code: 'HOWTO_FALLBACK_ARTICLE',

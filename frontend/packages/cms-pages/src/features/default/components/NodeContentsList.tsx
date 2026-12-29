@@ -1,9 +1,9 @@
 import Link from 'next/link';
 
 import type { ListStyle } from '../../../lib/binding-params';
-import { buildPathPrefixContentHref } from '../../../lib/build-path-prefix-content-href';
 import { formatPublicDate } from '../../../lib/format-public-date';
 import { withPublicPathSuffix } from '../../../lib/public-path-suffix';
+import { buildPublishedContentListHref } from '../../../lib/published-content-href';
 import { ListPagination } from '../../shared/components/ListPagination';
 import type { DefaultContentItem } from '../types/default.types';
 
@@ -43,7 +43,7 @@ function ArticleRows({ path, title, contents }: ListProps) {
         return (
           <li key={item.id} className="border-border border-b">
             <Link
-              href={buildPathPrefixContentHref(path, item.slug)}
+              href={buildPublishedContentListHref({ ...item, siteNodePath: item.siteNodePath ?? path })}
               className="group flex items-start gap-5 py-6 sm:gap-8"
             >
               <span className="min-w-0 flex-1">
@@ -124,7 +124,7 @@ function BoardRows({
               </td>
               <td className="min-w-0 py-1 pr-4">
                 <Link
-                  href={buildPathPrefixContentHref(path, item.slug)}
+                  href={buildPublishedContentListHref({ ...item, siteNodePath: item.siteNodePath ?? path })}
                   className="text-foreground inline-flex min-h-11 items-center text-[15px] font-medium break-keep hover:underline hover:underline-offset-4"
                   title={item.title}
                 >
@@ -151,7 +151,7 @@ function CardGrid({ path, title, contents }: ListProps) {
         return (
           <li key={item.id} className="min-w-0">
             <Link
-              href={buildPathPrefixContentHref(path, item.slug)}
+              href={buildPublishedContentListHref({ ...item, siteNodePath: item.siteNodePath ?? path })}
               className="group block"
             >
               {item.ogImage ? (
@@ -206,7 +206,7 @@ function GalleryGrid({ path, title, contents }: ListProps) {
       {contents.map((item) => (
         <li key={item.id} className="min-w-0">
           <Link
-            href={buildPathPrefixContentHref(path, item.slug)}
+            href={buildPublishedContentListHref({ ...item, siteNodePath: item.siteNodePath ?? path })}
             className="group block"
           >
             {item.ogImage ? (
@@ -274,6 +274,31 @@ export function NodeContentsList(props: ListProps) {
         return <ArticleRows {...props} />;
     }
   })();
+  const emptyState =
+    total > 0 ? (
+      <div className="border-border border-b px-6 py-16 text-center">
+        <p className="text-muted-foreground">
+          이 페이지에는 콘텐츠가 없습니다. 전체 {total}건 중 다른 페이지를
+          확인하세요.
+        </p>
+        <ListPagination
+          basePath={path}
+          page={page}
+          pageSize={pageSize}
+          total={total}
+        />
+      </div>
+    ) : (
+      <div className="border-border border-b px-6 py-16 text-center">
+        <p className="text-muted-foreground">아직 게시된 콘텐츠가 없습니다.</p>
+        <Link
+          href="/"
+          className="border-input text-foreground hover:border-foreground mt-5 inline-flex h-11 items-center justify-center rounded-full border px-5 text-sm font-medium transition-colors"
+        >
+          홈으로 이동
+        </Link>
+      </div>
+    );
   return (
     <section className="w-full">
       {hideHeader ? null : (
@@ -345,17 +370,7 @@ export function NodeContentsList(props: ListProps) {
           />
         </>
       ) : (
-        <div className="border-border border-b px-6 py-16 text-center">
-          <p className="text-muted-foreground">
-            아직 게시된 콘텐츠가 없습니다.
-          </p>
-          <Link
-            href="/"
-            className="border-input text-foreground hover:border-foreground mt-5 inline-flex h-11 items-center justify-center rounded-full border px-5 text-sm font-medium transition-colors"
-          >
-            홈으로 이동
-          </Link>
-        </div>
+        emptyState
       )}
     </section>
   );

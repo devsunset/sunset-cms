@@ -24,7 +24,7 @@
 
 ## 2. 백엔드 (Gradle)
 
-버전 근거: `backend/gradle.properties`의 Spring Boot 4.2.1 BOM이 대부분의 버전을 관리하고, 일부만 모듈 `build.gradle`에 고정돼 있다. Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
+버전 근거: `backend/gradle.properties`의 Spring Boot 4.2.1 BOM이 대부분의 버전을 관리하고, 일부만 모듈 `build.gradle`에 고정돼 있다. Gradle Wrapper는 9.9.4 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 
 ### 2.1 직접 의존성
 
@@ -39,11 +39,11 @@
 | Elasticsearch Java Client + REST client | infra/worker | 9.6.0 고정 | Apache-2.0 | 서버 라이선스와 별개(4절) |
 | springdoc-openapi (Swagger UI 포함) | infra/author/publish | 3.3.1 고정 | Apache-2.0 | Swagger UI 자산 포함 |
 | Apache POI poi-ooxml | author | 6.0.1 고정 | Apache-2.0 | 전이로 XMLBeans 등 Apache-2.0 |
-| TwelveMonkeys imageio-webp | author | 3.12.0 고정 | BSD-3-Clause | jar에 라이선스 본문이 없을 수 있어 고지 파일에 본문 포함 필요 |
-| webp4j-core | author | 2.1.1 고정 | MIT (동봉 libwebp는 BSD-3-Clause+특허 허락) | 네이티브 바이너리 동봉. 2.3절 참조 |
+| TwelveMonkeys imageio-webp | author | 3.15.3 고정 | BSD-3-Clause | jar에 라이선스 본문이 없을 수 있어 고지 파일에 본문 포함 필요 |
+| webp4j-core | author | 2.5.0 고정 | MIT (동봉 libwebp는 BSD-3-Clause+특허 허락) | 네이티브 바이너리 동봉. 2.3절 참조 |
 | logstash-logback-encoder | author/publish/worker | 9.0 고정 | Apache-2.0 (+일부 MIT) | |
 | OWASP Java Encoder | infra | 1.6.0 고정 | BSD-3-Clause | |
-| jsoup | infra | 1.22.1 고정 | MIT | |
+| jsoup | infra | 1.24.1 고정 | MIT | |
 | Quartz (spring-boot-starter-quartz 경유) | worker | BOM | Apache-2.0 | |
 | Lombok | 전 모듈 | BOM | MIT | compileOnly. 산출물에 포함되지 않음 |
 | Jakarta Servlet API | common | BOM | EPL-2.0 / GPL-2.0-with-Classpath-Exception | compileOnly |
@@ -66,12 +66,12 @@
 
 ### 2.3 저장소에 직접 동봉된 제3자 바이너리
 
-- `backend/cms-api-author/src/main/resources/rendition-bin/`에 libwebp 1.6.0의 플랫폼별 정적 라이브러리·헤더가 들어 있다. libwebp는 BSD-3-Clause + 특허 허락(PATENTS)이다. 재배포 시 저작권 고지와 라이선스 본문 동봉이 필요하다. 현재 이 디렉터리에 LICENSE/COPYING 파일이 있는지 **미확인**이므로 릴리스 전 확인할 것.
+- `backend/cms-api-author/src/main/resources/rendition-bin/`에는 현재 `README.md`만 있고 libwebp 바이너리·헤더·LICENSE/COPYING/PATENTS 파일은 없다. WebP 인코딩은 webp4j(JNI)가 담당하며, 동봉 libwebp 고지는 `THIRD-PARTY-NOTICES.md`에 포함한다.
 - cwebp/ffmpeg는 외부 바이너리를 경로로 지정해 쓰는 구조다 (`CMS_ASSETS_RENDITION_INTERNAL_*`). ffmpeg를 함께 납품하면 빌드 구성에 따라 LGPL-2.1+ 또는 GPL이 되므로, **납품물에 ffmpeg를 넣지 않는 것이 원칙**이다. 고객이 직접 설치한 경우 그 라이선스는 고객 책임임을 계약에 명시할 것.
 
 ## 3. 프론트엔드 (npm)
 
-근거: `frontend/package-lock.json` (lockfileVersion 3, 항목 716개, 워크스페이스 내부 패키지 포함). 라이선스 필드 집계 결과:
+근거: `frontend/package-lock.json` (lockfileVersion 3, 항목 707개(런타임 146 + 개발 561), 워크스페이스 내부 패키지 포함). 라이선스 필드 집계 결과:
 
 | 구분 | 항목 수 | 라이선스 분포 |
 |------|---------|---------------|
@@ -95,10 +95,10 @@
 | date-fns, react-day-picker | ^4.4.0, ^10.0.3 | MIT |
 | @dnd-kit/*, @atlaskit/pragmatic-drag-and-drop, @floating-ui/react | 6.3.1 등 | MIT / Apache-2.0(Atlassian) |
 | Radix UI, class-variance-authority, clsx, tailwind-merge | packages/ui | MIT / Apache-2.0(CVA) |
-| lucide-react | 0.454.0 | ISC |
-| sanitize-html (+htmlparser2 계열) | ^2.17.2 | MIT / BSD-2-Clause 계열 |
+| lucide-react | ^1.96.0 | ISC |
+| sanitize-html (+htmlparser2 계열) | ^2.19.0 | MIT / BSD-2-Clause 계열 |
 | diff-match-patch | 1.0.5 | Apache-2.0 |
-| react-colorful | ^5.6.1 | MIT |
+| react-colorful | ^5.9.0 | MIT |
 
 ### 3.2 주의 항목
 
@@ -132,7 +132,7 @@
 - [ ] Gradle 의존성 잠금(lockfile) 도입으로 전이 의존성 버전 고정.
 - [ ] Redis 처리 결정: Valkey 교체 / Redis 8 AGPL / 상용 라이선스 / 법률 검토 후 현행 유지 중 택일.
 - [ ] Elasticsearch ELv2와 Silo AGPL의 사용 형태에 대한 법률 검토 기록.
-- [ ] `rendition-bin` libwebp 고지 파일 동봉 여부 확인.
+- [x] `rendition-bin`에 바이너리 없음 확인, libwebp 고지는 `THIRD-PARTY-NOTICES.md`에 포함.
 - [ ] 계약서에 고객이 직접 설치하는 외부 바이너리(ffmpeg 등)와 관리형 서비스(Helm 배포 시)의 라이선스 책임 범위 명시.
 - [ ] 상표 검토: 제품명 "SUNSET CMS", 타사 상표(MinIO, Elasticsearch, Redis 등) 표기 방식. 호환성 설명 목적의 지명 사용 범위를 정할 것.
 
@@ -140,7 +140,7 @@
 
 - 백엔드 전이 의존성 전수 목록과 각 라이선스 (SBOM 미생성).
 - 납품 이미지에 실제로 들어가는 npm 패키지 목록 (플랫폼 선택적 패키지 포함 여부).
-- `rendition-bin` 내 libwebp LICENSE/COPYING 동봉 여부.
+- webp4j 동봉 libwebp 고지 본문은 `THIRD-PARTY-NOTICES.md` 참조.
 - Inter 폰트 라이선스 본문과 빌드 시 다운로드 조건.
 - jsesc 0.5.0의 라이선스 (잠금 파일 미표기).
 - Redis/Elasticsearch/Silo 사용 형태에 대한 법률 판단 (자문 필요).

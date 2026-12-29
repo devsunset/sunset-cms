@@ -18,7 +18,8 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     const isProd = process.env.NODE_ENV === 'production';
-    const cspMode = process.env.CSP_MODE ?? 'report-only'; // 'enforce' | 'report-only'
+    // 운영 기본은 enforce. 개발에서만 report-only로 둔다(CSP_MODE로 재정의 가능).
+    const cspMode = process.env.CSP_MODE ?? (isProd ? 'enforce' : 'report-only');
     const cspReportTo = process.env.CSP_REPORT_TO; // optional
 
     const cspReportOnly = [
@@ -27,9 +28,11 @@ const nextConfig: NextConfig = {
       "frame-ancestors 'none'",
       "object-src 'none'",
       "img-src 'self' data: blob: https: http://localhost:* http://127.0.0.1:*",
-      "style-src 'self' 'unsafe-inline'",
-      "font-src 'self' data:",
-      "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
+      "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+      "font-src 'self' data: https://cdn.jsdelivr.net",
+      isProd
+        ? "script-src 'self' 'unsafe-inline'"
+        : "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
       "connect-src 'self' https: http://localhost:* http://127.0.0.1:*",
     ].join('; ');
 

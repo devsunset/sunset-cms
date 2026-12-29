@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { forwardedForHeader } from '@/shared/server/client-ip';
 import { getPublishApiOrigin } from '@/shared/server/publish-api-origin';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,7 @@ export async function POST(
       `${getPublishApiOrigin()}/api/site/banners/${id}/events`,
       {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', ...forwardedForHeader(req) },
         body,
         cache: 'no-store',
       },

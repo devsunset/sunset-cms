@@ -134,7 +134,10 @@ export function SimpleBlockContent({
       if (rows.length === 0) return null;
       // 행마다 셀 수가 달라도 열이 어긋나지 않게 가장 긴 행 기준으로 맞춘다.
       const colCount = Math.max(...rows.map((r) => r.length));
-      const normalized = rows.map((r) => [...r, ...Array<string>(colCount - r.length).fill('')]);
+      const normalized = rows.map((r) => [
+        ...r,
+        ...Array<string>(colCount - r.length).fill(''),
+      ]);
       const [head, ...body] = normalized;
       return (
         <figure className="space-y-3">
@@ -229,11 +232,12 @@ export function SimpleBlockContent({
             className="text-2xl leading-snug font-semibold tracking-tight break-keep text-white sm:text-[28px]"
           />
           {(data.text ?? '').trim().length > 0 ? (
-            <p className="mt-3 max-w-xl text-[15px] leading-relaxed break-keep text-white/70">
+            <p className="mt-3 max-w-xl text-[15px] leading-relaxed break-keep whitespace-pre-line text-white/70">
               {data.text}
             </p>
           ) : null}
-          {safeHref(data.href ?? '') != null && (data.label ?? '').trim().length > 0 ? (
+          {safeHref(data.href ?? '') != null &&
+          (data.label ?? '').trim().length > 0 ? (
             <div className="mt-6">
               <LinkButton
                 href={data.href ?? ''}
@@ -254,11 +258,12 @@ export function SimpleBlockContent({
         <article className="border-border bg-card flex h-full flex-col rounded-xl border p-6">
           <Title text={data.title ?? ''} />
           {(data.text ?? '').trim().length > 0 ? (
-            <p className="text-muted-foreground mt-2 flex-1 text-sm leading-relaxed break-keep">
+            <p className="text-muted-foreground mt-2 flex-1 text-sm leading-relaxed break-keep whitespace-pre-line">
               {data.text}
             </p>
           ) : null}
-          {safeHref(data.href ?? '') != null && (data.label ?? '').trim().length > 0 ? (
+          {safeHref(data.href ?? '') != null &&
+          (data.label ?? '').trim().length > 0 ? (
             <div className="mt-4">
               <LinkButton
                 href={data.href ?? ''}
@@ -383,9 +388,11 @@ export function SimpleBlockContent({
       // 안내/공지/주의가 서로 다르게 보여야 한다(선택값이 화면에 반영).
       let tone = 'border-l-foreground/30 bg-muted/50';
       if (data.tone === 'notice') {
-        tone = 'border-l-[hsl(var(--sunset-amber))] bg-[hsl(var(--sunset-amber)/0.08)]';
+        tone =
+          'border-l-[hsl(var(--sunset-amber))] bg-[hsl(var(--sunset-amber)/0.08)]';
       } else if (data.tone === 'warning') {
-        tone = 'border-l-4 border-l-[hsl(var(--sunset-amber))] bg-[hsl(var(--sunset-amber)/0.16)]';
+        tone =
+          'border-l-4 border-l-[hsl(var(--sunset-amber))] bg-[hsl(var(--sunset-amber)/0.16)]';
       }
       return (
         <section className={`rounded-r-xl border-l-2 px-5 py-5 ${tone}`}>
@@ -394,11 +401,12 @@ export function SimpleBlockContent({
             className="text-foreground text-base font-semibold tracking-tight"
           />
           {(data.text ?? '').trim().length > 0 ? (
-            <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed break-keep">
+            <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed break-keep whitespace-pre-line">
               {data.text}
             </p>
           ) : null}
-          {safeHref(data.href ?? '') != null && (data.label ?? '').trim().length > 0 ? (
+          {safeHref(data.href ?? '') != null &&
+          (data.label ?? '').trim().length > 0 ? (
             <div className="mt-2">
               <LinkButton
                 href={data.href ?? ''}

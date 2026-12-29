@@ -56,6 +56,14 @@ public class AssetCreateService {
         String sanitizedFileKey = AssetSupport.sanitizeFileKey(request.fileKey());
         String resolvedGroupCode = resolveGroupCodeForCreate(tenant, request.groupCode());
         validateUploadedObjectForCreate(sanitizedFileKey, resolvedGroupCode);
+        // 선언값이 아니라 실제 바이트로 크기·형식을 검증하고 실측 크기를 저장한다.
+        byte[] actualBytes = objectStorage.getObjectBytes(sanitizedFileKey);
+        if (!AssetUploadPolicy.isFileSizeAllowed(normalizedMime, actualBytes.length)
+                || !AssetUploadPolicy.matchesMagic(normalizedMime, actualBytes)
+                || !AssetUploadPolicy.isExtensionAllowed(normalizedMime, request.originalName())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "업로드된 파일 내용·크기·확장자가 선언한 형식과 일치하지 않습니다.");
+        }
+        size = actualBytes.length;
 
         List<String> tags = request.tags() != null ? request.tags() : List.of();
         LocalDate uploadedDateObj = resolveUploadedDateForCreate(request.uploadedDate());

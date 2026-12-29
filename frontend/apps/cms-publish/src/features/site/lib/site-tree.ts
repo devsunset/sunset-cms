@@ -1,4 +1,4 @@
-import { withPublicPathSuffix } from '@sunset/cms-pages';
+import { stripPublicPathSuffix, withPublicPathSuffix } from '@sunset/cms-pages';
 
 /** GET /api/content/contents/modules/tree 노드(평면 목록). */
 export type SiteTreeNode = Readonly<{
@@ -79,9 +79,10 @@ export function buildSiteMenuTree(
       href,
       path: normalizeNodePath(node.path),
       external,
-      // 메가메뉴는 3단계까지만 펼친다(그 아래는 LNB·목록이 담당).
+      // 전체 깊이를 유지한다(메가/LNB/사이트맵/푸터가 같은 트리를 쓴다).
+      // 순환 데이터 방어용 상한만 둔다.
       children:
-        depth >= 3
+        depth >= 10
           ? []
           : sortNodes(byParent.get(node.id) ?? []).map((child) =>
               build(child, depth + 1),
@@ -103,9 +104,7 @@ export function findCurrentSection(
   tree: readonly SiteMenuNode[],
   pathname: string,
 ): SiteMenuNode | null {
-  const current = normalizeNodePath(
-    pathname.endsWith('.html') ? pathname.slice(0, -'.html'.length) : pathname,
-  );
+  const current = normalizeNodePath(stripPublicPathSuffix(pathname));
   if (!current) return null;
   return (
     tree.find(
@@ -121,9 +120,7 @@ export function findMenuTrail(
   tree: readonly SiteMenuNode[],
   pathname: string,
 ): SiteMenuNode[] {
-  const current = normalizeNodePath(
-    pathname.endsWith('.html') ? pathname.slice(0, -'.html'.length) : pathname,
-  );
+  const current = normalizeNodePath(stripPublicPathSuffix(pathname));
   if (!current) return [];
   const trail: SiteMenuNode[] = [];
   let level: readonly SiteMenuNode[] = tree;

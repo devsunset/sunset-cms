@@ -28,4 +28,19 @@ public interface BannerMapper {
 
     /** 배너별 노출·클릭 집계. 이벤트가 없는 배너도 0으로 포함한다. */
     List<BannerStatsRow> selectBannerStats();
+
+    /**
+     * 승자가 적용된 A/B 세그먼트(placement+그룹+언어+타게팅)를 초기화한다.
+     * 가중치를 균등(50)으로 되돌리고 승자 표시를 지운다. 초기화한 행 수 반환.
+     */
+    int resetAbWinnerSegment(@Param("placementCode") String placementCode,
+                             @Param("abGroup") String abGroup,
+                             @Param("localeLang") String localeLang,
+                             @Param("targeting") java.util.Map<String, Object> targeting);
+
+    /** A/B 세그먼트의 과거 노출·클릭 이벤트를 지워 재판정을 처음부터 시작한다. */
+    int deleteAbSegmentEvents(@Param("placementCode") String placementCode,
+                              @Param("abGroup") String abGroup,
+                              @Param("localeLang") String localeLang,
+                              @Param("targeting") java.util.Map<String, Object> targeting);
 }

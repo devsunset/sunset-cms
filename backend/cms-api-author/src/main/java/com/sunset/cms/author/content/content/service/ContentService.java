@@ -94,12 +94,13 @@ public class ContentService {
         ContentWorkflowService.assertExpiresAtInFuture(request.expiresAt());
         Long resolvedContentTypeId = resolveContentTypeIdForCreate(request);
         validateContentTypeForCreate(resolvedContentTypeId);
+        Map<String, Object> createMetadata = applyTemplateRenderMeta(request.metadata(), resolvedContentTypeId, true);
         Long createdId;
         try {
             createdId = insertContentAndGetId(
                     request.title(),
                     slug,
-                    request.metadata(),
+                    createMetadata,
                     authorId,
                     request.siteNodeId(),
                     resolvedContentTypeId,
@@ -112,7 +113,7 @@ public class ContentService {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "콘텐츠 생성 결과를 반환받지 못했습니다.");
         }
         // master 콘텐츠와 별도로 revision 스냅샷을 즉시 생성해 이력/결재 워크플로 기반을 만든다.
-        Map<String, Object> initialRevisionMeta = slugCacheSupport.revisionMetadataWithContentType(request.metadata(), resolvedContentTypeId);
+        Map<String, Object> initialRevisionMeta = slugCacheSupport.revisionMetadataWithContentType(createMetadata, resolvedContentTypeId);
         ContentRevisionRow initial = contentMapper.insertRevisionAndReturn(new ContentRevisionWriteRequest(
                 createdId,
                 request.title(),
@@ -127,6 +128,48 @@ public class ContentService {
         ));
         contentMapper.setActiveRevisionId(createdId, initial.id());
         return self.findById(createdId);
+    }
+
+    /**
+     * 기본 템플릿(tpl-*) 선택을 공개 렌더 유형(metadata.page.meta.contentType/layout)과 연결한다.
+     * 템플릿을 새로 고른 경우(force)에는 렌더 유형을 템플릿 기준으로 맞추고,
+     * 그 외에는 비어 있을 때만 채워 운영자의 수동 선택을 존중한다.
+     */
+    private Map<String, Object> applyTemplateRenderMeta(
+            Map<String, Object> metadata, Long contentTypeId, boolean force) {
+        Map<String, Object> out = metadata == null ? new HashMap<>() : new HashMap<>(metadata);
+        if (contentTypeId == null) {
+            return out;
+        }
+        String code = contentTypesMapper.selectCodeById(contentTypeId);
+        String renderType = switch (code == null ? "" : code.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "tpl-article" -> "ARTICLE";
+            case "tpl-page" -> "PAGE";
+            case "tpl-notice" -> "NOTICE";
+            case "tpl-faq" -> "FAQ";
+            case "tpl-guide" -> "GUIDE";
+            default -> null;
+        };
+        if (renderType == null) {
+            return out;
+        }
+        Map<String, Object> page = out.get("page") instanceof Map<?, ?> rawPage
+                ? new HashMap<>((Map<String, Object>) rawPage) : new HashMap<>();
+        Map<String, Object> meta = page.get("meta") instanceof Map<?, ?> rawMeta
+                ? new HashMap<>((Map<String, Object>) rawMeta) : new HashMap<>();
+        Object current = meta.get("contentType");
+        boolean blank = !(current instanceof String text) || text.isBlank();
+        if (force || blank) {
+            meta.put("contentType", renderType);
+        }
+        Object layout = meta.get("layout");
+        if (!(layout instanceof String layoutText)
+                || !java.util.Set.of("narrow", "wide", "full").contains(layoutText.trim().toLowerCase(java.util.Locale.ROOT))) {
+            meta.put("layout", "PAGE".equals(renderType) ? "wide" : "narrow");
+        }
+        page.put("meta", meta);
+        out.put("page", page);
+        return out;
     }
 
     private void validateContentTypeForCreate(Long contentTypeId) {
@@ -240,6 +283,7 @@ public class ContentService {
     public ContentResponse update(Long id, ContentUpdateRequest request, String actorUserId) {
         ContentResponse existing = self.findById(id);
         ContentRevisionRow active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
+        assertRevisionEditable(id, active, request);
 
         // 부분 수정 정책: null 필드는 기존 스냅샷 값을 유지한다.
         String nextTitle = request.title() != null ? request.title() : active.title();
@@ -256,6 +300,9 @@ public class ContentService {
         if (nextContentTypeId != null) {
             validateContentTypeForCreate(nextContentTypeId);
             nextMetadata.put(ContentSupport.METADATA_KEY_CONTENT_TYPE_ID, nextContentTypeId);
+            boolean templateChanged = request.contentTypeId() != null
+                    && !request.contentTypeId().equals(existing.contentTypeId());
+            nextMetadata = applyTemplateRenderMeta(nextMetadata, nextContentTypeId, templateChanged);
         }
 
         Long effectiveSiteNodeId = request.siteNodeId() != null ? request.siteNodeId() : existing.siteNodeId();
@@ -268,6 +315,15 @@ public class ContentService {
         }
         contentMapper.updateRevisionSnapshot(new RevisionSnapshotUpdateRequest(
                 active.id(), nextTitle, nextSlug, nextMetadata, nextContentTypeId, actorUserId, nextExpiresAt));
+        // 발행 중 콘텐츠의 만료 설정·해제는 작업본만이 아니라 라이브 마스터에도 즉시 반영한다.
+        // 공개 조회·worker 만료 처리는 마스터 expires_at을 보므로, 작업본만 바꾸면 효력이 없다.
+        boolean expiryChangeRequested = request.expiresAt() != null
+                || Boolean.TRUE.equals(request.clearExpiresAt());
+        if (expiryChangeRequested && request.status() == null
+                && ContentSupport.SERVICE_PUBLISHED.equals(existing.serviceStatus())) {
+            contentMapper.updateMasterExpiresAt(id, nextExpiresAt);
+            slugCacheSupport.evictPublishCacheBySlug(existing.slug());
+        }
         contentMapper.updateMasterContentTypeId(id, nextContentTypeId);
         if (request.siteNodeId() != null) {
             contentMapper.updateMasterSiteNodeId(id, request.siteNodeId());
@@ -295,14 +351,41 @@ public class ContentService {
         ContentResponse existing = self.findById(id);
         ContentRevisionRow active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
         ContentSupport.assertSlugPresent(active.slug());
-        // 승인 대기 작업본을 상신자 본인이 직접 발행으로 우회하는 것을 막는다.
-        contentWorkflowService.assertNotSelfApprovalIfPending(active, actorUserId);
+        // 작성자·수정자·상신자 본인의 직접 발행 우회를 막는다(상신 여부와 무관).
+        contentWorkflowService.assertNotSelfPublish(id, active, actorUserId);
         ContentWorkflowService.assertExpiresAtInFuture(active.expiresAt());
         contentWorkflowService.mergeRevisionToMaster(id, active.id(), actorUserId, ContentSupport.SERVICE_PUBLISHED, ContentSupport.CONTENT_DEPLOY_EVENT_PUBLISHED);
         return self.findById(id);
     }
 
     /** 예약 발행 등록·변경. 지정 시각에 worker가 발행한다. */
+    /**
+     * 승인 대기·예약·발행 결재 진행 중 리비전의 제자리 수정을 막는다.
+     *
+     * <p>상신·예약·결재 신청 시점 스냅샷이 승인·실행 대상이므로, 그 사이 본문을
+     * 덮어쓰면 승인받지 않은 변경본이 발행된다. 상태 전이를 함께 보내는 요청
+     * (승인 발행·반려·취소 등)은 전이 자체가 목적이라 허용하되, 자기 승인 가드가
+     * 행위자를 별도로 검사한다.</p>
+     */
+    private void assertRevisionEditable(Long contentId, ContentRevisionRow active,
+                                        ContentUpdateRequest request) {
+        if (request.status() != null) {
+            return;
+        }
+        String workflow = active.workflowStatus();
+        if (ContentSupport.WORKFLOW_PENDING.equals(workflow)
+                || ContentSupport.WORKFLOW_SCHEDULED.equals(workflow)) {
+            throw new BusinessException(ErrorCode.CONTENT_WORKFLOW_TRANSITION_INVALID,
+                    "승인 대기 또는 예약 발행 중인 작업본은 수정할 수 없습니다. "
+                            + "먼저 반려하거나 예약을 취소한 뒤 수정하세요.");
+        }
+        if (contentMapper.countActiveDeployRequestsForRevision(contentId, active.id()) > 0) {
+            throw new BusinessException(ErrorCode.CONTENT_WORKFLOW_TRANSITION_INVALID,
+                    "발행 결재가 진행 중인 작업본은 수정할 수 없습니다. "
+                            + "결재가 끝나거나 신청이 취소된 뒤 수정하세요.");
+        }
+    }
+
     @Transactional
     @CachePut(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
     public ContentResponse schedule(Long id, LocalDateTime scheduledPublishAt, String actorUserId) {

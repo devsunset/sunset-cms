@@ -68,6 +68,9 @@ public interface DeployMapper {
 
     long countContentIds(@Param("ids") List<Long> ids);
 
+    /** 신청 시점 활성 작업 리비전 ID. 결재 대상 스냅샷 고정용이며 없으면 null. */
+    Long selectActiveRevisionIdByContentId(@Param("contentId") Long contentId);
+
     /** 발행 요청 항목에 넣을 제목·슬러그 스냅샷(cms_content 마스터 기준). */
     List<DeployContentTitleSlugRow> selectContentTitleSlugByIds(@Param("ids") List<Long> ids);
 

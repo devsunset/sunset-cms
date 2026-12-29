@@ -135,7 +135,14 @@ public final class CommonUtil {
         if (s == null) {
             return "";
         }
-        String t = s.replace("\"", "\"\"");
+        // 스프레드시트 수식 인젝션 방지: =, +, -, @, 탭/CR로 시작하는 셀은 작은따옴표로 무력화한다.
+        String guarded = s;
+        String stripped = guarded.stripLeading();
+        boolean numeric = stripped.matches("[+-]?\\d+(\\.\\d+)?");
+        if (!numeric && !stripped.isEmpty() && "=+-@\t\r".indexOf(stripped.charAt(0)) >= 0) {
+            guarded = "'" + guarded;
+        }
+        String t = guarded.replace("\"", "\"\"");
         if (t.contains(",") || t.contains("\n") || t.contains("\r") || t.contains("\"")) {
             return "\"" + t + "\"";
         }
@@ -184,8 +191,11 @@ public final class CommonUtil {
     /**
      * 목록 조회에서 page가 음수이면 0으로 보정.
      */
+    /** 페이지 상한. 오프셋 오버플로·과대 스캔을 막는다(0부터 시작). */
+    public static final int MAX_PAGE = 10_000;
+
     public static int normalizePage(int page) {
-        return Math.max(0, page);
+        return Math.min(MAX_PAGE, Math.max(0, page));
     }
 
     /**

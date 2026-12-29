@@ -13,6 +13,12 @@ cd /d "%~dp0"
 chcp 65001 >nul
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\full-setup.ps1" %*
 set "EXIT_CODE=%ERRORLEVEL%"
+echo %* | findstr /I /C:"-DryRun" >nul
+if "%EXIT_CODE%"=="0" if errorlevel 1 (
+  echo.
+  echo [full-setup] Done. Check the admin account and URLs printed above, then press any key to close.
+  pause
+)
 if "%EXIT_CODE%"=="9" (
   echo.
   echo [full-setup] Cancelled. Existing data was kept.

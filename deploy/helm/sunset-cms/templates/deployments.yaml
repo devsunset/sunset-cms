@@ -7,6 +7,9 @@
   "fe-publish" (dict "svc" .Values.services.fePublish "kind" "frontend" "health" "/api/health" "ready" "/api/health")
   "publish-proxy" (dict "svc" .Values.services.publishProxy "kind" "proxy" "health" "/nginx-health" "ready" "/nginx-health")
 -}}
+{{- /* Services with an HPA: replicas is omitted from the Deployment so
+       `helm upgrade` does not reset the HPA-managed count to values. */ -}}
+{{- $autoscaled := list "api-publish" "fe-publish" "publish-proxy" "fe-author" -}}
 {{- range $name, $def := $services }}
 ---
 apiVersion: apps/v1
@@ -17,7 +20,9 @@ metadata:
     {{- include "sunset.labels" $root | nindent 4 }}
     app.kubernetes.io/component: {{ $name }}
 spec:
+  {{- if not (and $root.Values.autoscaling.enabled (has $name $autoscaled)) }}
   replicas: {{ $def.svc.replicas }}
+  {{- end }}
   {{- if eq $name "worker" }}
   strategy:
     type: Recreate
@@ -31,15 +36,25 @@ spec:
       labels:
         {{- include "sunset.labels" $root | nindent 8 }}
         app.kubernetes.io/component: {{ $name }}
+      annotations:
+        # Roll pods when chart config changes (env comes from ConfigMap).
+        checksum/config: {{ include (print $root.Template.BasePath "/configmap.yaml") $root | sha256sum }}
+        {{- if and (eq $name "publish-proxy") $def.svc.tlsSecretName }}
+        # Certificate rotation: Reloader (if installed) rolls the proxy when
+        # the TLS Secret changes; otherwise bump tlsSecretVersion on rotation
+        # so this annotation changes and pods restart with the new cert.
+        secret.reloader.stakater.com/reload: {{ $def.svc.tlsSecretName | quote }}
+        checksum/tls-secret-version: {{ $def.svc.tlsSecretVersion | default "" | sha256sum }}
+        {{- end }}
     spec:
-      serviceAccountName: {{ $root.Values.serviceAccount.name | default (include "sunset.fullname" $root) }}
+      serviceAccountName: {{ include "sunset.serviceAccountName" $root }}
       automountServiceAccountToken: false
       {{- with $root.Values.image.pullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       {{- include "sunset.podSecurity" $root | nindent 6 }}
-      {{- if or (eq $name "fe-publish") (eq $name "publish-proxy") }}
+      {{- if has $name (list "api-publish" "fe-author" "fe-publish" "publish-proxy") }}
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
@@ -58,13 +73,13 @@ spec:
               containerPort: {{ $def.svc.port }}
             {{- if and (eq $name "publish-proxy") $def.svc.tlsSecretName }}
             - name: https
-              containerPort: 8443
+              containerPort: {{ $def.svc.tlsPort | default 8443 }}
             {{- end }}
           env:
+            {{- if eq $def.kind "backend" }}
             - name: SERVER_PORT
               value: {{ $def.svc.port | quote }}
-            {{- if eq $def.kind "backend" }}
-            {{- include "sunset.backendEnv" $root | nindent 12 }}
+            {{- include "sunset.backendEnv" (dict "root" $root "inline" false) | nindent 12 }}
             {{- if eq $name "api-author" }}
             - name: CMS_BOOTSTRAP_ADMIN_PASSWORD
               valueFrom:
@@ -74,24 +89,41 @@ spec:
                   optional: true
             {{- end }}
             {{- else if eq $name "fe-author" }}
+            - name: PORT
+              value: {{ $def.svc.port | quote }}
             - name: AUTHOR_API_URL
-              value: http://{{ include "sunset.fullname" $root }}-api-author:8081
+              value: http://{{ include "sunset.fullname" $root }}-api-author:{{ $root.Values.services.apiAuthor.port }}
             - name: AUTH_URL
               valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" $root }}-config, key: AUTH_URL } }
             - name: AUTH_SECRET
               valueFrom: { secretKeyRef: { name: {{ $root.Values.existingSecret }}, key: AUTH_SECRET } }
             {{- else if eq $name "publish-proxy" }}
+            - name: NGINX_LISTEN_PORT
+              value: {{ $def.svc.port | quote }}
+            # Headless Service: DNS returns every fe-publish replica IP, so
+            # nginx upstream peers are real replicas and proxy_next_upstream
+            # can fail over. A ClusterIP name would hide the replicas.
             - name: PUBLISH_UPSTREAM
-              value: {{ include "sunset.fullname" $root }}-fe-publish:3000
+              value: {{ include "sunset.fullname" $root }}-fe-publish-headless:{{ $root.Values.services.fePublish.port }}
+            - name: NGINX_TLS_REDIRECT
+              value: {{ $def.svc.tlsRedirect | default false | quote }}
+            {{- with $def.svc.trustedProxies }}
+            - name: NGINX_TRUSTED_PROXIES
+              value: {{ join "," . | quote }}
+            {{- end }}
             {{- if $def.svc.tlsSecretName }}
             - name: NGINX_TLS_CERT
               value: /etc/nginx/certs/tls.crt
             - name: NGINX_TLS_KEY
               value: /etc/nginx/certs/tls.key
+            - name: NGINX_TLS_LISTEN_PORT
+              value: {{ $def.svc.tlsPort | default 8443 | quote }}
             {{- end }}
             {{- else }}
+            - name: PORT
+              value: {{ $def.svc.port | quote }}
             - name: PUBLISH_API_URL
-              value: http://{{ include "sunset.fullname" $root }}-api-publish:8082
+              value: http://{{ include "sunset.fullname" $root }}-api-publish:{{ $root.Values.services.apiPublish.port }}
             {{- end }}
           startupProbe:
             httpGet: { path: {{ $def.health }}, port: http }
@@ -117,7 +149,9 @@ spec:
       volumes:
         - name: tmp
           emptyDir:
-            sizeLimit: 512Mi
+            # The proxy cache alone may use 512m under /tmp; give the proxy
+            # headroom so temp files do not evict/fail against the limit.
+            sizeLimit: {{ if eq $name "publish-proxy" }}1Gi{{ else }}512Mi{{ end }}
         {{- if and (eq $name "publish-proxy") $def.svc.tlsSecretName }}
         - name: tls
           secret:

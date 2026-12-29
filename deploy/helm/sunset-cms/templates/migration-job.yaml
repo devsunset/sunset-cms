@@ -1,4 +1,15 @@
 {{- if .Values.migration.enabled }}
+# Pre-install/pre-upgrade hook: runs BEFORE the chart's regular resources
+# (ConfigMap, ServiceAccount, Deployments) exist on first install, so this
+# Job must be self-contained:
+# - config values are inlined (backendEnv inline=true), no ConfigMap ref;
+# - no serviceAccountName: the namespace default SA always exists, and the
+#   token is not mounted, so the chart SA is not needed here;
+# - secrets come from the external Secret, which must exist before install
+#   (created manually, or synced by the ExternalSecret hook at weight -10).
+# The container args reach the JVM because Containerfile.backend's
+# ENTRYPOINT forwards "$@" (without that, this Job would start the full
+# web app and the hook would never finish).
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -17,8 +28,11 @@ spec:
         app.kubernetes.io/component: migration
     spec:
       restartPolicy: Never
-      serviceAccountName: {{ .Values.serviceAccount.name | default (include "sunset.fullname" .) }}
       automountServiceAccountToken: false
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- include "sunset.podSecurity" . | nindent 6 }}
       containers:
         - name: migration
@@ -29,8 +43,8 @@ spec:
             - --cms.migration.only=true
           env:
             - name: SERVER_PORT
-              value: "8081"
-            {{- include "sunset.backendEnv" . | nindent 12 }}
+              value: {{ .Values.services.apiAuthor.port | quote }}
+            {{- include "sunset.backendEnv" (dict "root" . "inline" true) | nindent 12 }}
             - name: CMS_BOOTSTRAP_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:

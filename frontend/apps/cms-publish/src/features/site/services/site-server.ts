@@ -14,7 +14,7 @@ export async function getPublicBanners(
     const localeQuery = locale ? `&locale=${encodeURIComponent(locale)}` : '';
     const res = await fetch(
       `${getPublishApiOrigin()}/api/site/banners?placement=${encodeURIComponent(placement)}${localeQuery}`,
-      { next: { revalidate: 60 } },
+      { next: { revalidate: 60, tags: ['cms-banners'] } },
     );
     if (!res.ok) return [];
     const json = (await res.json()) as {
@@ -35,7 +35,7 @@ export async function getSiteTree(): Promise<SiteTreeNode[]> {
   try {
     const res = await fetch(
       `${getPublishApiOrigin()}/api/content/contents/modules/tree`,
-      { next: { revalidate: 120 } },
+      { next: { revalidate: 120, tags: ['cms-content'] } },
     );
     if (!res.ok) return [];
     const json = (await res.json()) as {

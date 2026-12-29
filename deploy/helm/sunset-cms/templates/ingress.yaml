@@ -1,4 +1,7 @@
 {{- if .Values.ingress.publish.enabled }}
+{{- if and .Values.ingress.publish.useProxyTls (not .Values.services.publishProxy.tlsSecretName) }}
+{{- fail "ingress.publish.useProxyTls=true requires services.publishProxy.tlsSecretName" }}
+{{- end }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -26,7 +29,10 @@ spec:
             backend:
               service:
                 name: {{ include "sunset.fullname" . }}-publish-proxy
-                port: { name: http }
+                # useProxyTls sends Ingress traffic to the nginx HTTPS port;
+                # the controller must also be told to speak HTTPS to the
+                # backend (controller-specific annotation, see install doc).
+                port: { name: {{ if .Values.ingress.publish.useProxyTls }}https{{ else }}http{{ end }} }
 {{- end }}
 {{- if .Values.ingress.author.enabled }}
 ---

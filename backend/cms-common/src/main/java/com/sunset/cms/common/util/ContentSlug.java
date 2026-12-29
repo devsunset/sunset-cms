@@ -14,7 +14,7 @@ public final class ContentSlug {
     public static final int MAX_LENGTH = 1024;
 
     private static final Set<String> RESERVED =
-            Set.of("api", "admin", "search", "contents", "static", "favicon.ico", "by-slug");
+            Set.of("api", "admin", "search", "contents", "static", "favicon.ico", "by-slug", "sitemap", "assets");
 
     private ContentSlug() {}
 

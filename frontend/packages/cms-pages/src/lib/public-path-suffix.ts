@@ -19,6 +19,15 @@ export function getPublicPathSuffix(): string {
   return '.html';
 }
 
+/** 설정된 접미사(NEXT_PUBLIC_PATH_SUFFIX)를 경로 끝에서 제거한다. 메뉴 활성 판정용. */
+export function stripPublicPathSuffix(pathname: string): string {
+  const suffix = getPublicPathSuffix();
+  if (suffix && pathname.endsWith(suffix)) {
+    return pathname.slice(0, -suffix.length) || '/';
+  }
+  return pathname;
+}
+
 /**
  * 절대·상대 경로에 접미사를 붙입니다. 루트 `/`는 그대로 둡니다.
  * 이미 접미사로 끝나면 중복하지 않습니다.

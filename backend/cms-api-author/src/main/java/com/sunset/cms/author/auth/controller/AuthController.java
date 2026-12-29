@@ -77,6 +77,11 @@ public class AuthController {
                 }
             }
 
+            // 세션 고정 방지: 로그인 전 세션이 있으면 ID를 회전한다.
+            HttpSession existingSession = httpRequest.getSession(false);
+            if (existingSession != null) {
+                httpRequest.changeSessionId();
+            }
             SecurityContext context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(auth);
             SecurityContextHolder.setContext(context);

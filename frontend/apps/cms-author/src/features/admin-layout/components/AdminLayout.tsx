@@ -398,7 +398,9 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
           />
           <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-hidden border-r border-border bg-[hsl(var(--admin-panel))] shadow-xl">
             <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
-              <SunsetLogo subtitle="관리자 콘솔" />
+              <Link href="/admin" onClick={() => setDrawerOpen(false)} aria-label="SUNSET CMS 대시보드">
+                <SunsetLogo subtitle="관리자 콘솔" />
+              </Link>
               <button
                 type="button"
                 className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -440,9 +442,13 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
             </svg>
             메뉴
           </button>
-          <p className="min-w-0 truncate text-[13px] font-semibold tracking-[0.08em] text-foreground lg:hidden">
+          <Link
+            href="/admin"
+            aria-label="SUNSET CMS 대시보드"
+            className="min-w-0 truncate text-[13px] font-semibold tracking-[0.08em] text-foreground lg:hidden"
+          >
             SUNSET CMS
-          </p>
+          </Link>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <ThemeToggleButton />
             <NotificationBellButton

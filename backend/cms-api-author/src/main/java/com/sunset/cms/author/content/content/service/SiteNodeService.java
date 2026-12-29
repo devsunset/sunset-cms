@@ -44,6 +44,17 @@ public class SiteNodeService {
     private static final String REASON_DESCENDANTS = "하위 노드가 있는 경로는 삭제할 수 없습니다.";
     private static final String REASON_LINKED = "연결된 콘텐츠가 있는 경로는 삭제할 수 없습니다.";
 
+    private static final java.util.Set<String> KNOWN_ROLES =
+            java.util.Set.of(ROLE_FOLDER, ROLE_LEAF_CMS, ROLE_LEAF_MODULE, ROLE_REDIRECT);
+    private static final java.util.Set<String> KNOWN_BINDINGS =
+            java.util.Set.of(BINDING_NONE, BINDING_CMS, BINDING_SCREEN, BINDING_EXTERNAL);
+    /** publish 화면 레지스트리(cms-pages registry.ts)와 같은 키 집합. */
+    private static final java.util.Set<String> KNOWN_SCREEN_KEYS = java.util.Set.of(
+            "HOME_MAIN", "MENU1", "MENU2", "MENU3", "MENU4", "MENU5",
+            "LANDING", "SECTION_HUB", "BOARD", "CARD_LIST", "GALLERY_LIST", "DEFAULT");
+    private static final java.util.Set<String> KNOWN_STATUSES =
+            java.util.Set.of("ACTIVE", "INACTIVE", "HIDDEN");
+
     private final SiteNodeMapper siteNodeMapper;
     private final PermBean permBean;
 
@@ -70,16 +81,22 @@ public class SiteNodeService {
     public SiteNodeResponse create(SiteNodeUpsertRequest req) {
         // 생성 시 path는 parent.path + slugSegment로 결정되며, path 단위 유니크가 핵심 식별자 역할을 한다.
         Long parentId = req.parentId();
+        if (parentId == null) {
+            // 루트(홈)는 시드로 하나만 존재한다. 부모 없는 노드는 두 번째 루트/고아 메뉴가 된다.
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "부모 노드를 지정해야 합니다. 루트 노드는 새로 만들 수 없습니다.");
+        }
         String slugSegment = normalizeSegment(req.slugSegment());
-        SiteNodeRow parent = parentId != null ? requireById(parentId) : null;
+        SiteNodeRow parent = requireById(parentId);
         String path = buildPath(parent, slugSegment);
         ensurePathUnique(path, null);
         String nodeRole = defaulted(req.nodeRole(), DEFAULT_NODE_ROLE);
         String bindingType = defaulted(req.bindingType(), DEFAULT_BINDING_TYPE);
-        String bindingRef = CommonUtil.blankToNullNoTrim(req.bindingRef());
-        assertLeafModuleManageAllowed(nodeRole);
+        String bindingRef = CommonUtil.blankToNull(req.bindingRef());
+        assertLeafModuleManageAllowed(nodeRole, bindingType);
         // nodeRole과 bindingType/bindingRef 조합을 사전에 고정해 이후 라우팅/권한 분기 복잡도를 낮춘다.
         validateBinding(nodeRole, bindingType, bindingRef);
+        String status = defaulted(req.status(), DEFAULT_STATUS);
+        validateStatus(status);
         return SiteNodeResponse.from(siteNodeMapper.insertAndReturn(new SiteNodeWriteRequest(
                 null,
                 parentId,
@@ -91,7 +108,7 @@ public class SiteNodeService {
                 bindingRef,
                 req.bindingParams(),
                 normalizeNameI18n(req.nameI18n()),
-                defaulted(req.status(), DEFAULT_STATUS),
+                status,
                 req.sortOrder() != null ? req.sortOrder() : 0
         )));
     }
@@ -104,6 +121,28 @@ public class SiteNodeService {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "자기 자신을 부모로 지정할 수 없습니다.");
         }
         SiteNodeRow parent = parentId != null ? requireById(parentId) : null;
+        if (parent != null && !current.path().isEmpty()
+                && (parent.path().equals(current.path()) || parent.path().startsWith(current.path() + "/"))) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "자기 하위 노드를 부모로 지정할 수 없습니다.");
+        }
+        if (isHomeRoot(current)) {
+            // 홈 루트는 이동·숨김·바인딩 변경 금지(제목·binding_params·정렬만 수정 가능).
+            if (parentId != null) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT, "홈 루트 노드는 이동할 수 없습니다.");
+            }
+            String nextStatus = defaulted(req.status(), current.status());
+            if (!DEFAULT_STATUS.equals(nextStatus)) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT, "홈 루트 노드는 숨기거나 비활성화할 수 없습니다.");
+            }
+            String nextBindingType = defaulted(req.bindingType(), current.bindingType());
+            String nextBindingRef = CommonUtil.blankToNull(req.bindingRef());
+            if (!current.bindingType().equals(nextBindingType)
+                    || (nextBindingRef != null && !nextBindingRef.equals(current.bindingRef()))) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT, "홈 루트 노드의 바인딩은 변경할 수 없습니다.");
+            }
+        } else if (parentId == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "부모 노드를 지정해야 합니다. 루트 노드는 새로 만들 수 없습니다.");
+        }
         // 홈 루트(path='', slug 없음)는 템플릿 설정(binding_params) 수정을 위해
         // slug 없이 그대로 유지할 수 있다. 그 외 노드는 slug가 필수다.
         boolean homeRootKeep = isHomeRoot(current)
@@ -115,9 +154,13 @@ public class SiteNodeService {
         String oldPath = current.path();
         String nodeRole = defaulted(req.nodeRole(), current.nodeRole());
         String bindingType = defaulted(req.bindingType(), current.bindingType());
-        String bindingRef = CommonUtil.blankToNullNoTrim(req.bindingRef());
-        assertLeafModuleManageAllowed(nodeRole);
+        String bindingRef = CommonUtil.blankToNull(req.bindingRef());
+        if (homeRootKeep && bindingRef == null) {
+            bindingRef = current.bindingRef();
+        }
+        assertLeafModuleManageAllowed(nodeRole, bindingType);
         validateBinding(nodeRole, bindingType, bindingRef);
+        validateStatus(defaulted(req.status(), current.status()));
         SiteNodeRow updated = siteNodeMapper.updateAndReturn(new SiteNodeWriteRequest(
                 id,
                 parentId,
@@ -195,10 +238,17 @@ public class SiteNodeService {
     }
 
     private String buildPath(SiteNodeRow parent, String slugSegment) {
-        if (parent == null) {
+        if (parent == null || parent.path() == null || parent.path().isBlank()) {
+            // 루트(path="") 하위는 선행 / 없는 단일 세그먼트가 시드·스키마 규약이다.
             return slugSegment;
         }
-        return parent.path() + "/" + slugSegment;
+        return parent.path().replaceAll("^/+|/+$", "") + "/" + slugSegment;
+    }
+
+    private static void validateStatus(String status) {
+        if (!KNOWN_STATUSES.contains(status)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "유효하지 않은 노드 상태입니다: " + status);
+        }
     }
 
     private void ensurePathUnique(String path, Long excludeId) {
@@ -216,12 +266,22 @@ public class SiteNodeService {
     }
 
     private static void validateBinding(String nodeRole, String bindingType, String bindingRef) {
+        if (!KNOWN_ROLES.contains(nodeRole)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "유효하지 않은 nodeRole입니다: " + nodeRole);
+        }
+        if (!KNOWN_BINDINGS.contains(bindingType)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "유효하지 않은 bindingType입니다: " + bindingType);
+        }
         // 외부 링크는 정책상 비활성화: 내부 바인딩(CMS/APP_SCREEN)만 허용한다.
         if (ROLE_REDIRECT.equals(nodeRole) || BINDING_EXTERNAL.equals(bindingType)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "외부링크 유형은 더 이상 지원하지 않습니다.");
         }
-        if (ROLE_FOLDER.equals(nodeRole) && !BINDING_NONE.equals(bindingType)) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "FOLDER 노드는 bindingType=NONE 이어야 합니다.");
+        // FOLDER 섹션은 미연결(NONE: 공개 화면이 섹션 목록으로 렌더)이거나
+        // 목록·섹션 템플릿(APP_SCREEN: SECTION_HUB/BOARD 등)을 붙일 수 있다.
+        if (ROLE_FOLDER.equals(nodeRole)
+                && !BINDING_NONE.equals(bindingType)
+                && !BINDING_SCREEN.equals(bindingType)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "FOLDER 노드는 bindingType이 NONE 또는 APP_SCREEN이어야 합니다.");
         }
         if (ROLE_LEAF_CMS.equals(nodeRole) && !BINDING_CMS.equals(bindingType)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "LEAF_CMS 노드는 bindingType=CMS_CONTENT 이어야 합니다.");
@@ -229,14 +289,22 @@ public class SiteNodeService {
         if (ROLE_LEAF_MODULE.equals(nodeRole) && !BINDING_SCREEN.equals(bindingType)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "LEAF_MODULE 노드는 bindingType=APP_SCREEN 이어야 합니다.");
         }
+        if (BINDING_NONE.equals(bindingType) && bindingRef != null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "bindingType=NONE이면 bindingRef는 비워야 합니다.");
+        }
         if (!BINDING_NONE.equals(bindingType) && (bindingRef == null || bindingRef.isBlank())) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "bindingType이 NONE이 아니면 bindingRef는 필수입니다.");
         }
+        if (BINDING_SCREEN.equals(bindingType) && !KNOWN_SCREEN_KEYS.contains(bindingRef.trim())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "등록되지 않은 화면 키입니다: " + bindingRef);
+        }
     }
 
-    private void assertLeafModuleManageAllowed(String nodeRole) {
-        // LEAF_MODULE은 운영 영향도가 높아 SUPER_ADMIN으로 생성/수정 권한을 제한한다.
-        if (ROLE_LEAF_MODULE.equals(nodeRole) && !permBean.isSuperAdmin()) {
+    private void assertLeafModuleManageAllowed(String nodeRole, String bindingType) {
+        // 화면 템플릿 바인딩(LEAF_MODULE, FOLDER+APP_SCREEN)은 운영 영향도가 높아 SUPER_ADMIN으로 제한한다.
+        boolean screenBinding = ROLE_LEAF_MODULE.equals(nodeRole)
+                || (ROLE_FOLDER.equals(nodeRole) && BINDING_SCREEN.equals(bindingType));
+        if (screenBinding && !permBean.isSuperAdmin()) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED, "개발 콘텐츠 노드는 최고 관리자만 등록/수정할 수 있습니다.");
         }
     }

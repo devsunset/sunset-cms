@@ -1,6 +1,9 @@
 {{- define "sunset.name" -}}sunset-cms{{- end -}}
+{{- /* Truncate to 43 so the longest suffix ("-fe-publish-headless", 20
+       chars) still fits the 63-char DNS label limit for Service names.
+       Names of 43 chars or fewer are unchanged. */ -}}
 {{- define "sunset.fullname" -}}
-{{- printf "%s-%s" .Release.Name "sunset-cms" | trunc 63 | trimSuffix "-" -}}
+{{- printf "%s-%s" .Release.Name "sunset-cms" | trunc 43 | trimSuffix "-" -}}
 {{- end -}}
 {{- define "sunset.labels" -}}
 app.kubernetes.io/name: sunset-cms
@@ -17,40 +20,53 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{- printf "%s:%s" $svc.image.repository $tag -}}
 {{- end -}}
 {{- end -}}
+{{- define "sunset.serviceAccountName" -}}
+{{- if .Values.serviceAccount.name -}}
+{{- .Values.serviceAccount.name -}}
+{{- else if .Values.serviceAccount.create -}}
+{{- include "sunset.fullname" . -}}
+{{- else -}}
+{{- fail "serviceAccount.create=false requires serviceAccount.name to name an existing ServiceAccount" -}}
+{{- end -}}
+{{- end -}}
+{{- /* Backend env. Takes dict "root" . "inline" bool.
+       inline=false reads config from the chart ConfigMap (Deployments).
+       inline=true embeds the values directly: the migration Job is a
+       pre-install hook and runs before the ConfigMap exists, so it must
+       not reference it. Secrets always come from the external Secret,
+       which must exist before install (or be synced by the ExternalSecret
+       pre-install hook). */ -}}
 {{- define "sunset.backendEnv" -}}
-- name: SPRING_PROFILES_ACTIVE
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: SPRING_PROFILES_ACTIVE } }
-- name: SERVER_SSL_ENABLED
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: SERVER_SSL_ENABLED } }
-- name: SPRING_DATASOURCE_URL
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: SPRING_DATASOURCE_URL } }
-- name: SPRING_DATASOURCE_USERNAME
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: SPRING_DATASOURCE_USERNAME } }
-- name: SPRING_DATA_REDIS_HOST
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: SPRING_DATA_REDIS_HOST } }
-- name: SPRING_DATA_REDIS_PORT
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: SPRING_DATA_REDIS_PORT } }
-- name: ELASTICSEARCH_HOST
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: ELASTICSEARCH_HOST } }
-- name: ELASTICSEARCH_PORT
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: ELASTICSEARCH_PORT } }
-- name: ELASTICSEARCH_SCHEME
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: ELASTICSEARCH_SCHEME } }
-- name: ELASTICSEARCH_USERNAME
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: ELASTICSEARCH_USERNAME } }
-- name: CMS_STORAGE_TYPE
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: CMS_STORAGE_TYPE } }
-- name: STORAGE_CLOUD_ENDPOINT
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: STORAGE_CLOUD_ENDPOINT } }
-- name: STORAGE_CLOUD_PUBLIC_ENDPOINT
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: STORAGE_CLOUD_PUBLIC_ENDPOINT } }
-- name: STORAGE_CLOUD_BUCKET
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: STORAGE_CLOUD_BUCKET } }
-- name: CORS_ALLOWED_ORIGINS
-  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: CORS_ALLOWED_ORIGINS } }
+{{- $root := .root -}}
+{{- $inline := .inline -}}
+{{- $cfg := list
+  (dict "key" "SPRING_PROFILES_ACTIVE" "value" $root.Values.config.springProfile)
+  (dict "key" "SERVER_SSL_ENABLED" "value" $root.Values.config.serverSslEnabled)
+  (dict "key" "SPRING_DATASOURCE_URL" "value" $root.Values.config.datasourceUrl)
+  (dict "key" "SPRING_DATASOURCE_USERNAME" "value" $root.Values.config.datasourceUsername)
+  (dict "key" "SPRING_DATA_REDIS_HOST" "value" $root.Values.config.redisHost)
+  (dict "key" "SPRING_DATA_REDIS_PORT" "value" $root.Values.config.redisPort)
+  (dict "key" "ELASTICSEARCH_HOST" "value" $root.Values.config.elasticsearchHost)
+  (dict "key" "ELASTICSEARCH_PORT" "value" $root.Values.config.elasticsearchPort)
+  (dict "key" "ELASTICSEARCH_SCHEME" "value" $root.Values.config.elasticsearchScheme)
+  (dict "key" "ELASTICSEARCH_USERNAME" "value" $root.Values.config.elasticsearchUsername)
+  (dict "key" "CMS_STORAGE_TYPE" "value" $root.Values.config.storageType)
+  (dict "key" "STORAGE_CLOUD_ENDPOINT" "value" $root.Values.config.storageEndpoint)
+  (dict "key" "STORAGE_CLOUD_PUBLIC_ENDPOINT" "value" $root.Values.config.storagePublicEndpoint)
+  (dict "key" "STORAGE_CLOUD_BUCKET" "value" $root.Values.config.storageBucket)
+  (dict "key" "CORS_ALLOWED_ORIGINS" "value" $root.Values.config.corsAllowedOrigins)
+-}}
+{{- range $item := $cfg }}
+- name: {{ $item.key }}
+{{- if $inline }}
+  value: {{ $item.value | quote }}
+{{- else }}
+  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" $root }}-config, key: {{ $item.key }} } }
+{{- end }}
+{{- end }}
 {{- range $key := list "SPRING_DATASOURCE_PASSWORD" "SPRING_DATA_REDIS_PASSWORD" "ELASTICSEARCH_PASSWORD" "STORAGE_CLOUD_ACCESS_KEY" "STORAGE_CLOUD_SECRET_KEY" "CMS_AUTH_PASSWORD_PEPPER" "CMS_STORAGE_SIGNED_URL_SECRET" }}
 - name: {{ $key }}
-  valueFrom: { secretKeyRef: { name: {{ $.Values.existingSecret }}, key: {{ $key }} } }
+  valueFrom: { secretKeyRef: { name: {{ $root.Values.existingSecret }}, key: {{ $key }} } }
 {{- end }}
 {{- end -}}
 {{- define "sunset.podSecurity" -}}

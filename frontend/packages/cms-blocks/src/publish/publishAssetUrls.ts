@@ -1,6 +1,9 @@
+import { safeMediaUrl } from '../blocks/simple/definitions';
 import type { AnyContentBlock } from '../manifest';
 
-function isImageBlock(block: AnyContentBlock): block is AnyContentBlock & { data: any } {
+function isImageBlock(
+  block: AnyContentBlock,
+): block is AnyContentBlock & { data: any } {
   return block.type === 'IMAGE';
 }
 
@@ -9,7 +12,9 @@ export function publishApiBase(): string {
     return '';
   }
   const raw = process.env.NEXT_PUBLIC_PUBLISH_API_URL;
-  return typeof raw === 'string' && raw.length > 0 ? raw.replace(/\/$/, '') : '';
+  return typeof raw === 'string' && raw.length > 0
+    ? raw.replace(/\/$/, '')
+    : '';
 }
 
 /**
@@ -66,8 +71,9 @@ function mobilePublishPath(data: any): string {
 export function resolveImageBlockWebUrl(block: AnyContentBlock): string {
   if (!isImageBlock(block)) return '';
   const data = block.data ?? {};
-  const direct = data.webSrc?.trim();
-  if (direct != null && direct.length > 0) {
+  const direct =
+    typeof data.webSrc === 'string' ? safeMediaUrl(data.webSrc) : null;
+  if (direct != null) {
     return direct;
   }
   const u = normalizeStorageUuid(data.webStorageUuid ?? null);
@@ -79,7 +85,9 @@ export function resolveImageBlockWebUrl(block: AnyContentBlock): string {
     }
     const pathSeg = encodeURIComponent(resource);
     const sameOriginPrefix = sameOriginStorageAssetsPrefix();
-    return base.length > 0 ? `${base}/assets/${u}/${pathSeg}` : `${sameOriginPrefix}${u}/${pathSeg}`;
+    return base.length > 0
+      ? `${base}/assets/${u}/${pathSeg}`
+      : `${sameOriginPrefix}${u}/${pathSeg}`;
   }
   return '';
 }
@@ -87,8 +95,9 @@ export function resolveImageBlockWebUrl(block: AnyContentBlock): string {
 export function resolveImageBlockMobileUrl(block: AnyContentBlock): string {
   if (!isImageBlock(block)) return '';
   const data = block.data ?? {};
-  const direct = data.mobileSrc?.trim();
-  if (direct != null && direct.length > 0) {
+  const direct =
+    typeof data.mobileSrc === 'string' ? safeMediaUrl(data.mobileSrc) : null;
+  if (direct != null) {
     return direct;
   }
   const u = normalizeStorageUuid(data.mobileStorageUuid ?? null);
@@ -100,8 +109,9 @@ export function resolveImageBlockMobileUrl(block: AnyContentBlock): string {
     }
     const pathSeg = encodeURIComponent(resource);
     const sameOriginPrefix = sameOriginStorageAssetsPrefix();
-    return base.length > 0 ? `${base}/assets/${u}/${pathSeg}` : `${sameOriginPrefix}${u}/${pathSeg}`;
+    return base.length > 0
+      ? `${base}/assets/${u}/${pathSeg}`
+      : `${sameOriginPrefix}${u}/${pathSeg}`;
   }
   return '';
 }
-

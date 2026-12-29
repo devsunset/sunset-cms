@@ -90,9 +90,34 @@ export function ContentJsonLd({
   const social = readSocialFromPage(page);
   const og = readOpenGraphFromSocial(social);
 
+  // 관리자 GEO 미리보기(백엔드 GeoJsonLdBuilder)와 같은 입력·규칙을 쓴다:
+  // canonicalUrl 우선, 본문 소제목 HowTo 폴백, publisher/keywords/inLanguage 포함.
+  const canonicalUrl = safeTrimString(seo?.canonicalUrl);
+  const keywordsRaw = seo?.keywords;
+  const keywords = Array.isArray(keywordsRaw)
+    ? keywordsRaw.map((k) => safeTrimString(k)).filter((k) => k.length > 0)
+    : [];
+  const tagsRaw = meta?.tags;
+  const tags = Array.isArray(tagsRaw)
+    ? tagsRaw.map((t) => safeTrimString(t)).filter((t) => t.length > 0)
+    : [];
+  const blocksRaw = content.metadata?.blocks;
+  const headings = Array.isArray(blocksRaw)
+    ? blocksRaw
+        .filter(
+          (b): b is Record<string, unknown> =>
+            isRecord(b) && safeTrimString(b.type).toUpperCase() === 'HEADING',
+        )
+        .map((b) => {
+          const data = isRecord(b.data) ? b.data : undefined;
+          return safeTrimString(data?.text) || safeTrimString(data?.title);
+        })
+        .filter((h) => h.length > 0)
+    : [];
+
   const { scripts } = buildContentJsonLd({
     title: resolveHeadline(seo, content.title),
-    url,
+    url: canonicalUrl.length > 0 ? canonicalUrl : url,
     description: resolveDescription(seo, geo),
     image: safeTrimString(og?.['og:image']) || safeTrimString(seo?.ogImage),
     datePublished: safeTrimString(content.publishedAt) || undefined,
@@ -103,6 +128,11 @@ export function ContentJsonLd({
     contentType: safeTrimString(meta?.contentType) || undefined,
     geo,
     structuredData: structured,
+    headings,
+    publisherName: safeTrimString(og?.['og:site_name']) || undefined,
+    keywords: keywords.length > 0 ? keywords : tags,
+    inLanguage: safeTrimString(meta?.language) || undefined,
+    articleSection: safeTrimString(meta?.category) || undefined,
   });
 
   if (scripts.length === 0) {

@@ -13,4 +13,6 @@ public record BannerAbVariantStatsRow(
         Integer abWeight,
         OffsetDateTime abWinnerAt,
         Long impressions,
-        Long clicks) {}
+        Long clicks,
+        String localeLang,
+        String targetingText) {}

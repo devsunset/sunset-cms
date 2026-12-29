@@ -134,15 +134,32 @@ export function SiteHeader({
   const currentPath = normalizeNodePath(
     pathname.endsWith('.html') ? pathname.slice(0, -'.html'.length) : pathname,
   );
-  const treeBySegment = new Map(
-    menuTree.map((node) => [node.path.split('/')[0] ?? '', node]),
-  );
+  // 같은 첫 구간을 쓰는 메뉴가 여럿이면 첫 메뉴를 유지하고, 외부 링크 메뉴는
+  // 현재 경로 판정에서 제외한다(덮어쓰기로 엉뚱한 하위 메뉴가 붙는 것 방지).
+  const treeBySegment = new Map<string, SiteMenuNode>();
+  for (const node of menuTree) {
+    const segment = node.path.split('/')[0] ?? '';
+    if (!node.external && segment && !treeBySegment.has(segment)) {
+      treeBySegment.set(segment, node);
+    }
+  }
+  const treeById = new Map(menuTree.map((node) => [node.id, node]));
   const currentSegment = useCurrentSegment();
   const isUtilityCurrent = (segment: string) => currentSegment === segment;
-  const gnbItems = rawItems.map((item) => ({
-    ...item,
-    current: item.segment === currentSegment,
-  }));
+  const gnbItems = rawItems.map((item) => {
+    const node = treeById.get(item.id);
+    let current = item.segment === currentSegment;
+    if (node) {
+      current = !node.external && currentSection?.id === node.id;
+    }
+    return { ...item, current };
+  });
+  const isPathCurrent = (path: string) =>
+    currentPath === path || currentPath.startsWith(`${path}/`);
+  const ariaCurrentFor = (path: string): 'page' | 'true' | undefined => {
+    if (currentPath === path) return 'page';
+    return isPathCurrent(path) ? 'true' : undefined;
+  };
   return (
     <header className="bg-card shrink-0">
       {/* 유틸리티 바: 날짜와 보조 링크만 얇게 */}
@@ -168,7 +185,6 @@ export function SiteHeader({
           >
             <Link
               href={contentsHref}
-              aria-current={isUtilityCurrent('contents') ? 'page' : undefined}
               className={`hidden min-h-9 items-center whitespace-nowrap transition-colors hover:text-foreground sm:inline-flex ${isUtilityCurrent('contents') ? 'text-foreground font-semibold' : ''}`}
             >
               {strings.allContents}
@@ -187,7 +203,8 @@ export function SiteHeader({
             />
             <Link
               href={sitemapHref}
-              className="hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex"
+              aria-current={isUtilityCurrent('sitemap') ? 'page' : undefined}
+              className={`hidden min-h-9 items-center whitespace-nowrap transition-colors hover:text-foreground sm:inline-flex ${isUtilityCurrent('sitemap') ? 'text-foreground font-semibold' : ''}`}
             >
               {strings.sitemap}
             </Link>
@@ -237,7 +254,6 @@ export function SiteHeader({
           <Link
             href={searchHref}
             aria-label={strings.search}
-            aria-current={isUtilityCurrent('search') ? 'page' : undefined}
             className="border-border text-foreground hover:border-foreground inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors"
           >
             <SearchIcon />
@@ -340,7 +356,8 @@ export function SiteHeader({
                                   <li key={grand.id}>
                                     <Link
                                       href={grand.href}
-                                      className="text-muted-foreground hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-sm transition-colors"
+                                      aria-current={ariaCurrentFor(grand.path)}
+                                      className={`text-muted-foreground hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-sm transition-colors ${isPathCurrent(grand.path) ? 'text-foreground font-semibold' : ''}`}
                                     >
                                       {grand.name}
                                     </Link>
@@ -365,7 +382,7 @@ export function SiteHeader({
                 </Link>
                 <Link
                   href={sitemapHref}
-                  className="text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors"
+                  className={`text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors ${isUtilityCurrent('sitemap') ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : ''}`}
                 >
                   {strings.sitemap}
                 </Link>
@@ -464,7 +481,8 @@ export function SiteHeader({
                             <li key={grand.id}>
                               <Link
                                 href={grand.href}
-                                className="text-muted-foreground hover:text-foreground inline-flex min-h-9 items-center text-sm transition-colors"
+                                aria-current={ariaCurrentFor(grand.path)}
+                                className={`text-muted-foreground hover:text-foreground inline-flex min-h-9 items-center text-sm transition-colors ${isPathCurrent(grand.path) ? 'text-foreground font-semibold' : ''}`}
                               >
                                 {grand.name}
                               </Link>
@@ -504,7 +522,7 @@ export function SiteHeader({
                 <Link
                   key={child.id}
                   href={child.href}
-                  aria-current={currentPath === child.path ? 'page' : undefined}
+                  aria-current={ariaCurrentFor(child.path)}
                   className={`inline-flex h-11 shrink-0 items-center px-3 text-sm whitespace-nowrap transition-colors ${active ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : 'text-muted-foreground hover:text-foreground'}`}
                 >
                   {child.name}
@@ -604,9 +622,6 @@ export function SiteFooter({
                 <li key={menu.id}>
                   <Link
                     href={menu.href}
-                    aria-current={
-                      isMenuCurrent(menu.segment) ? 'page' : undefined
-                    }
                     className={`${FOOTER_LINK} ${isMenuCurrent(menu.segment) ? 'text-foreground font-semibold' : ''}`}
                   >
                     {menu.name}
@@ -629,7 +644,10 @@ export function SiteFooter({
                 </Link>
               </li>
               <li>
-                <Link href={sitemapHref} className={FOOTER_LINK}>
+                <Link
+                  href={sitemapHref}
+                  className={`${FOOTER_LINK} ${currentSegment === 'sitemap' ? 'text-foreground font-semibold' : ''}`}
+                >
                   {strings.sitemap}
                 </Link>
               </li>

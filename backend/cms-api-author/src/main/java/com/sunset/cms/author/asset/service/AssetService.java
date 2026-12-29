@@ -187,10 +187,11 @@ public class AssetService {
             String filename,
             String contentType,
             String comment,
+            long fileSize,
             Authentication authentication,
             HttpServletRequest httpRequest) {
         return assetVersionService.createVersionUploadUrl(
-                assetId, filename, contentType, comment, authentication, httpRequest);
+                assetId, filename, contentType, comment, fileSize, authentication, httpRequest);
     }
 
     public AssetVersionDetailResponse completeVersionUpload(

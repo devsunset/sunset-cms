@@ -116,6 +116,31 @@ public interface ContentMapper {
     /** 해당 리비전의 최근 상신(SUBMIT) 행위자. 자기 승인 방지 판단용이며 없으면 null. */
     String selectLatestSubmitActorByRevisionId(@Param("revisionId") Long revisionId);
 
+    /** 리비전 최종 수정자(updated_by). 직접 발행·예약의 자기 승인 판단용이며 없으면 null. */
+    String selectRevisionUpdatedBy(@Param("revisionId") Long revisionId);
+
+    /** 콘텐츠 원작성자(author_id). 직접 발행·예약의 자기 승인 판단용이며 없으면 null. */
+    String selectContentAuthorId(@Param("contentId") Long contentId);
+
+    /** 라이브 마스터 만료 시각만 갱신한다(발행 콘텐츠 만료 설정·해제 즉시 반영). */
+    int updateMasterExpiresAt(@Param("id") Long id, @Param("expiresAt") LocalDateTime expiresAt);
+
+    /** 마스터 슬러그(활성 작업본 슬러그와 다를 수 있음). 휴지통 복원 충돌 검사용. */
+    String selectMasterSlug(@Param("id") Long id);
+
+    /** 마스터 만료 시각. 휴지통 복원 시 만료된 발행 콘텐츠 판정용. */
+    LocalDateTime selectMasterExpiresAt(@Param("id") Long id);
+
+    /** 콘텐츠 유형 상태(ACTIVE 등). 리비전 복원 시 비활성 유형 복사 방지용. */
+    String selectContentTypeStatus(@Param("contentTypeId") Long contentTypeId);
+
+    /**
+     * 진행 중 발행 결재(SUBMITTED·IN_REVIEW·APPROVED·PROCESSING)가 이 리비전을
+     * 대상으로 하는 건수. 레거시 항목(revision_id NULL)은 콘텐츠 기준으로 센다.
+     */
+    long countActiveDeployRequestsForRevision(
+            @Param("contentId") Long contentId, @Param("revisionId") Long revisionId);
+
     void insertApprovalLog(@Param("contentId") Long contentId,
                            @Param("revisionId") Long revisionId,
                            @Param("action") String action,

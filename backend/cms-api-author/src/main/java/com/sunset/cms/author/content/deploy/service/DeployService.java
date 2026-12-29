@@ -111,7 +111,7 @@ public class DeployService {
         Map<Long, DeployContentTitleSlugRow> titleSlugByContentId = titleSlugRows.stream()
                 .collect(Collectors.toMap(DeployContentTitleSlugRow::contentId, Function.identity(), (a, b) -> a));
 
-        insertDeployRequestItemsWithSnapshots(requestId, ids, titleSlugByContentId);
+        insertDeployRequestItemsWithSnapshots(requestId, requestType, ids, titleSlugByContentId);
         insertDeployCheckResults(requestId, ids, checksByContentId);
         insertDeployStagesForLine(requestId, line);
 
@@ -171,8 +171,13 @@ public class DeployService {
 
     private void insertDeployRequestItemsWithSnapshots(
             long requestId,
+            String requestType,
             List<Long> ids,
             Map<Long, DeployContentTitleSlugRow> titleSlugByContentId) {
+        // 발행·예약 발행 신청은 신청 시점 작업 리비전을 고정한다. 승인 후 실행 시점의
+        // 활성 리비전을 발행하면 승인받지 않은 수정본이 나갈 수 있다.
+        boolean pinRevision = "DEPLOY".equals(requestType)
+                || DeploySupport.REQUEST_TYPE_SCHEDULE_DEPLOY.equals(requestType);
         for (Long contentId : ids) {
             Map<String, Object> snapshot = new LinkedHashMap<>();
             DeployContentTitleSlugRow ts = titleSlugByContentId.get(contentId);
@@ -186,7 +191,12 @@ public class DeployService {
                     snapshot.put(DeploySupport.KEY_SLUG, snapSlug);
                 }
             }
-            deployMapper.insertDeployRequestItem(requestId, contentId, null, snapshot);
+            Long revisionId = pinRevision
+                    ? deployMapper.selectActiveRevisionIdByContentId(contentId) : null;
+            if (pinRevision && revisionId != null) {
+                snapshot.put("revisionId", revisionId);
+            }
+            deployMapper.insertDeployRequestItem(requestId, contentId, revisionId, snapshot);
         }
     }
 

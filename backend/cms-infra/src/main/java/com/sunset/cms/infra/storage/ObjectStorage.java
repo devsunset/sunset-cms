@@ -18,6 +18,11 @@ public interface ObjectStorage {
      */
     String generateUploadUrl(String fileKey, String contentType);
 
+    /** 선언 크기를 서명에 묶은 업로드 URL. contentLength가 0 이하이면 크기 미고정으로 발급한다. */
+    default String generateUploadUrl(String fileKey, String contentType, long contentLength) {
+        return generateUploadUrl(fileKey, contentType);
+    }
+
     /**
      * S3 호환 스토리지에서 클라이언트가 직접 GET할 수 있도록 <b>Presigned URL</b>을 발급합니다.
      * <p>로컬 디스크 구현체는 지원하지 않으며 예외를 던집니다.</p>

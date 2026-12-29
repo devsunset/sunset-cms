@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { forwardedForHeader } from '@/shared/server/client-ip';
 import { getPublishApiOrigin } from '@/shared/server/publish-api-origin';
 
 export const dynamic = 'force-dynamic';
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
     const upstream = await fetch(`${getPublishApiOrigin()}/api/content/contents/hits`, {
       method: 'POST',
       cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...forwardedForHeader(req) },
       body: JSON.stringify({
         contentId,
         referrer,

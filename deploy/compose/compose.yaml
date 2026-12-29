@@ -36,7 +36,7 @@ services:
     volumes:
       - redis-data:/data
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -55,7 +55,8 @@ services:
     volumes:
       - es-data:/usr/share/elasticsearch/data
     healthcheck:
-      test: ["CMD-SHELL", "curl -s -u elastic:$$ELASTIC_PASSWORD http://localhost:9200/_cluster/health | grep -q '\"status\"' || exit 1"]
+      # Password goes via curl stdin config, not argv; red status fails.
+      test: ["CMD-SHELL", "printf 'user = \"elastic:%s\"\\n' \"$$ELASTIC_PASSWORD\" | curl -s -K - http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
       interval: 10s
       timeout: 5s
       retries: 18
@@ -91,7 +92,11 @@ services:
         PORT: "8081"
     image: localhost/sunset-cms-api-author:${IMAGE_TAG:-latest}
     environment:
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
+      # 기본은 prod. 로컬 설치(full-setup)는 .env에 local을 명시한다.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SERVER_PORT: "8081"
+      SERVER_SSL_ENABLED: "false"
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sunset-cms
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-cms_user}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
@@ -139,7 +144,11 @@ services:
         PORT: "8082"
     image: localhost/sunset-cms-api-publish:${IMAGE_TAG:-latest}
     environment:
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
+      # 기본은 prod. 로컬 설치(full-setup)는 .env에 local을 명시한다.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SERVER_PORT: "8082"
+      SERVER_SSL_ENABLED: "false"
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sunset-cms
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-cms_user}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
@@ -181,7 +190,11 @@ services:
         PORT: "8093"
     image: localhost/sunset-cms-worker:${IMAGE_TAG:-latest}
     environment:
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
+      # 기본은 prod. 로컬 설치(full-setup)는 .env에 local을 명시한다.
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SERVER_PORT: "8093"
+      SERVER_SSL_ENABLED: "false"
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sunset-cms
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-cms_user}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
@@ -201,6 +214,14 @@ services:
       STORAGE_CLOUD_BUCKET: ${STORAGE_CLOUD_BUCKET:-cms-files}
       CMS_AUTH_PASSWORD_PEPPER: ${CMS_AUTH_PASSWORD_PEPPER:?CMS_AUTH_PASSWORD_PEPPER is required}
       CMS_STORAGE_SIGNED_URL_SECRET: ${CMS_STORAGE_SIGNED_URL_SECRET:?CMS_STORAGE_SIGNED_URL_SECRET is required}
+    ports:
+      - "127.0.0.1:${WORKER_PORT:-8093}:8093"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8093/actuator/health/liveness | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 60s
     depends_on:
       api-author: { condition: service_healthy }
     networks: [data]
@@ -219,7 +240,8 @@ services:
       AUTH_URL: ${AUTH_URL:-http://localhost:3001}
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET is required}
     ports:
-      - "${FE_AUTHOR_PORT:-3001}:3001"
+      # 관리자 화면은 기본 loopback 전용. LAN 공개 시 FE_AUTHOR_BIND=0.0.0.0 (HTTPS 프록시 뒤 권장)
+      - "${FE_AUTHOR_BIND:-127.0.0.1}:${FE_AUTHOR_PORT:-3001}:3001"
     depends_on:
       api-author: { condition: service_healthy }
     networks: [app]
@@ -262,8 +284,13 @@ services:
       PUBLISH_UPSTREAM: fe-publish:3000
       NGINX_TLS_CERT: ${NGINX_TLS_CERT:-}
       NGINX_TLS_KEY: ${NGINX_TLS_KEY:-}
+      NGINX_TLS_REDIRECT: ${NGINX_TLS_REDIRECT:-true}
+      NGINX_TLS_REDIRECT_PORT: ${NGINX_TLS_REDIRECT_PORT:-}
+      NGINX_TRUSTED_PROXIES: ${NGINX_TRUSTED_PROXIES:-}
     ports:
       - "${FE_PUBLISH_PORT:-3000}:8080"
+      # Always published (compose cannot publish conditionally); refused
+      # until NGINX_TLS_CERT/KEY enable the HTTPS listener.
       - "${FE_PUBLISH_TLS_PORT:-3443}:8443"
     volumes:
       - ${NGINX_TLS_CERT_DIR:-./nginx-certs}:/etc/nginx/certs:ro

@@ -20,6 +20,7 @@ public class AuthPasswordChangeService {
 
     private final AuthMapper authMapper;
     private final PasswordEncoder passwordEncoder;
+    private final AuthService authService;
 
     @Transactional
     public void changePassword(String userId, String currentPassword, String newPassword) {
@@ -35,5 +36,7 @@ public class AuthPasswordChangeService {
         }
         String hash = passwordEncoder.encode(newPassword);
         authMapper.updatePasswordHashAndMustChange(userId, hash, false);
+        // 비밀번호 변경 전 세션은 전부 끊는다(탈취 세션 유지 방지). 본인도 재로그인한다.
+        authService.invalidateAllSessionsByUsername(userId);
     }
 }

@@ -49,13 +49,18 @@ $RequiredKeys = @('POSTGRES_PASSWORD', 'REDIS_PASSWORD', 'ES_PASSWORD', 'MINIO_R
     'MINIO_ROOT_PASSWORD', 'CMS_AUTH_PASSWORD_PEPPER', 'CMS_STORAGE_SIGNED_URL_SECRET',
     'AUTH_SECRET', 'CMS_BOOTSTRAP_ADMIN_PASSWORD')
 # 초기화해도 보존하는 비비밀 설정. 비밀값과 그 외 키는 전부 버린다.
-$PreserveKeys = @('POSTGRES_USER', 'CMS_BOOTSTRAP_ADMIN_USERID', 'POSTGRES_PORT', 'REDIS_PORT',
+# SPRING_PROFILES_ACTIVE is not preserved: full-setup is the local/dev
+# installer and must come up on the local profile (see full-setup.sh).
+$PreserveKeys = @('POSTGRES_USER', 'CMS_BOOTSTRAP_ADMIN_USERID', 'CMS_BOOTSTRAP_ADMIN_EMAIL', 'MINIO_CORS_ALLOW_ORIGIN', 'POSTGRES_PORT', 'REDIS_PORT',
     'ES_PORT', 'MINIO_PORT', 'MINIO_CONSOLE_PORT', 'API_AUTHOR_PORT', 'API_PUBLISH_PORT',
-    'FE_AUTHOR_PORT', 'FE_PUBLISH_PORT', 'IMAGE_TAG', 'SPRING_PROFILES_ACTIVE',
-    'STORAGE_CLOUD_BUCKET', 'AUTH_URL', 'FE_PUBLISH_TLS_PORT',
-    'NGINX_TLS_CERT', 'NGINX_TLS_KEY', 'NGINX_TLS_CERT_DIR')
+    'WORKER_PORT', 'FE_AUTHOR_PORT', 'FE_PUBLISH_PORT', 'IMAGE_TAG',
+    'STORAGE_CLOUD_BUCKET', 'STORAGE_CLOUD_PUBLIC_ENDPOINT', 'CORS_ALLOWED_ORIGINS',
+    'AUTH_URL', 'FE_PUBLISH_TLS_PORT',
+    'NGINX_TLS_CERT', 'NGINX_TLS_KEY', 'NGINX_TLS_CERT_DIR',
+    'NGINX_TLS_REDIRECT', 'NGINX_TLS_REDIRECT_PORT', 'NGINX_TRUSTED_PROXIES')
 $PortKeys = @('POSTGRES_PORT', 'REDIS_PORT', 'ES_PORT', 'MINIO_PORT', 'MINIO_CONSOLE_PORT',
-    'API_AUTHOR_PORT', 'API_PUBLISH_PORT', 'FE_AUTHOR_PORT', 'FE_PUBLISH_PORT')
+    'API_AUTHOR_PORT', 'API_PUBLISH_PORT', 'WORKER_PORT', 'FE_AUTHOR_PORT', 'FE_PUBLISH_PORT',
+    'FE_PUBLISH_TLS_PORT', 'NGINX_TLS_REDIRECT_PORT')
 $script:BuildEnvTmp = ''
 
 function Step($msg) { Write-Host "`n==> $msg" }
@@ -162,6 +167,17 @@ function Write-Utf8NoBom($Path, $Text) {
     [System.IO.File]::WriteAllText((Join-Path $RootDir $Path), ($Text -replace "`r`n", "`n"), $enc)
 }
 
+function Restrict-FileAcl($Path) {
+    # 비밀 파일은 현재 사용자만 읽을 수 있게 ACL을 제한한다(상속 제거).
+    try {
+        $user = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+        & icacls $Path /inheritance:r /grant:r "${user}:(R,W)" *> $null
+        if ($LASTEXITCODE -ne 0) { Warn "$Path ACL 제한에 실패했습니다. 파일 속성 > 보안에서 본인만 접근하도록 확인하세요." }
+    } catch {
+        Warn "$Path ACL 제한에 실패했습니다: $($_.Exception.Message)"
+    }
+}
+
 if (-not (Test-Path $ComposeFile)) {
     Die 2 "저장소 루트에서 실행해야 합니다($ComposeFile 를 찾을 수 없음). git clone 한 폴더에서 full-setup.bat 를 실행하세요."
 }
@@ -239,6 +255,14 @@ if ($DryRun) {
         Info 'Podman 머신 이미 실행 중'
     }
     # Elasticsearch용 커널 설정(머신 안). 실패해도 기동은 시도한다.
+    # 기존 머신 메모리 확인(8GB 미만이면 ES 포함 스택이 실패할 수 있다)
+    try {
+        $machineInfo = & podman machine inspect --format '{{.Resources.Memory}}' 2>$null
+        $memMb = 0
+        if ([int]::TryParse(("$machineInfo").Trim(), [ref]$memMb) -and $memMb -gt 0 -and $memMb -lt 8192) {
+            Warn "Podman 머신 메모리가 ${memMb}MB로 8GB 미만입니다. 머신을 중지한 뒤 'podman machine set --memory 8192'로 늘리고 다시 실행하세요."
+        }
+    } catch { }
     & podman machine ssh 'sudo sysctl -w vm.max_map_count=262144' *> $null
     if ($LASTEXITCODE -ne 0) {
         Warn '머신 안 vm.max_map_count 설정에 실패했습니다. Elasticsearch가 기동하지 못하면 수동 실행: podman machine ssh "sudo sysctl -w vm.max_map_count=262144"'
@@ -664,7 +688,7 @@ if (-not $EnvComplete) {
     if ($DryRun) {
         Info "[dry-run] 기존 $EnvFile 가 없거나 비어 있어 빌드 전용 임시 env(자리표시자 값)를 사용합니다."
     } else {
-        $script:BuildEnvTmp = 'deploy/compose/.env.full-setup-tmp'
+        $script:BuildEnvTmp = Join-Path ([System.IO.Path]::GetTempPath()) ("sunset-cms-full-setup-" + [System.IO.Path]::GetRandomFileName() + ".env")
         $tmpLines = @()
         foreach ($key in $RequiredKeys) { $tmpLines += "$key=full-setup-build-placeholder" }
         foreach ($key in $Preserved.Keys) { $tmpLines += "$key=$($Preserved[$key])" }
@@ -678,6 +702,23 @@ if (-not $EnvComplete) {
 }
 
 # ------------------------------------------------------------ 이미지 빌드
+Step '사전점검 (디스크·메모리·포트)'
+try {
+    $drive = Get-PSDrive -Name (Split-Path -Qualifier (Get-Location).Path).TrimEnd(':') -ErrorAction Stop
+    if ($drive.Free -lt 10GB) {
+        Die 6 "디스크 여유 공간이 10GB 미만입니다. 공간을 확보한 뒤 다시 실행하세요. 기존 데이터는 삭제하지 않았습니다."
+    }
+} catch { if ($_.Exception.Message -match '10GB') { throw } }
+try {
+    $totalMem = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
+    if ($totalMem -lt 8GB) { Warn 'PC 메모리가 8GB 미만입니다. Elasticsearch 포함 스택이 느리거나 기동에 실패할 수 있습니다.' }
+} catch { }
+foreach ($checkPort in @(3000, 3001, 8081, 8082)) {
+    try {
+        $listening = Get-NetTCPConnection -State Listen -LocalPort $checkPort -ErrorAction Stop
+        if ($listening) { Warn "포트 $checkPort 가 이미 사용 중입니다. 기존 SUNSET CMS가 아니면 기동이 실패할 수 있습니다." }
+    } catch { }
+}
 Step '5/9 이미지 빌드 (기존 데이터는 아직 삭제하지 않습니다)'
 Info '서비스: postgres, redis, elasticsearch, minio(Silo), api-author, api-publish, worker, fe-author, fe-publish, publish-proxy(nginx)'
 # 이미지 빌드는 compose 제공자에 맡기지 않고 podman build로 직접 한다.
@@ -826,6 +867,7 @@ $FeAuthorPort = Get-PortOf 'FE_AUTHOR_PORT' '3001'
 $FePublishPort = Get-PortOf 'FE_PUBLISH_PORT' '3000'
 $ApiAuthorPort = Get-PortOf 'API_AUTHOR_PORT' '8081'
 $ApiPublishPort = Get-PortOf 'API_PUBLISH_PORT' '8082'
+$WorkerPort = Get-PortOf 'WORKER_PORT' '8093'
 if ($DryRun) {
     Info "[dry-run] $EnvFile 를 새로 만들고 비밀값 9키를 전부 자동 생성합니다."
     Info "[dry-run] 최초 관리자 비밀번호도 새로 생성해 1회 표시하고 $AdminFile 에 저장합니다."
@@ -836,6 +878,8 @@ if ($DryRun) {
     }
     if (-not $Preserved.Contains('POSTGRES_USER')) { $envLines += 'POSTGRES_USER=cms_user' }
     if (-not $Preserved.Contains('CMS_BOOTSTRAP_ADMIN_USERID')) { $envLines += 'CMS_BOOTSTRAP_ADMIN_USERID=admin' }
+    # full-setup은 로컬 설치용이다. compose 기본값(prod)과 무관하게 명시한다.
+    $envLines += 'SPRING_PROFILES_ACTIVE=local'
     foreach ($key in $RequiredKeys) {
         if ($key -eq 'MINIO_ROOT_USER') {
             $value = 'sunsetadmin'
@@ -864,6 +908,8 @@ if ($DryRun) {
     ) -join "`n"
     try {
         Write-Utf8NoBom $AdminFile ($adminText + "`n")
+        Restrict-FileAcl $EnvFile
+        Restrict-FileAcl $AdminFile
     } catch {
         Die 5 "$AdminFile 를 쓰지 못했습니다: $($_.Exception.Message)"
     }
@@ -882,6 +928,13 @@ if ($DryRun) {
     }
     $code = Invoke-Compose @('up', '-d', '--force-recreate')
     if ($code -ne 0) {
+        Warn '기동에 실패했습니다. 10초 후 한 번 더 시도합니다.'
+        Start-Sleep -Seconds 10
+        $code = Invoke-Compose @('up', '-d', '--force-recreate')
+    }
+    if ($code -ne 0) {
+        Warn '최근 로그(자동 출력):'
+        Invoke-Compose @('logs', '--tail', '50') | Out-Null
         Die 6 "기동에 실패했습니다(종료 코드 $code). 오류 구분: FileNotFoundError 또는 [WinError 2]가 보이면 compose가 podman 실행 파일을 찾지 못한 것입니다. 새 PowerShell 창에서 'podman --version'과 'where.exe podman'으로 설치 경로를 확인하고, 그 폴더가 PATH에 있는지 보세요. 'failed to connect to the docker API' 또는 npipe가 보이면 Docker API 파이프(win-sshproxy) 문제입니다. 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs --tail 100 을 실행하세요. (포트 $FePublishPort/$FeAuthorPort/$ApiAuthorPort/$ApiPublishPort 사용 여부와 Podman 머신 메모리 8GB 이상인지 확인하세요)"
     }
 }
@@ -891,11 +944,12 @@ Step "9/9 헬스체크와 DB 마이그레이션·최초 관리자 확인 (최대
 $urls = @(
     "http://127.0.0.1:$ApiAuthorPort/actuator/health/liveness",
     "http://127.0.0.1:$ApiPublishPort/actuator/health/liveness",
+    "http://127.0.0.1:$WorkerPort/actuator/health/liveness",
     "http://localhost:$FeAuthorPort/api/health",
     "http://localhost:$FePublishPort/api/health"
 )
 if ($DryRun) {
-    Info "[dry-run] 백엔드($ApiAuthorPort/$ApiPublishPort)와 프론트($FeAuthorPort/$FePublishPort) 헬스체크를 기다리고, Flyway 이력과 관리자 계정을 DB에서 확인합니다."
+    Info "[dry-run] 백엔드·worker($ApiAuthorPort/$ApiPublishPort/$WorkerPort)와 프론트($FeAuthorPort/$FePublishPort) 헬스체크를 기다리고, Flyway 이력과 관리자 계정을 DB에서 확인합니다."
 } else {
     # 프록시 환경에서도 localhost 헬스체크가 프록시를 타지 않게 한다.
     if ($env:NO_PROXY -notmatch 'localhost') { $env:NO_PROXY = "localhost,127.0.0.1,$env:NO_PROXY" }
@@ -908,6 +962,9 @@ if ($DryRun) {
                 if ($resp.StatusCode -eq 200) { $ok = $true }
             } catch {
                 if ((Get-Date) -ge $deadline) {
+                    Warn '헬스체크 시간 초과. 최근 로그(자동 출력):'
+                    Invoke-Compose @('ps') | Out-Null
+                    Invoke-Compose @('logs', '--tail', '50') | Out-Null
                     Die 7 "헬스체크 시간 초과: $url 이 응답하지 않습니다. 상태 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile ps 와 logs --tail 100 을 실행하세요. Podman 머신 메모리와 vm.max_map_count를 확인하세요."
                 }
                 Start-Sleep -Seconds 5

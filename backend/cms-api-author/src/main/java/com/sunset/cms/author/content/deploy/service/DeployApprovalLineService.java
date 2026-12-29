@@ -57,6 +57,10 @@ public class DeployApprovalLineService {
             if (scheduleAt == null) {
                 throw new BusinessException(ErrorCode.INVALID_INPUT, "예약 요청은 예약 시각이 필요합니다.");
             }
+            if (!scheduleAt.isAfter(java.time.OffsetDateTime.now())) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT,
+                        "예약 시각은 현재보다 이후여야 합니다. 과거 시각으로 신청하면 승인 즉시 실행됩니다.");
+            }
             return;
         }
         if (scheduleAt != null) {

@@ -26,6 +26,9 @@ public interface AuthMapper {
 
     void resetFailedLoginCount(String userId);
 
+    /** 잠금 기간 만료 계정을 ACTIVE로 되돌리고 실패 횟수를 초기화한다. */
+    void unlockExpiredAccount(String userId);
+
     void updatePasswordHashAndMustChange(
             @Param("userId") String userId,
             @Param("passwordHash") String passwordHash,

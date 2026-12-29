@@ -1,14 +1,16 @@
 'use client';
 
 import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useState } from 'react';
-import { type Control, Controller, type FieldErrors, type UseFieldArrayReturn, type UseFormRegister } from 'react-hook-form';
+import { type Control, Controller, type FieldErrors, useController,type UseFieldArrayReturn, type UseFormRegister } from 'react-hook-form';
 
 import { normalizeSlugSegmentInput } from '@/features/content/content/model/contents-page-shared';
 import { ContentTaxonomyMappingSection } from '@/features/content/taxonomy/components/ContentTaxonomyMappingSection';
+import { fetchTaxonomyGroups, fetchTaxonomySearch } from '@/features/content/taxonomy/services/content-taxonomies';
 import { type ContentFormValues } from '@/features/content/types/content';
 import type { SiteNode } from '@/features/content/types/site-node';
 import { fetchAuthors } from '@/features/site/authors/services/authors';
 import type { AuthorItem } from '@/features/site/authors/types';
+import { fetchTags } from '@/features/site/tags/services/tags';
 import { FieldLabel } from '@/shared/components/field-label';
 import { IconPlus, IconTrash } from '@/shared/components/ui-icons';
 
@@ -103,12 +105,31 @@ function GeoHintSelect({
 
 /**
  * 작성자 프로필 선택 — 작성자 관리(cms_author_profile)의 사용 중 프로필을 고른다.
- * 선택한 표시 이름은 저장 시 meta.author·geo.authorName·source.name에 함께 기록된다.
+ * ID로 구분해 동명이인을 가르고, 표시 이름·조직·직책·소개·사진 스냅샷을 함께 저장한다.
  * 목록 조회에 실패해도 기존 값은 그대로 유지·표시한다.
  */
-function AuthorProfileSelectField({ control }: Readonly<{ control: Control<ContentFormValues> }>) {
+function AuthorProfileSelectField({
+  control,
+}: Readonly<{ control: Control<ContentFormValues> }>) {
   const [authors, setAuthors] = useState<readonly AuthorItem[]>([]);
-  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>(
+    'loading',
+  );
+  const idField = useController({ name: 'pageAuthorId', control }).field;
+  const nameField = useController({ name: 'pageAuthorName', control }).field;
+  const orgField = useController({
+    name: 'pageAuthorOrganization',
+    control,
+  }).field;
+  const posField = useController({
+    name: 'pageAuthorPositionName',
+    control,
+  }).field;
+  const bioField = useController({ name: 'pageAuthorBio', control }).field;
+  const imgField = useController({
+    name: 'pageAuthorImageUrl',
+    control,
+  }).field;
 
   useEffect(() => {
     let cancelled = false;
@@ -131,55 +152,163 @@ function AuthorProfileSelectField({ control }: Readonly<{ control: Control<Conte
     };
   }, []);
 
+  const name = typeof nameField.value === 'string' ? nameField.value : '';
+  const idValue = typeof idField.value === 'string' ? idField.value : '';
+  // ID가 없는 기존 데이터는 이름이 유일하게 일치할 때 그 프로필로 표시한다.
+  const nameMatches = authors.filter((a) => a.displayName === name);
+  const selectedId =
+    idValue || (nameMatches.length === 1 ? String(nameMatches[0].id) : '');
+  const inList = authors.some((a) => String(a.id) === selectedId);
+  let hint =
+    '공개 페이지 바이라인(조직·직책 포함)과 구조화 데이터(JSON-LD) 작성자로 표시됩니다.';
+  if (loadState === 'error') {
+    hint = '작성자 목록을 불러오지 못했습니다. 기존 값은 그대로 유지됩니다.';
+  } else if (loadState === 'ready' && authors.length === 0) {
+    hint =
+      '등록된 작성자 프로필이 없습니다. 작성자 관리 메뉴에서 먼저 등록하세요.';
+  }
   return (
-    <Controller
-      name="pageAuthorName"
-      control={control}
-      render={({ field }) => {
-        const v = typeof field.value === 'string' ? field.value : '';
-        const inList = authors.some((a) => a.displayName === v);
-        let hint = '공개 페이지 바이라인과 구조화 데이터(JSON-LD) 작성자로 표시됩니다.';
-        if (loadState === 'error') {
-          hint = '작성자 목록을 불러오지 못했습니다. 기존 값은 그대로 유지됩니다.';
-        } else if (loadState === 'ready' && authors.length === 0) {
-          hint = '등록된 작성자 프로필이 없습니다. 작성자 관리 메뉴에서 먼저 등록하세요.';
-        }
-        return (
-          <div className="space-y-2">
-            <FieldLabel htmlFor="pageAuthorName" className="text-xs font-semibold text-slate-700">
-              작성자
-            </FieldLabel>
-            <Select
-              id="pageAuthorName"
-              className={GEO_HINT_SELECT_CLASS}
-              value={v}
-              disabled={loadState === 'loading'}
-              onChange={(e) => {
-                field.onChange(e.target.value);
-              }}
-              onBlur={field.onBlur}
-            >
-              <option value="">{loadState === 'loading' ? '작성자 목록 불러오는 중…' : '선택 안 함'}</option>
-              {!inList && v.length > 0 ? <option value={v}>{`(기존 값) ${v}`}</option> : null}
-              {authors.map((a) => {
-                const detail = [a.organization, a.positionName]
-                  .map((x) => (typeof x === 'string' ? x.trim() : ''))
-                  .filter((x) => x.length > 0)
-                  .join(' · ');
-                return (
-                  <option key={a.id} value={a.displayName}>
-                    {detail.length > 0 ? `${a.displayName} (${detail})` : a.displayName}
-                  </option>
-                );
-              })}
-            </Select>
-            <p className="text-xs text-slate-500">{hint}</p>
-          </div>
-        );
-      }}
-    />
+    <div className="space-y-2">
+      <FieldLabel
+        htmlFor="pageAuthorId"
+        className="text-xs font-semibold text-slate-700"
+      >
+        작성자
+      </FieldLabel>
+      <Select
+        id="pageAuthorId"
+        className={GEO_HINT_SELECT_CLASS}
+        value={selectedId}
+        disabled={loadState === 'loading'}
+        onChange={(e) => {
+          const next = authors.find((a) => String(a.id) === e.target.value);
+          idField.onChange(next ? String(next.id) : '');
+          nameField.onChange(next?.displayName ?? '');
+          orgField.onChange(next?.organization ?? '');
+          posField.onChange(next?.positionName ?? '');
+          bioField.onChange(next?.bio ?? '');
+          imgField.onChange(next?.profileImageUrl ?? '');
+        }}
+        onBlur={idField.onBlur}
+      >
+        <option value="">
+          {loadState === 'loading' ? '작성자 목록 불러오는 중…' : '선택 안 함'}
+        </option>
+        {!inList && name.length > 0 ? (
+          <option value={selectedId}>{`(기존 값) ${name}`}</option>
+        ) : null}
+        {authors.map((a) => {
+          const detail = [a.organization, a.positionName]
+            .map((x) => (typeof x === 'string' ? x.trim() : ''))
+            .filter((x) => x.length > 0)
+            .join(' · ');
+          return (
+            <option key={a.id} value={a.id}>
+              {detail.length > 0
+                ? `${a.displayName} (${detail})`
+                : a.displayName}
+            </option>
+          );
+        })}
+      </Select>
+      <p className="text-xs text-slate-500">{hint}</p>
+    </div>
   );
 }
+
+/** 카테고리 라벨: 콘텐츠 분류(분류 체계) 이름을 제안한다. 자유 입력도 유지한다. */
+function CategoryLabelField({ register }: Readonly<{ register: UseFormRegister<ContentFormValues> }>) {
+  const [options, setOptions] = useState<readonly string[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const groups = await fetchTaxonomyGroups({ enabled: true });
+        const rows = await Promise.all(
+          groups.map((g) => fetchTaxonomySearch({ groupId: g.id, q: '', includeDisabled: false }).catch(() => [])),
+        );
+        if (cancelled) return;
+        const names = rows.flat().map((r) => r.name.trim()).filter(Boolean);
+        setOptions([...new Set(names)]);
+      } catch {
+        // 제안 목록 실패 시에도 자유 입력은 그대로 동작한다.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return (
+    <div className="space-y-2">
+      <FieldLabel htmlFor="pageMetaCategory" className="text-xs font-semibold text-slate-700">
+        카테고리 라벨
+      </FieldLabel>
+      <Input id="pageMetaCategory" list="page-meta-category-options" {...register('pageMetaCategory')} />
+      <datalist id="page-meta-category-options">
+        {options.map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
+      <p className="text-xs text-slate-500">
+        콘텐츠 분류에 등록된 이름을 제안합니다. 분류 매핑 자체는 위 「콘텐츠 분류」에서 지정하세요.
+      </p>
+    </div>
+  );
+}
+
+/** 태그: 태그 관리에 등록된 활성 태그를 제안한다. 공개 표시는 최대 6개. */
+function TagsField({ register }: Readonly<{ register: UseFormRegister<ContentFormValues> }>) {
+  const [options, setOptions] = useState<readonly string[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetchTags();
+        if (cancelled || !res.success || res.data == null) return;
+        const labels = res.data
+          .filter((t) => t.active && !t.excluded)
+          .map((t) => (t.displayLabel || t.keyword).trim())
+          .filter(Boolean);
+        setOptions([...new Set(labels)]);
+      } catch {
+        // 제안 목록 실패 시에도 자유 입력은 그대로 동작한다.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return (
+    <div className="space-y-2">
+      <FieldLabel htmlFor="pageMetaTags" className="text-xs font-semibold text-slate-700">
+        태그 (쉼표 구분, 최대 6개)
+      </FieldLabel>
+      <Input
+        id="pageMetaTags"
+        placeholder="CMS, SEO, GEO"
+        list="page-meta-tag-options"
+        {...register('pageMetaTags')}
+      />
+      <datalist id="page-meta-tag-options">
+        {options.map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
+      <p className="text-xs text-slate-500">
+        태그 관리에 등록된 태그를 제안합니다. 중복은 저장 시 제거되고, 공개 화면에는 최대 6개까지 표시됩니다.
+      </p>
+    </div>
+  );
+}
+
+const CONTENT_TYPE_OPTIONS: readonly { value: string; label: string }[] = [
+  { value: '', label: '선택 안 함 (일반 본문)' },
+  { value: 'ARTICLE', label: '일반 글 (ARTICLE)' },
+  { value: 'PAGE', label: '페이지 (PAGE)' },
+  { value: 'NOTICE', label: '공지 (NOTICE)' },
+  { value: 'FAQ', label: 'FAQ (질문 아코디언)' },
+  { value: 'GUIDE', label: '가이드 (단계 목차)' },
+];
 
 function FieldBlock({ children }: Readonly<{ children: ReactNode }>) {
   return <div className="rounded-lg border border-border bg-card p-4">{children}</div>;
@@ -209,7 +338,7 @@ function AccordionSection({
     <section className={shell}>
       <button type="button" className={btn} aria-expanded={open} onClick={onToggle}>
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">{emphasis ? <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted0" /> : null}{title}</p>
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">{emphasis ? <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/60" /> : null}{title}</p>
           {subtitle ? <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p> : null}
         </div>
         <span className="shrink-0 text-muted-foreground">{open ? '▴' : '▾'}</span>
@@ -431,24 +560,51 @@ export function ContentFormPropertiesModalBody({
                 <FieldLabel htmlFor="pageMetaContentType" className="text-xs font-semibold text-slate-700">
                   콘텐츠 유형
                 </FieldLabel>
-                <Input id="pageMetaContentType" placeholder="예: article" {...register('pageMetaContentType')} />
+                <Controller
+                  name="pageMetaContentType"
+                  control={control}
+                  render={({ field }) => {
+                    const v = (typeof field.value === 'string' ? field.value : '').trim().toUpperCase();
+                    const inList = CONTENT_TYPE_OPTIONS.some((o) => o.value === v);
+                    return (
+                      <Select
+                        id="pageMetaContentType"
+                        className={GEO_HINT_SELECT_CLASS}
+                        value={v}
+                        onChange={(e) => field.onChange(e.target.value)}
+                        onBlur={field.onBlur}
+                      >
+                        {!inList && v.length > 0 ? <option value={v}>{`(기존 값) ${v}`}</option> : null}
+                        {CONTENT_TYPE_OPTIONS.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </Select>
+                    );
+                  }}
+                />
+                <p className="text-xs text-slate-500">FAQ·가이드는 공개 화면 템플릿이 달라집니다.</p>
               </div>
             </div>
           </FieldBlock>
           <FieldBlock>
-            <div className="space-y-2">
-              <FieldLabel htmlFor="pageMetaCategory" className="text-xs font-semibold text-slate-700">
-                카테고리 라벨
-              </FieldLabel>
-              <Input id="pageMetaCategory" {...register('pageMetaCategory')} />
-            </div>
+            <CategoryLabelField register={register} />
+          </FieldBlock>
+          <FieldBlock>
+            <TagsField register={register} />
           </FieldBlock>
           <FieldBlock>
             <div className="space-y-2">
-              <FieldLabel htmlFor="pageMetaTags" className="text-xs font-semibold text-slate-700">
-                태그 (쉼표 구분)
+              <FieldLabel htmlFor="pageMetaLayout" className="text-xs font-semibold text-slate-700">
+                게시물 폭
               </FieldLabel>
-              <Input id="pageMetaTags" placeholder="CMS, SEO, GEO" {...register('pageMetaTags')} />
+              <Select id="pageMetaLayout" className={GEO_HINT_SELECT_CLASS} {...register('pageMetaLayout')}>
+                <option value="">유형 기본값 (페이지=넓게, 그 외=좁게)</option>
+                <option value="narrow">좁게 (기사 폭)</option>
+                <option value="wide">넓게</option>
+                <option value="full">전체 폭</option>
+              </Select>
             </div>
           </FieldBlock>
           <FieldBlock>
@@ -464,6 +620,7 @@ export function ContentFormPropertiesModalBody({
                   예상 읽기 시간(분)
                 </FieldLabel>
                 <Input id="pageMetaReadingTime" inputMode="numeric" {...register('pageMetaReadingTime')} />
+                <p className="text-xs text-slate-500">공개 화면 바이라인에 표시됩니다. 0이면 숨깁니다.</p>
               </div>
               <div className="space-y-2">
                 <FieldLabel htmlFor="pageMetaWordCount" className="text-xs font-semibold text-slate-700">

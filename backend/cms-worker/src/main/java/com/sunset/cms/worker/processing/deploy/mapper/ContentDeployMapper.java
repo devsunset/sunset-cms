@@ -5,6 +5,7 @@ import com.sunset.cms.common.dto.row.ContentRow;
 import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.worker.processing.deploy.dto.row.ApprovedDeployRow;
 import com.sunset.cms.worker.processing.deploy.dto.row.ContentDeployRow;
+import com.sunset.cms.worker.processing.deploy.dto.row.DeployRequestItemRow;
 import com.sunset.cms.common.dto.row.ContentRevisionRow;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -49,8 +50,8 @@ public interface ContentDeployMapper {
     /** 콘텐츠 ID 로 발행 스냅샷(색인·검증용). */
     ContentRow selectById(@Param("id") Long id);
 
-    /** 리비전 스냅샷을 마스터 컬럼에 반영·버전 증가·{@code published_at} 갱신. */
-    void updateMasterFromRevision(@Param("id") Long id,
+    /** 리비전 스냅샷을 마스터 컬럼에 반영·버전 증가·{@code published_at} 갱신. 반영 행 수 반환. */
+    int updateMasterFromRevision(@Param("id") Long id,
                                   @Param("title") String title,
                                   @Param("slug") String slug,
                                   @Param("metadata") Map<String, Object> metadata,
@@ -86,6 +87,9 @@ public interface ContentDeployMapper {
     List<ApprovedDeployRow> selectDueApprovedDeployRequestsForUpdate(@Param("limit") int limit);
 
     List<Long> selectDeployRequestItemContentIds(@Param("deployRequestId") long deployRequestId);
+
+    /** 신청 시점 고정 리비전을 포함한 요청 항목 목록. */
+    List<DeployRequestItemRow> selectDeployRequestItems(@Param("deployRequestId") long deployRequestId);
 
     void markDeployRequestProcessing(@Param("deployRequestId") long deployRequestId);
 

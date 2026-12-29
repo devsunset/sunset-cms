@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 
+import { forwardedForHeader } from '@/shared/server/client-ip';
+import { isCrossOriginRequest } from '@/shared/server/csrf-origin';
+
 const AUTHOR_API_URL = process.env.AUTHOR_API_URL;
 
 type ProbeBody = Readonly<{
@@ -8,6 +11,9 @@ type ProbeBody = Readonly<{
 }>;
 
 export async function POST(req: Request) {
+  if (isCrossOriginRequest(req)) {
+    return NextResponse.json({ ok: false, code: 'FORBIDDEN' }, { status: 403 });
+  }
   if (!AUTHOR_API_URL) {
     return NextResponse.json({ ok: false, code: 'MISSING_AUTHOR_API_URL' }, { status: 500 });
   }
@@ -28,7 +34,7 @@ export async function POST(req: Request) {
   const origin = AUTHOR_API_URL.replace(/\/$/, '');
   const upstream = await fetch(`${origin}/api/auth/login/probe`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...forwardedForHeader(req) },
     // probe 용도: 세션 생성 없이 충돌 여부만 점검한다.
     body: JSON.stringify({ userId, password, force: false }),
   });

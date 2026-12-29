@@ -191,7 +191,7 @@ public class AssetController {
     @Operation(
             summary = "리사이즈·파생 이미지 저장",
             description = "원본 비율 유지 리사이즈 결과를 원본과 동일 디렉터리에 저장하고 technical_metadata.derivatives에 추가합니다.")
-    @PreAuthorize("@perm.has('ASSET_EDIT','UPDATE')")
+    @PreAuthorize("@perm.has('ASSET_EDIT','UPDATE') or @perm.has('ASSET','UPDATE')")
     @PostMapping("/{id}/resize")
     public ResponseEntity<ApiResponse<AssetResponse>> resizeAssetDerivative(
             @PathVariable @Positive long id,
@@ -217,7 +217,7 @@ public class AssetController {
      * 자산 메타데이터 <b>부분 수정</b>(제목·태그·승인 상태 등). 파일 바이너리 자체는 버전 API로 교체합니다.
      */
     @Operation(summary = "자산 메타데이터 수정")
-    @PreAuthorize("@perm.has('ASSET_EDIT','UPDATE')")
+    @PreAuthorize("@perm.has('ASSET_EDIT','UPDATE') or @perm.has('ASSET','UPDATE')")
     @PatchMapping("/{id}")
     public ResponseEntity<ApiResponse<AssetResponse>> update(
             @PathVariable @Positive long id,
@@ -228,7 +228,7 @@ public class AssetController {
     }
 
     @Operation(summary = "자산 심의 상신", description = "approval_status가 PENDING 또는 REJECTED일 때 SUBMITTED(심의 대기)로 전환합니다.")
-    @PreAuthorize("@perm.has('ASSET_EDIT','UPDATE')")
+    @PreAuthorize("@perm.has('ASSET_EDIT','UPDATE') or @perm.has('ASSET','UPDATE')")
     @PostMapping("/{id}/workflow/submit")
     public ResponseEntity<ApiResponse<AssetResponse>> submitWorkflow(
             @PathVariable @Positive long id, Authentication authentication) {
@@ -258,7 +258,7 @@ public class AssetController {
     }
 
     @Operation(summary = "자산 심의 상신 취소", description = "SUBMITTED → PENDING")
-    @PreAuthorize("@perm.has('ASSET_EDIT','UPDATE')")
+    @PreAuthorize("@perm.has('ASSET_EDIT','UPDATE') or @perm.has('ASSET','UPDATE')")
     @PostMapping("/{id}/workflow/withdraw")
     public ResponseEntity<ApiResponse<AssetResponse>> withdrawWorkflow(
             @PathVariable @Positive long id, Authentication authentication) {
@@ -280,7 +280,7 @@ public class AssetController {
      * 응답 본문은 {@link HttpServletResponse}에 직접 기록되므로 {@link ApiResponse} 래퍼가 아닙니다.
      */
     @Operation(summary = "자산 Excel 내보내기", description = "선택된 폴더 범위를 XLSX로 내보낸다.")
-    @PreAuthorize("@perm.has('ASSET_LIST','EXPORT_EXCEL')")
+    @PreAuthorize("@perm.has('ASSET_LIST','EXPORT_EXCEL') or @perm.has('ASSET','EXPORT_EXCEL')")
     @GetMapping("/export")
     public void exportXlsx(
             @ModelAttribute AssetListFilterRequest filter,
@@ -294,7 +294,7 @@ public class AssetController {
      * 자산을 <b>소프트 삭제</b>(휴지통 이동). 스토리지 오브젝트 삭제 정책은 서비스·설정에 따릅니다.
      */
     @Operation(summary = "자산 삭제", description = "DB 삭제 후 S3 오브젝트를 삭제한다.")
-    @PreAuthorize("@perm.has('ASSET_TRASH','DELETE')")
+    @PreAuthorize("@perm.has('ASSET_TRASH','DELETE') or @perm.has('ASSET','DELETE')")
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> delete(
             @PathVariable @Positive long id,
@@ -332,7 +332,7 @@ public class AssetController {
      * 선택 ID들에 대해 소프트 삭제를 <b>일괄</b> 수행합니다. 성공·실패 ID가 응답에 나뉩니다.
      */
     @Operation(summary = "자산 일괄 삭제", description = "부분 성공/실패를 함께 반환한다.")
-    @PreAuthorize("@perm.has('ASSET_TRASH','DELETE')")
+    @PreAuthorize("@perm.has('ASSET_TRASH','DELETE') or @perm.has('ASSET','DELETE')")
     @PostMapping("/bulk/delete")
     public ResponseEntity<ApiResponse<AssetBulkResultResponse>> bulkDelete(
             @Valid @RequestBody AssetBulkIdsRequest request,
@@ -356,7 +356,7 @@ public class AssetController {
      * 휴지통 항목 <b>영구 삭제</b>(DB 및 스토리지 정리). 복구 불가에 가깝습니다.
      */
     @Operation(summary = "삭제 자산 일괄 영구삭제", description = "부분 성공/실패를 함께 반환한다.")
-    @PreAuthorize("@perm.has('ASSET_TRASH','DELETE')")
+    @PreAuthorize("@perm.has('ASSET_TRASH','DELETE') or @perm.has('ASSET','DELETE')")
     @PostMapping("/bulk/purge")
     public ResponseEntity<ApiResponse<AssetBulkResultResponse>> bulkPurge(
             @Valid @RequestBody AssetBulkIdsRequest request,
@@ -368,7 +368,7 @@ public class AssetController {
      * 선택 자산들의 <b>태그 집합에 추가</b>(병합).
      */
     @Operation(summary = "자산 태그 일괄 추가", description = "선택한 자산들의 tags에 태그를 병합한다.")
-    @PreAuthorize("@perm.has('ASSET_EDIT','UPDATE')")
+    @PreAuthorize("@perm.has('ASSET_EDIT','UPDATE') or @perm.has('ASSET','UPDATE')")
     @PostMapping("/bulk/tags/add")
     public ResponseEntity<ApiResponse<AssetBulkResultResponse>> bulkAddTags(
             @Valid @RequestBody AssetBulkTagsRequest request,
@@ -384,7 +384,7 @@ public class AssetController {
      * 선택 자산들에서 <b>태그 제거</b>.
      */
     @Operation(summary = "자산 태그 일괄 제거", description = "선택한 자산들의 tags에서 태그를 제거한다.")
-    @PreAuthorize("@perm.has('ASSET_EDIT','UPDATE')")
+    @PreAuthorize("@perm.has('ASSET_EDIT','UPDATE') or @perm.has('ASSET','UPDATE')")
     @PostMapping("/bulk/tags/remove")
     public ResponseEntity<ApiResponse<AssetBulkResultResponse>> bulkRemoveTags(
             @Valid @RequestBody AssetBulkTagsRequest request,
@@ -400,7 +400,7 @@ public class AssetController {
      * 단건 <b>영구 삭제</b>(휴지통에서 제거). 스토리지 prefix 삭제 등은 서비스에서 수행합니다.
      */
     @Operation(summary = "삭제 자산 영구삭제", description = "휴지통에 있는 자산을 DB/스토리지에서 완전 삭제한다.")
-    @PreAuthorize("@perm.has('ASSET_TRASH','DELETE')")
+    @PreAuthorize("@perm.has('ASSET_TRASH','DELETE') or @perm.has('ASSET','DELETE')")
     @DeleteMapping("/{id}/purge")
     public ResponseEntity<ApiResponse<Void>> purge(
             @PathVariable @Positive long id,

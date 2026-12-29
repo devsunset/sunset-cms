@@ -21,7 +21,14 @@ export type RbacMenuItemDto = Readonly<{
 }>;
 
 /** `cms_role_permission.action` 및 세션 `permissionKeys` 접미사와 동일 */
-export type RbacAction = 'READ' | 'CREATE' | 'UPDATE' | 'DELETE' | 'EXPORT_EXCEL';
+export type RbacAction =
+  | 'READ'
+  | 'CREATE'
+  | 'UPDATE'
+  | 'DELETE'
+  | 'EXPORT_EXCEL'
+  | 'PUBLISH'
+  | 'APPROVE';
 
 export type RbacSessionDto = Readonly<{
   menus: RbacMenuItemDto[];

@@ -61,6 +61,11 @@
                deleted_by
         FROM cms_content
         WHERE slug = #{slug} AND service_status = 'PUBLISHED' AND <include refid="publicVisibleWhere"/>
+        <!-- 같은 슬러그가 다른 사이트 노드에 있어도 단건 조회가 깨지지 않게 결정적 순서를 둔다.
+             루트 노드 콘텐츠를 우선하고, 그다음 노드·발행일·id 순이다. -->
+        ORDER BY (site_node_id IS NULL) DESC, site_node_id ASC NULLS FIRST,
+                 published_at DESC NULLS LAST, id ASC
+        LIMIT 1
     </select>
 
     <select id="selectAllPublished" resultMap="publishContentResult">
@@ -92,6 +97,42 @@
         SELECT COUNT(*)
         FROM cms_content
         WHERE service_status = 'PUBLISHED' AND <include refid="publicVisibleWhere"/>
+    </select>
+
+    <!-- 언어별 목록: metadata.page.meta.language 기준, 미지정은 기본 언어(ko). -->
+    <select id="selectAllPublishedByLocale" resultMap="publishContentResult">
+        SELECT id, title, slug, metadata,
+               service_status AS status,
+               service_status,
+               CAST(NULL AS VARCHAR) AS workflow_status,
+               author_id,
+               site_node_id,
+               content_type_id,
+               version,
+               published_at::timestamp AS published_at,
+               created_at::timestamp AS created_at,
+               updated_at::timestamp AS updated_at,
+               (SELECT n.path FROM cms_site_node n WHERE n.id = cms_content.site_node_id LIMIT 1) AS site_node_path,
+               NULL::text AS site_node_name_path,
+               NULL::text AS service_status_actor_username,
+               NULL::text AS workflow_status_actor_username,
+               expires_at::timestamp AS expires_at,
+               deleted_at::timestamp AS deleted_at,
+               deleted_by
+        FROM cms_content
+        WHERE service_status = 'PUBLISHED' AND <include refid="publicVisibleWhere"/>
+          AND split_part(lower(COALESCE(
+                metadata -> 'page' -> 'meta' ->> 'language', 'ko')), '-', 1) = #{locale}
+        ORDER BY updated_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAllPublishedByLocale" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_content
+        WHERE service_status = 'PUBLISHED' AND <include refid="publicVisibleWhere"/>
+          AND split_part(lower(COALESCE(
+                metadata -> 'page' -> 'meta' ->> 'language', 'ko')), '-', 1) = #{locale}
     </select>
 
     <select id="selectPublishedByPathPrefix" resultMap="publishContentResult">

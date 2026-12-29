@@ -25,7 +25,7 @@ public record BannerUpsertRequest(
         OffsetDateTime exposeFrom,
         OffsetDateTime exposeTo,
         Boolean active,
-        @Size(max = 10) @Pattern(regexp = "[a-z]{2}(-[A-Z]{2})?", message = "locale 형식이 올바르지 않습니다.")
+        @Size(max = 10) @Pattern(regexp = "(?i)[a-z]{2}(-[a-z]{2})?", message = "locale 형식이 올바르지 않습니다.")
         String locale,
         Map<String, Object> targeting,
         @Size(max = 80) String abGroup,

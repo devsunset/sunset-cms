@@ -25,6 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthService {
 
     private static final String ACTIVE = "ACTIVE";
+    /** 존재하지 않는 계정용 더미 BCrypt 해시(타이밍 균일화 전용, 실제 자격 아님). */
+    private static final String DUMMY_PASSWORD_HASH =
+            "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
     private static final String LOCKED = "LOCKED";
 
     private final AuthMapper authMapper;
@@ -50,11 +53,17 @@ public class AuthService {
 
         UserEntity user = authMapper.selectByUsername(username);
         if (user == null) {
+            // 계정 존재 여부를 타이밍으로 알 수 없게 더미 해시로도 검증 비용을 치른다.
+            passwordEncoder.matches(password == null ? "" : password, DUMMY_PASSWORD_HASH);
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
 
-        if (LOCKED.equals(user.accountStatus())) {
-            throw new BusinessException(ErrorCode.ACCOUNT_LOCKED);
+        if (LOCKED.equals(user.accountStatus())
+                && user.lockedUntil() != null
+                && OffsetDateTime.now().isAfter(user.lockedUntil())) {
+            // 잠금 기간이 지나면 자동 해제한다(특정 계정 무기한 잠금 DoS 방지).
+            authMapper.unlockExpiredAccount(user.userId());
+            user = authMapper.selectByUsername(username);
         }
 
         if (!passwordEncoder.matches(password, user.password())) {
@@ -63,6 +72,11 @@ public class AuthService {
                         user.userId(), maxFailedPasswordAttemptsBeforeLock);
             }
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
+        }
+
+        // 잠금 여부는 비밀번호 검증 뒤에만 알린다(계정 열거 방지).
+        if (LOCKED.equals(user.accountStatus())) {
+            throw new BusinessException(ErrorCode.ACCOUNT_LOCKED);
         }
 
         authMapper.resetFailedLoginCount(user.userId());
@@ -95,7 +109,8 @@ public class AuthService {
             String accountStatus,
             OffsetDateTime validFrom,
             OffsetDateTime validUntil,
-            Boolean mustChangePassword) {}
+            Boolean mustChangePassword,
+            OffsetDateTime lockedUntil) {}
 
     public int countActiveSessionsByUsername(String username) {
         if (username == null || username.isBlank()) {

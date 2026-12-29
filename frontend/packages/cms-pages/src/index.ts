@@ -16,6 +16,7 @@ export {
 export { buildPathPrefixContentHref } from './lib/build-path-prefix-content-href';
 export {
   getPublicPathSuffix,
+  stripPublicPathSuffix,
   withPublicPathSuffix,
 } from './lib/public-path-suffix';
 export { buildPublishedContentListHref } from './lib/published-content-href';

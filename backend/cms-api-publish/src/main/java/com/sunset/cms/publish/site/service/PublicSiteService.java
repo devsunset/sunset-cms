@@ -310,7 +310,11 @@ public class PublicSiteService {
         if (url == null || url.isBlank()) {
             return null;
         }
-        String trimmed = url.trim();
+        // 탭·개행·역슬래시가 낀 프로토콜 상대 주소(/\host, \/host 등) 위장을 차단한다.
+        String trimmed = url.trim().replaceAll("[\u0000-\u0020]", "");
+        if (trimmed.contains("\\")) {
+            return null;
+        }
         String lower = trimmed.toLowerCase(Locale.ROOT);
         if (lower.startsWith("https://") || lower.startsWith("http://")) {
             return trimmed;

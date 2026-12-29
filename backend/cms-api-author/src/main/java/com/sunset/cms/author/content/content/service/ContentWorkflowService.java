@@ -47,7 +47,7 @@ public class ContentWorkflowService {
             case ContentSupport.SERVICE_PUBLISHED -> {
                 ContentRevisionRow cur = mustFindRevision(revisionId);
                 ContentSupport.assertSlugPresent(cur.slug());
-                assertNotSelfApprovalIfPending(cur, actorUserId);
+                assertNotSelfPublish(contentId, cur, actorUserId);
                 assertExpiresAtInFuture(cur.expiresAt());
                 mergeRevisionToMaster(contentId, revisionId, actorUserId, ContentSupport.SERVICE_PUBLISHED, ContentSupport.CONTENT_DEPLOY_EVENT_PUBLISHED);
             }
@@ -58,13 +58,13 @@ public class ContentWorkflowService {
 
     /**
      * 예약 발행 등록·변경. 시각은 호출자가 지정한 미래 시각이어야 하며(과거·미지정 거부),
-     * 승인 대기 리비전을 상신자 본인이 예약으로 우회 발행하는 것도 자기 승인으로 막는다.
+     * 작성자·수정자·상신자 본인의 예약 우회 발행도 자기 승인으로 막는다.
      */
     public void scheduleRevision(Long contentId, Long revisionId, LocalDateTime scheduledPublishAt, String actorUserId) {
         if (scheduledPublishAt == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "예약 발행 시각을 지정하세요.");
         }
-        if (!scheduledPublishAt.isAfter(LocalDateTime.now())) {
+        if (!scheduledPublishAt.isAfter(LocalDateTime.now(java.time.ZoneOffset.UTC))) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "예약 발행 시각은 현재보다 이후여야 합니다.");
         }
         ContentRevisionRow cur = mustFindRevision(revisionId);
@@ -79,7 +79,7 @@ public class ContentWorkflowService {
             throw new BusinessException(ErrorCode.CONTENT_WORKFLOW_TRANSITION_INVALID,
                     "예약 발행할 수 없는 상태입니다: " + from);
         }
-        assertNotSelfApprovalIfPending(cur, actorUserId);
+        assertNotSelfPublish(contentId, cur, actorUserId);
         if (cur.expiresAt() != null && !cur.expiresAt().isAfter(scheduledPublishAt)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "만료 시각이 예약 발행 시각보다 이후여야 합니다.");
         }
@@ -115,9 +115,30 @@ public class ContentWorkflowService {
         selfApprovalGuard.assertNotSelfApproval(submitter, actorUserId);
     }
 
+    /**
+     * 직접 발행·예약 발행의 자기 승인 우회 차단.
+     *
+     * <p>상신하지 않은 DRAFT/EDITING/REJECTED 리비전도 작성자·최종 수정자·상신자 본인이
+     * 그대로 발행·예약하면 승인 절차를 건너뛰는 자기 승인과 같다. 자기 승인 방지
+     * 정책({@code cms.approval.prevent-self-approval}, 기본 ON)이 켜져 있으면
+     * 상신자, 리비전 최종 수정자, 콘텐츠 원작성자 중 누구와도 행위자가 같으면 거부한다.
+     * 단일 관리자 운영은 정책을 끄는 것으로 명시적으로 선택한다.</p>
+     */
+    public void assertNotSelfPublish(Long contentId, ContentRevisionRow revision, String actorUserId) {
+        if (revision == null || !selfApprovalGuard.isPreventSelfApproval()) {
+            return;
+        }
+        selfApprovalGuard.assertNotSelfApproval(
+                contentMapper.selectLatestSubmitActorByRevisionId(revision.id()), actorUserId);
+        selfApprovalGuard.assertNotSelfApproval(
+                contentMapper.selectRevisionUpdatedBy(revision.id()), actorUserId);
+        selfApprovalGuard.assertNotSelfApproval(
+                contentMapper.selectContentAuthorId(contentId), actorUserId);
+    }
+
     /** 만료 시각이 이미 지났으면 발행 반영을 거부한다(발행 즉시 사라지는 콘텐츠 방지). */
     public static void assertExpiresAtInFuture(LocalDateTime expiresAt) {
-        if (expiresAt != null && !expiresAt.isAfter(LocalDateTime.now())) {
+        if (expiresAt != null && !expiresAt.isAfter(LocalDateTime.now(java.time.ZoneOffset.UTC))) {
             throw new BusinessException(ErrorCode.INVALID_INPUT,
                     "만료 시각이 이미 지났습니다. 만료 시각을 미래로 바꾸거나 해제하세요.");
         }

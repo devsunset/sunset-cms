@@ -119,6 +119,9 @@ function normalizeMetaRecord(raw: unknown): Record<string, unknown> {
   const tags = m.tags;
   return {
     author: typeof m.author === 'string' ? m.author : '',
+    authorId: coerceNonNegativeInt(m.authorId, 0),
+    authorProfile: isRecord(m.authorProfile) ? m.authorProfile : null,
+    layout: typeof m.layout === 'string' ? m.layout : '',
     slug: typeof m.slug === 'string' ? m.slug : '',
     language: typeof m.language === 'string' ? m.language : '',
     region: typeof m.region === 'string' ? m.region : '',
@@ -345,6 +348,11 @@ function emptyMetadataFormBase(): MetadataFormFields {
     geoAiSummary: '',
     geoFaqItems: [{ ...EMPTY_FAQ_ROW }],
     pageAuthorName: '',
+    pageAuthorId: '',
+    pageAuthorOrganization: '',
+    pageAuthorPositionName: '',
+    pageAuthorBio: '',
+    pageAuthorImageUrl: '',
     pageMetaSlug: '',
     pageMetaLanguage: 'ko-KR',
     pageMetaRegion: 'KR',
@@ -354,6 +362,7 @@ function emptyMetadataFormBase(): MetadataFormFields {
     pageMetaStatus: '',
     pageMetaReadingTime: '',
     pageMetaWordCount: '',
+    pageMetaLayout: '',
     seoFocusKeyword: '',
     seoSecondaryKeywords: '',
     socialOgTitle: '',
@@ -452,6 +461,7 @@ function metadataFormSeoMetaOgTwitterPart(
     pageMetaStatus: typeof metaNorm.status === 'string' ? metaNorm.status : '',
     pageMetaReadingTime: unknownToFormString(metaNorm.readingTimeMinutes),
     pageMetaWordCount: unknownToFormString(metaNorm.wordCount),
+    pageMetaLayout: typeof metaNorm.layout === 'string' ? metaNorm.layout : '',
     socialOgTitle: unknownToFormString(ogNorm['og:title']),
     socialOgDescription: unknownToFormString(ogNorm['og:description']),
     socialOgType: unknownToFormString(ogNorm['og:type']),
@@ -542,9 +552,16 @@ function mapRecordToMetadataForm(metadata: Record<string, unknown>): MetadataFor
     .map((v) => v.trim())
     .find((v) => v.length > 0) ?? '';
 
+  const profile = isRecord(metaNorm.authorProfile) ? metaNorm.authorProfile : {};
+  const authorIdRaw = coerceNonNegativeInt(metaNorm.authorId ?? profile.id, 0);
   return {
     ...buildMetadataFormFieldsFromNormalized(seoNorm, metaNorm, ogNormMerged, twNorm, i18nNorm, geoNorm, discNorm),
     pageAuthorName,
+    pageAuthorId: authorIdRaw > 0 ? String(authorIdRaw) : '',
+    pageAuthorOrganization: strFromUnknown(profile.organization),
+    pageAuthorPositionName: strFromUnknown(profile.positionName),
+    pageAuthorBio: strFromUnknown(profile.bio),
+    pageAuthorImageUrl: strFromUnknown(profile.profileImageUrl),
   };
 }
 
@@ -584,7 +601,16 @@ function mergePageControlled(
 }
 
 function buildPageFromValues(values: ContentFormValues, faqSchema: GeoFaqItem[]): Record<string, unknown> {
-  const metaTags = splitComma(values.pageMetaTags);
+  // 공개 표시는 최대 6개. 중복(대소문자 무시)을 제거해 입력과 표시를 맞춘다.
+  const seenTags = new Set<string>();
+  const metaTags = splitComma(values.pageMetaTags)
+    .filter((t) => {
+      const key = t.toLowerCase();
+      if (seenTags.has(key)) return false;
+      seenTags.add(key);
+      return true;
+    })
+    .slice(0, 6);
   const secondaryKw = splitComma(values.seoSecondaryKeywords);
 
   const seoPayload: Record<string, unknown> = {
@@ -655,13 +681,29 @@ function buildPageFromValues(values: ContentFormValues, faqSchema: GeoFaqItem[])
     },
   };
 
+  const authorId = parsePositiveInt(values.pageAuthorId, 0);
   const metaPayload: Record<string, unknown> = {
     ...emptyPageMeta(),
     author: authorName,
+    authorId: authorId > 0 ? authorId : null,
+    authorProfile:
+      authorName.length > 0
+        ? {
+            id: authorId > 0 ? authorId : null,
+            displayName: authorName,
+            organization: (values.pageAuthorOrganization ?? '').trim(),
+            positionName: (values.pageAuthorPositionName ?? '').trim(),
+            bio: (values.pageAuthorBio ?? '').trim(),
+            profileImageUrl: (values.pageAuthorImageUrl ?? '').trim(),
+          }
+        : null,
+    layout: ['narrow', 'wide', 'full'].includes((values.pageMetaLayout ?? '').trim())
+      ? (values.pageMetaLayout ?? '').trim()
+      : '',
     slug: (values.pageMetaSlug ?? '').trim(),
     language: (values.pageMetaLanguage ?? '').trim(),
     region: (values.pageMetaRegion ?? '').trim(),
-    contentType: (values.pageMetaContentType ?? '').trim(),
+    contentType: (values.pageMetaContentType ?? '').trim().toUpperCase(),
     category: (values.pageMetaCategory ?? '').trim(),
     tags: metaTags,
     status: (values.pageMetaStatus ?? '').trim(),

@@ -23,6 +23,8 @@ public interface ContentTypesMapper {
 
     String selectStatusById(@Param("id") Long id);
 
+    String selectCodeById(@Param("id") Long id);
+
     List<ContentTypesSummaryRow> selectAllSummaries(
             @Param("activeOnly") boolean activeOnly,
             @Param("q") String q,

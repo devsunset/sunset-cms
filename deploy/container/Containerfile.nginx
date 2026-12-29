@@ -3,7 +3,8 @@
 #          -t localhost/sunset-cms-publish-proxy:latest .
 # Runtime env: PUBLISH_UPSTREAM (default fe-publish:3000),
 # NGINX_LISTEN_PORT (8080), NGINX_TLS_CERT/NGINX_TLS_KEY (opt-in TLS),
-# NGINX_TLS_LISTEN_PORT (8443).
+# NGINX_TLS_LISTEN_PORT (8443), NGINX_TLS_REDIRECT (default on with TLS),
+# NGINX_TRUSTED_PROXIES (comma-separated CIDRs for real-IP handling).
 FROM docker.io/library/alpine:3.22
 RUN apk add --no-cache nginx nginx-mod-http-brotli \
     && addgroup -S -g 10001 cms \
@@ -11,10 +12,12 @@ RUN apk add --no-cache nginx nginx-mod-http-brotli \
     && rm -f /etc/nginx/http.d/default.conf
 COPY deploy/nginx/nginx.conf.template /etc/nginx/nginx.conf.template
 COPY deploy/nginx/publish-locations.conf /etc/nginx/publish-locations.conf
+COPY deploy/nginx/proxy-common.conf /etc/nginx/proxy-common.conf
 COPY deploy/nginx/entrypoint.sh /usr/local/bin/publish-proxy-entrypoint
 RUN chmod 0755 /usr/local/bin/publish-proxy-entrypoint
 USER 10001
 EXPOSE 8080 8443
+# \${NGINX_LISTEN_PORT:-8080} expands at runtime, matching entrypoint.sh.
 HEALTHCHECK --interval=10s --timeout=5s --retries=6 \
-    CMD wget -qO- http://127.0.0.1:8080/nginx-health | grep -q ok
+    CMD sh -c 'wget -qO- "http://127.0.0.1:\${NGINX_LISTEN_PORT:-8080}/nginx-health" | grep -q ok'
 ENTRYPOINT ["/usr/local/bin/publish-proxy-entrypoint"]

@@ -40,7 +40,7 @@ cms:
     rate-limit:
       enabled: ${CMS_SECURITY_RATE_LIMIT_ENABLED:true}
       # 신뢰 프록시가 X-Forwarded-For를 덮어쓰는 환경에서만 true(직접 노출 시 위조 우회 가능)
-      trust-forwarded-for: ${CMS_SECURITY_RATE_LIMIT_TRUST_FORWARDED_FOR:false}
+      trust-forwarded-for: ${CMS_SECURITY_RATE_LIMIT_TRUST_FORWARDED_FOR:true}
       account-request-limit: 5
       account-request-window-seconds: 600
       login-limit: 30
@@ -96,6 +96,8 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
+      # 예약·만료 LocalDateTime은 UTC 벽시각으로 정의한다(DB 세션도 UTC 고정).
+      connection-init-sql: SET TIME ZONE 'UTC'
       maximum-pool-size: 10
       minimum-idle: 10
   data:

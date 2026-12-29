@@ -18,7 +18,8 @@ class BannerAbWinnerProcessorTest {
     private static BannerAbVariantStatsRow row(
             long id, int weight, long impressions, long clicks, OffsetDateTime winnerAt) {
         return new BannerAbVariantStatsRow(
-                id, "HOME_HERO", "hero", id == 1 ? "A" : "B", weight, winnerAt, impressions, clicks);
+                id, "HOME_HERO", "hero", id == 1 ? "A" : "B", weight, winnerAt, impressions, clicks,
+                "ko", null);
     }
 
     @Test
@@ -64,13 +65,13 @@ class BannerAbWinnerProcessorTest {
         BannerAbWinnerMapper mapper = mock(BannerAbWinnerMapper.class);
         when(mapper.selectActiveAbVariantStats()).thenReturn(List.of(
                 row(1, 50, 1000, 10, null), row(2, 50, 1000, 30, null)));
-        when(mapper.applyAbWinner("HOME_HERO", "hero", 2L)).thenReturn(2);
+        when(mapper.applyAbWinner("HOME_HERO", "hero", "ko", null, 2L)).thenReturn(2);
         BannerAbWinnerProcessor processor = new BannerAbWinnerProcessor(mapper);
         setField(processor, "enabled", true);
         setField(processor, "minImpressions", 1000L);
 
         assertThat(processor.runCycle()).isEqualTo(1);
-        verify(mapper).applyAbWinner("HOME_HERO", "hero", 2L);
+        verify(mapper).applyAbWinner("HOME_HERO", "hero", "ko", null, 2L);
     }
 
     @Test

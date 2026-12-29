@@ -19,6 +19,7 @@ import {
 
 import { ContentArticleView } from '@sunset/cms-blocks';
 import {
+  buildPublishedContentListHref,
   type DefaultContentItem,
   isPathPrefixAppScreenKey,
   parseBindingParams,
@@ -96,10 +97,15 @@ export default async function ResolvedPathPage({
     redirect(resolved.bindingRef);
   }
 
-  const pathPrefixScreenRef = resolved.bindingRef;
+  const pathPrefixScreenRef =
+    resolved.bindingType === 'NONE' && resolved.nodeRole === 'FOLDER'
+      ? 'SECTION_HUB'
+      : resolved.bindingRef;
   // 목록·섹션 템플릿은 LEAF_MODULE뿐 아니라 FOLDER 섹션 노드에서도 동작한다.
+  // 바인딩 없는 FOLDER도 섹션 허브로 렌더해 메뉴 클릭이 404가 되지 않게 한다.
   if (
-    resolved.bindingType === 'APP_SCREEN' &&
+    (resolved.bindingType === 'APP_SCREEN' ||
+      (resolved.bindingType === 'NONE' && resolved.nodeRole === 'FOLDER')) &&
     isPathPrefixAppScreenKey(pathPrefixScreenRef)
   ) {
     const pageSize = parseBindingParams(resolved.bindingParams).pageSize ?? 20;
@@ -120,6 +126,7 @@ export default async function ResolvedPathPage({
         id: item.id,
         title: item.title,
         slug: item.slug,
+        siteNodePath: item.siteNodePath,
         createdAt: item.createdAt,
         publishedAt: item.publishedAt,
         summary: contentSummary(item.metadata),
@@ -166,7 +173,10 @@ export default async function ResolvedPathPage({
       item?.slug
         ? {
             title: item.title,
-            href: withPublicPathSuffix(`${parentPath}/${item.slug}`),
+            href: buildPublishedContentListHref({
+              ...item,
+              siteNodePath: item.siteNodePath ?? parentPath,
+            }),
           }
         : null;
     if (index >= 0) {

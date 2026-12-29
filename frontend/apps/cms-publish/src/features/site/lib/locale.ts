@@ -167,3 +167,100 @@ export function chromeStrings(locale: SiteLocale): ChromeStrings {
 export function localeLabel(locale: SiteLocale): string {
   return locale === 'en' ? LOCALE_LABELS.en : LOCALE_LABELS.ko;
 }
+
+/** 클라이언트 컴포넌트용: 쿠키에서 선택 언어를 읽는다(없으면 기본 ko). */
+export function clientSiteLocale(): SiteLocale {
+  if (typeof document === 'undefined') return DEFAULT_LOCALE;
+  const match = document.cookie.match(
+    new RegExp(`(?:^|;\\s*)${LOCALE_COOKIE}=([^;]+)`),
+  );
+  return normalizeSiteLocale(match?.[1]) ?? DEFAULT_LOCALE;
+}
+
+/** 홈·목록·검색·상세·사이트맵·팝업 등 본문 화면 문구. */
+export const PAGE_STRINGS = {
+  ko: {
+    breadcrumb: '현재 위치',
+    homeIntro: '최신 게시 콘텐츠를 확인하세요.',
+    latestContents: '최신 콘텐츠',
+    viewAll: '전체 보기',
+    noContents: '게시된 콘텐츠가 없습니다.',
+    contentsIntro: '게시된 모든 안내와 공지를 최신순으로 확인하세요.',
+    categoryNav: '카테고리',
+    totalCount: (total: number) => `전체 ${total}건`,
+    contentNotFound: '콘텐츠를 찾을 수 없습니다.',
+    backToList: '목록으로 돌아가기',
+    searchIntro: '게시된 모든 안내와 공지를 제목과 본문으로 한 번에 찾으세요.',
+    searchPlaceholder: '예: 처음 시작하기, 템플릿, 발행 절차',
+    searchClear: '검색어 지우기',
+    searchKeyword: '검색어',
+    searching: '검색 중',
+    searchGuide: '검색 안내',
+    suggestedSearches: '추천 검색어',
+    suggestedTerms: ['처음 시작하기', '템플릿', '발행 절차', '공지사항', 'GEO 점수'],
+    searchGuideText:
+      '찾으시는 안내의 핵심 단어를 입력해 보세요. 예를 들어 가이드 제목, 템플릿 이름, 공지 주제를 입력하면 관련 콘텐츠를 찾아드립니다.',
+    recentSearches: '최근 검색어',
+    clearAll: '전체 삭제',
+    searchFallbackPrefix: '무엇을 찾을지 정하지 못했다면',
+    searchFallbackSuffix: '에서 최신 글을 먼저 살펴보세요.',
+    searchResults: '검색 결과',
+    resultCount: (total: number) => `${total}건`,
+    untitled: '(제목 없음)',
+    loadingMore: '불러오는 중...',
+    loadMore: '더 보기',
+    noSearchResults: (q: string) => `"${q}"에 대한 검색 결과가 없습니다.`,
+    noSearchResultsHint: '검색어를 줄이거나 다른 표현으로 다시 검색해 보세요.',
+    viewAllContents: '전체 콘텐츠 보기',
+    sitemapIntro: '공개 사이트의 전체 메뉴를 한눈에 확인하세요.',
+    shortcutNav: '바로가기',
+    xmlSitemap: 'XML 사이트맵',
+    popupClose: '팝업 닫기',
+    close: '닫기',
+  },
+  en: {
+    breadcrumb: 'Breadcrumb',
+    homeIntro: 'See the latest published contents.',
+    latestContents: 'Latest contents',
+    viewAll: 'View all',
+    noContents: 'No published contents yet.',
+    contentsIntro: 'Browse all published guides and notices, newest first.',
+    categoryNav: 'Categories',
+    totalCount: (total: number) => `${total} total`,
+    contentNotFound: 'Content not found.',
+    backToList: 'Back to list',
+    searchIntro: 'Search all published guides and notices by title and body.',
+    searchPlaceholder: 'e.g. getting started, template, publishing',
+    searchClear: 'Clear search term',
+    searchKeyword: 'Search term',
+    searching: 'Searching',
+    searchGuide: 'Search guide',
+    suggestedSearches: 'Suggested searches',
+    suggestedTerms: ['getting started', 'template', 'publishing', 'notice', 'GEO score'],
+    searchGuideText:
+      'Enter a keyword from the guide you are looking for, such as a guide title, template name, or notice topic.',
+    recentSearches: 'Recent searches',
+    clearAll: 'Clear all',
+    searchFallbackPrefix: 'Not sure what to look for? Start with the latest posts in',
+    searchFallbackSuffix: '.',
+    searchResults: 'Search results',
+    resultCount: (total: number) => `${total} results`,
+    untitled: '(Untitled)',
+    loadingMore: 'Loading...',
+    loadMore: 'Load more',
+    noSearchResults: (q: string) => `No results for "${q}".`,
+    noSearchResultsHint: 'Try a shorter term or different wording.',
+    viewAllContents: 'View all contents',
+    sitemapIntro: 'See the whole public site menu at a glance.',
+    shortcutNav: 'Shortcuts',
+    xmlSitemap: 'XML sitemap',
+    popupClose: 'Close popup',
+    close: 'Close',
+  },
+} as const;
+
+export type PageStrings = (typeof PAGE_STRINGS)[SiteLocale];
+
+export function pageStrings(locale: SiteLocale): PageStrings {
+  return locale === 'en' ? PAGE_STRINGS.en : PAGE_STRINGS.ko;
+}

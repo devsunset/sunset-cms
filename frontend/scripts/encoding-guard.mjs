@@ -4,7 +4,18 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 
-const PROJECT_ROOT = resolve(process.cwd());
+// 실행 위치(frontend 등)와 무관하게 저장소 전체를 검사한다.
+function findProjectRoot() {
+  try {
+    return execFileSync('git', ['rev-parse', '--show-toplevel'], {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+    }).trim();
+  } catch {
+    return resolve(process.cwd());
+  }
+}
+const PROJECT_ROOT = findProjectRoot();
 
 const TEXT_FILE_EXTENSIONS = new Set([
   '.ts',
@@ -28,6 +39,25 @@ const TEXT_FILE_EXTENSIONS = new Set([
   '.bat',
   '.cmd',
   '.ps1',
+  '.gradle',
+  '.container',
+  '.volume',
+  '.tpl',
+  '.conf',
+  '.svg',
+  '.example',
+  '.toml',
+  '.txt',
+  '.html',
+]);
+
+const TEXT_FILE_BASENAMES = new Set([
+  'containerfile',
+  'dockerfile',
+  '.gitattributes',
+  '.editorconfig',
+  '.gitignore',
+  '.dockerignore',
 ]);
 
 const MOJIBAKE_PATTERNS = [
@@ -46,8 +76,11 @@ function getExt(filePath) {
 }
 
 function isTextFile(filePath) {
-  const ext = getExt(filePath);
-  return TEXT_FILE_EXTENSIONS.has(ext);
+  const base = filePath.split('/').pop()?.toLowerCase() ?? '';
+  if (TEXT_FILE_BASENAMES.has(base) || base.startsWith('containerfile.')) {
+    return true;
+  }
+  return TEXT_FILE_EXTENSIONS.has(getExt(filePath));
 }
 
 function toPosix(pathText) {
@@ -115,8 +148,7 @@ function checkFile(pathText) {
   } catch (error) {
     const code = error && typeof error === 'object' ? error.code : '';
     if (code === 'ENOENT') {
-      // The path may be deleted in the working tree during refactors.
-      return null;
+      return { file: pathText, reason: 'tracked/staged file missing on disk' };
     }
     throw error;
   }
@@ -130,7 +162,26 @@ function checkFile(pathText) {
       reason: 'not valid UTF-8',
     };
   }
+  const lower = pathText.toLowerCase();
+  const hasBom =
+    buffer.length >= 3 &&
+    buffer[0] === 0xef &&
+    buffer[1] === 0xbb &&
+    buffer[2] === 0xbf;
+  // PowerShell 5.1은 BOM 없는 UTF-8 한글을 깨뜨린다. 그 외 파일은 BOM 금지.
+  if (lower.endsWith('.ps1') && !hasBom) {
+    return { file: pathText, reason: 'ps1 must start with UTF-8 BOM' };
+  }
+  if (!lower.endsWith('.ps1') && hasBom) {
+    return { file: pathText, reason: 'unexpected UTF-8 BOM' };
+  }
   const text = buffer.toString('utf8');
+  if ((lower.endsWith('.bat') || lower.endsWith('.cmd')) && /(?<!\r)\n/.test(text)) {
+    return { file: pathText, reason: 'bat/cmd must use CRLF line endings' };
+  }
+  if (lower.endsWith('.sh') && text.includes('\r')) {
+    return { file: pathText, reason: 'sh must use LF line endings' };
+  }
   if (hasMojibakeText(text)) {
     return {
       file: pathText,

@@ -1,11 +1,15 @@
 import type { ComponentType, ReactNode } from 'react';
 
 import { getBlockManifest } from '../generated/manifests';
-import type { AnyContentBlock, ContentBlockViewProps, SanitizeHtmlFn } from '../manifest';
+import type {
+  AnyContentBlock,
+  ContentBlockViewProps,
+  SanitizeHtmlFn,
+} from '../manifest';
 import {
   classNameForLayoutGap,
   classNameForLayoutRatio,
-  layoutChildren,
+  layoutColumns,
   normalizeLayoutGap,
   normalizeLayoutRatio,
 } from './layout-grid-classes';
@@ -15,7 +19,10 @@ export type WrapBlock = (args: {
   readonly children: ReactNode;
 }) => ReactNode;
 
-const serverViewCache = new Map<string, Promise<ComponentType<ContentBlockViewProps>>>();
+const serverViewCache = new Map<
+  string,
+  Promise<ComponentType<ContentBlockViewProps>>
+>();
 
 async function loadServerView(type: string) {
   const cached = serverViewCache.get(type);
@@ -25,7 +32,8 @@ async function loadServerView(type: string) {
   const p = (async () => {
     const m = getBlockManifest(type);
     if (!m) {
-      const { UnsupportedContentView } = await import('../content/UnsupportedContentView');
+      const { UnsupportedContentView } =
+        await import('../content/UnsupportedContentView');
       return UnsupportedContentView;
     }
     return await m.views.loadServer();
@@ -45,16 +53,36 @@ async function renderBlockNode(args: {
     const data: any = block.data ?? {};
     const ratio = normalizeLayoutRatio(data.ratio);
     const gap = normalizeLayoutGap(data.gap);
-    const children: AnyContentBlock[] = layoutChildren<AnyContentBlock>(data);
-
-    const renderedChildren = await Promise.all(
-      children.map((child) => renderBlockNode({ block: child, sanitizeHtml, wrapBlock })),
+    const columns = layoutColumns<AnyContentBlock>(data);
+    const gapClass = classNameForLayoutGap(gap);
+    const renderedColumns = await Promise.all(
+      [columns.left, columns.right].map(async (column) =>
+        Promise.all(
+          column.map(async (child) => ({
+            id: child.id,
+            node: await renderBlockNode({
+              block: child,
+              sanitizeHtml,
+              wrapBlock,
+            }),
+          })),
+        ),
+      ),
     );
     const node = (
-      <div className={`grid min-w-0 ${classNameForLayoutGap(gap)} ${classNameForLayoutRatio(ratio)}`}>
-        {renderedChildren.map((n, i) => (
-          <div key={children.at(i)?.id ?? String(i)} className="min-w-0">
-            {n}
+      <div
+        className={`grid min-w-0 ${gapClass} ${classNameForLayoutRatio(ratio)}`}
+      >
+        {renderedColumns.map((column, columnIndex) => (
+          <div
+            key={columnIndex}
+            className={`flex min-w-0 flex-col ${gapClass}`}
+          >
+            {column.map(({ id, node: childNode }) => (
+              <div key={id} className="min-w-0">
+                {childNode}
+              </div>
+            ))}
           </div>
         ))}
       </div>
@@ -90,4 +118,3 @@ export async function ContentBlockRenderer({
     </div>
   );
 }
-

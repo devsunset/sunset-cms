@@ -48,7 +48,7 @@ export function PendingApprovalsPage() {
   const queryClient = useQueryClient();
   const { push: toast } = useToast();
   const { session: rbacSession } = useRbacSession();
-  const canUpdate = canPermission(rbacSession, 'CONTENT', 'UPDATE');
+  const canUpdate = canPermission(rbacSession, 'CONTENT', 'APPROVE');
   const [isPending, startTransition] = useTransition();
   useTransitionGlobalLoading(isPending);
   const [page, setPage] = useState(0);

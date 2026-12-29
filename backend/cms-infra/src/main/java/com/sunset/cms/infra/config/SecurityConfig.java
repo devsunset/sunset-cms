@@ -130,6 +130,9 @@ public class SecurityConfig {
                         .frameOptions(frame -> frame.deny())
                         .contentTypeOptions(Customizer.withDefaults())
                         .referrerPolicy(ref -> ref.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; sandbox"))
+                        .permissionsPolicyHeader(pp -> pp.policy("camera=(), microphone=(), geolocation=()"))
                 )
                 .x509(x509 -> x509.x509PrincipalExtractor(cert -> {
                     // 인증서 subject DN에서 CN을 principal로 추출한다(기존 subjectPrincipalRegex와 동일 규칙).
@@ -147,7 +150,7 @@ public class SecurityConfig {
                         // sendError(400 등)의 ERROR 디스패치가 /error에서 anyRequest 인증에
                         // 걸리면 공개 엔드포인트의 원래 오류가 401로 가려진다.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(loginMatcher, loginProbeMatcher, logoutMatcher, RegexRequestMatcher.regexMatcher("^/actuator/health(/liveness|/readiness)?$"), RegexRequestMatcher.regexMatcher("^/actuator/info$"))
+                        .requestMatchers(loginMatcher, loginProbeMatcher, logoutMatcher, RegexRequestMatcher.regexMatcher("^/actuator/health(/liveness|/readiness)?$"))
                         .permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")
                         .access((authenticationSupplier, context) -> new AuthorizationDecision(swaggerEnabled))

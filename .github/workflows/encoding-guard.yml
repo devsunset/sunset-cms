@@ -5,9 +5,9 @@ on:
   push:
     branches:
       - main
-      - master
-      - develop
       - 'revamp/**'
+    tags:
+      - 'v*'
 
 permissions:
   contents: read
@@ -15,9 +15,7 @@ permissions:
 jobs:
   check-encoding:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -28,4 +26,4 @@ jobs:
           node-version: 26
 
       - name: Run encoding guard
-        run: node scripts/encoding-guard.mjs --all
+        run: node frontend/scripts/encoding-guard.mjs --all

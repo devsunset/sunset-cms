@@ -15,10 +15,13 @@ export function TopBannerBar({
   banners,
   strings = CHROME_STRINGS.ko,
   onBannerClick,
+  onBannerVisible,
 }: Readonly<{
   banners: readonly PublicBanner[];
   strings?: ChromeStrings;
   onBannerClick?: (banner: PublicBanner) => void;
+  /** 실제로 표시될 때만 호출(오늘 닫은 배너는 노출로 세지 않는다). */
+  onBannerVisible?: (banner: PublicBanner) => void;
 }>) {
   const banner = banners[0] ?? null;
   const [visible, setVisible] = useState(false);
@@ -35,6 +38,12 @@ export function TopBannerBar({
       setVisible(true);
     }
   }, [banner]);
+
+  useEffect(() => {
+    if (banner && visible) {
+      onBannerVisible?.(banner);
+    }
+  }, [banner, visible, onBannerVisible]);
 
   if (!banner || !visible) return null;
 

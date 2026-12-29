@@ -58,8 +58,8 @@ public class BannerAbWinnerProcessor {
         }
         Map<String, List<BannerAbVariantStatsRow>> groups = new LinkedHashMap<>();
         for (BannerAbVariantStatsRow row : rows) {
-            groups.computeIfAbsent(row.placementCode() + "\n" + row.abGroup(),
-                    key -> new java.util.ArrayList<>()).add(row);
+            // 언어·타게팅이 다르면 별도 실험이다. 성과를 합산하거나 승자를 강제하지 않는다.
+            groups.computeIfAbsent(segmentKey(row), key -> new java.util.ArrayList<>()).add(row);
         }
         int applied = 0;
         for (List<BannerAbVariantStatsRow> group : groups.values()) {
@@ -69,7 +69,8 @@ public class BannerAbWinnerProcessor {
             }
             BannerAbVariantStatsRow first = group.get(0);
             int updated = bannerAbWinnerMapper.applyAbWinner(
-                    first.placementCode(), first.abGroup(), winner.get());
+                    first.placementCode(), first.abGroup(),
+                    first.localeLang(), first.targetingText(), winner.get());
             if (updated > 0) {
                 applied++;
                 log.info("[BANNER-AB] winner applied: placement={} group={} winnerBannerId={} variants={}",
@@ -117,6 +118,12 @@ public class BannerAbWinnerProcessor {
             }
         }
         return tied || best == null ? Optional.empty() : Optional.of(best.bannerId());
+    }
+
+    static String segmentKey(BannerAbVariantStatsRow row) {
+        return row.placementCode() + "\n" + row.abGroup() + "\n"
+                + (row.localeLang() == null ? "" : row.localeLang()) + "\n"
+                + (row.targetingText() == null ? "" : row.targetingText());
     }
 
     /** 정확히 한 변형만 가중치 100이고 나머지가 0이면 수동 고정으로 본다. */

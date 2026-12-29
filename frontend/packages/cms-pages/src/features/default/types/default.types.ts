@@ -5,6 +5,8 @@ export type DefaultContentItem = Readonly<{
   id: number;
   title: string;
   slug?: string | null;
+  /** 콘텐츠가 붙은 사이트 노드 경로. 하위 노드 글 링크는 이 경로 기준이어야 한다. */
+  siteNodePath?: string | null;
   createdAt: string;
   publishedAt?: string | null;
   /** 기사 행 요약·킥커·썸네일. 호출부가 metadata에서 추출해 넘긴다(없으면 숨김). */

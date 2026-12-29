@@ -38,6 +38,9 @@ export async function GET(
     if (contentType != null && contentType.length > 0) {
       headers.set('Content-Type', contentType);
     }
+    // SVG 스크립트 격리(CSP sandbox)를 BFF에서 버리지 않는다.
+    headers.set('Content-Security-Policy', upstream.headers.get('content-security-policy') ?? 'sandbox');
+    headers.set('X-Content-Type-Options', 'nosniff');
     const cacheControl = upstream.headers.get('cache-control');
     if (cacheControl != null && cacheControl.length > 0) {
       headers.set('Cache-Control', cacheControl);

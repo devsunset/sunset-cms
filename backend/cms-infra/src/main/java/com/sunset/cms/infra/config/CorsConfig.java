@@ -27,7 +27,7 @@ import java.util.Objects;
  */
 public class CorsConfig {
 
-    @Value("${cors.allowed-origins:*}")
+    @Value("${cors.allowed-origins:}")
     private String allowedOriginsConfig;
 
     @Value("${cors.allowed-methods:GET,POST,PUT,DELETE,PATCH,OPTIONS}")
@@ -44,19 +44,18 @@ public class CorsConfig {
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
-        // 빈 문자열/NULL 방어: yml 누락 시에도 안전한 기본값(*)으로 동작시킨다.
-        String originsConfig = Objects.requireNonNullElse(allowedOriginsConfig, "*");
+        // 미설정(빈 값)은 전면 허용이 아니라 CORS 차단이다. 허용 오리진은 명시해야 한다.
+        String originsConfig = Objects.requireNonNullElse(allowedOriginsConfig, "");
         List<String> origins = Arrays.stream(originsConfig.split(","))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
                 .toList();
-        if (origins.isEmpty()) {
-            origins = List.of("*");
-        }
 
         CorsConfiguration config = new CorsConfiguration();
         // 와일드카드 허용 시 credential(true)는 스펙상 금지되므로 false로 고정
-        if (origins.size() == 1 && "*".equals(origins.get(0))) {
+        if (origins.isEmpty()) {
+            config.setAllowCredentials(false);
+        } else if (origins.size() == 1 && "*".equals(origins.get(0))) {
             config.addAllowedOriginPattern("*");
             config.setAllowCredentials(false);
         } else {

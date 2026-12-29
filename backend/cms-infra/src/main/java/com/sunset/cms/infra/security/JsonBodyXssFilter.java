@@ -86,7 +86,8 @@ public class JsonBodyXssFilter extends OncePerRequestFilter {
             return false;
         }
         String ct = contentType.split(";")[0].trim().toLowerCase();
-        if (!"application/json".equals(ct)) {
+        // Spring Jackson은 application/*+json도 @RequestBody로 바인딩하므로 같은 범위를 검사한다.
+        if (!"application/json".equals(ct) && !ct.endsWith("+json")) {
             return false;
         }
         return "POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method) || "PATCH".equalsIgnoreCase(method);

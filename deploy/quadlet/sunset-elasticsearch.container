@@ -12,7 +12,7 @@ Environment=xpack.security.enabled=true
 Environment=ES_JAVA_OPTS=-Xms512m -Xmx512m
 Secret=sunset-es-password,type=env,target=ELASTIC_PASSWORD
 Volume=sunset-es-data.volume:/usr/share/elasticsearch/data
-HealthCmd=sh -c 'curl -s -u elastic:$$ELASTIC_PASSWORD http://localhost:9200/_cluster/health | grep -q status'
+HealthCmd=sh -c 'echo "user = \"elastic:$$ELASTIC_PASSWORD\"" | curl -s -K - http://localhost:9200/_cluster/health | grep -qE "\"status\":\"(green|yellow)\""'
 HealthInterval=15s
 HealthRetries=18
 

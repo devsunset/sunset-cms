@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { chromeStrings } from '@/features/site/lib/locale';
+import { chromeStrings, pageStrings } from '@/features/site/lib/locale';
 import { getSiteLocale } from '@/features/site/services/locale-server';
 
 import { getContentBySlug, getPublishedContents } from '../services/content';
@@ -18,7 +18,9 @@ export async function ContentDetailPage({
   readonly params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const strings = chromeStrings(await getSiteLocale());
+  const locale = await getSiteLocale();
+  const strings = chromeStrings(locale);
+  const page = pageStrings(locale);
   const { content, error } = await getContentBySlug(slug);
 
   if (!content) {
@@ -30,13 +32,13 @@ export async function ContentDetailPage({
           </p>
         )}
         <p className="text-muted-foreground mb-4 text-lg">
-          {error ? undefined : '콘텐츠를 찾을 수 없습니다.'}
+          {error ? undefined : page.contentNotFound}
         </p>
         <Link
           href={withPublicPathSuffix('/contents')}
           className="text-primary hover:underline"
         >
-          목록으로 돌아가기
+          {page.backToList}
         </Link>
       </div>
     );
@@ -74,7 +76,7 @@ export async function ContentDetailPage({
           <>
           <ContentLanguageLinks metadata={content.metadata} />
           <nav
-            aria-label="현재 위치"
+            aria-label={page.breadcrumb}
             className="mb-4 flex items-center gap-1.5 text-sm"
           >
             <Link
@@ -99,7 +101,7 @@ export async function ContentDetailPage({
         afterCard={
           <ArticleFooterNav
             listHref={withPublicPathSuffix('/contents')}
-            listLabel="목록으로 돌아가기"
+            listLabel={page.backToList}
             prev={prev}
             next={next}
             title={content.title}

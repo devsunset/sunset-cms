@@ -76,7 +76,7 @@ public class TenantGroupService {
     private static final int MAX_MEMBER_ADD_BATCH = 100;
     private static final int MAX_GROUP_PERMISSIONS = 300;
     private static final Set<String> PERMISSION_ACTIONS =
-            Set.of("READ", "CREATE", "UPDATE", "DELETE", "EXPORT_EXCEL");
+            Set.of("READ", "CREATE", "UPDATE", "DELETE", "EXPORT_EXCEL", "PUBLISH", "APPROVE");
     private static final String ROLE_SUPER_ADMIN = "ROLE_SUPER_ADMIN";
 
     private final TenantGroupMapper mapper;

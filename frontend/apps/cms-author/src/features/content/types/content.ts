@@ -131,6 +131,12 @@ export const contentSchema = z.object({
     .optional(),
   /** 작성자 프로필 표시 이름 — meta.author·geo.authorName·source.name에 함께 저장 */
   pageAuthorName: z.string().max(200).optional(),
+  /** 작성자 프로필 ID(동명이인 구분). 이름은 표시 스냅샷으로 함께 저장한다. */
+  pageAuthorId: z.string().max(32).optional(),
+  pageAuthorOrganization: z.string().max(200).optional(),
+  pageAuthorPositionName: z.string().max(200).optional(),
+  pageAuthorBio: z.string().max(2000).optional(),
+  pageAuthorImageUrl: z.string().max(2000).optional(),
   /** metadata.page.meta */
   pageMetaSlug: z.string().max(1024).optional(),
   pageMetaLanguage: z.string().max(32).optional(),
@@ -141,6 +147,8 @@ export const contentSchema = z.object({
   pageMetaStatus: z.string().max(32).optional(),
   pageMetaReadingTime: z.string().max(16).optional(),
   pageMetaWordCount: z.string().max(16).optional(),
+  /** 게시물 폭: ''(유형 기본값)|narrow|wide|full */
+  pageMetaLayout: z.string().max(16).optional(),
   seoFocusKeyword: z.string().max(500).optional(),
   seoSecondaryKeywords: z.string().max(4000).optional(),
   socialOgTitle: z.string().max(500).optional(),
@@ -150,7 +158,10 @@ export const contentSchema = z.object({
     .string()
     .max(2000)
     .optional()
-    .refine((s) => s == null || s.trim() === '' || isValidHttpUrl(s.trim()), 'OG URL은 http(s) 형식이어야 합니다.'),
+    .refine(
+      (s) => s == null || s.trim() === '' || isValidHttpUrl(s.trim()),
+      'OG URL은 http(s) 형식이어야 합니다.',
+    ),
   socialOgImage: z.string().max(2000).optional(),
   socialOgImageWidth: z.string().max(16).optional(),
   socialOgImageHeight: z.string().max(16).optional(),
@@ -170,7 +181,10 @@ export const contentSchema = z.object({
           .string()
           .max(2000)
           .optional()
-          .refine((s) => s == null || s.trim() === '' || isValidHttpUrl(s.trim()), 'href는 http(s) 형식이어야 합니다.'),
+          .refine(
+            (s) => s == null || s.trim() === '' || isValidHttpUrl(s.trim()),
+            'href는 http(s) 형식이어야 합니다.',
+          ),
       }),
     )
     .optional(),

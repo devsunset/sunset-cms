@@ -1,6 +1,12 @@
 import Link from 'next/link';
 
 import {
+  chromeStrings,
+  pageStrings,
+} from '@/features/site/lib/locale';
+import { getSiteLocale } from '@/features/site/services/locale-server';
+
+import {
   contentCategory,
   contentLanguage,
   contentOgImage,
@@ -27,9 +33,13 @@ export async function ContentsPage({
 }: Readonly<{ searchParams?: Promise<{ page?: string }> }> = {}) {
   const { page: pageParam } = (await searchParams) ?? {};
   const page = Math.max(0, (Number.parseInt(pageParam ?? '1', 10) || 1) - 1);
+  const locale = await getSiteLocale();
+  const strings = pageStrings(locale);
+  const chrome = chromeStrings(locale);
   const { contents, total, error } = await getPublishedContents(
     page,
     PAGE_SIZE,
+    locale,
   );
   const hasContents = contents.length > 0;
   const showEmpty = !error && !hasContents;
@@ -45,25 +55,25 @@ export async function ContentsPage({
     <div>
       <header className="pt-2 sm:pt-4">
         <nav
-          aria-label="현재 위치"
+          aria-label={strings.breadcrumb}
           className="text-muted-foreground flex items-center gap-1.5 text-sm"
         >
           <Link
             href="/"
             className="hover:text-foreground inline-flex min-h-11 shrink-0 items-center transition-colors"
           >
-            홈
+            {chrome.home}
           </Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page" className="text-foreground font-medium">
-            전체 콘텐츠
+            {chrome.allContents}
           </span>
         </nav>
         <h1 className="text-foreground mt-2 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
-          전체 콘텐츠
+          {chrome.allContents}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-base leading-relaxed break-keep">
-          게시된 모든 안내와 공지를 최신순으로 확인하세요.
+          {strings.contentsIntro}
         </p>
       </header>
 
@@ -76,14 +86,14 @@ export async function ContentsPage({
       {hasContents && (
         <>
           <nav
-            aria-label="카테고리"
+            aria-label={strings.categoryNav}
             className="border-border mt-8 flex flex-nowrap gap-x-6 overflow-x-auto border-b"
           >
             <span
               aria-current="page"
               className="text-foreground -mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 border-[hsl(var(--sunset-amber))] text-[15px] font-semibold whitespace-nowrap"
             >
-              전체 {total}건
+              {strings.totalCount(total)}
             </span>
             {categories.map((category) => (
               <Link
@@ -174,7 +184,7 @@ export async function ContentsPage({
 
       {showEmpty && (
         <p className="border-border text-muted-foreground mt-10 border-b px-6 py-16 text-center">
-          게시된 콘텐츠가 없습니다.
+          {strings.noContents}
         </p>
       )}
     </div>

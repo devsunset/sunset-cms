@@ -168,10 +168,16 @@ public class PublicWriteRateLimitFilter extends OncePerRequestFilter {
     private Decision checkLocal(String key, int limit, int windowSeconds) {
         long now = System.currentTimeMillis();
         long windowMillis = windowSeconds * 1000L;
-        if (localWindows.size() > MAX_LOCAL_WINDOWS) {
+        if (localWindows.size() >= MAX_LOCAL_WINDOWS) {
             localWindows.entrySet().removeIf(entry -> entry.getValue().expiresAtMillis() <= now);
         }
-        LocalWindow window = localWindows.compute(key, (ignored, current) -> {
+        // 상한을 넘으면 새 키를 만들지 않고 공용 overflow 윈도우로 묶는다.
+        // 서로 다른 키가 계속 들어와도 맵이 무한히 커지지 않는다.
+        String effectiveKey = key;
+        if (!localWindows.containsKey(key) && localWindows.size() >= MAX_LOCAL_WINDOWS) {
+            effectiveKey = KEY_PREFIX + "overflow";
+        }
+        LocalWindow window = localWindows.compute(effectiveKey, (ignored, current) -> {
             if (current == null || current.expiresAtMillis() <= now) {
                 return new LocalWindow(1L, now + windowMillis);
             }
@@ -192,7 +198,12 @@ public class PublicWriteRateLimitFilter extends OncePerRequestFilter {
     }
 
     private String clientIp(HttpServletRequest request) {
-        if (properties.isTrustForwardedFor()) {
+        String remoteAddr = request.getRemoteAddr();
+        // X-Forwarded-For는 BFF·nginx 같은 내부 프록시(사설·루프백 주소)에서 온
+        // 요청일 때만 신뢰한다. 공개망에서 백엔드에 직접 닿은 클라이언트가 헤더를
+        // 위조해 한도를 우회하는 것을 막으면서, BFF 뒤 전체 사용자가 프론트 IP
+        // 하나로 묶여 합산 제한되는 문제도 해소한다.
+        if (properties.isTrustForwardedFor() && isTrustedProxyAddress(remoteAddr)) {
             String forwardedFor = request.getHeader("X-Forwarded-For");
             if (forwardedFor != null && !forwardedFor.isBlank()) {
                 String first = forwardedFor.split(",", 2)[0].trim();
@@ -201,8 +212,30 @@ public class PublicWriteRateLimitFilter extends OncePerRequestFilter {
                 }
             }
         }
-        String remoteAddr = request.getRemoteAddr();
         return remoteAddr != null && !remoteAddr.isBlank() ? remoteAddr : "unknown";
+    }
+
+    static boolean isTrustedProxyAddress(String addr) {
+        if (addr == null || addr.isBlank()) {
+            return false;
+        }
+        String a = addr.trim().toLowerCase(java.util.Locale.ROOT);
+        if (a.equals("::1") || a.startsWith("fe80:") || a.startsWith("fc") || a.startsWith("fd")) {
+            return true;
+        }
+        String[] parts = a.split("\\.");
+        if (parts.length != 4) {
+            return false;
+        }
+        try {
+            int p0 = Integer.parseInt(parts[0]);
+            int p1 = Integer.parseInt(parts[1]);
+            return p0 == 127 || p0 == 10
+                    || (p0 == 172 && p1 >= 16 && p1 <= 31)
+                    || (p0 == 192 && p1 == 168);
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     private static void writeTooManyRequests(HttpServletResponse response, long retryAfterSeconds)

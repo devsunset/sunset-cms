@@ -1,5 +1,12 @@
 {{- $root := . -}}
-{{- range $name, $port := dict "api-author" 8081 "api-publish" 8082 "fe-author" 3001 "fe-publish" 3000 "publish-proxy" 8080 }}
+{{- $services := dict
+  "api-author" .Values.services.apiAuthor
+  "api-publish" .Values.services.apiPublish
+  "fe-author" .Values.services.feAuthor
+  "fe-publish" .Values.services.fePublish
+  "publish-proxy" .Values.services.publishProxy
+-}}
+{{- range $name, $svc := $services }}
 ---
 apiVersion: v1
 kind: Service
@@ -15,6 +22,33 @@ spec:
     app.kubernetes.io/component: {{ $name }}
   ports:
     - name: http
-      port: {{ $port }}
+      port: {{ $svc.port }}
       targetPort: http
+    {{- if and (eq $name "publish-proxy") $svc.tlsSecretName }}
+    - name: https
+      port: {{ $svc.tlsPort | default 8443 }}
+      targetPort: https
+    {{- end }}
 {{- end }}
+---
+# Headless twin of the fe-publish Service. publish-proxy resolves this name
+# so DNS returns every replica IP and nginx can fail over between replicas;
+# the ClusterIP Service above remains for anything that wants one address.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "sunset.fullname" $root }}-fe-publish-headless
+  labels:
+    {{- include "sunset.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: fe-publish
+spec:
+  type: ClusterIP
+  clusterIP: None
+  publishNotReadyAddresses: false
+  selector:
+    app.kubernetes.io/instance: {{ $root.Release.Name }}
+    app.kubernetes.io/component: fe-publish
+  ports:
+    - name: http
+      port: {{ .Values.services.fePublish.port }}
+      targetPort: http

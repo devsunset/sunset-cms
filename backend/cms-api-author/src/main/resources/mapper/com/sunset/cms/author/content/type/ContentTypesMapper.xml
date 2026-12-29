@@ -22,6 +22,10 @@
         SELECT status FROM cms_content_type WHERE id = #{id}
     </select>
 
+    <select id="selectCodeById" resultType="java.lang.String">
+        SELECT code FROM cms_content_type WHERE id = #{id}
+    </select>
+
     <select id="selectAllSummaries" resultMap="contentTypesSummaryResult">
         SELECT ct.id,
                ct.code,

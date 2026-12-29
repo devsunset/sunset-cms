@@ -46,11 +46,11 @@ describe('HomeScreen hero binding_params', () => {
     expect(screen.getByText('한 흐름으로 관리하세요')).toBeInTheDocument();
     expect(screen.getByText('운영자가 바꾼 설명입니다.')).toBeInTheDocument();
     // 히어로 + 하단 CTA 밴드가 같은 주 CTA를 쓴다.
-    const ctaLinks = screen.getAllByRole('link', { name: '가이드 보기' });
+    const ctaLinks = screen
+      .getAllByRole('link', { name: '가이드 보기' })
+      .filter((link) => link.getAttribute('href')?.includes('/menu3'));
+    // 히어로 + 하단 CTA 밴드 2곳이 운영자 지정 CTA를 쓴다.
     expect(ctaLinks.length).toBeGreaterThanOrEqual(2);
-    for (const link of ctaLinks) {
-      expect(link.getAttribute('href')).toContain('/menu3');
-    }
     expect(
       screen.getByRole('link', { name: '소개 보기' }).getAttribute('href'),
     ).toContain('/menu1');

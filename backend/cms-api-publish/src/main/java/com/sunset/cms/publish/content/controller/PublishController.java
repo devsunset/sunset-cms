@@ -51,8 +51,9 @@ public class PublishController {
     @GetMapping
     public ResponseEntity<ApiResponse<SearchResult<ContentResponse>>> getAll(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        return ResponseEntity.ok(ApiResponse.ok(publishService.findAllPublished(page, size)));
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String locale) {
+        return ResponseEntity.ok(ApiResponse.ok(publishService.findAllPublished(page, size, locale)));
     }
 
     @Operation(summary = "경로 기준 하위 콘텐츠 조회", description = "지정 경로(path) 기준으로 하위 노드의 발행 콘텐츠를 조회한다.")

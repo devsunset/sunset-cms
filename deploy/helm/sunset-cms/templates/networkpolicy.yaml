@@ -1,37 +1,74 @@
 {{- if .Values.networkPolicy.enabled }}
+{{- /* Requires a CNI that enforces NetworkPolicy; without one these are
+       inert. Two policies:
+       - edge (publish-proxy, fe-author): reachable from the Ingress
+         controller namespaces plus in-release pods;
+       - internal (apis, worker, fe-publish, migration): in-release pods
+         only, so other namespaces cannot bypass the frontends to reach
+         the APIs directly.
+       Egress is shared: in-release, DNS, and data-service CIDRs limited
+       to dataEgressPorts (not every port). */ -}}
+{{- $root := . -}}
+{{- range $group := list
+  (dict "name" "edge" "components" (list "publish-proxy" "fe-author") "edge" true)
+  (dict "name" "internal" "components" (list "api-author" "api-publish" "worker" "fe-publish" "migration") "edge" false)
+}}
+---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ include "sunset.fullname" . }}-default-deny
-  labels: {{- include "sunset.labels" . | nindent 4 }}
+  name: {{ include "sunset.fullname" $root }}-{{ $group.name }}
+  labels: {{- include "sunset.labels" $root | nindent 4 }}
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/instance: {{ $root.Release.Name }}
+    matchExpressions:
+      - key: app.kubernetes.io/component
+        operator: In
+        values: {{ $group.components | toJson }}
   policyTypes: [Ingress, Egress]
   ingress:
-    # Ingress controllers and in-release frontends reach services;
-    # tighten the namespace selector to your ingress namespace in production.
     - from:
-        - namespaceSelector: {}
         - podSelector:
             matchLabels:
-              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/instance: {{ $root.Release.Name }}
+        {{- if $group.edge }}
+        {{- if $root.Values.networkPolicy.ingressNamespaceLabels }}
+        {{- range $labels := $root.Values.networkPolicy.ingressNamespaceLabels }}
+        - namespaceSelector:
+            matchLabels:
+              {{- toYaml $labels | nindent 14 }}
+        {{- end }}
+        {{- else }}
+        # ingressNamespaceLabels is empty: any namespace may reach the edge
+        # pods. Set it to your Ingress controller namespace labels in
+        # production (see docs/install/kubernetes-helm.md).
+        - namespaceSelector: {}
+        {{- end }}
+        {{- end }}
   egress:
     - to:
         - podSelector:
             matchLabels:
-              app.kubernetes.io/instance: {{ .Release.Name }}
+              app.kubernetes.io/instance: {{ $root.Release.Name }}
     # DNS
     - to:
         - namespaceSelector: {}
       ports:
         - { protocol: UDP, port: 53 }
         - { protocol: TCP, port: 53 }
-    # Data services (managed or in-cluster). Restrict these CIDRs per customer.
-    {{- range .Values.networkPolicy.dataEgressCidrs }}
+    # Data services (managed or in-cluster). Restrict these CIDRs per
+    # customer; ports are limited to the data services actually used
+    # (PostgreSQL/Redis/Elasticsearch/object storage/HTTPS APIs).
+    {{- range $cidr := $root.Values.networkPolicy.dataEgressCidrs }}
     - to:
         - ipBlock:
-            cidr: {{ . }}
+            cidr: {{ $cidr }}
+      ports:
+        {{- range $port := $root.Values.networkPolicy.dataEgressPorts }}
+        - { protocol: TCP, port: {{ $port }} }
+        {{- end }}
     {{- end }}
+{{- end }}
 {{- end }}

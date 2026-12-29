@@ -74,7 +74,9 @@ export type GroupPermissionAction =
   | 'CREATE'
   | 'UPDATE'
   | 'DELETE'
-  | 'EXPORT_EXCEL';
+  | 'EXPORT_EXCEL'
+  | 'PUBLISH'
+  | 'APPROVE';
 
 /** 그룹 추가 권한 한 건 — 소속 사용자는 역할 권한에 더해 이 권한을 갖는다. */
 export type GroupPermissionItem = Readonly<{

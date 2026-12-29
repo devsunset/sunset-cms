@@ -60,11 +60,13 @@ class GeoScoreAndJsonLdTest {
         assertThat(schemaTypeOf("NEWS")).isEqualTo("NewsArticle");
         assertThat(schemaTypeOf("FAQ")).isEqualTo("FAQPage");
         assertThat(schemaTypeOf("HOWTO")).isEqualTo("HowTo");
+        assertThat(schemaTypeOf("GUIDE")).isEqualTo("HowTo");
+        assertThat(schemaTypeOf("NOTICE")).isEqualTo("NewsArticle");
         assertThat(schemaTypeOf("")).isEqualTo("Article");
     }
 
     @Test
-    void faqPageWithoutCompleteFaqIsInvalid() {
+    void faqPageWithoutCompleteFaqFallsBackToArticle() {
         Map<String, Object> metadata = GeoTestFixtures.fullMetadata();
         Map<String, Object> page = new LinkedHashMap<>((Map<String, Object>) metadata.get("page"));
         page.put("meta", Map.of("contentType", "FAQ"));
@@ -74,8 +76,9 @@ class GeoScoreAndJsonLdTest {
 
         var jsonLd = GeoJsonLdBuilder.build(
                 GeoTestFixtures.snapshot(metadata), "https://example.com", "");
-        assertThat(jsonLd.schemaType()).isEqualTo("FAQPage");
-        assertThat(jsonLd.valid()).isFalse();
+        // 공개 출력과 동일하게 Article로 폴백한다(미리보기·공개 불일치 방지).
+        assertThat(jsonLd.schemaType()).isEqualTo("Article");
+        assertThat(jsonLd.valid()).isTrue();
         assertThat(jsonLd.warnings()).extracting(w -> w.code()).contains("FAQ_EMPTY", "FAQ_INCOMPLETE");
     }
 

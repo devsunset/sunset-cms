@@ -106,15 +106,45 @@ export function BannerSlotClient({
     setSelected(selectBannersForVisitor(banners, visitor));
   }, [banners]);
 
+  // 노출은 실제로 화면에 보일 때만 기록한다. 선택된 배너 전부에 보내면
+  // 캐러셀에서 아직 안 보인 배너, 오늘 닫은 띠배너, 화면 아래 배너까지
+  // 노출로 집계돼 A/B CTR 분모가 왜곡된다.
+  const recordImpression = useCallback(
+    (banner: PublicBanner) => {
+      if (!ctx || impressedRef.current.has(banner.id)) return;
+      impressedRef.current.add(banner.id);
+      sendBannerEvent(banner, 'IMPRESSION', ctx, locale);
+    },
+    [ctx, locale],
+  );
+
+  const stackRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (!selected || !ctx) return;
-    for (const banner of selected) {
-      if (!impressedRef.current.has(banner.id)) {
-        impressedRef.current.add(banner.id);
-        sendBannerEvent(banner, 'IMPRESSION', ctx, locale);
-      }
+    if (variant !== 'stack' || !selected || !ctx) return;
+    const root = stackRef.current;
+    if (!root) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      selected.forEach(recordImpression);
+      return;
     }
-  }, [selected, ctx, locale]);
+    const byId = new Map(selected.map((b) => [String(b.id), b]));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const banner = byId.get(
+            (entry.target as HTMLElement).dataset.bannerId ?? '',
+          );
+          if (banner) recordImpression(banner);
+        }
+      },
+      { threshold: 0.5 },
+    );
+    root
+      .querySelectorAll<HTMLElement>('[data-banner-id]')
+      .forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [variant, selected, ctx, recordImpression]);
 
   const onBannerClick = useCallback(
     (banner: PublicBanner) => sendBannerEvent(banner, 'CLICK', ctx, locale),
@@ -126,20 +156,33 @@ export function BannerSlotClient({
   }
   if (variant === 'carousel') {
     return (
-      <BannerCarousel banners={selected} strings={strings} onBannerClick={onBannerClick} />
+      <BannerCarousel
+        banners={selected}
+        strings={strings}
+        onBannerClick={onBannerClick}
+        onBannerVisible={recordImpression}
+      />
     );
   }
   if (variant === 'bar') {
-    return <TopBannerBar banners={selected} strings={strings} onBannerClick={onBannerClick} />;
+    return (
+      <TopBannerBar
+        banners={selected}
+        strings={strings}
+        onBannerClick={onBannerClick}
+        onBannerVisible={recordImpression}
+      />
+    );
   }
   return (
-    <section aria-label={strings.bannerRegion} className="mb-6 space-y-3">
+    <section ref={stackRef} aria-label={strings.bannerRegion} className="mb-6 space-y-3">
       {selected.map((banner) => {
         const className =
           'block overflow-hidden rounded-xl border border-border bg-card text-card-foreground';
         return banner.linkUrl ? (
           <a
             key={banner.id}
+            data-banner-id={banner.id}
             href={banner.linkUrl}
             target={banner.targetWindow === 'BLANK' ? '_blank' : undefined}
             rel={
@@ -152,7 +195,7 @@ export function BannerSlotClient({
             <BannerBody banner={banner} />
           </a>
         ) : (
-          <div key={banner.id} className={className}>
+          <div key={banner.id} data-banner-id={banner.id} className={className}>
             <BannerBody banner={banner} />
           </div>
         );

@@ -4,6 +4,7 @@ import { type Dispatch, type SetStateAction, useState } from 'react';
 
 import {
   BANNER_LOCALE_OPTIONS,
+  BANNER_PLACEMENT_OPTIONS,
   BANNER_TARGET_DEVICE_OPTIONS,
   BANNER_TARGET_VISITOR_OPTIONS,
   BANNER_TARGET_WINDOW_OPTIONS,
@@ -82,16 +83,15 @@ export function BannerUpsertModal({
               required
             />
             <div className="space-y-1">
-              <TextField
-                label="노출 슬롯 코드 (배치 코드)"
-                value={form.placementCode ?? ''}
+              <SelectField
+                label="노출 슬롯"
+                value={form.placementCode ?? 'HOME_HERO'}
                 onChange={(value) => setForm((p) => ({ ...p, placementCode: value }))}
-                placeholder="예: HOME_HERO"
-                labelSpanClassName="text-xs"
+                options={[...BANNER_PLACEMENT_OPTIONS]}
                 required
               />
               <p className="text-[11px] leading-snug text-slate-500">
-                퍼블리시·블록에서 이 코드로 배너를 조회합니다. 운영 정책과 맞는 영문·숫자·밑줄 조합을 씁니다.
+                공개 화면의 실제 슬롯 중에서 고릅니다. 슬롯이 없는 코드는 노출되지 않습니다.
               </p>
             </div>
             <div className="md:col-span-2 space-y-1">

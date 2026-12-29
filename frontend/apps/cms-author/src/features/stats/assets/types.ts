@@ -1,4 +1,4 @@
-﻿export type StatsTimePreset = 'last7d' | 'last30d' | 'thisMonth' | 'custom';
+export type StatsTimePreset = 'last7d' | 'last30d' | 'thisMonth' | 'custom';
 
 export type StatsBaseFilterState = Readonly<{
   preset: StatsTimePreset;

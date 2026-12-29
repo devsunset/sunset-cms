@@ -13,6 +13,7 @@ import com.sunset.cms.author.system.user.dto.params.AdminUserListParams;
 import com.sunset.cms.author.system.user.dto.response.AdminUserListItemResponse;
 import com.sunset.cms.author.auth.mapper.AuthMapper;
 import com.sunset.cms.author.auth.port.PasswordResetNotificationPort;
+import com.sunset.cms.author.auth.service.AuthService;
 import com.sunset.cms.author.auth.service.CompliantTemporaryPasswordGenerator;
 import com.sunset.cms.author.system.rbac.service.RbacPermissionService;
 import com.sunset.cms.author.system.user.mapper.CmsUserAdminMapper;
@@ -73,6 +74,7 @@ public class AdminUserService {
     private final Validator validator;
     private final RbacPermissionService rbacPermissionService;
     private final AdminUserMembershipService membershipService;
+    private final AuthService authService;
 
     public AdminUserService(
             CmsUserAdminMapper cmsUserAdminMapper,
@@ -82,7 +84,8 @@ public class AdminUserService {
             PasswordResetNotificationPort passwordResetNotificationPort,
             Validator validator,
             RbacPermissionService rbacPermissionService,
-            AdminUserMembershipService membershipService) {
+            AdminUserMembershipService membershipService,
+            AuthService authService) {
         this.cmsUserAdminMapper = cmsUserAdminMapper;
         this.authMapper = authMapper;
         this.passwordEncoder = passwordEncoder;
@@ -91,6 +94,7 @@ public class AdminUserService {
         this.validator = validator;
         this.rbacPermissionService = rbacPermissionService;
         this.membershipService = membershipService;
+        this.authService = authService;
     }
 
     public AdminUserDetailResponse getByUserId(String userId) {
@@ -318,9 +322,18 @@ public class AdminUserService {
         if (becameActive) {
             authMapper.resetFailedLoginCount(resultUserId);
         }
-        if (canManageUsers && (req.groupIds() != null || req.defaultGroupId() != null)) {
+        boolean groupChanged = canManageUsers && (req.groupIds() != null || req.defaultGroupId() != null);
+        if (groupChanged) {
             // 그룹 변경은 관리자 권한에서만 허용
             membershipService.applyMemberships(resultUserId, req.groupIds(), req.defaultGroupId());
+        }
+        // 역할·상태·아이디·유효기간·그룹이 바뀌면 기존 세션의 권한 스냅샷이 낡으므로 전부 끊는다.
+        if (groupChanged || p.roleId() != null || p.accountStatus() != null || p.userId() != null
+                || p.validFrom() != null || p.validUntil() != null) {
+            authService.invalidateAllSessionsByUsername(targetUserId);
+            if (!resultUserId.equals(targetUserId)) {
+                authService.invalidateAllSessionsByUsername(resultUserId);
+            }
         }
         return getByUserId(resultUserId);
     }

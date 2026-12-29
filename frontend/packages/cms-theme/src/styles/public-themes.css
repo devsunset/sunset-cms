@@ -1,11 +1,5 @@
 /**
- * 퍼블리시·미리보기 공용: 구역별 토큰 덮어쓰기 + 게시물 본문 CSS 상속(article.css).
- * 새 서브메뉴 테마는 `./themes/<themeId>.css` 추가 후 아래에 `@import`.
+ * 퍼블리시·미리보기 공용 게시물 본문 CSS 상속(article.css).
+ * 구역별(menu1~5) 색 테마는 단일 팔레트(흰 배경·잉크·앰버)로 확정돼 제거했다.
  */
-@import './themes/menu1.css';
-@import './themes/menu2.css';
-@import './themes/menu3.css';
-@import './themes/menu4.css';
-@import './themes/menu5.css';
-
 @import './article.css';

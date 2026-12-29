@@ -2,10 +2,20 @@ import type { ContentDetail, ContentListItem } from '../types/content';
 
 import { sanitizeRichTextHtml } from '@sunset/cms-blocks';
 
-const FETCH_CACHE_LIST: RequestInit = { next: { revalidate: 60 } };
-const FETCH_CACHE_DETAIL: RequestInit = { next: { revalidate: 180 } };
-const FETCH_CACHE_RESOLVE: RequestInit = { next: { revalidate: 120 } };
-const FETCH_CACHE_MODULES: RequestInit = { next: { revalidate: 120 } };
+// 시간 기반 revalidate는 폴백이다. 발행·삭제·만료·예약 반영 시 worker가
+// /api/revalidate를 호출해 cms-content 태그를 즉시 만료시킨다.
+const FETCH_CACHE_LIST: RequestInit = {
+  next: { revalidate: 60, tags: ['cms-content'] },
+};
+const FETCH_CACHE_DETAIL: RequestInit = {
+  next: { revalidate: 180, tags: ['cms-content'] },
+};
+const FETCH_CACHE_RESOLVE: RequestInit = {
+  next: { revalidate: 120, tags: ['cms-content'] },
+};
+const FETCH_CACHE_MODULES: RequestInit = {
+  next: { revalidate: 120, tags: ['cms-content'] },
+};
 
 async function fetchJson<T>(res: Response): Promise<T> {
   const json = (await res.json()) as T;
@@ -25,10 +35,12 @@ export function sanitizeTiptapHtml(bodyHtml = ''): string {
 export async function getPublishedContents(
   page = 0,
   size = 50,
+  locale?: string,
 ): Promise<{ contents: ContentListItem[]; total: number; error?: string }> {
   try {
+    const localeQuery = locale ? `&locale=${encodeURIComponent(locale)}` : '';
     const res = await fetch(
-      `${getPublishApiOrigin()}/api/content/contents?page=${page}&size=${size}`,
+      `${getPublishApiOrigin()}/api/content/contents?page=${page}&size=${size}${localeQuery}`,
       FETCH_CACHE_LIST,
     );
     const json = await fetchJson<any>(res);
@@ -63,8 +75,9 @@ export async function getPublishedContents(
 
 export async function getLatestContents(
   size = 6,
+  locale?: string,
 ): Promise<{ contents: ContentListItem[]; total: number; error?: string }> {
-  return getPublishedContents(0, size);
+  return getPublishedContents(0, size, locale);
 }
 
 export async function getContentBySlug(
@@ -107,7 +120,7 @@ export type ResolvedPathResult = Readonly<{
   nodeName?: string | null;
   path: string;
   nodeRole: string | null;
-  bindingType: 'CMS_CONTENT' | 'APP_SCREEN' | 'EXTERNAL_URL' | null;
+  bindingType: 'NONE' | 'CMS_CONTENT' | 'APP_SCREEN' | 'EXTERNAL_URL' | null;
   bindingRef: string | null;
   bindingParams: Record<string, unknown> | null;
   content: ContentDetail | null;

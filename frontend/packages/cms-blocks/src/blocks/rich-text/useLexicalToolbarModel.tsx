@@ -112,7 +112,7 @@ export function useLexicalToolbarModel({
     'inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-slate-100 px-2 text-sm text-slate-800 hover:bg-slate-200';
   const iconBtn =
     'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40';
-  const iconBtnActive = 'bg-blue-100 text-blue-800';
+  const iconBtnActive = 'bg-slate-100 text-slate-800';
 
   const onToggleSource = useCallback(() => {
     onToggleSourceMode?.({ editor, nextMode: !sourceMode });

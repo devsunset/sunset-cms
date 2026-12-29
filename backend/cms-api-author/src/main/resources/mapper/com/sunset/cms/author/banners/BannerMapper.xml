@@ -114,14 +114,40 @@
                b.ab_group AS abGroup, b.ab_variant AS abVariant, b.ab_weight AS abWeight,
                COUNT(e.id) FILTER (WHERE e.event_type = 'IMPRESSION') AS impressions,
                COUNT(e.id) FILTER (WHERE e.event_type = 'CLICK') AS clicks,
-               b.active AS active, b.ab_winner_at AS abWinnerAt
+               b.active AS active, b.ab_winner_at AS abWinnerAt,
+               split_part(COALESCE(b.locale, ''), '-', 1) AS localeLang,
+               b.targeting::text AS targetingText
         FROM cms_banner b
         LEFT JOIN cms_banner_event e ON e.banner_id = b.id
         GROUP BY b.id, b.title, b.placement_code, b.ab_group, b.ab_variant, b.ab_weight, b.sort_order,
-                 b.active, b.ab_winner_at
+                 b.active, b.ab_winner_at, b.locale, b.targeting
         ORDER BY b.placement_code ASC, b.ab_group ASC NULLS LAST, b.sort_order ASC, b.id ASC
     </select>
     <delete id="deleteBanner">
         DELETE FROM cms_banner WHERE id = #{id}
+    </delete>
+    <!-- A/B 세그먼트는 placement+그룹+언어+타게팅이다. 언어·타게팅이 다르면 별도 실험이다. -->
+    <update id="resetAbWinnerSegment">
+        UPDATE cms_banner
+        SET ab_winner_at = NULL,
+            ab_weight = 50,
+            updated_at = NOW()
+        WHERE placement_code = #{placementCode}
+          AND ab_group = #{abGroup}
+          AND split_part(COALESCE(locale, ''), '-', 1) = COALESCE(#{localeLang}, '')
+          AND targeting IS NOT DISTINCT FROM
+              #{targeting, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler}::jsonb
+          AND ab_winner_at IS NOT NULL
+    </update>
+    <delete id="deleteAbSegmentEvents">
+        DELETE FROM cms_banner_event
+        WHERE banner_id IN (
+            SELECT id FROM cms_banner
+            WHERE placement_code = #{placementCode}
+          AND ab_group = #{abGroup}
+          AND split_part(COALESCE(locale, ''), '-', 1) = COALESCE(#{localeLang}, '')
+          AND targeting IS NOT DISTINCT FROM
+              #{targeting, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler}::jsonb
+        )
     </delete>
 </mapper>

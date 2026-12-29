@@ -1,6 +1,7 @@
 package com.sunset.cms.author.content.content.service;
 
 import com.sunset.cms.author.content.content.dto.request.ContentRevisionWriteRequest;
+import com.sunset.cms.author.content.content.dto.request.RevisionWorkflowUpdateRequest;
 import com.sunset.cms.author.content.content.dto.response.ContentRevisionDiffResponse;
 import com.sunset.cms.author.content.content.mapper.ContentMapper;
 import com.sunset.cms.common.config.RedisCacheConfig;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -74,21 +76,53 @@ public class ContentRevisionService {
             throw new BusinessException(ErrorCode.INVALID_INPUT,
                     "승인 대기 또는 예약 발행 중인 작업본이 있어 복원할 수 없습니다. 먼저 반려하거나 예약을 취소하세요.");
         }
+        // 복원 슬러그가 다른 콘텐츠에 점유됐으면 발행 시점에야 실패하므로 복원 시점에 거부한다.
+        if (source.slug() != null && !source.slug().isBlank()
+                && contentMapper.countBySlugAndSiteNodeExcludingId(
+                        source.slug(), existing.siteNodeId(), contentId) > 0) {
+            throw new BusinessException(ErrorCode.CONTENT_SLUG_DUPLICATE,
+                    "복원하려는 슬러그를 다른 콘텐츠가 사용 중입니다. 슬러그를 먼저 정리하세요.");
+        }
         String workflow = ContentSupport.SERVICE_PUBLISHED.equals(existing.serviceStatus())
                 ? ContentSupport.WORKFLOW_EDITING : ContentSupport.WORKFLOW_DRAFT;
         Integer maxVersion = contentMapper.selectMaxRevisionVersion(contentId);
         Map<String, Object> metadata = source.metadata() != null ? new HashMap<>(source.metadata()) : new HashMap<>();
-        ContentRevisionRow restored = contentMapper.insertRevisionAndReturn(new ContentRevisionWriteRequest(
-                contentId,
-                source.title(),
-                source.slug(),
-                metadata,
-                source.contentTypeId(),
-                workflow,
-                (maxVersion != null ? maxVersion : 0) + 1,
-                null,
-                actorUserId,
-                source.expiresAt()));
+        // 과거 만료 시각을 그대로 복사하면 발행 즉시 만료되므로 해제하고 복원한다.
+        LocalDateTime restoredExpiresAt = source.expiresAt() != null
+                && source.expiresAt().isAfter(LocalDateTime.now(java.time.ZoneOffset.UTC)) ? source.expiresAt() : null;
+        // 삭제·비활성 콘텐츠 유형은 복사하지 않는다.
+        Long restoredContentTypeId = source.contentTypeId();
+        if (restoredContentTypeId != null
+                && !"ACTIVE".equals(contentMapper.selectContentTypeStatus(restoredContentTypeId))) {
+            restoredContentTypeId = null;
+            metadata.remove(ContentSupport.METADATA_KEY_CONTENT_TYPE_ID);
+        }
+        ContentRevisionRow restored;
+        try {
+            restored = contentMapper.insertRevisionAndReturn(new ContentRevisionWriteRequest(
+                    contentId,
+                    source.title(),
+                    source.slug(),
+                    metadata,
+                    restoredContentTypeId,
+                    workflow,
+                    (maxVersion != null ? maxVersion : 0) + 1,
+                    null,
+                    actorUserId,
+                    restoredExpiresAt));
+        } catch (DuplicateKeyException e) {
+            // (content_id, version) 유일 제약: 동시 복원·생성 경합은 재시도를 안내한다.
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "다른 작업과 겹쳐 리비전 번호가 충돌했습니다. 다시 시도하세요.", e);
+        }
+        // 기존 활성 작업본을 고아로 만들지 않고 대체(SUPERSEDED) 상태와 로그를 남긴다.
+        if (active != null && !active.id().equals(restored.id())) {
+            contentMapper.updateRevisionWorkflow(new RevisionWorkflowUpdateRequest(
+                    active.id(), ContentSupport.WORKFLOW_SUPERSEDED, null, actorUserId));
+            contentMapper.insertApprovalLog(contentId, active.id(), "SUPERSEDE",
+                    active.workflowStatus(), ContentSupport.WORKFLOW_SUPERSEDED,
+                    "REVISION_RESTORE", actorUserId);
+        }
         contentMapper.setActiveRevisionId(contentId, restored.id());
         contentMapper.insertApprovalLog(contentId, restored.id(), "RESTORE",
                 source.workflowStatus(), workflow, "fromRevisionId=" + source.id(), actorUserId);

@@ -17,26 +17,26 @@ import {
 export function LandingScreen(props: ScreenProps) {
   const params = parseBindingParams(props.bindingParams);
   const features =
-    params.features.length > 0
+    params.featuresConfigured
       ? params.features
       : [
           {
             title: '템플릿으로 빠르게 작성',
             description: '목적에 맞는 서식으로 시작해 결재를 거쳐 발행합니다.',
-            href: '/menu3',
+            href: '/contents',
             label: '가이드 보기',
           },
           {
             title: '검색·AI 노출 최적화',
             description:
               '구조화 데이터로 검색과 AI가 정확히 인용하게 만듭니다.',
-            href: '/menu1',
+            href: '/contents',
             label: '소개 보기',
           },
           {
             title: '배너·팝업 운영',
             description: '노출 기간과 위치를 정해 배너와 팝업을 운영합니다.',
-            href: '/menu2',
+            href: '/contents',
             label: '공지사항 보기',
           },
           {
@@ -57,11 +57,12 @@ export function LandingScreen(props: ScreenProps) {
         }
         imageUrl={params.heroImageUrl || undefined}
         ctaLabel={params.ctaLabel || '처음 시작하기'}
-        ctaHref={params.ctaHref || '/menu3'}
+        ctaHref={params.ctaHref || '/contents'}
         secondaryLabel={params.secondaryLabel || '소개 보기'}
-        secondaryHref={params.secondaryHref || '/menu1'}
+        secondaryHref={params.secondaryHref || '/search'}
       />
       {params.stats.length > 0 ? <StatBand stats={params.stats} /> : null}
+      {features.length > 0 ? (
       <section>
         <SectionHeader
           title="이렇게 운영합니다"
@@ -69,6 +70,7 @@ export function LandingScreen(props: ScreenProps) {
         />
         <FeatureGrid features={features} />
       </section>
+      ) : null}
       {params.quickLinks.length > 0 ? (
         <QuickLinkIndex links={params.quickLinks} />
       ) : null}
@@ -76,9 +78,9 @@ export function LandingScreen(props: ScreenProps) {
         title="처음이신가요? 가이드부터 따라 해 보세요"
         description="로그인부터 첫 발행까지 단계별로 안내합니다."
         ctaLabel={params.ctaLabel || '처음 시작하기'}
-        ctaHref={params.ctaHref || '/menu3'}
+        ctaHref={params.ctaHref || '/contents'}
         secondaryLabel="자주 묻는 질문"
-        secondaryHref="/menu4"
+        secondaryHref="/search"
       />
     </div>
   );

@@ -10,6 +10,7 @@ import com.sunset.cms.common.dto.row.ContentRevisionRow;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,8 +80,11 @@ public class ContentTrashService {
         if (trashed == null) {
             throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND, "휴지통에서 콘텐츠를 찾을 수 없습니다.");
         }
-        if (trashed.slug() != null && !trashed.slug().isBlank()
-                && contentMapper.countBySlugAndSiteNodeExcludingId(trashed.slug(), trashed.siteNodeId(), id) > 0) {
+        // 충돌 검사는 작업본 슬러그가 아니라 라이브 마스터 슬러그 기준이다.
+        // 작업본 슬러그만 충돌하는 경우까지 복원을 막으면 안 된다.
+        String masterSlug = contentMapper.selectMasterSlug(id);
+        if (masterSlug != null && !masterSlug.isBlank()
+                && contentMapper.countBySlugAndSiteNodeExcludingId(masterSlug, trashed.siteNodeId(), id) > 0) {
             throw new BusinessException(ErrorCode.CONTENT_SLUG_DUPLICATE,
                     "같은 슬러그를 사용하는 콘텐츠가 있어 복원할 수 없습니다. 슬러그를 먼저 정리하세요.");
         }
@@ -94,10 +98,21 @@ public class ContentTrashService {
             throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND, "휴지통에서 콘텐츠를 찾을 수 없습니다.");
         }
         ContentRevisionRow active = contentMapper.selectActiveRevisionByContentId(id);
+        // 만료 시각이 지난 발행 콘텐츠를 PUBLISHED로 되살리면 관리자 상태와 공개 상태가
+        // 어긋난다(공개 조회 제외·worker 아카이브 대기). 복원 시점에 ARCHIVED로 맞춘다.
+        LocalDateTime masterExpiresAt = contentMapper.selectMasterExpiresAt(id);
+        boolean expiredPublished = ContentSupport.SERVICE_PUBLISHED.equals(trashed.serviceStatus())
+                && masterExpiresAt != null && !masterExpiresAt.isAfter(LocalDateTime.now(java.time.ZoneOffset.UTC));
+        String restoredStatus = expiredPublished
+                ? ContentSupport.SERVICE_ARCHIVED : trashed.serviceStatus();
+        if (expiredPublished) {
+            contentMapper.updateMasterServiceStatus(id, ContentSupport.SERVICE_ARCHIVED);
+        }
         contentMapper.insertApprovalLog(id, active != null ? active.id() : null, "RESTORE_TRASH",
-                trashed.serviceStatus(), trashed.serviceStatus(), null, actorUserId);
-        slugCacheSupport.evictPublishCacheBySlug(trashed.slug());
-        if (ContentSupport.SERVICE_PUBLISHED.equals(trashed.serviceStatus())) {
+                trashed.serviceStatus(), restoredStatus,
+                expiredPublished ? "EXPIRED_ARCHIVED" : null, actorUserId);
+        slugCacheSupport.evictPublishCacheBySlug(masterSlug != null ? masterSlug : trashed.slug());
+        if (ContentSupport.SERVICE_PUBLISHED.equals(restoredStatus)) {
             // 발행 상태로 복원되면 검색 색인·캐시를 다시 채운다.
             insertDeployEvent(id, trashed, ContentSupport.CONTENT_DEPLOY_EVENT_PUBLISHED);
         }

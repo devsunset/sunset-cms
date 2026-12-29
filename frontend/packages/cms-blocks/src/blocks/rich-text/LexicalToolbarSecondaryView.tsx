@@ -97,9 +97,9 @@ export function LexicalToolbarSecondaryView({ model }: LexicalToolbarSecondaryVi
         >
             {(
               [
-                { label: '소문자', cmd: 'lowercase' as const, sc: 'Ctrl+Shift+1' },
-                { label: '대문자', cmd: 'uppercase' as const, sc: 'Ctrl+Shift+2' },
-                { label: '첫 글자 대문자', cmd: 'capitalize' as const, sc: 'Ctrl+Shift+3' },
+                { label: '소문자', cmd: 'lowercase' as const },
+                { label: '대문자', cmd: 'uppercase' as const },
+                { label: '첫 글자 대문자', cmd: 'capitalize' as const },
               ] as const
             ).map((row) => (
               <button
@@ -113,7 +113,6 @@ export function LexicalToolbarSecondaryView({ model }: LexicalToolbarSecondaryVi
                 }}
               >
                 <span>{row.label}</span>
-                <span className="text-xs text-slate-400">{row.sc}</span>
               </button>
             ))}
             <button
@@ -129,7 +128,6 @@ export function LexicalToolbarSecondaryView({ model }: LexicalToolbarSecondaryVi
                 <Strikethrough className="h-4 w-4" />
                 취소선
               </span>
-              <span className="text-xs text-slate-400">Ctrl+Shift+X</span>
             </button>
             <button
               type="button"
@@ -144,7 +142,6 @@ export function LexicalToolbarSecondaryView({ model }: LexicalToolbarSecondaryVi
                 <Subscript className="h-4 w-4" />
                 아래첨자
               </span>
-              <span className="text-xs text-slate-400">Ctrl+,</span>
             </button>
             <button
               type="button"
@@ -159,7 +156,6 @@ export function LexicalToolbarSecondaryView({ model }: LexicalToolbarSecondaryVi
                 <Superscript className="h-4 w-4" />
                 위첨자
               </span>
-              <span className="text-xs text-slate-400">Ctrl+.</span>
             </button>
             <button
               type="button"
@@ -182,7 +178,6 @@ export function LexicalToolbarSecondaryView({ model }: LexicalToolbarSecondaryVi
               }}
             >
               <span>서식 지우기</span>
-              <span className="text-xs text-slate-400">Ctrl+\</span>
             </button>
         </PortalPanel>
       </div>
@@ -311,7 +306,6 @@ export function LexicalToolbarSecondaryView({ model }: LexicalToolbarSecondaryVi
                   <row.Icon className="h-4 w-4 text-slate-600" />
                   {row.label}
                 </span>
-                {row.shortcut ? <span className="text-xs text-slate-400">{row.shortcut}</span> : null}
               </button>
             ))}
             <div className="my-1 h-px bg-slate-200" />
@@ -328,7 +322,6 @@ export function LexicalToolbarSecondaryView({ model }: LexicalToolbarSecondaryVi
                 <Outdent className="h-4 w-4" />
                 내어쓰기
               </span>
-              <span className="text-xs text-slate-400">Ctrl+[</span>
             </button>
             <button
               type="button"
@@ -343,7 +336,6 @@ export function LexicalToolbarSecondaryView({ model }: LexicalToolbarSecondaryVi
                 <IndentIncrease className="h-4 w-4" />
                 들여쓰기
               </span>
-              <span className="text-xs text-slate-400">Ctrl+]</span>
             </button>
         </PortalPanel>
       </div>

@@ -34,10 +34,11 @@ function revision(
 }
 
 describe('content-lifecycle datetime', () => {
-  it('서버 ISO와 datetime-local 값을 왕복 변환한다', () => {
+  it('서버 UTC ISO와 datetime-local 값을 왕복 변환한다', () => {
     const local = toDatetimeLocalValue('2026-12-30T09:30:00');
     expect(local).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
-    expect(fromDatetimeLocalValue(local)).toBe(`${local}:00`);
+    // 서버 값은 UTC 벽시각, 입력은 로컬이라 왕복하면 원래 UTC 값으로 돌아온다.
+    expect(fromDatetimeLocalValue(local)).toBe('2026-12-30T09:30:00');
     expect(toDatetimeLocalValue(null)).toBe('');
     expect(toDatetimeLocalValue('not-a-date')).toBe('');
     expect(fromDatetimeLocalValue('')).toBeNull();
@@ -52,7 +53,7 @@ describe('content-lifecycle datetime', () => {
     expect(
       validateScheduleValue(
         '2026-12-30T09:00',
-        '2026-12-30T08:00:00',
+        '2026-12-29T08:00:00',
         NOW,
       ),
     ).toContain('만료');

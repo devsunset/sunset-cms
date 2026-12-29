@@ -53,7 +53,14 @@ public final class GeoMetadataReader {
             Source source,
             String bodyText,
             List<String> headings,
-            int blockCount) {
+            int blockCount,
+            String geoSchemaType,
+            List<HowToStep> howToSteps) {
+    }
+
+    /** geo.howToSteps 단계(name은 선택, text 필수). 공개 프론트 parseHowToSteps와 동일 규칙. */
+    public record HowToStep(String name, String text) {
+    }
     }
 
     public static View read(Map<String, Object> metadata) {
@@ -92,7 +99,37 @@ public final class GeoMetadataReader {
                 readSource(page),
                 body.text(),
                 body.headings(),
-                body.blockCount());
+                body.blockCount(),
+                str(geo.get("schemaType")),
+                readHowToSteps(geo));
+    }
+
+    private static List<HowToStep> readHowToSteps(Map<String, Object> geo) {
+        Object raw = geo.get("howToSteps");
+        if (raw == null) {
+            Map<String, Object> howTo = asMap(geo.get("howTo"));
+            raw = howTo.get("steps");
+        }
+        if (raw == null) {
+            raw = geo.get("steps");
+        }
+        if (!(raw instanceof List<?> list)) {
+            return List.of();
+        }
+        List<HowToStep> out = new java.util.ArrayList<>();
+        for (Object item : list) {
+            if (item instanceof String text && !text.isBlank()) {
+                out.add(new HowToStep("", text.trim()));
+                continue;
+            }
+            Map<String, Object> m = asMap(item);
+            String text = firstNonBlank(str(m.get("text")), str(m.get("description")));
+            if (text.isBlank()) {
+                continue;
+            }
+            out.add(new HowToStep(firstNonBlank(str(m.get("name")), str(m.get("title"))), text));
+        }
+        return out;
     }
 
     private static Source readSource(Map<String, Object> page) {

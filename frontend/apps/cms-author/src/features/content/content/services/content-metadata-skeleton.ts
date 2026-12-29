@@ -7,6 +7,9 @@ export type GeoFaqPair = Readonly<{ question: string; answer: string }>;
 
 export type PageMetaSkeleton = Readonly<{
   author: string;
+  authorId: number | null;
+  authorProfile: Readonly<Record<string, unknown>> | null;
+  layout: string;
   slug: string;
   language: string;
   region: string;
@@ -35,6 +38,9 @@ export type PageSeoExtendedSkeleton = Readonly<{
 export function emptyPageMeta(): PageMetaSkeleton {
   return {
     author: '',
+    authorId: null,
+    authorProfile: null,
+    layout: '',
     slug: '',
     language: 'ko-KR',
     region: 'KR',
@@ -126,7 +132,9 @@ export function emptyDiscovery(): Record<string, unknown> {
 }
 
 /** `page` 객체( blocks 제외 ) 전체 기본 뼈대 — 값은 비어 있거나 0/null */
-export function buildEmptyPageBranch(faqSchema: readonly GeoFaqPair[]): Record<string, unknown> {
+export function buildEmptyPageBranch(
+  faqSchema: readonly GeoFaqPair[],
+): Record<string, unknown> {
   const emptyMeta = emptyPageMeta();
   const seoBase = {
     title: '',

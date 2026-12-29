@@ -121,14 +121,10 @@ public class AuditHttpSnapshotBuilder {
                 root.set("body", AuditPiiMaskUtil.maskJson(body));
             } catch (IOException e) {
                 log.debug("audit request body JSON parse skipped: {}", e.getMessage());
-                root.put(
-                        "bodyRaw",
-                        truncate(new String(buf, StandardCharsets.UTF_8), snapshotProperties.getMaxRequestChars()));
+                root.put("bodyRaw", "[REDACTED_NON_JSON_BODY length=" + buf.length + "]");
             }
         } else {
-            root.put(
-                    "bodyRaw",
-                    truncate(new String(buf, StandardCharsets.UTF_8), snapshotProperties.getMaxRequestChars()));
+            root.put("bodyRaw", "[REDACTED_NON_JSON_BODY length=" + buf.length + "]");
         }
     }
 
@@ -263,7 +259,8 @@ public class AuditHttpSnapshotBuilder {
             return false;
         }
         String base = contentType.split(";")[0].trim().toLowerCase(Locale.ROOT);
-        return "application/json".equals(base);
+        // Spring Jackson이 바인딩하는 application/*+json까지 JSON으로 취급해 마스킹한다.
+        return "application/json".equals(base) || base.endsWith("+json");
     }
 
     private static String truncate(String s, int maxChars) {

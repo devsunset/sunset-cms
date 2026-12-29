@@ -353,7 +353,7 @@ export function LexicalBodyEditor({
                 setSourceHtml(e.target.value);
               }}
               spellCheck={false}
-              className="min-h-48 w-full resize-y rounded-md border border-slate-200 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-slate-900 outline-none focus:border-blue-500"
+              className="min-h-48 w-full resize-y rounded-md border border-slate-200 bg-white px-3 py-2 font-mono text-xs leading-relaxed text-slate-900 outline-none focus:border-ring"
             />
           ) : (
             <RichTextPlugin

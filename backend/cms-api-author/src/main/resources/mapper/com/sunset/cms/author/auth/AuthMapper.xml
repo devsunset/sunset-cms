@@ -16,12 +16,13 @@
             <arg column="valid_from" javaType="java.time.OffsetDateTime"/>
             <arg column="valid_until" javaType="java.time.OffsetDateTime"/>
             <arg column="must_change_password" javaType="java.lang.Boolean"/>
+            <arg column="locked_until" javaType="java.time.OffsetDateTime"/>
         </constructor>
     </resultMap>
 
     <sql id="userSelectCols">
         u.userid, u.username AS display_name, u.email, u.password, u.role_id, r.role_id AS role_name, u.account_status,
-        u.valid_from, u.valid_until, u.must_change_password
+        u.valid_from, u.valid_until, u.must_change_password, u.locked_until
     </sql>
 
     <select id="selectByUsername" resultMap="userResult">
@@ -51,8 +52,17 @@
                 WHEN failed_login_count + 1 >= #{maxFailures} THEN 'LOCKED'
                 ELSE account_status
             END,
+            locked_until = CASE
+                WHEN failed_login_count + 1 >= #{maxFailures} THEN NOW() + INTERVAL '15 minutes'
+                ELSE locked_until
+            END,
             updated_at = NOW()
         WHERE userid = #{userId} AND account_status = 'ACTIVE'
+    </update>
+
+    <update id="unlockExpiredAccount">
+        UPDATE cms_user SET account_status = 'ACTIVE', failed_login_count = 0, locked_until = NULL, updated_at = NOW()
+        WHERE userid = #{userId} AND account_status = 'LOCKED'
     </update>
 
     <update id="resetFailedLoginCount">

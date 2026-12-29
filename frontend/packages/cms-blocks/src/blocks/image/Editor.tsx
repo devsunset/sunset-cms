@@ -141,13 +141,13 @@ type StudioImageAssetColumnProps = Readonly<{
 const IMAGE_COLUMN_THEME = {
   web: {
     shell:
-      'border border-blue-200/90 bg-gradient-to-br from-blue-50/50 via-white to-white shadow-sm ring-2 ring-blue-100/90',
-    chip: 'bg-blue-200 text-blue-950 ring-1 ring-blue-300/90',
-    iconWrap: 'bg-blue-100 text-blue-800 ring-1 ring-blue-300/80',
+      'border border-slate-200/90 bg-gradient-to-br from-slate-50/50 via-card to-card shadow-sm ring-2 ring-slate-100/90',
+    chip: 'bg-slate-200 text-slate-950 ring-1 ring-slate-300/90',
+    iconWrap: 'bg-slate-100 text-slate-800 ring-1 ring-slate-300/80',
   },
   mobile: {
     shell:
-      'border border-amber-300/90 bg-gradient-to-br from-amber-100/50 via-white to-amber-50/40 shadow-sm ring-2 ring-amber-300/70',
+      'border border-amber-300/90 bg-gradient-to-br from-amber-100/50 via-card to-amber-50/40 shadow-sm ring-2 ring-amber-300/70',
     chip: 'bg-amber-300 text-amber-950 ring-1 ring-amber-400/90',
     iconWrap: 'bg-amber-200 text-amber-900 ring-1 ring-amber-400/80',
   },
@@ -176,7 +176,7 @@ function ImageAssetThumbnailSlot({
         : 'border border-solid border-amber-200/90 bg-amber-50/90';
     }
     if (isWeb) {
-      return 'border-2 border-dashed border-blue-400/90 bg-blue-50/60 ring-1 ring-blue-200/70';
+      return 'border-2 border-dashed border-slate-400/90 bg-slate-50/60 ring-1 ring-slate-200/70';
     }
     return 'border-2 border-dashed border-amber-400/90 bg-amber-50/60 ring-1 ring-amber-300/70';
   })();
@@ -194,7 +194,7 @@ function ImageAssetThumbnailSlot({
         <div
           className={cn(
             'absolute inset-0 z-[1] flex items-center justify-center px-2 text-center text-[11px] font-medium',
-            isWeb ? 'bg-blue-50/95 text-blue-950' : 'bg-amber-50/95 text-amber-950',
+            isWeb ? 'bg-slate-50/95 text-slate-950' : 'bg-amber-50/95 text-amber-950',
           )}
         >
           확인 중…
@@ -219,7 +219,7 @@ function ImageAssetThumbnailSlot({
       {loading || hasImage ? null : (
         <div className="absolute inset-0 flex items-center justify-center" aria-hidden>
           <ImageIcon
-            className={cn('h-11 w-11 shrink-0', isWeb ? 'text-blue-500/65' : 'text-amber-600/70')}
+            className={cn('h-11 w-11 shrink-0', isWeb ? 'text-slate-500/65' : 'text-amber-600/70')}
             strokeWidth={1.25}
             aria-hidden
           />
@@ -292,7 +292,7 @@ function StudioImageAssetColumn({
                           className={cn(
                             'gap-2 text-xs font-semibold',
                             isWeb
-                              ? '!bg-blue-600 !text-white hover:!bg-blue-700'
+                              ? 'bg-foreground text-background hover:opacity-90'
                               : '!bg-amber-600 !text-white hover:!bg-amber-700',
                           )}
                           onClick={onPick}
@@ -597,9 +597,9 @@ export function ImageBlockEditor({ data, onChange }: BlockEditorProps<ImageBlock
       {isMissingAllAssets ? <FieldErrorText>웹/모바일 이미지 중 최소 1개는 선택해야 합니다.</FieldErrorText> : null}
 
       <div className="grid gap-4 md:grid-cols-2 md:gap-6">
-        <label className="block space-y-1 rounded-lg border border-blue-100/90 bg-blue-50/25 p-3 ring-1 ring-blue-100/60">
+        <label className="block space-y-1 rounded-lg border border-slate-100/90 bg-slate-50/25 p-3 ring-1 ring-slate-100/60">
           <span className="flex items-center gap-2 text-xs font-medium text-slate-700">
-            <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-900">WEB</span>
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-900">WEB</span>
             <span>웹 대체 텍스트(alt)</span>
           </span>
           <ClearableBlockTextInput
@@ -609,7 +609,7 @@ export function ImageBlockEditor({ data, onChange }: BlockEditorProps<ImageBlock
             }}
             placeholder="스크린리더용 설명"
             clearLabel="웹 대체 텍스트 지우기"
-            inputClassName="focus-visible:!ring-blue-400"
+            inputClassName="focus-visible:!ring-slate-400"
           />
         </label>
         <label className="block space-y-1 rounded-lg border border-amber-100/90 bg-amber-50/25 p-3 ring-1 ring-amber-100/60">
@@ -632,9 +632,9 @@ export function ImageBlockEditor({ data, onChange }: BlockEditorProps<ImageBlock
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 md:gap-6">
-        <label className="block space-y-1 rounded-lg border border-blue-100/90 bg-blue-50/25 p-3 ring-1 ring-blue-100/60">
+        <label className="block space-y-1 rounded-lg border border-slate-100/90 bg-slate-50/25 p-3 ring-1 ring-slate-100/60">
           <span className="flex items-center gap-2 text-xs font-medium text-slate-700">
-            <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-900">WEB</span>
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-900">WEB</span>
             <span>웹 캡션(선택)</span>
           </span>
           <ClearableBlockTextarea
@@ -645,7 +645,7 @@ export function ImageBlockEditor({ data, onChange }: BlockEditorProps<ImageBlock
             placeholder="이미지 아래에 표시할 설명(웹)"
             clearLabel="웹 캡션 지우기"
             rows={2}
-            textAreaClassName="focus-visible:!ring-blue-400"
+            textAreaClassName="focus-visible:!ring-slate-400"
           />
         </label>
         <label className="block space-y-1 rounded-lg border border-amber-100/90 bg-amber-50/25 p-3 ring-1 ring-amber-100/60">

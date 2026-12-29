@@ -24,6 +24,10 @@ spring:
     validate-on-migrate: true
     clean-disabled: true
 cms:
+  seed:
+    assets:
+      # 기본 콘텐츠 DAM 자산 등록은 author만 수행한다(publish·worker는 false).
+      enabled: ${CMS_SEED_ASSETS_ENABLED:true}
   flyway:
     # migrate: 이 앱이 마이그레이션을 실행한다.
     mode: migrate

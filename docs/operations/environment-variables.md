@@ -98,7 +98,10 @@
 | `MINIO_ROOT_PASSWORD` | 필수 | Silo 루트 비밀번호 |
 | `IMAGE_TAG` | 아니오 | compose 앱 이미지 태그, 기본 `latest`. 운영에서는 버전 태그 사용 |
 | `AUTH_URL` | 아니오 | compose fe-author 공개 origin, 기본 `http://localhost:3001` |
-| `POSTGRES_PORT`/`REDIS_PORT`/`ES_PORT`/`MINIO_PORT`/`MINIO_CONSOLE_PORT`/`API_AUTHOR_PORT`/`API_PUBLISH_PORT`/`FE_AUTHOR_PORT`/`FE_PUBLISH_PORT` | 아니오 | compose 호스트 포트 재정의. 기본값은 각 서비스 표준 포트 |
+| `POSTGRES_PORT`/`REDIS_PORT`/`ES_PORT`/`MINIO_PORT`/`MINIO_CONSOLE_PORT`/`API_AUTHOR_PORT`/`API_PUBLISH_PORT`/`FE_AUTHOR_PORT`/`FE_PUBLISH_PORT`/`FE_PUBLISH_TLS_PORT` | 아니오 | compose 호스트 포트 재정의. 기본값은 각 서비스 표준 포트 |
+| `NGINX_TLS_CERT`/`NGINX_TLS_KEY` | 아니오 | publish-proxy(nginx) TLS 인증서·키 컨테이너 내부 경로. 둘 다 설정하면 HTTPS(기본 3443) 활성화, 없으면 HTTP만 기동 |
+| `NGINX_TLS_CERT_DIR` | 아니오 | 인증서 호스트 폴더, 기본 `deploy/compose/nginx-certs` (읽기 전용 마운트) |
+| `MINIO_CORS_ALLOW_ORIGIN` | 아니오 | Silo CORS 허용 origin 재정의 |
 
 ## 프론트엔드 author
 
@@ -120,7 +123,6 @@
 | `NEXT_PUBLIC_PATH_SUFFIX` | 아니오 | 공개 URL 접미사, 기본 `.html` |
 | `NEXT_PUBLIC_PUBLISH_API_URL` | 아니오 | 브라우저 직접 요청용. 비우면 동출처 프록시 사용 |
 | `NEXT_PUBLIC_SITE_URL`/`PUBLISH_SITE_URL` | 아니오 | 공개 사이트 origin |
-| `NEXT_PUBLIC_THEME_PATH_STRIP_PREFIXES` | 아니오 | 테마 경로 접두사 제거 목록 |
 | `CSP_MODE`/`CSP_REPORT_TO` | 아니오 | 보안 헤더 CSP 모드/보고 대상 |
 
 ## 주의

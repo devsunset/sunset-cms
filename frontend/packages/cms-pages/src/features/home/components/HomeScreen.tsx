@@ -18,15 +18,6 @@ function formatHomeDate(input: string | null | undefined): string {
   return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
 }
 
-/** 메뉴 API가 비었을 때의 기본 구성(최초 등록 기준선 시드와 동일). */
-const FALLBACK_MENUS = [
-  { id: -1, name: '소개', path: '/menu1' },
-  { id: -2, name: '공지사항', path: '/menu2' },
-  { id: -3, name: '가이드', path: '/menu3' },
-  { id: -4, name: 'FAQ', path: '/menu4' },
-  { id: -5, name: '자료실', path: '/menu5' },
-] as const;
-
 const MENU_DESCRIPTIONS: Record<string, string> = {
   소개: 'SUNSET CMS의 기능과 이용 순서를 안내합니다.',
   공지사항: '운영 정책과 변경 사항을 게시합니다.',
@@ -176,7 +167,7 @@ export function HomeScreen(props: ScreenProps) {
     params.description ||
     '템플릿으로 빠르게 작성하고, 결재를 거쳐 발행하고, 구조화 데이터로 검색과 AI가 정확히 인용하게 만듭니다.';
   const { contents, menus, hasContents, error } = useHomeScreenModel();
-  const quickMenus = menus.length > 0 ? menus : [...FALLBACK_MENUS];
+  const quickMenus = menus;
   const menuNameByPath = new Map(
     quickMenus.map((menu) => [menu.path.replace(/^\/+|\/+$/g, ''), menu.name]),
   );
@@ -185,8 +176,14 @@ export function HomeScreen(props: ScreenProps) {
       (item.siteNodePath ?? '').replace(/^\/+|\/+$/g, '').split('/')[0] ?? '';
     return menuNameByPath.get(segment) ?? '콘텐츠';
   };
-  const notices = contents.filter((item) =>
-    (item.siteNodePath ?? '').replace(/^\/+/, '').startsWith('menu2'),
+  const noticeSegment =
+    quickMenus.find((menu) => menu.name.trim() === '공지사항')?.path
+      .replace(/^\/+|\/+$/g, '')
+      .split('/')[0] ?? 'menu2';
+  const notices = contents.filter(
+    (item) =>
+      (item.siteNodePath ?? '').replace(/^\/+|\/+$/g, '').split('/')[0] ===
+      noticeSegment,
   );
   const noticeList = [
     ...notices,
@@ -211,7 +208,7 @@ export function HomeScreen(props: ScreenProps) {
     return menu.path.startsWith('/') ? menu.path : `/${menu.path}`;
   };
   const homeFeatures =
-    params.features.length > 0
+    params.featuresConfigured
       ? params.features.map((feature) => ({
           title: feature.title,
           description: feature.description,
@@ -249,7 +246,8 @@ export function HomeScreen(props: ScreenProps) {
         : feature.href;
     }
     if (feature.slug) return hrefForSlug(feature.slug, feature.fallbackMenu);
-    return withPublicPathSuffix('/search');
+    // href 없는 커스텀 기능은 검색으로 보내지 않는다(랜딩과 동일하게 링크 없음).
+    return '';
   };
 
   const sections = new Map<string, ReactNode>([
@@ -410,6 +408,7 @@ export function HomeScreen(props: ScreenProps) {
     ],
     [
       'features',
+      homeFeatures.length === 0 ? null : (
       <section key="features">
         <SectionHeader
           title="이렇게 운영합니다"
@@ -429,16 +428,19 @@ export function HomeScreen(props: ScreenProps) {
               <p className="text-muted-foreground mt-2 text-sm leading-relaxed break-keep">
                 {feature.description}
               </p>
-              <Link
-                href={featureHref(feature)}
-                className="text-primary mt-auto inline-flex min-h-11 items-center pt-4 text-sm font-medium underline-offset-4 hover:underline"
-              >
-                {feature.linkLabel}
-              </Link>
+              {featureHref(feature) ? (
+                <Link
+                  href={featureHref(feature)}
+                  className="text-primary mt-auto inline-flex min-h-11 items-center pt-4 text-sm font-medium underline-offset-4 hover:underline"
+                >
+                  {feature.linkLabel}
+                </Link>
+              ) : null}
             </article>
           ))}
         </div>
-      </section>,
+      </section>
+      ),
     ],
     [
       'cta',
@@ -485,9 +487,9 @@ export function HomeScreen(props: ScreenProps) {
     (HOME_SECTION_KEYS as readonly string[]).includes(key),
   );
   const order =
-    requested && requested.length > 0
-      ? [...new Set(requested)]
-      : [...HOME_SECTION_KEYS];
+    params.sections == null
+      ? [...HOME_SECTION_KEYS]
+      : [...new Set(requested ?? [])];
   return (
     <div className="space-y-16 sm:space-y-24">
       {order.map((key) => (

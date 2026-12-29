@@ -3,6 +3,7 @@ package com.sunset.cms.worker.processing.deploy;
 import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.worker.processing.deploy.dto.row.ApprovedDeployRow;
 import com.sunset.cms.worker.processing.deploy.dto.row.ContentDeployRow;
+import com.sunset.cms.worker.processing.deploy.dto.row.DeployRequestItemRow;
 import com.sunset.cms.common.dto.row.ContentRevisionRow;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -179,6 +180,7 @@ public class ContentDeployProcessor {
             return;
         }
         validateSlugForScheduledPublish(locked.slug());
+        assertNotExpired(locked);
         applyRevisionMergeToMaster(locked, null, SERVICE_PUBLISHED, EVENT_CONTENT_PUBLISHED_SCHEDULED);
         ContentResponse published = ContentResponse.from(contentDeployMapper.selectById(locked.contentId()));
         if (published == null) {
@@ -231,7 +233,7 @@ public class ContentDeployProcessor {
             return;
         }
         if ("DEPLOY".equals(type) || "SCHEDULE_DEPLOY".equals(type)) {
-            processDeployFromDeployRequest(req.id(), contentIds, req.requestedBy());
+            processDeployFromDeployRequest(req.id(), requestedItems(req.id(), contentIds), req.requestedBy());
             contentDeployMapper.markDeployRequestDone(req.id());
             return;
         }
@@ -244,18 +246,33 @@ public class ContentDeployProcessor {
      * 요청 전체를 실패로 처리한다(예외 → 트랜잭션 롤백 후 호출자가 FAILED 표시).
      * 일부만 발행하고 DONE으로 끝내면 운영자가 미발행을 성공으로 오인하기 때문이다.
      */
-    private void processDeployFromDeployRequest(long deployRequestId, List<Long> contentIds, String requestedBy) {
-        if (contentIds.isEmpty()) {
+    /** 신청 시점 고정 리비전을 우선 쓰고, 레거시 항목은 콘텐츠 ID만으로 폴백한다. */
+    private List<DeployRequestItemRow> requestedItems(long deployRequestId, List<Long> contentIds) {
+        List<DeployRequestItemRow> items = contentDeployMapper.selectDeployRequestItems(deployRequestId);
+        if (items != null && !items.isEmpty()) {
+            return items;
+        }
+        return contentIds.stream().map(id -> new DeployRequestItemRow(id, null)).toList();
+    }
+
+    private void processDeployFromDeployRequest(
+            long deployRequestId, List<DeployRequestItemRow> items, String requestedBy) {
+        if (items.isEmpty()) {
             throw new IllegalStateException(
                     "Deploy request has no items: requestId=" + deployRequestId);
         }
         List<Long> unpublishable = new ArrayList<>();
-        for (Long contentId : contentIds) {
+        for (DeployRequestItemRow item : items) {
+            Long contentId = item != null ? item.contentId() : null;
             if (contentId == null || contentId <= 0) {
                 unpublishable.add(contentId);
                 continue;
             }
-            Long revisionId = contentDeployMapper.selectActiveRevisionIdByContentId(contentId);
+            // 신청 시점에 고정된 리비전을 발행한다. 고정값이 없는 레거시 항목만
+            // 실행 시점 활성 리비전으로 폴백한다.
+            Long revisionId = item.revisionId() != null && item.revisionId() > 0
+                    ? item.revisionId()
+                    : contentDeployMapper.selectActiveRevisionIdByContentId(contentId);
             if (revisionId == null || revisionId <= 0) {
                 log.warn(
                         "[CONTENT-DEPLOY] deploy from request has no active revision: requestId={} contentId={}",
@@ -274,7 +291,18 @@ public class ContentDeployProcessor {
                 unpublishable.add(contentId);
                 continue;
             }
-            contentDeployMapper.updateMasterFromRevision(
+            // 실행 시점 재검증: 슬러그 없음·형식 오류, 만료 경과, 휴지통 콘텐츠는
+            // 발행하지 않고 요청 전체를 실패로 남긴다(DONE 오인 방지).
+            try {
+                validateSlugForScheduledPublish(rev.slug());
+                assertNotExpired(rev);
+            } catch (BusinessException e) {
+                log.warn("[CONTENT-DEPLOY] deploy from request revalidation failed: "
+                        + "requestId={} contentId={} reason={}", deployRequestId, contentId, e.getMessage());
+                unpublishable.add(contentId);
+                continue;
+            }
+            int merged = contentDeployMapper.updateMasterFromRevision(
                     contentId,
                     rev.title(),
                     rev.slug(),
@@ -283,6 +311,12 @@ public class ContentDeployProcessor {
                     SERVICE_PUBLISHED,
                     rev.expiresAt()
             );
+            if (merged == 0) {
+                log.warn("[CONTENT-DEPLOY] deploy from request merged 0 rows (trashed?): "
+                        + "requestId={} contentId={}", deployRequestId, contentId);
+                unpublishable.add(contentId);
+                continue;
+            }
             contentDeployMapper.updateRevisionWorkflow(revisionId, WORKFLOW_MERGED, null);
             contentDeployMapper.insertApprovalLog(
                     contentId,
@@ -439,6 +473,14 @@ public class ContentDeployProcessor {
         payload.put("status", serviceStatus);
         contentDeployMapper.insert(CONTENT_DEPLOY_SUBJECT_TYPE, contentId, deployEventType, payload);
         cacheSearchService.evictPublishCacheEntryForSlug(revision.slug());
+    }
+
+    private static void assertNotExpired(ContentRevisionRow revision) {
+        if (revision.expiresAt() != null
+                && !revision.expiresAt().isAfter(java.time.LocalDateTime.now(java.time.ZoneOffset.UTC))) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "만료 시각이 이미 지나 발행할 수 없습니다.");
+        }
     }
 
     private static void validateSlugForScheduledPublish(String slug) {

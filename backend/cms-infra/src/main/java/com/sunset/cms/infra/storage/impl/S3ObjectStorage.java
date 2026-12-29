@@ -107,6 +107,25 @@ public class S3ObjectStorage implements ObjectStorage {
     }
 
     @Override
+    public String generateUploadUrl(String fileKey, String contentType, long contentLength) {
+        if (contentLength <= 0) {
+            return generateUploadUrl(fileKey, contentType);
+        }
+        try {
+            // Content-Length를 서명에 포함해 선언 크기보다 큰 바이트로 교체할 수 없게 한다.
+            PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()
+                    .signatureDuration(Duration.ofSeconds(presignedUrlExpiry))
+                    .putObjectRequest(b -> b.bucket(bucketName).key(fileKey)
+                            .contentType(contentType).contentLength(contentLength))
+                    .build();
+            return s3Presigner.presignPutObject(presignRequest).url().toString();
+        } catch (S3Exception | SdkClientException e) {
+            log.error("Failed to generate upload URL for key: {}", fileKey, e);
+            throw new BusinessException(ErrorCode.STORAGE_UPLOAD_FAILED, e);
+        }
+    }
+
+    @Override
     public String generateDownloadUrl(String fileKey) {
         try {
             GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()

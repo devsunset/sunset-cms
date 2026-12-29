@@ -26,6 +26,13 @@ public interface PublishMapper {
 
     long countAllPublished();
 
+    /** 언어별 발행 목록. 언어 미지정 콘텐츠는 기본 언어(ko)로 간주한다. */
+    List<ContentRow> selectAllPublishedByLocale(
+            @Param("offset") int offset, @Param("limit") int limit,
+            @Param("locale") String locale);
+
+    long countAllPublishedByLocale(@Param("locale") String locale);
+
     List<ContentRow> selectPublishedByPathPrefix(
             @Param("pathPrefix") String pathPrefix,
             @Param("offset") int offset,

@@ -17,7 +17,15 @@ async function forwardBrowserUa(): Promise<Record<string, string>> {
   try {
     const h = await headers();
     const ua = h.get('user-agent');
-    return ua ? { [CLIENT_UA_HEADER]: ua } : {};
+    // 로그인 rate limit이 BFF IP 하나로 합산되지 않도록 클라이언트 IP도 넘긴다.
+    const forwarded = h.get('x-forwarded-for')?.split(',')[0]?.trim()
+      || h.get('x-real-ip')?.trim() || '';
+    return {
+      ...(ua ? { [CLIENT_UA_HEADER]: ua } : {}),
+      ...(/^[0-9a-fA-F:.]{3,64}$/.test(forwarded)
+        ? { 'x-forwarded-for': forwarded }
+        : {}),
+    };
   } catch {
     return {};
   }

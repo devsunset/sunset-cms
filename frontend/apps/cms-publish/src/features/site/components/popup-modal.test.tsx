@@ -20,6 +20,9 @@ vi.mock('../services/locale-server', () => ({
 }));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/menu1.html',
+  notFound: () => {
+    throw new Error('NEXT_NOT_FOUND');
+  },
 }));
 
 const popup = {
@@ -116,10 +119,14 @@ describe('publish components', () => {
     expect(() => JSON.parse(script!.textContent ?? '')).not.toThrow();
   });
 
-  it('앱 화면 모듈: 알 수 없는 키 안내와 알려진 키 렌더링', () => {
-    const { rerender } = render(<AppScreenPage screenKey="UNKNOWN_X" />);
-    expect(screen.getByText(/screen: UNKNOWN_X/)).toBeInTheDocument();
-    rerender(<AppScreenPage screenKey="MENU1" />);
+  it('앱 화면 모듈: 알 수 없는 키는 404, 알려진 키는 렌더링', () => {
+    // 내부 플레이스홀더를 노출하지 않고 notFound로 처리한다.
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => render(<AppScreenPage screenKey="UNKNOWN_X" />)).toThrow(
+      'NEXT_NOT_FOUND',
+    );
+    consoleSpy.mockRestore();
+    render(<AppScreenPage screenKey="MENU1" />);
     expect(screen.getByText(/소개 메뉴 화면은/)).toBeInTheDocument();
   });
 

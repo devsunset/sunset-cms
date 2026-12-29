@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 
 import {
   getRootNodeLabel,
@@ -46,14 +45,14 @@ function firstSegment(path: string): string {
 }
 
 export default async function RootLayout({ children }: RootLayoutProps) {
-  const [{ menus }, { label: rootLabel }, headerList, siteTree, locale] =
-    await Promise.all([
+  const [{ menus }, { label: rootLabel }, siteTree, locale] = await Promise.all(
+    [
       getTopLevelModuleMenus(),
       getRootNodeLabel(),
-      headers(),
       getSiteTree(),
       getSiteLocale(),
-    ]);
+    ],
+  );
   const strings = chromeStrings(locale);
   // 메뉴 트리가 있으면 폴더 섹션까지 포함해 GNB를 구성한다(대형 사이트 구조).
   // 트리 API가 없는 구버전 백엔드에서는 1단계 모듈 메뉴로 폴백한다.
@@ -76,8 +75,6 @@ export default async function RootLayout({ children }: RootLayoutProps) {
     ? strings.home
     : (rootLocalizedName ?? rootLabel);
   const showRootLink = !(rootLabelCollides && menuNames.has(rootDisplayLabel));
-  const themeId = headerList.get('x-theme-id')?.trim() ?? '';
-  const themeShellProps = themeId.length > 0 ? { 'data-theme': themeId } : {};
   const now = new Date();
   const year = now.getFullYear();
   const todayLabel = strings.dateLabel(now);
@@ -162,10 +159,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
             sitemapHref={sitemapHref}
             locale={locale}
           />
-          <div
-            className="subtle-scrollbar bg-background min-h-0 flex-1 overflow-y-auto"
-            {...themeShellProps}
-          >
+          <div className="subtle-scrollbar bg-background min-h-0 flex-1 overflow-y-auto">
             <div className="flex min-h-full flex-col">
               <main id="main-content" className="flex-1">
                 <div className={`${SHELL} py-8 sm:py-12`}>

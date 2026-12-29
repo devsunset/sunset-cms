@@ -70,6 +70,11 @@
 .sunset-article-body .rich-text-html > *:first-child {
   margin-top: 0;
 }
+/* 본문 첫 블록이 제목이면 블록 간격(space-y-6) 위에 제목 위 여백이 이중으로 붙지 않게 한다. */
+.sunset-article-body > div > div:first-child > :is(h1, h2, h3, h4),
+.sunset-article-body > div:first-child > :is(h1, h2, h3, h4) {
+  margin-top: 0;
+}
 .sunset-article-body .rich-text-html p {
   margin: 0 0 1.25em;
   word-break: keep-all;
@@ -133,6 +138,14 @@
   margin-top: 0.4em;
 }
 /* 리치텍스트 내부 제목·인용·코드·구분선 */
+.sunset-article-body .rich-text-html h1 {
+  margin: 1.9em 0 0.65em;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
 .sunset-article-body .rich-text-html h2 {
   margin: 1.9em 0 0.65em;
   font-size: 1.5rem;

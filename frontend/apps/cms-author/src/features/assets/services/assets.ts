@@ -426,6 +426,7 @@ export async function bulkRemoveAssetTags(ids: number[], tags: string[]): Promis
 export async function requestUploadUrl(params: {
   filename: string;
   contentType: string;
+  fileSize?: number;
   groupCode?: string;
 }): Promise<{
   uploadUrl: string;
@@ -437,6 +438,7 @@ export async function requestUploadUrl(params: {
   const sp = new URLSearchParams();
   sp.set('filename', params.filename);
   sp.set('contentType', params.contentType);
+  if (params.fileSize) sp.set('fileSize', String(params.fileSize));
   if (params.groupCode) sp.set('groupCode', params.groupCode);
 
   const url = `/api/admin/assets/upload-url?${sp.toString()}`;
@@ -517,11 +519,13 @@ export async function createAssetVersionUploadUrl(args: {
   assetId: number;
   filename: string;
   contentType: string;
+  fileSize?: number;
   comment?: string;
 }): Promise<{ uploadUrl: string; fileKey: string; versionNo: number }> {
   const sp = new URLSearchParams();
   sp.set('filename', args.filename);
   sp.set('contentType', args.contentType);
+  if (args.fileSize) sp.set('fileSize', String(args.fileSize));
   if (args.comment) sp.set('comment', args.comment);
   const url = `/api/admin/assets/${args.assetId}/versions/upload-url?${sp.toString()}`;
   const res = await apiFetchJson<{ uploadUrl: string; fileKey: string; versionNo: number }>(url, {

@@ -1,6 +1,7 @@
 package com.sunset.cms.author.asset.controller;
 
 import com.sunset.cms.author.asset.dto.response.StorageDownloadUrlResponse;
+import com.sunset.cms.author.asset.policy.AssetUploadPolicy;
 import com.sunset.cms.author.asset.dto.response.StorageUploadUrlResponse;
 import com.sunset.cms.author.asset.service.storage.StorageAccessService;
 import com.sunset.cms.author.asset.service.storage.AuthorStorageUrlIssuer;
@@ -63,7 +64,7 @@ public class StorageController {
      * 서명 URL로 한 번에 받을 수 있는 본문 상한(바이트). {@code application.yml}의
      * multipart 최대 크기·Tomcat 본문 상한과 맞추어 OOM을 방지합니다.
      */
-    private static final int MAX_SIGNED_UPLOAD_BYTES = 10 * 1024 * 1024;
+    private static final int MAX_SIGNED_UPLOAD_BYTES = 50 * 1024 * 1024;
 
     /** 실제 바이트 읽기/쓰기(S3 또는 {@link com.sunset.cms.infra.storage.impl.LocalObjectStorage}). */
     private final ObjectStorage objectStorage;
@@ -114,6 +115,7 @@ public class StorageController {
     public ResponseEntity<ApiResponse<StorageUploadUrlResponse>> getUploadUrl(
             @RequestParam @NotBlank String filename,
             @RequestParam(defaultValue = DEFAULT_CONTENT_TYPE) String contentType,
+            @RequestParam(defaultValue = "0") long fileSize,
             @RequestParam(required = false) String groupCode,
             Authentication authentication,
             HttpServletRequest httpRequest) {
@@ -134,11 +136,16 @@ public class StorageController {
             resolvedGroupCode = resolveNonSuperAdminUploadGroupCode(userId, groupCode);
         }
 
+        String normalizedType = AssetUploadPolicy.normalizeMimeOrNull(contentType);
+        if (!AssetUploadPolicy.isUploadAllowed(normalizedType, filename, fileSize)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "허용되지 않는 파일 형식·확장자·크기입니다. 이미지(jpg/png/webp/gif/svg), pdf, docx/xlsx/pptx, txt/csv만 업로드할 수 있습니다.");
+        }
         String uuid = UUID.randomUUID().toString().replace("-", "");
         String safeName = safeUploadFileName(filename);
         String fileKey = String.format(Locale.ROOT, "%s/%s/v1/%s", resolvedGroupCode, uuid, safeName);
 
-        String url = storageUrlIssuer.buildClientUploadUrl(fileKey, contentType, httpRequest);
+        String url = storageUrlIssuer.buildClientUploadUrl(fileKey, normalizedType, fileSize, httpRequest);
 
         return ResponseEntity.ok(ApiResponse.ok(new StorageUploadUrlResponse(
                 url, fileKey, resolvedGroupCode, deptCode, LocalDate.now().toString())));
@@ -167,13 +174,22 @@ public class StorageController {
         }
         StorageSignedUrlService.VerifiedUpload v = signedUrlService.verifyUploadToken(token);
         String safeKey = sanitizeFileKey(v.fileKey());
+        // 서명 URL 재사용으로 승인 후 바이트를 교체할 수 없게 이미 있는 객체는 덮어쓰지 않는다.
+        if (objectStorage.objectExists(safeKey)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "이미 업로드된 파일입니다. 새 업로드 URL을 발급받으세요.");
+        }
         byte[] body;
         try {
             body = readBodyWithLimit(request, MAX_SIGNED_UPLOAD_BYTES);
         } catch (IOException e) {
             throw new BusinessException(ErrorCode.STORAGE_UPLOAD_FAILED, e);
         }
-        objectStorage.putObject(safeKey, body, v.contentType());
+        String uploadType = AssetUploadPolicy.normalizeMimeOrNull(v.contentType());
+        if (!AssetUploadPolicy.isFileSizeAllowed(uploadType, body.length)
+                || !AssetUploadPolicy.matchesMagic(uploadType, body)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "파일 내용·크기가 선언한 형식과 일치하지 않습니다.");
+        }
+        objectStorage.putObject(safeKey, body, uploadType);
         return ResponseEntity.ok().build();
     }
 
@@ -226,6 +242,9 @@ public class StorageController {
             }
         }
 
+        if (!objectStorage.objectExists(safeKey)) {
+            throw new BusinessException(ErrorCode.STORAGE_FILE_NOT_FOUND, "파일을 찾을 수 없습니다.");
+        }
         String url = storageUrlIssuer.buildClientDownloadUrl(safeKey, httpRequest);
         return ResponseEntity.ok(ApiResponse.ok(new StorageDownloadUrlResponse(url)));
     }
@@ -318,14 +337,13 @@ public class StorageController {
      * {@link #OPAQUE_ASSET_PREFIX} 형태는 경로 첫 세그먼트가 그룹 코드가 아니므로 DB 조회로 그룹을 해석합니다.
      */
     private String resolveGroupCodeForDownload(String safeKey) {
-        if (safeKey != null && safeKey.startsWith(OPAQUE_ASSET_PREFIX)) {
-            String fromDb = storageAccessService.findGroupCodeByFileKey(safeKey);
-            if (fromDb == null || fromDb.isBlank()) {
-                throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "자산을 찾을 수 없습니다.");
-            }
-            return fromDb;
+        // 경로 접두사만으로 그룹을 믿지 않는다: 등록된(삭제되지 않은) 자산·버전의
+        // 객체만 다운로드 URL을 발급한다. 그룹 내 임의 객체·삭제 자산 차단.
+        String fromDb = storageAccessService.findGroupCodeByFileKey(safeKey);
+        if (fromDb == null || fromDb.isBlank()) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "자산을 찾을 수 없습니다.");
         }
-        return extractGroupCodeFromFileKey(safeKey);
+        return fromDb;
     }
 
     /**

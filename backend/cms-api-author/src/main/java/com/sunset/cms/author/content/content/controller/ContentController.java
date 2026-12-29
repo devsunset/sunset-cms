@@ -236,7 +236,7 @@ public class ContentController {
     }
 
     @Operation(summary = "콘텐츠 발행", description = "DRAFT 상태의 콘텐츠를 PUBLISHED로 변경. 발행된 콘텐츠만 Publish API에서 조회 가능.")
-    @PreAuthorize("@perm.has('CONTENT','UPDATE')")
+    @PreAuthorize("@perm.has('CONTENT','PUBLISH')")
     @PostMapping("/{id}/publish")
     public ResponseEntity<ApiResponse<ContentResponse>> publish(
             @PathVariable @Positive Long id,
@@ -245,7 +245,7 @@ public class ContentController {
     }
 
     @Operation(summary = "예약 발행", description = "지정한 미래 시각에 작업본을 자동 발행합니다. 만료 시각은 예약 시각보다 이후여야 합니다.")
-    @PreAuthorize("@perm.has('CONTENT','UPDATE')")
+    @PreAuthorize("@perm.has('CONTENT','PUBLISH')")
     @PostMapping("/{id}/workflow/schedule")
     public ResponseEntity<ApiResponse<ContentResponse>> schedule(
             @PathVariable @Positive Long id,
@@ -256,7 +256,7 @@ public class ContentController {
     }
 
     @Operation(summary = "예약 발행 취소", description = "작업본을 편집 가능 상태로 되돌립니다.")
-    @PreAuthorize("@perm.has('CONTENT','UPDATE')")
+    @PreAuthorize("@perm.has('CONTENT','PUBLISH')")
     @PostMapping("/{id}/workflow/schedule/cancel")
     public ResponseEntity<ApiResponse<ContentResponse>> cancelSchedule(
             @PathVariable @Positive Long id,
@@ -266,7 +266,7 @@ public class ContentController {
     }
 
     @Operation(summary = "콘텐츠 아카이브", description = "콘텐츠를 ARCHIVED 상태로 변경.")
-    @PreAuthorize("@perm.has('CONTENT','UPDATE')")
+    @PreAuthorize("@perm.has('CONTENT','PUBLISH')")
     @PostMapping("/{id}/archive")
     public ResponseEntity<ApiResponse<ContentResponse>> archive(
             @PathVariable @Positive Long id,
@@ -284,7 +284,7 @@ public class ContentController {
     }
 
     @Operation(summary = "결재 반려", description = "승인 대기 중인 작업 리비전을 REJECTED로 전환합니다.")
-    @PreAuthorize("@perm.has('CONTENT','UPDATE')")
+    @PreAuthorize("@perm.has('CONTENT','APPROVE')")
     @PostMapping("/{id}/workflow/reject")
     public ResponseEntity<ApiResponse<ContentResponse>> rejectPending(
             @PathVariable @Positive Long id,
@@ -294,7 +294,7 @@ public class ContentController {
     }
 
     @Operation(summary = "결재 승인", description = "승인 대기 중인 작업 리비전을 머지해 라이브에 반영합니다.")
-    @PreAuthorize("@perm.has('CONTENT','UPDATE')")
+    @PreAuthorize("@perm.has('CONTENT','APPROVE')")
     @PostMapping("/{id}/workflow/approve")
     public ResponseEntity<ApiResponse<ContentResponse>> approvePending(
             @PathVariable @Positive Long id,

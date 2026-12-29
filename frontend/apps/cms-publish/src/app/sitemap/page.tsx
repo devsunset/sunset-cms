@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { getTopLevelModuleMenus } from '@/features/content/services/content';
-import { chromeStrings } from '@/features/site/lib/locale';
+import { chromeStrings, pageStrings } from '@/features/site/lib/locale';
 import {
   buildSiteMenuTree,
   type SiteMenuNode,
@@ -34,18 +34,9 @@ function SitemapChildren({
             {node.name}
           </Link>
           {node.children.length > 0 ? (
-            <ul className="ml-4">
-              {node.children.map((child) => (
-                <li key={child.id}>
-                  <Link
-                    href={child.href}
-                    className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center text-sm transition-colors"
-                  >
-                    {child.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="ml-4">
+              <SitemapChildren nodes={node.children} />
+            </div>
           ) : null}
         </li>
       ))}
@@ -61,12 +52,13 @@ export default async function SitemapPage() {
     getSiteLocale(),
   ]);
   const strings = chromeStrings(locale);
+  const page = pageStrings(locale);
   const menuTree = buildSiteMenuTree(siteTree, locale);
   return (
     <section className="w-full">
       <header className="pt-2 sm:pt-4">
         <nav
-          aria-label="현재 위치"
+          aria-label={page.breadcrumb}
           className="text-muted-foreground flex items-center gap-1.5 text-sm"
         >
           <Link
@@ -84,7 +76,7 @@ export default async function SitemapPage() {
           {strings.sitemap}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-base leading-relaxed break-keep">
-          공개 사이트의 전체 메뉴를 한눈에 확인하세요.
+          {page.sitemapIntro}
         </p>
       </header>
 
@@ -122,26 +114,26 @@ export default async function SitemapPage() {
       )}
 
       <nav
-        aria-label="바로가기"
+        aria-label={page.shortcutNav}
         className="border-border mt-14 flex flex-wrap gap-x-8 border-t pt-4"
       >
         <Link
           href={withPublicPathSuffix('/contents')}
           className="text-primary inline-flex min-h-11 items-center text-[15px] font-medium underline-offset-4 hover:underline"
         >
-          전체 콘텐츠
+          {strings.allContents}
         </Link>
         <Link
           href={withPublicPathSuffix('/search')}
           className="text-primary inline-flex min-h-11 items-center text-[15px] font-medium underline-offset-4 hover:underline"
         >
-          통합검색
+          {strings.search}
         </Link>
         <Link
           href="/sitemap.xml"
           className="text-primary inline-flex min-h-11 items-center text-[15px] font-medium underline-offset-4 hover:underline"
         >
-          XML 사이트맵
+          {page.xmlSitemap}
         </Link>
       </nav>
     </section>

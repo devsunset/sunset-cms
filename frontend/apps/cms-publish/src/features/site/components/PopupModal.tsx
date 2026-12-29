@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
+import { clientSiteLocale, pageStrings } from '../lib/locale';
 import {
   dismissButtonLabel,
   isPopupDismissed,
@@ -98,7 +99,9 @@ export function PopupModal() {
     return null;
   }
 
-  const dismissLabel = dismissButtonLabel(current);
+  const locale = clientSiteLocale();
+  const strings = pageStrings(locale);
+  const dismissLabel = dismissButtonLabel(current, locale);
   const body = (
     <>
       {current.imageUrl ? (
@@ -122,7 +125,7 @@ export function PopupModal() {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <button
         type="button"
-        aria-label="팝업 닫기"
+        aria-label={strings.popupClose}
         className="absolute inset-0 bg-[hsl(var(--sunset-ink)/0.62)] backdrop-blur-[2px]"
         onClick={() => closeCurrent(false)}
       />
@@ -147,7 +150,7 @@ export function PopupModal() {
           <button
             ref={closeButtonRef}
             type="button"
-            aria-label="닫기"
+            aria-label={strings.close}
             className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-11 w-11 shrink-0 items-center justify-center text-lg leading-none transition-colors"
             onClick={() => closeCurrent(false)}
           >
@@ -187,7 +190,7 @@ export function PopupModal() {
             className="bg-foreground text-background hover:bg-primary hover:text-primary-foreground inline-flex h-11 shrink-0 items-center justify-center rounded-full px-5 text-sm font-medium transition-colors"
             onClick={() => closeCurrent(false)}
           >
-            닫기
+            {strings.close}
           </button>
         </div>
       </div>

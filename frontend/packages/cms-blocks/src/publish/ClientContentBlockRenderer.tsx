@@ -8,7 +8,7 @@ import type { AnyContentBlock, SanitizeHtmlFn } from '../manifest';
 import {
   classNameForLayoutGap,
   classNameForLayoutRatio,
-  layoutChildren,
+  layoutColumns,
   normalizeLayoutGap,
   normalizeLayoutRatio,
 } from './layout-grid-classes';
@@ -54,19 +54,24 @@ function LayoutRowClient({
   const data: any = block.data ?? {};
   const ratio = normalizeLayoutRatio(data.ratio);
   const gap = normalizeLayoutGap(data.gap);
-  const children: AnyContentBlock[] = layoutChildren<AnyContentBlock>(data);
+  const columns = layoutColumns<AnyContentBlock>(data);
+  const gapClass = classNameForLayoutGap(gap);
 
   const node = (
     <div
-      className={`grid min-w-0 ${classNameForLayoutGap(gap)} ${classNameForLayoutRatio(ratio)}`}
+      className={`grid min-w-0 ${gapClass} ${classNameForLayoutRatio(ratio)}`}
     >
-      {children.map((child) => (
-        <div key={child.id} className="min-w-0">
-          <BlockNode
-            block={child}
-            sanitizeHtml={sanitizeHtml}
-            wrapBlock={wrapBlock}
-          />
+      {[columns.left, columns.right].map((column, columnIndex) => (
+        <div key={columnIndex} className={`flex min-w-0 flex-col ${gapClass}`}>
+          {column.map((child) => (
+            <div key={child.id} className="min-w-0">
+              <BlockNode
+                block={child}
+                sanitizeHtml={sanitizeHtml}
+                wrapBlock={wrapBlock}
+              />
+            </div>
+          ))}
         </div>
       ))}
     </div>

@@ -14,6 +14,11 @@ Environment=PUBLISH_UPSTREAM=sunset-fe-publish:3000
 # Volume=%h/sunset-cms-certs:/etc/nginx/certs:ro
 # Environment=NGINX_TLS_CERT=/etc/nginx/certs/tls.crt
 # Environment=NGINX_TLS_KEY=/etc/nginx/certs/tls.key
+# With TLS on, HTTP (3000) redirects to HTTPS by default; set
+# Environment=NGINX_TLS_REDIRECT=false to keep serving HTTP, and
+# Environment=NGINX_TLS_REDIRECT_PORT=3443 so the redirect URL carries the
+# host-side TLS port. Port 3443 is always published; connections are
+# refused until TLS is configured.
 ReadOnly=true
 Tmpfs=/tmp:size=768m
 DropCapability=ALL

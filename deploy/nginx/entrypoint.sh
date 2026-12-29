@@ -1,8 +1,16 @@
 #!/bin/sh
 # Render the nginx config from environment variables and start nginx.
-# TLS is opt-in: set NGINX_TLS_CERT and NGINX_TLS_KEY to certificate paths
-# inside the container (mount them read-only). Without them the proxy
-# serves plain HTTP only.
+#
+# TLS is opt-in: set BOTH NGINX_TLS_CERT and NGINX_TLS_KEY to certificate
+# paths inside the container (mount them read-only). Setting only one is a
+# configuration error and fails startup instead of silently serving HTTP.
+# With TLS on, plain HTTP redirects to HTTPS unless NGINX_TLS_REDIRECT=false
+# (set that when an Ingress/load balancer in front already redirects and
+# forwards HTTP to this proxy, e.g. the Helm chart default).
+# NGINX_TLS_REDIRECT_PORT appends a non-standard port to the redirect URL
+# (e.g. 3443 when the host maps 3443->8443).
+# NGINX_TRUSTED_PROXIES is a comma-separated CIDR list; when set, the
+# real-IP module trusts X-Forwarded-For from those peers only.
 set -eu
 
 UPSTREAM="${PUBLISH_UPSTREAM:-fe-publish:3000}"
@@ -10,10 +18,52 @@ LISTEN_PORT="${NGINX_LISTEN_PORT:-8080}"
 TLS_LISTEN_PORT="${NGINX_TLS_LISTEN_PORT:-8443}"
 TLS_CERT="${NGINX_TLS_CERT:-}"
 TLS_KEY="${NGINX_TLS_KEY:-}"
+TLS_REDIRECT="${NGINX_TLS_REDIRECT:-true}"
+TLS_REDIRECT_PORT="${NGINX_TLS_REDIRECT_PORT:-}"
+TRUSTED_PROXIES="${NGINX_TRUSTED_PROXIES:-}"
 TEMPLATE=/etc/nginx/nginx.conf.template
+CONFIG=/tmp/nginx.conf
+
+fail() { echo "nginx: $*" >&2; exit 1; }
+
+# Values are substituted into the config with sed, so reject anything that
+# could break out of its directive instead of rendering a broken config.
+check_port() { # name value
+    case "$2" in
+        ''|*[!0-9]*) fail "$1 must be a number, got: $2" ;;
+    esac
+    if [ "$2" -lt 1 ] || [ "$2" -gt 65535 ]; then
+        fail "$1 must be between 1 and 65535, got: $2"
+    fi
+}
+check_port NGINX_LISTEN_PORT "$LISTEN_PORT"
+check_port NGINX_TLS_LISTEN_PORT "$TLS_LISTEN_PORT"
+[ -z "$TLS_REDIRECT_PORT" ] || check_port NGINX_TLS_REDIRECT_PORT "$TLS_REDIRECT_PORT"
+case "$UPSTREAM" in
+    *[!A-Za-z0-9._:\[\]-]*|'') fail "PUBLISH_UPSTREAM must be host:port, got: $UPSTREAM" ;;
+    *:*) ;;
+    *) fail "PUBLISH_UPSTREAM must be host:port, got: $UPSTREAM" ;;
+esac
+check_port PUBLISH_UPSTREAM "${UPSTREAM##*:}"
+case "$TLS_REDIRECT" in
+    true|false) ;;
+    *) fail "NGINX_TLS_REDIRECT must be true or false, got: $TLS_REDIRECT" ;;
+esac
+for path in "$TLS_CERT" "$TLS_KEY"; do
+    case "$path" in
+        *[!A-Za-z0-9._/-]*) fail "TLS certificate/key path has unsupported characters: $path" ;;
+    esac
+done
+case "$TRUSTED_PROXIES" in
+    *[!A-Za-z0-9.:/,]*) fail "NGINX_TRUSTED_PROXIES must be comma-separated CIDRs, got: $TRUSTED_PROXIES" ;;
+esac
+
 RESOLVER="$(awk '/^nameserver/{print $2; exit}' /etc/resolv.conf 2>/dev/null || true)"
 [ -n "$RESOLVER" ] || RESOLVER=127.0.0.11
-CONFIG=/tmp/nginx.conf
+# IPv6 resolver addresses need brackets in the resolver directive.
+case "$RESOLVER" in
+    *:*) RESOLVER="[$RESOLVER]" ;;
+esac
 
 : > /tmp/brotli-modules.conf
 : > /tmp/brotli-directives.conf
@@ -31,11 +81,33 @@ EOF
 EOF
 fi
 
+: > /tmp/real-ip.conf
+if [ -n "$TRUSTED_PROXIES" ]; then
+    old_ifs=$IFS
+    IFS=','
+    for cidr in $TRUSTED_PROXIES; do
+        [ -n "$cidr" ] || continue
+        printf '    set_real_ip_from %s;\n' "$cidr" >> /tmp/real-ip.conf
+    done
+    IFS=$old_ifs
+    cat >> /tmp/real-ip.conf <<'EOF'
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
+EOF
+fi
+
+# HTTP locations: publish content, or an HTTPS redirect when TLS is on.
+cat > /tmp/http-locations.conf <<'EOF'
+        include /etc/nginx/publish-locations.conf;
+EOF
+
 : > /tmp/tls-server.conf
-if [ -n "$TLS_CERT" ] && [ -n "$TLS_KEY" ]; then
+if [ -n "$TLS_CERT" ] || [ -n "$TLS_KEY" ]; then
+    if [ -z "$TLS_CERT" ] || [ -z "$TLS_KEY" ]; then
+        fail "NGINX_TLS_CERT and NGINX_TLS_KEY must be set together (only one is set)"
+    fi
     if [ ! -f "$TLS_CERT" ] || [ ! -f "$TLS_KEY" ]; then
-        echo "nginx: TLS certificate/key not found (NGINX_TLS_CERT/NGINX_TLS_KEY)" >&2
-        exit 1
+        fail "TLS certificate/key not found (NGINX_TLS_CERT/NGINX_TLS_KEY)"
     fi
     cat > /tmp/tls-server.conf <<EOF
     server {
@@ -47,13 +119,29 @@ if [ -n "$TLS_CERT" ] && [ -n "$TLS_KEY" ]; then
         ssl_protocols TLSv1.2 TLSv1.3;
         ssl_session_cache shared:SSL:10m;
         ssl_session_timeout 1d;
-        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
         add_header X-Content-Type-Options nosniff always;
-        add_header X-Frame-Options SAMEORIGIN always;
+        add_header X-Frame-Options DENY always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header X-Proxy-Cache \$upstream_cache_status always;
         include /etc/nginx/publish-locations.conf;
     }
 EOF
+    if [ "$TLS_REDIRECT" = "true" ]; then
+        redirect_port=""
+        [ -z "$TLS_REDIRECT_PORT" ] || redirect_port=":${TLS_REDIRECT_PORT}"
+        cat > /tmp/http-locations.conf <<EOF
+        location = /nginx-health {
+            access_log off;
+            default_type text/plain;
+            return 200 "ok\\n";
+        }
+        location / {
+            return 301 https://\$host${redirect_port}\$request_uri;
+        }
+EOF
+    fi
 fi
 
 sed -e "s|__UPSTREAM__|${UPSTREAM}|g" \
@@ -63,6 +151,10 @@ sed -e "s|__UPSTREAM__|${UPSTREAM}|g" \
     -e "/^__BROTLI_MODULES__$/d" \
     -e "/^__BROTLI_DIRECTIVES__$/r /tmp/brotli-directives.conf" \
     -e "/^__BROTLI_DIRECTIVES__$/d" \
+    -e "/^__REAL_IP__$/r /tmp/real-ip.conf" \
+    -e "/^__REAL_IP__$/d" \
+    -e "/^__HTTP_LOCATIONS__$/r /tmp/http-locations.conf" \
+    -e "/^__HTTP_LOCATIONS__$/d" \
     -e "/^__TLS_SERVER__$/r /tmp/tls-server.conf" \
     -e "/^__TLS_SERVER__$/d" \
     "$TEMPLATE" > "$CONFIG"

@@ -143,9 +143,10 @@ public class AssetVersionController {
             @RequestParam String filename,
             @RequestParam(required = false) String contentType,
             @RequestParam(required = false) String comment,
+            @RequestParam(defaultValue = "0") long fileSize,
             Authentication authentication,
             HttpServletRequest httpRequest) {
-        return ResponseEntity.ok(ApiResponse.ok(assetService.createVersionUploadUrl(id, filename, contentType, comment, authentication, httpRequest)));
+        return ResponseEntity.ok(ApiResponse.ok(assetService.createVersionUploadUrl(id, filename, contentType, comment, fileSize, authentication, httpRequest)));
     }
 
     /**

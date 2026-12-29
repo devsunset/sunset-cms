@@ -10,7 +10,7 @@ Network=sunset.network
 Secret=sunset-redis-password,type=env,target=REDIS_PASSWORD
 Exec=sh -c 'redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"'
 Volume=sunset-redis-data.volume:/data
-HealthCmd=sh -c 'redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG'
+HealthCmd=sh -c 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG'
 HealthInterval=10s
 HealthRetries=12
 

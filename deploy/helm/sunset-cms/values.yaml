@@ -93,7 +93,18 @@ services:
       tag: ""
     replicas: 2
     port: 8080
+    # Set to terminate TLS in nginx as well (Service then exposes https).
+    # Bump tlsSecretVersion when the certificate rotates so pods restart
+    # with the new cert (or install Reloader, which the chart annotates for).
     tlsSecretName: ""
+    tlsPort: 8443
+    tlsSecretVersion: ""
+    # Redirect HTTP->HTTPS in nginx. Keep false when the Ingress/load
+    # balancer already redirects and forwards HTTP to this proxy.
+    tlsRedirect: false
+    # CIDRs whose X-Forwarded-For nginx trusts for the real client IP
+    # (e.g. the Ingress controller pod CIDR). Empty = trust nobody.
+    trustedProxies: []
     resources:
       requests: { cpu: 100m, memory: 128Mi }
       limits: { cpu: 500m, memory: 512Mi }
@@ -108,6 +119,10 @@ ingress:
     className: ""
     host: www.example.com
     tlsSecretName: ""
+    # Send Ingress traffic to the proxy HTTPS port instead of HTTP.
+    # Requires services.publishProxy.tlsSecretName and a controller
+    # annotation to speak HTTPS to the backend (see install doc).
+    useProxyTls: false
     annotations: {}
   author:
     enabled: true
@@ -116,6 +131,8 @@ ingress:
     tlsSecretName: ""
     annotations: {}
 
+# Requires metrics-server (or another resource-metrics provider) in the
+# cluster; without it HPAs cannot scale and report <unknown> CPU.
 autoscaling:
   enabled: true
   apiPublish: { minReplicas: 2, maxReplicas: 6, targetCPU: 70 }
@@ -125,10 +142,19 @@ autoscaling:
 
 networkPolicy:
   enabled: true
-  # CIDRs/namespaces allowed to reach data services are managed outside the
-  # chart when using managed PostgreSQL/Redis/Elasticsearch/object storage.
+  # Requires a CNI that enforces NetworkPolicy, otherwise these are inert.
+  # Namespace labels allowed to reach the edge pods (publish-proxy,
+  # fe-author) - set to your Ingress controller namespace, e.g.
+  #   - { kubernetes.io/metadata.name: ingress-nginx }
+  # Empty allows every namespace to reach the edge pods (internal pods
+  # stay in-release only either way).
+  ingressNamespaceLabels: []
+  # Data-service egress. Restrict dataEgressCidrs to your managed
+  # PostgreSQL/Redis/Elasticsearch/object-storage ranges in production;
+  # ports are already limited to the services actually used.
   dataEgressCidrs:
     - 0.0.0.0/0
+  dataEgressPorts: [5432, 6379, 9200, 9000, 443, 465, 587]
 
 podDisruptionBudget:
   enabled: true

@@ -12,8 +12,10 @@ import java.util.Map;
 /**
  * 콘텐츠 스냅샷에서 schema.org JSON-LD를 생성하는 순수 빌더.
  *
- * <p>스키마 타입 결정: {@code page.meta.contentType} → 콘텐츠 유형 코드 순으로
- * NEWS/PRESS→NewsArticle, FAQ→FAQPage, HOWTO/GUIDE→HowTo, 그 외 Article.
+ * <p>스키마 타입 결정(공개 프론트 json-ld-builder와 동일 규칙):
+ * {@code page.geo.schemaType} 명시값 → {@code page.meta.contentType} → 콘텐츠 유형 코드 순으로
+ * NEWS/PRESS/NOTICE→NewsArticle, FAQ→FAQPage, HOWTO/GUIDE→HowTo, 그 외 Article.
+ * FAQPage에 완성 FAQ가 없거나 HowTo 단계가 없으면 공개 출력과 같이 Article로 폴백한다.
  * Article 계열에 완성된 FAQ가 있으면 {@code @graph}에 FAQPage를 함께 넣는다
  * (공개 페이지 프론트 ContentJsonLd의 Article+FAQPage 토대와 동일 정책).
  * 필수 필드 누락은 warnings로 알리고, headline이 없거나 FAQPage/HowTo의
@@ -63,6 +65,17 @@ public final class GeoJsonLdBuilder {
             warnings.add(warn("FAQ_INCOMPLETE", "질문 또는 답변이 비어 있는 FAQ가 있어 JSON-LD에서 제외했습니다."));
         }
 
+        // 공개 출력과 같은 폴백: 본체가 비면 Article로 대체하고 경고로 알린다.
+        if ("FAQPage".equals(schemaType) && completeFaq.isEmpty()) {
+            warnings.add(warn("FAQ_EMPTY",
+                    "FAQPage인데 완성된 질문/답변 쌍이 없어 Article로 대체합니다."));
+            schemaType = "Article";
+        }
+        if ("HowTo".equals(schemaType) && howToSteps(v).isEmpty()) {
+            warnings.add(warn("HOWTO_STEPS_MISSING",
+                    "HowTo 단계(step)를 만들 howToSteps·본문 소제목이 없어 Article로 대체합니다."));
+            schemaType = "Article";
+        }
         Map<String, Object> main = switch (schemaType) {
             case "FAQPage" -> faqPage(completeFaq);
             case "HowTo" -> howTo(snapshot, v, headline, description, warnings);
@@ -70,13 +83,6 @@ public final class GeoJsonLdBuilder {
         };
 
         boolean valid = !headline.isBlank();
-        if ("FAQPage".equals(schemaType) && completeFaq.isEmpty()) {
-            warnings.add(warn("FAQ_EMPTY", "FAQPage인데 완성된 질문/답변 쌍이 없습니다."));
-            valid = false;
-        }
-        if ("HowTo".equals(schemaType) && !main.containsKey("step")) {
-            valid = false;
-        }
 
         Map<String, Object> jsonLd = new LinkedHashMap<>();
         jsonLd.put("@context", "https://schema.org");
@@ -89,19 +95,39 @@ public final class GeoJsonLdBuilder {
     }
 
     static String resolveSchemaType(GeoContentSnapshot snapshot, View v) {
+        // 명시 스키마 타입이 최우선이다(공개 프론트 selectSchemaType와 동일).
+        String explicit = v.geoSchemaType() == null ? "" : v.geoSchemaType().trim();
+        for (String type : List.of("Article", "NewsArticle", "FAQPage", "HowTo")) {
+            if (type.equalsIgnoreCase(explicit)) {
+                return type;
+            }
+        }
         String hint = firstNonBlank(v.metaContentType(), snapshot.contentTypeCode(),
                 snapshot.contentTypeName()).toUpperCase(Locale.ROOT);
-        if (hint.contains("NEWS") || hint.contains("PRESS") || hint.contains("뉴스") || hint.contains("보도")) {
+        if (hint.contains("NEWS") || hint.contains("PRESS") || hint.contains("NOTICE")
+                || hint.contains("뉴스") || hint.contains("보도") || hint.contains("공지")) {
             return "NewsArticle";
         }
-        if (hint.contains("FAQ") || hint.contains("자주")) {
+        if (hint.contains("FAQ") || hint.contains("QNA") || hint.contains("자주")) {
             return "FAQPage";
         }
-        if (hint.contains("HOWTO") || hint.contains("HOW_TO") || hint.contains("GUIDE")
+        if (hint.contains("HOWTO") || hint.contains("HOW_TO") || hint.contains("HOW-TO")
+                || hint.contains("GUIDE") || hint.contains("TUTORIAL")
                 || hint.contains("가이드") || hint.contains("방법")) {
             return "HowTo";
         }
         return "Article";
+    }
+
+    /** HowTo 단계: geo.howToSteps 우선, 없으면 본문 소제목(name=text). */
+    private static List<GeoMetadataReader.HowToStep> howToSteps(View v) {
+        if (!v.howToSteps().isEmpty()) {
+            return v.howToSteps();
+        }
+        List<String> headings = !v.headings().isEmpty() ? v.headings() : v.aiKeyPoints();
+        return headings.stream()
+                .map(h -> new GeoMetadataReader.HowToStep(h, h))
+                .toList();
     }
 
     private static Map<String, Object> article(
@@ -163,18 +189,16 @@ public final class GeoJsonLdBuilder {
         putIfPresent(m, "name", headline);
         putIfPresent(m, "description", description);
         putIfPresent(m, "image", v.ogImage());
-        List<String> steps = !v.headings().isEmpty() ? v.headings() : v.aiKeyPoints();
-        if (steps.isEmpty()) {
-            warnings.add(warn("HOWTO_STEPS_MISSING",
-                    "HowTo 단계(step)를 만들 제목 구조나 핵심 포인트가 없습니다. 본문에 소제목을 추가하세요."));
-        } else {
+        List<GeoMetadataReader.HowToStep> steps = howToSteps(v);
+        if (!steps.isEmpty()) {
             List<Map<String, Object>> stepList = new ArrayList<>();
             int position = 1;
-            for (String step : steps) {
+            for (GeoMetadataReader.HowToStep step : steps) {
                 Map<String, Object> s = new LinkedHashMap<>();
                 s.put("@type", "HowToStep");
                 s.put("position", position++);
-                s.put("name", step);
+                putIfPresent(s, "name", step.name());
+                s.put("text", step.text());
                 stepList.add(s);
             }
             m.put("step", stepList);

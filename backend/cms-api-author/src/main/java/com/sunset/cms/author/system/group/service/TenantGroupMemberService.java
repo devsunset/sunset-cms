@@ -69,7 +69,7 @@ public class TenantGroupMemberService {
     private static final int MAX_MEMBER_ADD_BATCH = 100;
     private static final int MAX_GROUP_PERMISSIONS = 300;
     private static final Set<String> PERMISSION_ACTIONS =
-            Set.of("READ", "CREATE", "UPDATE", "DELETE", "EXPORT_EXCEL");
+            Set.of("READ", "CREATE", "UPDATE", "DELETE", "EXPORT_EXCEL", "PUBLISH", "APPROVE");
     private static final String ROLE_SUPER_ADMIN = "ROLE_SUPER_ADMIN";
 
     private final TenantGroupMapper mapper;
@@ -252,6 +252,10 @@ public class TenantGroupMemberService {
             if (!PERMISSION_ACTIONS.contains(action)) {
                 throw new BusinessException(ErrorCode.INVALID_INPUT,
                         "허용되지 않은 액션입니다: " + action);
+            }
+            if (("PUBLISH".equals(action) || "APPROVE".equals(action)) && !"CONTENT".equals(resource)) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT,
+                        "PUBLISH/APPROVE 액션은 CONTENT 리소스에만 부여할 수 있습니다.");
             }
             if ("EXPORT_EXCEL".equals(action) && !Boolean.TRUE.equals(catalogRow.supportsExport())) {
                 throw new BusinessException(ErrorCode.INVALID_INPUT,
