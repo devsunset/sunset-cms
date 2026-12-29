@@ -1,7 +1,6 @@
 # 백엔드 모듈 경계
 
-모듈 경계와 책임을 정한다. 패키지·계층 규칙의 정본은
-`docs/dev/code-guide.md`다.
+모듈 경계와 책임을 정한다. 패키지·계층 규칙의 정본은 `docs/dev/code-guide.md`다.
 
 ## 모듈 경계
 
@@ -26,20 +25,12 @@ cms-worker (bootJar) ── cms-common만 의존하는 별도 데몬(cms-infra �
 
 주의 사항:
 
-- author/publish는 `scanBasePackages="com.sunset.cms"`라 탑재 모듈의 빈이 전부
-  스캔된다. infra/common에 빈을 추가하면 탑재 앱 모두에 들어간다는 전제로
-  조건을 설계한다(예: `FlywayValidateOnlyConfiguration`은
-  `cms.flyway.mode=validate`일 때만 등록).
-- 같은 이름의 빈이 common과 infra에 중복 등록되면 기동이 실패한다.
-  `Jackson2ObjectMapperConfiguration`, `RedisCacheConfig`, `JsonbTypeHandler`는
-  worker와 공유하므로 `cms-common` 단일 원본만 둔다.
+- author/publish는 `scanBasePackages="com.sunset.cms"`라 탑재 모듈의 빈이 전부 스캔된다. infra/common에 빈을 추가하면 탑재 앱 모두에 들어간다는 전제로 조건을 설계한다(예: `FlywayValidateOnlyConfiguration`은 `cms.flyway.mode=validate`일 때만 등록).
+- 같은 이름의 빈이 common과 infra에 중복 등록되면 기동이 실패한다. `Jackson2ObjectMapperConfiguration`, `RedisCacheConfig`, `JsonbTypeHandler`는 worker와 공유하므로 `cms-common` 단일 원본만 둔다.
 
 ## 운영 결정
 
-- 스토리지 타입은 전 앱·전 프로필 `cloud` 기본으로 통일했다
-  (`CMS_STORAGE_TYPE`로 전환 가능하되 전 앱 동일 설정 필수).
-- worker Redis는 전 프로필 활성화했다. 끄면 조회수 flush와 publish 캐시
-  무효화가 중단된다.
+- 스토리지 타입은 전 앱·전 프로필 `cloud` 기본으로 통일했다 (`CMS_STORAGE_TYPE`로 전환 가능하되 전 앱 동일 설정 필수).
+- worker Redis는 전 프로필 활성화했다. 끄면 조회수 flush와 publish 캐시 무효화가 중단된다.
 - `/api/api-interface/**`에 permitAll 규칙을 두지 않는다.
-- DB는 마이그레이션 누적이 아닌 최초 등록 기준선 하나로 관리한다.
-  상세는 `docs/operations/database-migration.md`를 본다.
+- DB는 마이그레이션 누적이 아닌 최초 등록 기준선 하나로 관리한다. 상세는 `docs/operations/database-migration.md`를 본다.

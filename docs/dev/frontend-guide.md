@@ -869,8 +869,7 @@ CSP_MODE=report-only                   # CSP 모드 (report-only | enforce)
 
 ## 18. 리팩토링 이후 feature 작성 기준 (권장)
 
-현재 `cms-author`는 `content/site/system/stats/logs/assets` 상위 도메인 그룹 기준으로 정리되어 있습니다.  
-신규 기능은 기존 경계를 따르되, 아래 규칙으로 파일 배치를 통일합니다.
+현재 `cms-author`는 `content/site/system/stats/logs/assets` 상위 도메인 그룹 기준으로 정리되어 있습니다. 신규 기능은 기존 경계를 따르되, 아래 규칙으로 파일 배치를 통일합니다.
 
 | 파일 종류 | 권장 위치 |
 |-----------|----------|
@@ -918,18 +917,18 @@ export async function POST(request: NextRequest) {
 
 ### 20.1 "검색 버튼 누를 때 전체 화면이 번쩍임"
 
-1. global fetch 로딩 제외 키(`EXCLUDED_GLOBAL_FETCH_QUERY_KEYS`) 확인  
-2. 백그라운드 BFF 경로 제외(`isBackgroundAdminBffPath`) 확인  
+1. global fetch 로딩 제외 키(`EXCLUDED_GLOBAL_FETCH_QUERY_KEYS`) 확인
+2. 백그라운드 BFF 경로 제외(`isBackgroundAdminBffPath`) 확인
 3. 쿼리 재요청 시 `keepPreviousData`/UI skeleton 분리 여부 확인
 
 ### 20.2 "Diff 팝업이 일반 탭으로 열림"
 
-1. `openContentDiffInWindow` 사용 여부 확인  
-2. Diff 페이지 게이트 컴포넌트 적용 여부 확인  
+1. `openContentDiffInWindow` 사용 여부 확인
+2. Diff 페이지 게이트 컴포넌트 적용 여부 확인
 3. 레이아웃 제외 접두(`AdminRouteShell`) 포함 여부 확인
 
 ### 20.3 "이미지 URL은 맞는데 깨짐"
 
-1. `@sunset/cms-blocks` URL builder 입력(`storageUuid/resource`) 확인  
-2. `NEXT_PUBLIC_CMS_SHELL=author` 적용 여부 확인  
+1. `@sunset/cms-blocks` URL builder 입력(`storageUuid/resource`) 확인
+2. `NEXT_PUBLIC_CMS_SHELL=author` 적용 여부 확인
 3. 리소스명 인코딩 정상화(중복 인코딩 방지) 확인

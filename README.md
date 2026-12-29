@@ -24,12 +24,9 @@
 
 ### 프로젝트 배경
 
-- **왜 이 프로젝트가 필요한가?**
-  ChatGPT, Perplexity, Gemini, Claude 등 AI 검색엔진 이용자가 급증하면서 사용자들이 링크를 클릭하지 않고 AI의 요약/인용 답변을 그대로 소비하는 패러다임으로 전환되었습니다. 기존 SEO 중심의 콘텐츠 전략만으로는 AI 검색 환경에서 노출 자체가 불가능해졌습니다.
-- **어떤 문제를 해결하는가?**
-  조직의 콘텐츠가 AI 검색엔진에 인용되지 않는 구조적 문제를 해결합니다. JSON-LD 스키마 부재, SSR 미적용, 비체계적 콘텐츠 운영 프로세스(작성 > 검토 > 승인 > 발행) 등을 개선하여 AI 인용률을 높이는 것을 목표로 합니다.
-- **누가 사용하는가?**
-  콘텐츠 운영팀(작성자, 편집자, 검토자, 발행자, 분석가, 관리자) 및 AI 검색엔진을 통해 정보를 탐색하는 일반 소비자.
+- **왜 이 프로젝트가 필요한가?** ChatGPT, Perplexity, Gemini, Claude 등 AI 검색엔진 이용자가 급증하면서 사용자들이 링크를 클릭하지 않고 AI의 요약/인용 답변을 그대로 소비하는 패러다임으로 전환되었습니다. 기존 SEO 중심의 콘텐츠 전략만으로는 AI 검색 환경에서 노출 자체가 불가능해졌습니다.
+- **어떤 문제를 해결하는가?** 조직의 콘텐츠가 AI 검색엔진에 인용되지 않는 구조적 문제를 해결합니다. JSON-LD 스키마 부재, SSR 미적용, 비체계적 콘텐츠 운영 프로세스(작성 > 검토 > 승인 > 발행) 등을 개선하여 AI 인용률을 높이는 것을 목표로 합니다.
+- **누가 사용하는가?** 콘텐츠 운영팀(작성자, 편집자, 검토자, 발행자, 분석가, 관리자) 및 AI 검색엔진을 통해 정보를 탐색하는 일반 소비자.
 
 ---
 
@@ -153,8 +150,7 @@
 
 ### 로컬 인프라 (Podman Compose)
 
-**PostgreSQL 17**, **Redis 7.4** (`redis:7-alpine`), **Elasticsearch 9.6.0**, **Silo** (`pgsty/silo`, MinIO 호환 S3 스토리지). 각 이미지의 라이선스는 `docs/commercial/open-source-licenses.md`를 보세요.
-DB 스키마는 author 백엔드 기동 시 Flyway 마이그레이션(`backend/cms-infra/src/main/resources/db/migration/`)으로 자동 적용됩니다. 절차는 `docs/operations/database-migration.md`를 참고하세요.
+**PostgreSQL 17**, **Redis 7.4** (`redis:7-alpine`), **Elasticsearch 9.6.0**, **Silo** (`pgsty/silo`, MinIO 호환 S3 스토리지). 각 이미지의 라이선스는 `docs/commercial/open-source-licenses.md`를 보세요. DB 스키마는 author 백엔드 기동 시 Flyway 마이그레이션(`backend/cms-infra/src/main/resources/db/migration/`)으로 자동 적용됩니다. 절차는 `docs/operations/database-migration.md`를 참고하세요.
 
 ---
 
@@ -162,9 +158,7 @@ DB 스키마는 author 백엔드 기동 시 Flyway 마이그레이션(`backend/c
 
 ### 원클릭 풀셋업 (권장)
 
-git에서 소스를 클론하고 스크립트 하나만 실행하면 Podman 설치부터 비밀값 생성,
-이미지 빌드, 전체 스택(author/publish/worker + PostgreSQL·Redis·Elasticsearch·Silo)
-기동, DB 마이그레이션·최초 관리자 생성 확인, 헬스체크까지 한 번에 셋팅됩니다.
+git에서 소스를 클론하고 스크립트 하나만 실행하면 Podman 설치부터 비밀값 생성, 이미지 빌드, 전체 스택(author/publish/worker + PostgreSQL·Redis·Elasticsearch·Silo) 기동, DB 마이그레이션·최초 관리자 생성 확인, 헬스체크까지 한 번에 셋팅됩니다.
 
 ```bash
 git clone https://github.com/devsunset/sunset-cms.git
@@ -178,19 +172,9 @@ cd sunset-cms
 full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 ```
 
-- 완료되면 공개 사이트 http://localhost:3000, 관리자 포털 http://localhost:3001
-  로 접속합니다. 최초 관리자 아이디는 `admin`, 비밀번호는 실행할 때마다 새로
-  생성되어 한 번만 화면에 표시되고 `deploy/compose/initial-admin.txt`(커밋 금지)에
-  저장됩니다. 첫 로그인 시 비밀번호 변경이 강제됩니다.
-- **주의: full-setup은 초기화 설치입니다.** 실행할 때마다 기존 SUNSET CMS
-  데이터(컨테이너, 볼륨 4개, 비밀값 `deploy/compose/.env`, 최초 관리자 파일)를
-  모두 지우고 새로 등록합니다. 기존 데이터가 있으면 삭제 직전에 확인을 묻고
-  (기본값: 취소), 비대화형 실행은 `--yes`(Windows `-Yes`) 없이는 중단됩니다.
-  최초 설치는 확인 없이 진행합니다. 이미지 빌드가 실패하면 기존 데이터는
-  그대로이며, `.env`의 비비밀 설정(포트, `IMAGE_TAG` 등)만 보존됩니다.
-  자세한 내용은 `docs/install/development-podman.md`의 초기화 절을 보세요.
-- 실제 설치 없이 단계와 삭제 계획만 확인하려면 `./full-setup.sh --dry-run`
-  (Windows: `full-setup.bat -DryRun`).
+- 완료되면 공개 사이트 http://localhost:3000, 관리자 포털 http://localhost:3001 로 접속합니다. 최초 관리자 아이디는 `admin`, 비밀번호는 실행할 때마다 새로 생성되어 한 번만 화면에 표시되고 `deploy/compose/initial-admin.txt`(커밋 금지)에 저장됩니다. 첫 로그인 시 비밀번호 변경이 강제됩니다.
+- **주의: full-setup은 초기화 설치입니다.** 실행할 때마다 기존 SUNSET CMS 데이터(컨테이너, 볼륨 4개, 비밀값 `deploy/compose/.env`, 최초 관리자 파일)를 모두 지우고 새로 등록합니다. 기존 데이터가 있으면 삭제 직전에 확인을 묻고 (기본값: 취소), 비대화형 실행은 `--yes`(Windows `-Yes`) 없이는 중단됩니다. 최초 설치는 확인 없이 진행합니다. 이미지 빌드가 실패하면 기존 데이터는 그대로이며, `.env`의 비비밀 설정(포트, `IMAGE_TAG` 등)만 보존됩니다. 자세한 내용은 `docs/install/development-podman.md`의 초기화 절을 보세요.
+- 실제 설치 없이 단계와 삭제 계획만 확인하려면 `./full-setup.sh --dry-run` (Windows: `full-setup.bat -DryRun`).
 - 종료: `podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env down`
 - 수동 설치·운영(단일 서버 Quadlet, Kubernetes Helm)은 `docs/install/`을 보세요.
 
@@ -265,9 +249,7 @@ cp deploy/compose/.env.example deploy/compose/.env   # 값 채우기
 podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env up -d --build
 ```
 
-프로세스 1개당 컨테이너 1개로 백엔드 3개, 프론트 2개, 인프라 4개가 기동됩니다.
-단일 서버 운영은 Quadlet, Kubernetes 운영은 Helm을 사용합니다.
-자세한 설치 절차는 `docs/install/`을 보세요.
+프로세스 1개당 컨테이너 1개로 백엔드 3개, 프론트 2개, 인프라 4개가 기동됩니다. 단일 서버 운영은 Quadlet, Kubernetes 운영은 Helm을 사용합니다. 자세한 설치 절차는 `docs/install/`을 보세요.
 
 ---
 
@@ -434,8 +416,7 @@ SEO 공개 파일 4종(`sitemap.xml`, `robots.txt`, `llm.txt`, `ai.txt`)과 별�
 
 ## 검색 인덱스 운영
 
-공개 검색(`GET /api/search`)은 Elasticsearch 인덱스(`cms_content`)를 조회합니다.  
-기존 발행 데이터 백필과 품질 개선을 위해 전체 재색인 운영 기능을 추가했습니다.
+공개 검색(`GET /api/search`)은 Elasticsearch 인덱스(`cms_content`)를 조회합니다. 기존 발행 데이터 백필과 품질 개선을 위해 전체 재색인 운영 기능을 추가했습니다.
 
 - **관리 API:** `POST /api/admin/site/search/reindex-all`
   - 쿼리 파라미터: `recreateIndex=true|false` (기본 `true`)
@@ -458,9 +439,7 @@ SEO 공개 파일 4종(`sitemap.xml`, `robots.txt`, `llm.txt`, `ai.txt`)과 별�
 
 이 프로젝트는 [Apache License 2.0](LICENSE)을 따릅니다.
 
-단, Redis·Elasticsearch·Silo 등 별도 구성요소는 각자의 라이선스를
-따르며, Apache License 2.0 적용으로 그 의무가 사라지지 않습니다.
-동봉 오픈소스의 의무는 [docs/commercial/open-source-licenses.md](docs/commercial/open-source-licenses.md)를 보세요.
+단, Redis·Elasticsearch·Silo 등 별도 구성요소는 각자의 라이선스를 따르며, Apache License 2.0 적용으로 그 의무가 사라지지 않습니다. 동봉 오픈소스의 의무는 [docs/commercial/open-source-licenses.md](docs/commercial/open-source-licenses.md)를 보세요.
 
 
 

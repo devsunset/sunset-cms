@@ -98,10 +98,7 @@ com.sunset.cms.author.<메뉴>[/<하위메뉴>]
     └── params/        # 내부 전달 파라미터
 ```
 
-공통 코드는 `cms-common`의 `com.sunset.cms.common.*`, 웹·보안 인프라는
-`cms-infra`의 `com.sunset.cms.infra.*`, worker는 별도 데몬으로
-`com.sunset.cms.worker.*`를 쓴다. 옛 복수형 패키지 트리(`assets`, `logs` 등)와
-`dto/query`, `dto/entity`는 제거됐다.
+공통 코드는 `cms-common`의 `com.sunset.cms.common.*`, 웹·보안 인프라는 `cms-infra`의 `com.sunset.cms.infra.*`, worker는 별도 데몬으로 `com.sunset.cms.worker.*`를 쓴다. 옛 복수형 패키지 트리(`assets`, `logs` 등)와 `dto/query`, `dto/entity`는 제거됐다.
 
 ### 3.2 네이밍 규칙
 
@@ -118,8 +115,7 @@ com.sunset.cms.author.<메뉴>[/<하위메뉴>]
 
 ### 3.3 DTO와 주입
 
-DTO는 record로 선언하고, Row→Response 변환은 `Response.from(Row)`로 통일한다.
-주입은 `private final` 필드 + `@RequiredArgsConstructor`만 쓴다.
+DTO는 record로 선언하고, Row→Response 변환은 `Response.from(Row)`로 통일한다. 주입은 `private final` 필드 + `@RequiredArgsConstructor`만 쓴다.
 
 ```java
 public record ContentCreateRequest(
@@ -785,8 +781,8 @@ class ContentControllerTest {
 
 추천 탐색 순서:
 
-1. Controller에서 엔드포인트·권한 확인  
-2. Service에서 트랜잭션/캐시/예외 흐름 확인  
+1. Controller에서 엔드포인트·권한 확인
+2. Service에서 트랜잭션/캐시/예외 흐름 확인
 3. Mapper/XML에서 실제 SQL·resultMap 확인
 
 ---

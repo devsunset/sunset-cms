@@ -56,12 +56,25 @@
   font-weight: 400;
   line-height: 1.85;
   color: hsl(var(--foreground));
+  /* 한국어 어절 단위 줄바꿈 + 고아 단어 방지 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+.sunset-article-body h1,
+.sunset-article-body h2,
+.sunset-article-body h3,
+.sunset-article-body h4 {
+  text-wrap: balance;
 }
 .sunset-article-body .rich-text-html > *:first-child {
   margin-top: 0;
 }
 .sunset-article-body .rich-text-html p {
-  margin: 0 0 1.1em;
+  margin: 0 0 1.25em;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }
 .sunset-article-body .rich-text-html strong {
   font-weight: 600;

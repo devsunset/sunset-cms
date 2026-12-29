@@ -1,7 +1,6 @@
 # Publish 구조: 코딩 구성 페이지와 게시물 authoring
 
-대형 사이트(KB생각·SOL 같은 AEM/자체 CMS 수준)를 SUNSET CMS로 구축할 때의
-공개(publish) 구조 기준이다.
+대형 사이트(KB생각·SOL 같은 AEM/자체 CMS 수준)를 SUNSET CMS로 구축할 때의 공개(publish) 구조 기준이다.
 
 ## 두 가지 구성 방식
 
@@ -12,10 +11,7 @@
 | 운영자 조정 | 노드 `binding_params`(JSON) | 템플릿 5종 + 메타데이터 |
 | CSS | publish 셸 + 코딩 섹션 컴포넌트 | `cms-theme/article.css` 단일 상속 |
 
-게시물 본문 CSS(`.sunset-article-body`)는
-`frontend/packages/cms-theme/src/styles/article.css` 한 곳에서 정의하고,
-publish와 author 미리보기(`public-themes.css` 경유)가 같은 파일을 상속한다.
-여기를 바꾸면 작성 미리보기와 공개 화면이 함께 바뀐다.
+게시물 본문 CSS(`.sunset-article-body`)는 `frontend/packages/cms-theme/src/styles/article.css` 한 곳에서 정의하고, publish와 author 미리보기(`public-themes.css` 경유)가 같은 파일을 상속한다. 여기를 바꾸면 작성 미리보기와 공개 화면이 함께 바뀐다.
 
 ## 화면 템플릿 (binding_ref)
 
@@ -60,21 +56,14 @@ publish와 author 미리보기(`public-themes.css` 경유)가 같은 파일을 �
 
 - `listStyle`: `article` | `board` | `card` | `gallery` (템플릿 키보다 우선)
 - `pageSize`: 5~50
-- `subtitle`: 홈(`HOME_MAIN`) 히어로 제목 아래 큰 문구. 비우면 기본 문구.
-  홈 히어로 제목·CTA·이미지도 같은 키(`title`·`ctaLabel`/`ctaHref`·
-  `secondaryLabel`/`secondaryHref`·`heroImageUrl`)로 바꾸며, 하단 CTA 밴드
-  주 버튼도 같은 CTA를 쓴다.
-- `heroImageUrl`: 자산 관리(DAM)에서 고르면 공개 경로
-  `/assets/{storageUuid}/{파일명}`로 저장된다(Author 프록시 경로 아님).
-- `sections`: 홈 전용. `hero`, `quickMenu`, `stats`, `latest`, `features`, `cta`
-  중 표시할 섹션을 순서대로 나열한다.
+- `subtitle`: 홈(`HOME_MAIN`) 히어로 제목 아래 큰 문구. 비우면 기본 문구. 홈 히어로 제목·CTA·이미지도 같은 키(`title`·`ctaLabel`/`ctaHref`· `secondaryLabel`/`secondaryHref`·`heroImageUrl`)로 바꾸며, 하단 CTA 밴드 주 버튼도 같은 CTA를 쓴다.
+- `heroImageUrl`: 자산 관리(DAM)에서 고르면 공개 경로 `/assets/{storageUuid}/{파일명}`로 저장된다(Author 프록시 경로 아님).
+- `sections`: 홈 전용. `hero`, `quickMenu`, `stats`, `latest`, `features`, `cta` 중 표시할 섹션을 순서대로 나열한다.
 - 링크는 내부 경로·`https://`·`mailto:`·`tel:`만 허용한다.
 
 ## author 설정 폼
 
-사이트 노드 편집(개발 콘텐츠 노드)에서 템플릿을 선택하면 그 템플릿이
-실제로 쓰는 키만 폼으로 편집한다. 홈 루트 노드(`HOME_MAIN`)도 같은
-모달에서 히어로 문구·섹션 순서·기능·지표를 수정할 수 있다(slug 없음).
+사이트 노드 편집(개발 콘텐츠 노드)에서 템플릿을 선택하면 그 템플릿이 실제로 쓰는 키만 폼으로 편집한다. 홈 루트 노드(`HOME_MAIN`)도 같은 모달에서 히어로 문구·섹션 순서·기능·지표를 수정할 수 있다(slug 없음).
 
 | 템플릿 | 폼 항목 |
 |---|---|
@@ -83,19 +72,14 @@ publish와 author 미리보기(`public-themes.css` 경유)가 같은 파일을 �
 | `SECTION_HUB` | 위 히어로 항목 + 목록 형태·페이지당 개수·검색, 바로가기, 기능, 지표 |
 | `DEFAULT`·`MENU1`~`MENU5`·`BOARD`·`CARD_LIST`·`GALLERY_LIST` | 라벨·제목·설명, 목록 형태·페이지당 개수·검색 |
 
-- 고급(JSON) 편집으로 `binding_params` 전체를 직접 입력할 수 있고,
-  적용하면 폼에 반영된다. 폼이 다루지 않는 키는 보존된다.
-- 저장 시 빈 값·미완성 항목(제목 없는 기능, 값만 있는 지표 등)은
-  정리되고, 위험 링크·범위 밖 `pageSize`·짝 없는 CTA는 저장 전에 막는다.
+- 고급(JSON) 편집으로 `binding_params` 전체를 직접 입력할 수 있고, 적용하면 폼에 반영된다. 폼이 다루지 않는 키는 보존된다.
+- 저장 시 빈 값·미완성 항목(제목 없는 기능, 값만 있는 지표 등)은 정리되고, 위험 링크·범위 밖 `pageSize`·짝 없는 CTA는 저장 전에 막는다.
 - 템플릿을 바꿔도 다른 템플릿 키는 지워지지 않는다.
 
 ## 메뉴 구조
 
-- 사이트 트리(`cms_site_node`)가 메뉴의 기준이다. 루트 하위가 1단계 메뉴이며
-  `FOLDER` 섹션 노드도 메뉴로 쓸 수 있다.
-- publish API `GET /api/content/contents/modules/tree`가 ACTIVE 노드 전체를
-  반환하고, 프론트가 메가메뉴(2~3단계)·섹션 LNB·모바일 아코디언·푸터
-  사이트맵·HTML 사이트맵(`/sitemap`)을 조립한다.
+- 사이트 트리(`cms_site_node`)가 메뉴의 기준이다. 루트 하위가 1단계 메뉴이며 `FOLDER` 섹션 노드도 메뉴로 쓸 수 있다.
+- publish API `GET /api/content/contents/modules/tree`가 ACTIVE 노드 전체를 반환하고, 프론트가 메가메뉴(2~3단계)·섹션 LNB·모바일 아코디언·푸터 사이트맵·HTML 사이트맵(`/sitemap`)을 조립한다.
 - 트리 API가 없으면 1단계 모듈 메뉴만으로 폴백한다.
 
 ## 배너·팝업 슬롯
@@ -110,15 +94,11 @@ publish와 author 미리보기(`public-themes.css` 경유)가 같은 파일을 �
 | `COMMON_TOP` | 모든 페이지 본문 상단 |
 | `COMMON_BOTTOM` | 모든 페이지 본문 하단 |
 
-팝업은 경로·채널(웹/모바일)·우선순위·다시 보지 않기 정책을 지원하고,
-여러 개면 큐 순서로 하나씩 표시한다.
+팝업은 경로·채널(웹/모바일)·우선순위·다시 보지 않기 정책을 지원하고, 여러 개면 큐 순서로 하나씩 표시한다.
 
 ## 게시물 템플릿과 레이아웃
 
-- 템플릿 5종(기본 글·일반 페이지·공지·FAQ·가이드)은
-  `metadata.page.meta.contentType`으로 구분한다.
-- 본문 폭은 `metadata.page.meta.layout`(`narrow`|`wide`|`full`)이 우선하고,
-  없으면 일반 페이지(PAGE)는 와이드, 나머지는 기사 폭이다.
-- 소제목이 3개 이상인 글은 목차가 자동 생성되고, FAQ는 아코디언,
-  가이드는 단계 목차로 표시된다.
+- 템플릿 5종(기본 글·일반 페이지·공지·FAQ·가이드)은 `metadata.page.meta.contentType`으로 구분한다.
+- 본문 폭은 `metadata.page.meta.layout`(`narrow`|`wide`|`full`)이 우선하고, 없으면 일반 페이지(PAGE)는 와이드, 나머지는 기사 폭이다.
+- 소제목이 3개 이상인 글은 목차가 자동 생성되고, FAQ는 아코디언, 가이드는 단계 목차로 표시된다.
 - 상세 하단에서 공유(링크 복사·시스템 공유)와 인쇄를 지원한다.

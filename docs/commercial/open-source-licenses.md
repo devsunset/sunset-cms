@@ -1,37 +1,17 @@
 # 오픈소스 라이선스 의무 정리
 
-> 작성 기준: 현재 작업본 의존성 파일. 실제 의존성 파일
-> (`backend/**/build.gradle`, `backend/gradle.properties`,
-> `frontend/**/package.json`, `frontend/package-lock.json`,
-> `deploy/compose/compose.yaml`, `deploy/quadlet/*.container`,
-> `deploy/container/Containerfile.*`, `deploy/helm/sunset-cms/values.yaml`)에서
-> 추출했다. **법률 자문이 아니다.** 판매·재배포 전에 변호사 검토와
-> SBOM(소프트웨어 자재 명세) 자동 생성이 필요하다.
-> 확인하지 못한 항목은 "미확인"으로 표기했다.
+> 작성 기준: 현재 작업본 의존성 파일. 실제 의존성 파일 (`backend/**/build.gradle`, `backend/gradle.properties`, `frontend/**/package.json`, `frontend/package-lock.json`, `deploy/compose/compose.yaml`, `deploy/quadlet/*.container`, `deploy/container/Containerfile.*`, `deploy/helm/sunset-cms/values.yaml`)에서 추출했다. **법률 자문이 아니다.** 판매·재배포 전에 변호사 검토와 SBOM(소프트웨어 자재 명세) 자동 생성이 필요하다. 확인하지 못한 항목은 "미확인"으로 표기했다.
 
 ## 0. 결론 요약
 
-1. **제품 코드 자체는 Apache License 2.0이다** (2026-12-28 결정,
-   루트 `LICENSE` 파일). 단, Redis·Elasticsearch·Silo 등 별도
-   구성요소는 각자의 라이선스를 따르며 아래 의무는 그대로 남는다.
-2. 백엔드·프론트엔드 **직접 의존성은 대부분 허용형(permissive)** 이라
-   상용 판매 자체를 막지 않는다. 의무의 핵심은 저작권·라이선스 고지
-   (NOTICE) 동봉이다. 현재 저장소·이미지에는 제3자 고지 파일이 없으므로
-   **릴리스 산출물에 `THIRD-PARTY-NOTICES`를 만들어 넣는 작업이 판매 전 필수**다.
+1. **제품 코드 자체는 Apache License 2.0이다** (2026-12-28 결정, 루트 `LICENSE` 파일). 단, Redis·Elasticsearch·Silo 등 별도 구성요소는 각자의 라이선스를 따르며 아래 의무는 그대로 남는다.
+2. 백엔드·프론트엔드 **직접 의존성은 대부분 허용형(permissive)** 이라 상용 판매 자체를 막지 않는다. 의무의 핵심은 저작권·라이선스 고지 (NOTICE) 동봉이다. 현재 저장소·이미지에는 제3자 고지 파일이 없으므로 **릴리스 산출물에 `THIRD-PARTY-NOTICES`를 만들어 넣는 작업이 판매 전 필수**다.
 3. 진짜 주의 대상은 라이브러리가 아니라 **함께 배포하는 서버 이미지**다.
-   - Redis `7-alpine`은 실제로 7.4.x(RSALv2/SSPLv1, 소스 공개형)라
-     BSD가 아니다. 번들 판매·SaaS 제공 시 제한 검토가 필요하고,
-     BSD인 Valkey로 교체하는 편이 단순하다.
-   - Elasticsearch 9.6.0 기본 배포판은 Elastic License 2.0이다.
-     Elasticsearch 자체를 관리형 서비스로 제공하는 것은 금지된다.
-   - 오브젝트 스토리지는 MinIO가 아니라 **pgsty/silo**(MinIO 포크,
-     AGPL-3.0-or-later)다. 무수정 별도 프로세스 사용은 가능하지만
-     재배포 시 라이선스·소스 제공 의무가 붙는다.
-   - 프론트 런타임에 LGPL-3.0인 libvips(sharp 경유)가 들어간다.
-     무수정 동적 링크 사용 + 고지 동봉이 전제다.
-4. 백엔드는 Gradle 잠금 파일(lockfile)이 없어 **전이 의존성 전수를
-   이 문서로 확정할 수 없다.** 릴리스 빌드에서 CycloneDX 등으로
-   SBOM을 뽑아 이 문서와 대조하는 절차를 만들어야 한다(미확인 항목 참조).
+   - Redis `7-alpine`은 실제로 7.4.x(RSALv2/SSPLv1, 소스 공개형)라 BSD가 아니다. 번들 판매·SaaS 제공 시 제한 검토가 필요하고, BSD인 Valkey로 교체하는 편이 단순하다.
+   - Elasticsearch 9.6.0 기본 배포판은 Elastic License 2.0이다. Elasticsearch 자체를 관리형 서비스로 제공하는 것은 금지된다.
+   - 오브젝트 스토리지는 MinIO가 아니라 **pgsty/silo**(MinIO 포크, AGPL-3.0-or-later)다. 무수정 별도 프로세스 사용은 가능하지만 재배포 시 라이선스·소스 제공 의무가 붙는다.
+   - 프론트 런타임에 LGPL-3.0인 libvips(sharp 경유)가 들어간다. 무수정 동적 링크 사용 + 고지 동봉이 전제다.
+4. 백엔드는 Gradle 잠금 파일(lockfile)이 없어 **전이 의존성 전수를 이 문서로 확정할 수 없다.** 릴리스 빌드에서 CycloneDX 등으로 SBOM을 뽑아 이 문서와 대조하는 절차를 만들어야 한다(미확인 항목 참조).
 
 ## 1. 의무가 발생하는 행위 구분
 
@@ -44,9 +24,7 @@
 
 ## 2. 백엔드 (Gradle)
 
-버전 근거: `backend/gradle.properties`의 Spring Boot 4.2.1 BOM이
-대부분의 버전을 관리하고, 일부만 모듈 `build.gradle`에 고정돼 있다.
-Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
+버전 근거: `backend/gradle.properties`의 Spring Boot 4.2.1 BOM이 대부분의 버전을 관리하고, 일부만 모듈 `build.gradle`에 고정돼 있다. Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 
 ### 2.1 직접 의존성
 
@@ -73,8 +51,7 @@ Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 
 ### 2.2 전이 의존성 중 주의 항목 (미확인 전수)
 
-아래는 Spring Boot BOM 경유로 들어오는 것으로 알려진 대표 항목이다.
-**정확한 목록·버전은 릴리스 SBOM으로 확정해야 한다(미확인).**
+아래는 Spring Boot BOM 경유로 들어오는 것으로 알려진 대표 항목이다. **정확한 목록·버전은 릴리스 SBOM으로 확정해야 한다(미확인).**
 
 | 컴포넌트 | 라이선스 | 의무 |
 |----------|----------|------|
@@ -89,30 +66,19 @@ Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 
 ### 2.3 저장소에 직접 동봉된 제3자 바이너리
 
-- `backend/cms-api-author/src/main/resources/rendition-bin/`에
-  libwebp 1.6.0의 플랫폼별 정적 라이브러리·헤더가 들어 있다.
-  libwebp는 BSD-3-Clause + 특허 허락(PATENTS)이다. 재배포 시
-  저작권 고지와 라이선스 본문 동봉이 필요하다. 현재 이 디렉터리에
-  LICENSE/COPYING 파일이 있는지 **미확인**이므로 릴리스 전 확인할 것.
-- cwebp/ffmpeg는 외부 바이너리를 경로로 지정해 쓰는 구조다
-  (`CMS_ASSETS_RENDITION_INTERNAL_*`). ffmpeg를 함께 납품하면
-  빌드 구성에 따라 LGPL-2.1+ 또는 GPL이 되므로, **납품물에 ffmpeg를
-  넣지 않는 것이 원칙**이다. 고객이 직접 설치한 경우 그 라이선스는
-  고객 책임임을 계약에 명시할 것.
+- `backend/cms-api-author/src/main/resources/rendition-bin/`에 libwebp 1.6.0의 플랫폼별 정적 라이브러리·헤더가 들어 있다. libwebp는 BSD-3-Clause + 특허 허락(PATENTS)이다. 재배포 시 저작권 고지와 라이선스 본문 동봉이 필요하다. 현재 이 디렉터리에 LICENSE/COPYING 파일이 있는지 **미확인**이므로 릴리스 전 확인할 것.
+- cwebp/ffmpeg는 외부 바이너리를 경로로 지정해 쓰는 구조다 (`CMS_ASSETS_RENDITION_INTERNAL_*`). ffmpeg를 함께 납품하면 빌드 구성에 따라 LGPL-2.1+ 또는 GPL이 되므로, **납품물에 ffmpeg를 넣지 않는 것이 원칙**이다. 고객이 직접 설치한 경우 그 라이선스는 고객 책임임을 계약에 명시할 것.
 
 ## 3. 프론트엔드 (npm)
 
-근거: `frontend/package-lock.json` (lockfileVersion 3, 항목 716개,
-워크스페이스 내부 패키지 포함). 라이선스 필드 집계 결과:
+근거: `frontend/package-lock.json` (lockfileVersion 3, 항목 716개, 워크스페이스 내부 패키지 포함). 라이선스 필드 집계 결과:
 
 | 구분 | 항목 수 | 라이선스 분포 |
 |------|---------|---------------|
 | 런타임(dev 아님) | 146 | MIT 91, Apache-2.0 17, LGPL-3.0-or-later 10, ISC 5, BSD-2-Clause 5, Apache+LGPL 3, 0BSD 3, BSD-3-Clause 2, Apache+LGPL+MIT 1, CC-BY-4.0 1, 내부 패키지 8 |
 | 개발 전용(dev) | 561 | MIT 488, Apache-2.0 28, ISC 20, BSD-2-Clause 11, BlueOak-1.0.0 3, BSD-3-Clause 2, CC0-1.0 2, MIT/CC0 2, Python-2.0 1, MPL-2.0 1, LGPL-3.0-only 1, CC-BY-3.0 1, 미표기 1 |
 
-주의: 항목 수는 플랫폼별 선택적(optional) 패키지를 모두 센 값이다.
-실제 납품 이미지(node:26-alpine, linuxmusl x64/arm64)에 들어가는 것은
-그중 일부다. 정확한 납품 목록은 이미지 기준 SBOM으로 확정할 것(미확인).
+주의: 항목 수는 플랫폼별 선택적(optional) 패키지를 모두 센 값이다. 실제 납품 이미지(node:26-alpine, linuxmusl x64/arm64)에 들어가는 것은 그중 일부다. 정확한 납품 목록은 이미지 기준 SBOM으로 확정할 것(미확인).
 
 ### 3.1 직접 의존성 (런타임)
 
@@ -147,9 +113,7 @@ Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 
 ## 4. 컨테이너 이미지
 
-근거: `deploy/compose/compose.yaml`, `deploy/quadlet/*.container`,
-`deploy/container/Containerfile.*`. Helm은 인프라를 포함하지 않으므로
-고객이 준비한 관리형 서비스의 약관이 별도로 적용된다.
+근거: `deploy/compose/compose.yaml`, `deploy/quadlet/*.container`, `deploy/container/Containerfile.*`. Helm은 인프라를 포함하지 않으므로 고객이 준비한 관리형 서비스의 약관이 별도로 적용된다.
 
 | 이미지 | 실제 버전 | 라이선스 | 재배포·판매 시 의무 |
 |--------|-----------|----------|----------------------|
@@ -163,19 +127,14 @@ Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 
 ## 5. 판매 전 필수 조치 체크리스트
 
-- [x] 제품 라이선스 결정: Apache License 2.0 (2026-12-28), 루트
-      `LICENSE`와 README 표기 일치 완료.
-- [ ] 릴리스 빌드에서 백엔드·프론트·이미지 SBOM(CycloneDX/SPDX) 자동
-      생성하고, `THIRD-PARTY-NOTICES`를 이미지와 납품 패키지에 동봉.
+- [x] 제품 라이선스 결정: Apache License 2.0 (2026-12-28), 루트 `LICENSE`와 README 표기 일치 완료.
+- [ ] 릴리스 빌드에서 백엔드·프론트·이미지 SBOM(CycloneDX/SPDX) 자동 생성하고, `THIRD-PARTY-NOTICES`를 이미지와 납품 패키지에 동봉.
 - [ ] Gradle 의존성 잠금(lockfile) 도입으로 전이 의존성 버전 고정.
-- [ ] Redis 처리 결정: Valkey 교체 / Redis 8 AGPL / 상용 라이선스 /
-      법률 검토 후 현행 유지 중 택일.
+- [ ] Redis 처리 결정: Valkey 교체 / Redis 8 AGPL / 상용 라이선스 / 법률 검토 후 현행 유지 중 택일.
 - [ ] Elasticsearch ELv2와 Silo AGPL의 사용 형태에 대한 법률 검토 기록.
 - [ ] `rendition-bin` libwebp 고지 파일 동봉 여부 확인.
-- [ ] 계약서에 고객이 직접 설치하는 외부 바이너리(ffmpeg 등)와
-      관리형 서비스(Helm 배포 시)의 라이선스 책임 범위 명시.
-- [ ] 상표 검토: 제품명 "SUNSET CMS", 타사 상표(MinIO, Elasticsearch,
-      Redis 등) 표기 방식. 호환성 설명 목적의 지명 사용 범위를 정할 것.
+- [ ] 계약서에 고객이 직접 설치하는 외부 바이너리(ffmpeg 등)와 관리형 서비스(Helm 배포 시)의 라이선스 책임 범위 명시.
+- [ ] 상표 검토: 제품명 "SUNSET CMS", 타사 상표(MinIO, Elasticsearch, Redis 등) 표기 방식. 호환성 설명 목적의 지명 사용 범위를 정할 것.
 
 ## 6. 미확인 사항
 

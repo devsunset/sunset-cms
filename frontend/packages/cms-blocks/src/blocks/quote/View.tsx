@@ -19,7 +19,7 @@ export function QuoteBlockView({ data }: BlockViewProps<QuoteBlockData>) {
         ALIGN_CLASS[data.align],
       )}
     >
-      <blockquote className="text-foreground text-xl leading-relaxed font-normal tracking-tight break-keep">
+      <blockquote className="text-foreground text-xl leading-relaxed font-normal tracking-tight break-keep whitespace-pre-line">
         &ldquo;{data.quote}&rdquo;
       </blockquote>
       {data.cite.trim().length > 0 ? (
@@ -50,7 +50,7 @@ export function QuoteServerView({ block }: ContentBlockViewProps) {
         emphasis ? 'border-primary' : 'border-[hsl(var(--sunset-amber))]'
       }`}
     >
-      <blockquote className="text-foreground text-xl leading-relaxed font-normal tracking-tight break-keep">
+      <blockquote className="text-foreground text-xl leading-relaxed font-normal tracking-tight break-keep whitespace-pre-line">
         &ldquo;{text}&rdquo;
       </blockquote>
       {cite.length > 0 ? (

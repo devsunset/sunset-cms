@@ -352,8 +352,8 @@ NEXTAUTH_SECRET: JWT 시크릿
   - `/api/contents/resolve`
   - `/api/contents/modules/top-level`
 - 동작
-  1) Redis 조회  
-  2) miss 시 DB 조회  
+  1) Redis 조회
+  2) miss 시 DB 조회
   3) Redis 적재 후 응답
 - TTL
   - 상세/resolve: `cache.content-ttl-minutes` 기반
@@ -456,18 +456,18 @@ NEXTAUTH_SECRET: JWT 시크릿
 
 ### 16.1 "Author에서 API 호출은 성공인데 화면이 비어보임"
 
-1. BFF 응답 스키마가 `ApiResponse<T>` 형식인지 확인  
-2. React Query `queryKey` 충돌 여부 확인  
+1. BFF 응답 스키마가 `ApiResponse<T>` 형식인지 확인
+2. React Query `queryKey` 충돌 여부 확인
 3. 화면별 전용 권한 코드(예: `STATS:READ`, `CONTENT_TEMPLATE:UPDATE`, `SITE_CACHE:UPDATE`)에 따라 버튼/목록이 숨김 처리되는지 확인
 
 ### 16.2 "Diff/미리보기 화면이 일반 레이아웃(사이드바)로 뜸"
 
-1. `AdminRouteShell`의 no-shell 경로 접두 설정 확인  
-2. Diff는 팝업 진입(`window.open`) 경로를 표준으로 유지  
+1. `AdminRouteShell`의 no-shell 경로 접두 설정 확인
+2. Diff는 팝업 진입(`window.open`) 경로를 표준으로 유지
 3. 직접 진입 URL 차단/우회 게이트 적용 여부 확인
 
 ### 16.3 "Publish 검색 결과가 최신 배포를 반영하지 않음"
 
-1. Worker 배포 이벤트 소비 로그 확인  
-2. `cms:pub:*` 캐시 무효화 실행 여부 확인  
+1. Worker 배포 이벤트 소비 로그 확인
+2. `cms:pub:*` 캐시 무효화 실행 여부 확인
 3. 필요 시 캐시 운영 화면 flush + 검색 운영 화면 reindex-all 순서로 재실행

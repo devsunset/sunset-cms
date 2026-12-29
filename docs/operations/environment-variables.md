@@ -1,8 +1,6 @@
 # 환경 변수 설정 가이드
 
-비밀값은 코드·설정 파일에 두지 않고 실행 환경에서 주입한다. 기본값 비밀은 없으며,
-필수 변수가 없으면 기동이 실패한다. 템플릿은 `backend/.env.example`,
-`frontend/apps/cms-author/.env.example`, `frontend/apps/cms-publish/.env.example`이다.
+비밀값은 코드·설정 파일에 두지 않고 실행 환경에서 주입한다. 기본값 비밀은 없으며, 필수 변수가 없으면 기동이 실패한다. 템플릿은 `backend/.env.example`, `frontend/apps/cms-author/.env.example`, `frontend/apps/cms-publish/.env.example`이다.
 
 ## 주입 경로
 
@@ -46,8 +44,7 @@
 
 ## GEO·AI (author, 일부 worker)
 
-상세 운영 규칙은 `geo-guide.md`를 본다. Quadlet 유닛과 Helm 차트에는
-아래 변수가 기본으로 없어서, 추가하지 않으면 해당 기능이 비활성 상태로 뜬다.
+상세 운영 규칙은 `geo-guide.md`를 본다. Quadlet 유닛과 Helm 차트에는 아래 변수가 기본으로 없어서, 추가하지 않으면 해당 기능이 비활성 상태로 뜬다.
 
 | 변수 | 필수 | 설명 |
 |------|------|------|
@@ -134,8 +131,5 @@
 
 ## 배포 형태별 주입 누락 주의
 
-- Quadlet 유닛에는 `CORS_ALLOWED_ORIGINS`, `SERVER_SSL_*_PASSWORD`,
-  `CMS_AI_*`/`CMS_GEO_*`가 기본으로 없다. 설치 문서
-  (`docs/install/single-server-podman.md`)의 보완 절차를 따른다.
-- Helm 차트에는 `CMS_AI_*`/`CMS_GEO_*`와 백엔드 TLS 키스토어 주입이 없다.
-  `config.corsAllowedOrigins`를 비우면 CORS가 깨지므로 반드시 채운다.
+- Quadlet 유닛에는 `CORS_ALLOWED_ORIGINS`, `SERVER_SSL_*_PASSWORD`, `CMS_AI_*`/`CMS_GEO_*`가 기본으로 없다. 설치 문서 (`docs/install/single-server-podman.md`)의 보완 절차를 따른다.
+- Helm 차트에는 `CMS_AI_*`/`CMS_GEO_*`와 백엔드 TLS 키스토어 주입이 없다. `config.corsAllowedOrigins`를 비우면 CORS가 깨지므로 반드시 채운다.
