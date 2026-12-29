@@ -301,10 +301,10 @@ check_code 0 "파이프 복구 후 전체 성공"
 check_contains "자동 복구 후 연결 확인 안내" "자동 복구 후 Docker API 파이프 연결 확인"
 stop_at="$(log_line 'machine stop')"
 start_at="$(log_line 'machine start')"
-build_at="$(log_line 'compose -f .* build')"
+build_at="$(log_line 'podman build -f deploy/container/Containerfile')"
 if [ -n "$stop_at" ] && [ -n "$start_at" ] && [ -n "$build_at" ] \
    && [ "$stop_at" -lt "$start_at" ] && [ "$start_at" -lt "$build_at" ]; then
-  pass "순서: machine stop -> start -> compose build"
+  pass "순서: machine stop -> start -> podman build"
 else
   fail "복구 순서 이상 (stop=$stop_at start=$start_at build=$build_at)"
 fi
@@ -322,7 +322,7 @@ else
   fail "자동 설치 시도 없이 중단함"
 fi
 check_contains "기존 데이터 유지 안내" "기존 데이터(볼륨·비밀값)는 삭제하지 않았습니다"
-if log_has "compose -f .* build"; then fail "복구 실패인데 빌드 실행됨"; else pass "복구 실패 시 빌드 미실행"; fi
+if log_has "podman build -f deploy/container/Containerfile"; then fail "복구 실패인데 빌드 실행됨"; else pass "복구 실패 시 빌드 미실행"; fi
 if [ -s "$WORK/state/volumes" ]; then pass "복구 실패 후 볼륨 유지"; else fail "복구 실패 후 볼륨이 사라짐"; fi
 if cmp -s "$WORK/env.before" "$WORK/repo/deploy/compose/.env"; then
   pass "복구 실패 후 .env 불변"
@@ -335,7 +335,7 @@ reset_state absent
 run_ps1 0 "$WORK/bin-compose"
 check_code 0 "podman-compose 우회 후 전체 성공"
 check_contains "우회 안내" "podman-compose 제공자로 우회"
-if log_has "podman-compose -f .* build"; then pass "우회 제공자로 빌드 수행"; else fail "우회 제공자 빌드 없음"; fi
+if log_has "podman build -f deploy/container/Containerfile"; then pass "우회 후 podman build 직접 빌드 수행"; else fail "우회 후 직접 빌드 없음"; fi
 
 # --- 5) 기존 컨테이너 실행 중: 종료 후 재시작해야 파이프 복구 ---
 reset_state absent
@@ -345,11 +345,11 @@ check_contains "컨테이너 종료 안내" "기존 SUNSET CMS 컨테이너 종�
 cstop_at="$(log_line 'podman stop -t 10 sunset-cms-postgres-1')"
 mstop_at="$(log_line 'machine stop')"
 mstart_at="$(log_line 'machine start')"
-build_at="$(log_line 'compose -f .* build')"
+build_at="$(log_line 'podman build -f deploy/container/Containerfile')"
 if [ -n "$cstop_at" ] && [ -n "$mstop_at" ] && [ -n "$mstart_at" ] && [ -n "$build_at" ] \
    && [ "$cstop_at" -lt "$mstop_at" ] && [ "$mstop_at" -lt "$mstart_at" ] \
    && [ "$mstart_at" -lt "$build_at" ]; then
-  pass "순서: 컨테이너 종료 -> machine stop -> start -> compose build"
+  pass "순서: 컨테이너 종료 -> machine stop -> start -> podman build"
 else
   fail "자동 복구 순서 이상 (cstop=$cstop_at mstop=$mstop_at mstart=$mstart_at build=$build_at)"
 fi
@@ -378,9 +378,9 @@ check_contains "자동 설치 안내" "podman-compose를 자동 설치해 우회
 check_contains "자동 설치 완료 안내" "podman-compose 자동 설치 완료"
 check_contains "우회 안내" "podman-compose 제공자로 우회합니다"
 install_at="$(log_line 'py -m pip install --user podman-compose')"
-build_at="$(log_line 'podman-compose -f .* build')"
+build_at="$(log_line 'podman build -f deploy/container/Containerfile')"
 if [ -n "$install_at" ] && [ -n "$build_at" ] && [ "$install_at" -lt "$build_at" ]; then
-  pass "순서: 자동 설치 -> 우회 제공자 빌드"
+  pass "순서: 자동 설치 -> 직접 빌드"
 else
   fail "자동 설치 순서 이상 (install=$install_at build=$build_at)"
 fi

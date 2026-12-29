@@ -71,6 +71,9 @@ case "${1:-}" in
     esac
     exit $?
     ;;
+  build)
+    [ "${QA_STUB_BUILD_FAIL:-0}" = "1" ] && { echo "stub: build failed" >&2; exit 1; }
+    exit 0 ;;
   ps) cat "$STATE/containers"; exit 0 ;;
   rm) remove_line "$STATE/containers" "${@: -1}"; exit 0 ;;
   compose)
@@ -199,7 +202,7 @@ if [ -f "$WORK/repo/deploy/compose/initial-admin.txt" ]; then pass "initial-admi
 perm="$(stat -c '%a' "$WORK/repo/deploy/compose/.env" 2>/dev/null || echo '?')"
 if [ "$perm" = "600" ]; then pass ".env 권한 600"; else fail ".env 권한 $perm (기대 600)"; fi
 if [ "$(wc -l < "$WORK/state/volumes")" = "4" ]; then pass "볼륨 4개 생성"; else fail "볼륨 개수 이상"; fi
-if log_has "compose .* build"; then pass "첫 실행 빌드 수행"; else fail "첫 실행 빌드 없음"; fi
+if log_has "podman build -f deploy/container/Containerfile"; then pass "첫 실행 빌드 수행"; else fail "첫 실행 빌드 없음"; fi
 if log_has " down "; then fail "첫 실행에서 down 실행됨"; else pass "첫 실행은 down 없이 진행"; fi
 
 # 비비밀 허용목록과 허용목록 밖 키를 심어 둔다.
@@ -230,7 +233,7 @@ run_setup_pty "n"
 check_code 9 "대화형 취소(n)"
 check_contains "취소 안내" "사용자가 취소"
 if env_unchanged; then pass "취소 후 .env 불변"; else fail "취소 후 .env가 바뀜"; fi
-if log_has "compose .* build"; then pass "취소 전 빌드 수행(삭제 전 빌드 순서)"; else fail "취소 전 빌드 없음"; fi
+if log_has "podman build -f deploy/container/Containerfile"; then pass "취소 전 빌드 수행(삭제 전 빌드 순서)"; else fail "취소 전 빌드 없음"; fi
 if log_has " down "; then fail "취소했는데 down 실행됨"; else pass "취소 시 down 미실행"; fi
 
 # --- 5) 빌드 실패(--yes): 기존 데이터 보존 ---
@@ -260,7 +263,7 @@ if [ -z "$(env_val UNKNOWN_CUSTOM)" ]; then pass "허용목록 밖 키는 버림
 check_contains "보존 포트 기준 완료 안내" "http://localhost:13001"
 if grep -q "13001" "$WORK/state/log"; then pass "보존 포트 기준 헬스체크"; else fail "헬스체크 포트가 보존값을 따르지 않음"; fi
 if [ "$(wc -l < "$WORK/state/volumes")" = "4" ]; then pass "초기화 후 볼륨 4개 재생성"; else fail "초기화 후 볼륨 개수 이상"; fi
-build_at="$(log_line 'compose .* build')"
+build_at="$(log_line 'podman build -f deploy/container/Containerfile')"
 down_at="$(log_line ' down ')"
 up_at="$(log_line ' up ')"
 if [ -n "$build_at" ] && [ -n "$down_at" ] && [ -n "$up_at" ] \

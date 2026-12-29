@@ -518,13 +518,33 @@ if (-not $EnvComplete) {
 # ------------------------------------------------------------ 이미지 빌드
 Step '5/9 이미지 빌드 (기존 데이터는 아직 삭제하지 않습니다)'
 Info '서비스: postgres, redis, elasticsearch, minio(Silo), api-author, api-publish, worker, fe-author, fe-publish'
+# 이미지 빌드는 compose 제공자에 맡기지 않고 podman build로 직접 한다.
+# podman-compose 일부 버전은 compose.yaml의 build.dockerfile 경로를
+# 해석하지 못해 "no Containerfile or Dockerfile specified"로 실패한다.
+$ImageTag = 'latest'
+if ($Preserved.Contains('IMAGE_TAG') -and $Preserved['IMAGE_TAG']) { $ImageTag = $Preserved['IMAGE_TAG'] }
+$BuildSpecs = @(
+    @{ File = 'deploy/container/Containerfile.backend'; Tag = "localhost/sunset-cms-api-author:$ImageTag"; Args = @('MODULE=cms-api-author', 'PORT=8081') },
+    @{ File = 'deploy/container/Containerfile.backend'; Tag = "localhost/sunset-cms-api-publish:$ImageTag"; Args = @('MODULE=cms-api-publish', 'PORT=8082') },
+    @{ File = 'deploy/container/Containerfile.backend'; Tag = "localhost/sunset-cms-worker:$ImageTag"; Args = @('MODULE=cms-worker', 'PORT=8093') },
+    @{ File = 'deploy/container/Containerfile.frontend'; Tag = "localhost/sunset-cms-fe-author:$ImageTag"; Args = @('APP=cms-author', 'PORT=3001') },
+    @{ File = 'deploy/container/Containerfile.frontend'; Tag = "localhost/sunset-cms-fe-publish:$ImageTag"; Args = @('APP=cms-publish', 'PORT=3000') }
+)
 if ($DryRun) {
-    Info "[dry-run] $($Compose -join ' ') -f $ComposeFile --env-file $BuildEnvFile build"
+    foreach ($spec in $BuildSpecs) {
+        Info "[dry-run] podman build -f $($spec.File) -t $($spec.Tag) ."
+    }
     Info "[dry-run] $($Compose -join ' ') -f $ComposeFile --env-file $BuildEnvFile pull postgres redis elasticsearch minio"
 } else {
-    $code = Invoke-Compose @('build') $BuildEnvFile
-    if ($code -ne 0) {
-        Die 6 "이미지 빌드에 실패했습니다(종료 코드 $code). 기존 데이터는 삭제하지 않았습니다. 위 오류를 확인하고 다시 실행하세요. $script:DockerApiHint 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs --tail 100 을 실행하세요."
+    foreach ($spec in $BuildSpecs) {
+        Info "이미지 빌드: $($spec.Tag)"
+        $buildArgs = @('build', '-f', $spec.File, '-t', $spec.Tag)
+        foreach ($a in $spec.Args) { $buildArgs += @('--build-arg', $a) }
+        $buildArgs += '.'
+        & podman @buildArgs | Out-Host
+        if ($LASTEXITCODE -ne 0) {
+            Die 6 "이미지 빌드에 실패했습니다($($spec.Tag), 종료 코드 $LASTEXITCODE). 기존 데이터는 삭제하지 않았습니다. 위 오류를 확인하고 다시 실행하세요."
+        }
     }
     $code = Invoke-Compose @('pull', 'postgres', 'redis', 'elasticsearch', 'minio') $BuildEnvFile
     if ($code -ne 0) {

@@ -326,9 +326,26 @@ COMPOSE_BUILD_CMD=("${COMPOSE[@]}" -f "$COMPOSE_FILE" --env-file "$BUILD_ENV_FIL
 # ------------------------------------------------------------ 이미지 빌드
 step "3/8 이미지 빌드 (기존 데이터는 아직 삭제하지 않습니다)"
 info "서비스: postgres, redis, elasticsearch, minio(Silo), api-author, api-publish, worker, fe-author, fe-publish"
-if ! run "${COMPOSE_BUILD_CMD[@]}" build; then
-  die 6 "이미지 빌드에 실패했습니다. 기존 데이터는 삭제하지 않았습니다. 위 오류를 확인하고 다시 실행하세요. 로그 확인: ${COMPOSE[*]} -f $COMPOSE_FILE --env-file $ENV_FILE logs --tail 100"
-fi
+# 이미지 빌드는 compose 제공자에 맡기지 않고 podman build로 직접 한다.
+# podman-compose 일부 버전은 compose.yaml의 build.dockerfile 경로를
+# 해석하지 못해 "no Containerfile or Dockerfile specified"로 실패한다.
+IMAGE_TAG="${PRESERVED[IMAGE_TAG]:-latest}"
+build_image() {
+  local file="$1" tag="$2"; shift 2
+  info "이미지 빌드: $tag"
+  local args=(build -f "$file" -t "$tag")
+  local a
+  for a in "$@"; do args+=(--build-arg "$a"); done
+  args+=(.)
+  if ! run podman "${args[@]}"; then
+    die 6 "이미지 빌드에 실패했습니다($tag). 기존 데이터는 삭제하지 않았습니다. 위 오류를 확인하고 다시 실행하세요."
+  fi
+}
+build_image deploy/container/Containerfile.backend "localhost/sunset-cms-api-author:$IMAGE_TAG" MODULE=cms-api-author PORT=8081
+build_image deploy/container/Containerfile.backend "localhost/sunset-cms-api-publish:$IMAGE_TAG" MODULE=cms-api-publish PORT=8082
+build_image deploy/container/Containerfile.backend "localhost/sunset-cms-worker:$IMAGE_TAG" MODULE=cms-worker PORT=8093
+build_image deploy/container/Containerfile.frontend "localhost/sunset-cms-fe-author:$IMAGE_TAG" APP=cms-author PORT=3001
+build_image deploy/container/Containerfile.frontend "localhost/sunset-cms-fe-publish:$IMAGE_TAG" APP=cms-publish PORT=3000
 if ! run "${COMPOSE_BUILD_CMD[@]}" pull postgres redis elasticsearch minio; then
   die 6 "인프라 이미지 준비(pull)에 실패했습니다. 기존 데이터는 삭제하지 않았습니다. 네트워크를 확인하고 다시 실행하세요."
 fi

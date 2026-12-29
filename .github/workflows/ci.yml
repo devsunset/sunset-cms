@@ -593,6 +593,25 @@ jobs:
       - name: PowerShell full-setup Docker API pipe recovery (stub)
         run: bash .github/scripts/qa-full-setup-ps1.sh
 
+      - name: podman-compose build context interpretation
+        run: |
+          pip install --quiet podman-compose
+          mkdir -p /tmp/fakebin
+          printf '#!/bin/sh\necho "PODMAN-ARGS: $@"\nif [ "$1" = version ]; then echo "podman version 5.0.0"; fi\nexit 0\n' > /tmp/fakebin/podman
+          chmod +x /tmp/fakebin/podman
+          for k in POSTGRES_PASSWORD REDIS_PASSWORD ES_PASSWORD MINIO_ROOT_USER \
+              MINIO_ROOT_PASSWORD CMS_AUTH_PASSWORD_PEPPER \
+              CMS_STORAGE_SIGNED_URL_SECRET AUTH_SECRET CMS_BOOTSTRAP_ADMIN_PASSWORD; do
+            echo "$k=ci-placeholder" >> /tmp/ci-compose.env
+          done
+          out="$(PATH="/tmp/fakebin:$PATH" podman-compose \
+            -f deploy/compose/compose.yaml --env-file /tmp/ci-compose.env \
+            build api-author fe-publish)"
+          echo "$out"
+          echo "$out" | grep -q "Containerfile.backend"
+          echo "$out" | grep -q "Containerfile.frontend"
+          echo "podman-compose build context ok"
+
       - name: PowerShell parse check
         shell: pwsh
         run: |
