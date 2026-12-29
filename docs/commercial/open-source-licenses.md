@@ -1,6 +1,6 @@
 # 오픈소스 라이선스 의무 정리
 
-> 작성 기준: `main` a8a0c953 (2026-12-27). 실제 의존성 파일
+> 작성 기준: 현재 작업본 의존성 파일. 실제 의존성 파일
 > (`backend/**/build.gradle`, `backend/gradle.properties`,
 > `frontend/**/package.json`, `frontend/package-lock.json`,
 > `deploy/compose/compose.yaml`, `deploy/quadlet/*.container`,
@@ -54,17 +54,17 @@ Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 |--------|-----------|------|----------|------|
 | Spring Boot/Framework/Security/Session/Data Redis/AOP/Mail/Actuator, Micrometer | 전 모듈 | BOM 4.2.1 | Apache-2.0 | 고지 동봉 |
 | Jackson databind | common/infra/worker | BOM | Apache-2.0 | |
-| MyBatis Spring Boot Starter | infra 외 | 3.0.4 고정 | Apache-2.0 | MyBatis 본체 포함 |
+| MyBatis Spring Boot Starter | common/infra/author/publish/worker | 4.1.0 고정 | Apache-2.0 | MyBatis 본체 포함 |
 | PostgreSQL JDBC | infra/author/publish/worker | BOM | BSD-2-Clause | |
 | Flyway core + database-postgresql | infra | BOM (문서상 11.7.x) | Apache-2.0 | Teams 유료 기능 미사용 전제 |
-| AWS SDK for Java v2 (S3) | infra | BOM 2.29.51 | Apache-2.0 | |
+| AWS SDK for Java v2 (S3) | infra | BOM 2.61.7 | Apache-2.0 | |
 | Elasticsearch Java Client + REST client | infra/worker | 9.6.0 고정 | Apache-2.0 | 서버 라이선스와 별개(4절) |
-| springdoc-openapi (Swagger UI 포함) | infra/author/publish | 2.8.4 고정 | Apache-2.0 | Swagger UI 자산 포함 |
-| Apache POI poi-ooxml | author | 5.2.5 고정 | Apache-2.0 | 전이로 XMLBeans 등 Apache-2.0 |
+| springdoc-openapi (Swagger UI 포함) | infra/author/publish | 3.3.1 고정 | Apache-2.0 | Swagger UI 자산 포함 |
+| Apache POI poi-ooxml | author | 6.0.1 고정 | Apache-2.0 | 전이로 XMLBeans 등 Apache-2.0 |
 | TwelveMonkeys imageio-webp | author | 3.12.0 고정 | BSD-3-Clause | jar에 라이선스 본문이 없을 수 있어 고지 파일에 본문 포함 필요 |
 | webp4j-core | author | 2.1.1 고정 | MIT (동봉 libwebp는 BSD-3-Clause+특허 허락) | 네이티브 바이너리 동봉. 2.3절 참조 |
-| logstash-logback-encoder | author/publish/worker | 7.4 고정 | Apache-2.0 (+일부 MIT) | |
-| OWASP Java Encoder | infra | 1.3.1 고정 | BSD-3-Clause | |
+| logstash-logback-encoder | author/publish/worker | 9.0 고정 | Apache-2.0 (+일부 MIT) | |
+| OWASP Java Encoder | infra | 1.6.0 고정 | BSD-3-Clause | |
 | jsoup | infra | 1.22.1 고정 | MIT | |
 | Quartz (spring-boot-starter-quartz 경유) | worker | BOM | Apache-2.0 | |
 | Lombok | 전 모듈 | BOM | MIT | compileOnly. 산출물에 포함되지 않음 |
@@ -118,14 +118,14 @@ Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 
 | 의존성 | 버전(선언/잠금) | 라이선스 |
 |--------|------------------|----------|
-| Next.js | 15.5.15 | MIT (동봉 SWC 바이너리 등 포함) |
-| React / React DOM | ^18.3.1 / 18.3.1 | MIT |
+| Next.js | 16.5.3 | MIT (동봉 SWC 바이너리 등 포함) |
+| React / React DOM | ^19.3.1 | MIT |
 | NextAuth v5 beta + @auth/core | 5.0.0-beta.32 | ISC |
-| Lexical + @lexical/* | ^0.33.0 / 0.33.1 | MIT |
-| TanStack React Query / Table | ^5.59.0→5.99.0, ^8.20.0 | MIT |
-| Zustand, react-hook-form, @hookform/resolvers, Zod | 5.0.12, ^7.53, ^3.9, 3.25.76 | MIT |
-| ECharts (+zrender) | 5.6.0 | Apache-2.0 (zrender BSD-3-Clause) |
-| date-fns, react-day-picker | 4.1.0, 9.14.0 | MIT |
+| Lexical + @lexical/* | ^0.54.0 | MIT |
+| TanStack React Query / Table | ^5.109.0 / ^9.3.8 | MIT |
+| Zustand, react-hook-form, @hookform/resolvers, Zod | ^5.1.1, ^7.94.0, package.json 기준, ^4.6.7 | MIT |
+| ECharts (+zrender) | ^6.1.0 | Apache-2.0 (zrender BSD-3-Clause) |
+| date-fns, react-day-picker | ^4.4.0, ^10.0.3 | MIT |
 | @dnd-kit/*, @atlaskit/pragmatic-drag-and-drop, @floating-ui/react | 6.3.1 등 | MIT / Apache-2.0(Atlassian) |
 | Radix UI, class-variance-authority, clsx, tailwind-merge | packages/ui | MIT / Apache-2.0(CVA) |
 | lucide-react | 0.454.0 | ISC |

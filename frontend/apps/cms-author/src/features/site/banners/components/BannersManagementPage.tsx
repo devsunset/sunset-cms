@@ -257,7 +257,9 @@ export function BannersManagementPage() {
   // 정렬은 현재 페이지가 아니라 전체 데이터를 기준으로 서버에서 수행한다.
   const serverSort = useMemo(() => {
     const first = sorting[0];
-    return first == null ? null : { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' };
+    return first == null
+      ? null
+      : { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' };
   }, [sorting]);
   const [form, setForm] = useState<Record<string, string>>(
     fields.reduce<Record<string, string>>((acc, field) => {
@@ -281,7 +283,9 @@ export function BannersManagementPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = normalizeApiResponse<readonly Row[]>(await api.list({ ...filters, ...(serverSort ?? {}) }));
+      const res = normalizeApiResponse<readonly Row[]>(
+        await api.list({ ...filters, ...(serverSort ?? {}) }),
+      );
       if (!res.success || res.data == null) {
         setListError('배너 목록을 불러오지 못했습니다.');
         toast({
@@ -297,7 +301,8 @@ export function BannersManagementPage() {
       setListError('배너 목록을 불러오지 못했습니다.');
       toast({
         title: '배너 목록 조회 실패',
-        description: e instanceof Error ? e.message : '네트워크 오류가 발생했습니다.',
+        description:
+          e instanceof Error ? e.message : '네트워크 오류가 발생했습니다.',
         variant: 'destructive',
       });
     } finally {
@@ -321,8 +326,6 @@ export function BannersManagementPage() {
 
   const submit = async () => {
     if (!(editingId == null ? canCreate : canUpdate)) return;
-    const ok = await confirmAction('배너 데이터를 저장하시겠습니까?');
-    if (!ok) return;
     const title = (form.title ?? '').trim();
     const placementCode = (form.placementCode ?? '').trim();
     const targetWindow = (form.targetWindow ?? '').trim();
@@ -339,6 +342,8 @@ export function BannersManagementPage() {
       });
       return;
     }
+    const ok = await confirmAction('배너 데이터를 저장하시겠습니까?');
+    if (!ok) return;
     const payload = buildBannerWriteRequest(form);
     const res =
       editingId == null
@@ -374,7 +379,10 @@ export function BannersManagementPage() {
       return;
     }
     toast({ title: '배너 삭제 완료', variant: 'success' });
-    if (editingId === id) reset();
+    if (editingId === id) {
+      setFormModalOpen(false);
+      reset();
+    }
     await load();
   };
 

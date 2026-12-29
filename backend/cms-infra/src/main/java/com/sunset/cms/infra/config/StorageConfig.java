@@ -35,6 +35,14 @@ public class StorageConfig {
     @Value("${storage.cloud.endpoint:${storage.endpoint}}")
     private String endpoint;
 
+    /**
+     * 브라우저가 직접 접속하는 presigned URL 전용 엔드포인트.
+     * 내부 엔드포인트(예: 컨테이너 네트워크의 {@code http://minio:9000})와 다를 때만 설정하며,
+     * 비어 있으면 {@link #endpoint}를 그대로 쓴다.
+     */
+    @Value("${storage.cloud.public-endpoint:}")
+    private String publicEndpoint;
+
     @Value("${storage.cloud.access-key:${storage.access-key}}")
     private String accessKey;
 
@@ -63,8 +71,9 @@ public class StorageConfig {
      */
     @Bean
     public S3Presigner s3Presigner() {
+        String presignerEndpoint = publicEndpoint == null || publicEndpoint.isBlank() ? endpoint : publicEndpoint;
         return S3Presigner.builder()
-                .endpointOverride(URI.create(endpoint))
+                .endpointOverride(URI.create(presignerEndpoint))
                 .region(Region.of(region))
                 .credentialsProvider(StaticCredentialsProvider.create(
                         AwsBasicCredentials.create(accessKey, secretKey)))

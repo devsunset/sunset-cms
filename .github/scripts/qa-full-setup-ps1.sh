@@ -219,8 +219,9 @@ cat > "$WORK/bin-winget/winget" <<'STUB'
 STATE="${QA_STUB_STATE:?}"
 echo "winget $*" >> "$STATE/log"
 # 이미 설치된 docker-compose가 WinGet Links에만 있는 상태 재현.
-# PowerShell Join-Path의 백슬래시 경로를 Linux에서도 그대로 흉내 낸다.
-links="${QA_STUB_LOCALAPPDATA:?}/Microsoft\\WinGet\\Links"
+# pwsh의 Join-Path는 Linux에서 백슬래시를 슬래시로 정규화하므로
+# 실제 중첩 디렉터리로 만든다(Windows의 Microsoft\WinGet\Links와 동일 위치).
+links="${QA_STUB_LOCALAPPDATA:?}/Microsoft/WinGet/Links"
 mkdir -p "$links"
 printf '#!/usr/bin/env bash\necho "docker-compose $*" >> "%s/log"\nexit 0\n' "$STATE" > "$links/docker-compose"
 chmod +x "$links/docker-compose"

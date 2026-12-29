@@ -141,7 +141,9 @@ export function TagsManagementPage() {
   // 정렬은 현재 페이지가 아니라 전체 데이터를 기준으로 서버에서 수행한다.
   const serverSort = useMemo(() => {
     const first = sorting[0];
-    return first == null ? null : { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' };
+    return first == null
+      ? null
+      : { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' };
   }, [sorting]);
   const [form, setForm] = useState<Record<string, string>>(
     fields.reduce<Record<string, string>>((acc, field) => {
@@ -165,7 +167,9 @@ export function TagsManagementPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = normalizeApiResponse<readonly Row[]>(await api.list({ ...filters, ...(serverSort ?? {}) }));
+      const res = normalizeApiResponse<readonly Row[]>(
+        await api.list({ ...filters, ...(serverSort ?? {}) }),
+      );
       if (!res.success || res.data == null) {
         setListError('태그 목록을 불러오지 못했습니다.');
         toast({
@@ -181,7 +185,8 @@ export function TagsManagementPage() {
       setListError('태그 목록을 불러오지 못했습니다.');
       toast({
         title: '태그 목록 조회 실패',
-        description: e instanceof Error ? e.message : '네트워크 오류가 발생했습니다.',
+        description:
+          e instanceof Error ? e.message : '네트워크 오류가 발생했습니다.',
         variant: 'destructive',
       });
     } finally {
@@ -205,8 +210,6 @@ export function TagsManagementPage() {
 
   const submit = async () => {
     if (!(editingId == null ? canCreate : canUpdate)) return;
-    const ok = await confirmAction('태그 데이터를 저장하시겠습니까?');
-    if (!ok) return;
     const keyword = (form.keyword ?? '').trim();
     const displayLabel = (form.displayLabel ?? '').trim();
     if (!hasInputValue(keyword) || !hasInputValue(displayLabel)) {
@@ -217,6 +220,8 @@ export function TagsManagementPage() {
       });
       return;
     }
+    const ok = await confirmAction('태그 데이터를 저장하시겠습니까?');
+    if (!ok) return;
     const payload: TagWriteRequest = {
       keyword,
       displayLabel,
@@ -257,7 +262,10 @@ export function TagsManagementPage() {
       return;
     }
     toast({ title: '태그 삭제 완료', variant: 'success' });
-    if (editingId === id) reset();
+    if (editingId === id) {
+      setFormModalOpen(false);
+      reset();
+    }
     await load();
   };
 
@@ -456,7 +464,9 @@ export function TagsManagementPage() {
               <Button
                 type="button"
                 onClick={() => void submit()}
-                disabled={loading || !(editingId == null ? canCreate : canUpdate)}
+                disabled={
+                  loading || !(editingId == null ? canCreate : canUpdate)
+                }
               >
                 <IconSave className="mr-1" />
                 저장
@@ -469,6 +479,12 @@ export function TagsManagementPage() {
               <label key={field.key}>
                 <span className="mb-1 block text-xs font-semibold text-slate-600">
                   {field.label}
+                  {field.required ? (
+                    <span className="text-red-600" aria-hidden="true">
+                      {' '}
+                      *
+                    </span>
+                  ) : null}
                 </span>
                 {field.type === 'checkbox' ? (
                   <Select
@@ -493,7 +509,7 @@ export function TagsManagementPage() {
                     {hasInputValue(form[field.key] ?? '') ? (
                       <button
                         type="button"
-                        className="absolute right-1 top-1/2 z-20 -translate-y-1/2"
+                        className="absolute top-1/2 right-1 z-20 -translate-y-1/2"
                         aria-label={`${field.label} 지우기`}
                         onClick={() =>
                           setForm((p) => ({ ...p, [field.key]: '' }))

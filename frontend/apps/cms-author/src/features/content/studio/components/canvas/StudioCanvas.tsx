@@ -372,8 +372,8 @@ function StudioCanvasPublisherLayout({
               type="button"
               role="switch"
               aria-checked
-              title="랜더링/편집 모드 전환"
-              aria-label="랜더링/편집 모드 전환"
+              title="렌더링/편집 모드 전환"
+              aria-label="렌더링/편집 모드 전환"
               onClick={() => {
                 onTogglePublisherPreview?.();
               }}
@@ -550,8 +550,8 @@ function CanvasHeaderPublisherPreviewSwitch(
       type="button"
       role="switch"
       aria-checked={false}
-      title="랜더링/편집 모드 전환"
-      aria-label="랜더링/편집 모드 전환"
+      title="렌더링/편집 모드 전환"
+      aria-label="렌더링/편집 모드 전환"
       onClick={() => {
         onTogglePublisherPreview?.();
       }}

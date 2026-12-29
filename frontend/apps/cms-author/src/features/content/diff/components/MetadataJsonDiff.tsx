@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode,useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import DiffMatchPatch from 'diff-match-patch';
 
 const DIFF_DELETE = -1;
@@ -42,7 +42,10 @@ function renderLeft(diffs: DiffTuple[]): ReactNode[] {
     if (op === DIFF_EQUAL) out.push(<span key={i}>{text}</span>);
     else if (op === DIFF_DELETE)
       out.push(
-        <mark key={i} className="rounded-sm bg-rose-200/90 px-0.5 text-slate-900">
+        <mark
+          key={i}
+          className="rounded-sm bg-rose-200/90 px-0.5 text-slate-900"
+        >
           {text}
         </mark>,
       );
@@ -58,7 +61,10 @@ function renderRight(diffs: DiffTuple[]): ReactNode[] {
     if (op === DIFF_EQUAL) out.push(<span key={i}>{text}</span>);
     else if (op === DIFF_INSERT)
       out.push(
-        <mark key={i} className="rounded-sm bg-emerald-200/90 px-0.5 text-slate-900">
+        <mark
+          key={i}
+          className="rounded-sm bg-emerald-200/90 px-0.5 text-slate-900"
+        >
           {text}
         </mark>,
       );
@@ -72,10 +78,19 @@ type MetadataJsonDiffProps = Readonly<{
   revisionMetadata: unknown;
 }>;
 
-export function MetadataJsonDiff({ liveMetadata, revisionMetadata }: MetadataJsonDiffProps) {
+export function MetadataJsonDiff({
+  liveMetadata,
+  revisionMetadata,
+}: MetadataJsonDiffProps) {
   const liveJson = useMemo(() => stableStringify(liveMetadata), [liveMetadata]);
-  const revJson = useMemo(() => stableStringify(revisionMetadata), [revisionMetadata]);
-  const diffs = useMemo(() => computeDiffs(liveJson, revJson), [liveJson, revJson]);
+  const revJson = useMemo(
+    () => stableStringify(revisionMetadata),
+    [revisionMetadata],
+  );
+  const diffs = useMemo(
+    () => computeDiffs(liveJson, revJson),
+    [liveJson, revJson],
+  );
 
   const leftNodes = useMemo(() => renderLeft(diffs), [diffs]);
   const rightNodes = useMemo(() => renderRight(diffs), [diffs]);
@@ -83,18 +98,21 @@ export function MetadataJsonDiff({ liveMetadata, revisionMetadata }: MetadataJso
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <section className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/80 p-3">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">LIVE metadata</h3>
-        <pre className="max-h-[min(72vh,44rem)] overflow-auto whitespace-pre-wrap break-words rounded-md border border-slate-200 bg-white p-2 font-mono text-xs leading-relaxed text-slate-800">
+        <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-600 uppercase">
+          발행본 메타정보
+        </h3>
+        <pre className="max-h-[min(72vh,44rem)] overflow-auto rounded-md border border-slate-200 bg-white p-2 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap text-slate-800">
           {leftNodes.length > 0 ? leftNodes : '—'}
         </pre>
       </section>
       <section className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/80 p-3">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">REVISION metadata</h3>
-        <pre className="max-h-[min(72vh,44rem)] overflow-auto whitespace-pre-wrap break-words rounded-md border border-slate-200 bg-white p-2 font-mono text-xs leading-relaxed text-slate-800">
+        <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-600 uppercase">
+          작업 리비전 메타정보
+        </h3>
+        <pre className="max-h-[min(72vh,44rem)] overflow-auto rounded-md border border-slate-200 bg-white p-2 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap text-slate-800">
           {rightNodes.length > 0 ? rightNodes : '—'}
         </pre>
       </section>
     </div>
   );
 }
-

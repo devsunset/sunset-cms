@@ -93,6 +93,17 @@ public interface CommonCodeMapper {
      */
     long countCycleByParentCandidate(@Param("selfId") long selfId, @Param("parentCandidateId") long parentCandidateId);
 
+    long countItemsByGroupId(@Param("groupId") long groupId);
+
+    long countChildItems(@Param("parentId") long parentId);
+
+    /** 사용자·자산·그룹 멤버십/권한 등 다른 데이터가 이 코드를 참조하는 건수. */
+    long countItemReferences(@Param("id") long id);
+
+    int deleteItem(@Param("id") long id);
+
+    int deleteGroup(@Param("id") long id);
+
     List<CommonCodeTreeRow> selectTreeByGroup(
             @Param("groupId") long groupId,
             @Param("includeSystemOnly") boolean includeSystemOnly);

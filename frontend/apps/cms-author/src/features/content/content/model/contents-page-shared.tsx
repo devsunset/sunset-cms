@@ -1,6 +1,10 @@
 import Link from 'next/link';
 
-import { serviceStatusLabel, workflowStatusBadgeClassName, workflowStatusLabel } from '@/features/content/content/lib/content-status';
+import {
+  serviceStatusLabel,
+  workflowStatusBadgeClassName,
+  workflowStatusLabel,
+} from '@/features/content/content/lib/content-status';
 import {
   deployRequestTypeLabel,
   deployRequestTypePillClassName,
@@ -9,29 +13,40 @@ import {
 } from '@/features/content/deploy/lib/deploy-status-display';
 import type { DeployLatestRequestByContentRow } from '@/features/content/deploy/types';
 import type { ContentResponse } from '@/features/content/types/content';
-import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/site-node';
+import type {
+  SiteNode,
+  SiteNodeUpsertRequest,
+} from '@/features/content/types/site-node';
 import { IconSearch } from '@/shared/components/ui-icons';
 import { type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { formatDateTimeDisplay } from '@sunset/ui';
 
-
 export const CONTENT_PAGE_SIZE_OPTIONS = [50, 100, 150, 200, 250] as const;
 export type ContentPageSizeOption = (typeof CONTENT_PAGE_SIZE_OPTIONS)[number];
 export const PAGE_SIZE: ContentPageSizeOption = 50;
 
-export const NODE_ROLE_LABELS: Record<SiteNodeUpsertRequest['nodeRole'], string> = {
+export const NODE_ROLE_LABELS: Record<
+  SiteNodeUpsertRequest['nodeRole'],
+  string
+> = {
   FOLDER: '경로',
   LEAF_CMS: '제작 콘텐츠',
   LEAF_MODULE: '개발 콘텐츠',
 };
 
-const BINDING_TYPE_LABELS: Record<SiteNodeUpsertRequest['bindingType'], string> = {
+const BINDING_TYPE_LABELS: Record<
+  SiteNodeUpsertRequest['bindingType'],
+  string
+> = {
   NONE: '미연결',
   CMS_CONTENT: '콘텐츠 URL (slug-segment)',
   APP_SCREEN: '개발 콘텐츠 정보',
 };
-export const TARGET_NAME_LABEL_BY_NODE_ROLE: Record<SiteNodeUpsertRequest['nodeRole'], string> = {
+export const TARGET_NAME_LABEL_BY_NODE_ROLE: Record<
+  SiteNodeUpsertRequest['nodeRole'],
+  string
+> = {
   FOLDER: '노드명',
   LEAF_CMS: '콘텐츠 제목',
   LEAF_MODULE: '노드명',
@@ -66,7 +81,9 @@ export function allowedBindingTypesByRole(
   }
 }
 
-export function bindingTypeLabel(bindingType: SiteNodeUpsertRequest['bindingType']): string {
+export function bindingTypeLabel(
+  bindingType: SiteNodeUpsertRequest['bindingType'],
+): string {
   switch (bindingType) {
     case 'NONE':
       return BINDING_TYPE_LABELS.NONE;
@@ -79,7 +96,9 @@ export function bindingTypeLabel(bindingType: SiteNodeUpsertRequest['bindingType
   }
 }
 
-export function bindingRefPlaceholder(bindingType: SiteNodeUpsertRequest['bindingType']): string {
+export function bindingRefPlaceholder(
+  bindingType: SiteNodeUpsertRequest['bindingType'],
+): string {
   if (bindingType === 'CMS_CONTENT') {
     return '콘텐츠 slug-segment';
   }
@@ -89,7 +108,9 @@ export function bindingRefPlaceholder(bindingType: SiteNodeUpsertRequest['bindin
   return '';
 }
 
-export function bindingRefHelpText(bindingType: SiteNodeUpsertRequest['bindingType']): string {
+export function bindingRefHelpText(
+  bindingType: SiteNodeUpsertRequest['bindingType'],
+): string {
   if (bindingType === 'APP_SCREEN') {
     return '목록에서 화면 키를 선택합니다. DEFAULT는 해당 노드 URL 하위 제작 콘텐츠 목록을 표시합니다.';
   }
@@ -171,7 +192,9 @@ export function normalizeSlugSegmentInput(raw: string): string {
   return out;
 }
 
-export function normalizeDisplayPath(rawPath: string | null | undefined): string {
+export function normalizeDisplayPath(
+  rawPath: string | null | undefined,
+): string {
   // DB path가 빈 문자열(root)인 경우에도 UI는 '/'로 일관 표기한다.
   const path = (rawPath ?? '').trim();
   if (path.length === 0) {
@@ -210,10 +233,15 @@ export function buildContentColumns(params: {
   /** false면 제목은 스튜디오로 링크하지 않고 읽기 전용 텍스트만 표시(CONTENT UPDATE 없음) */
   canLinkTitleToStudio?: boolean;
   /** 콘텐츠별 최신 발행(또는 취소) 결재 상태 */
-  latestDeployReqByContentId?: ReadonlyMap<number, DeployLatestRequestByContentRow>;
+  latestDeployReqByContentId?: ReadonlyMap<
+    number,
+    DeployLatestRequestByContentRow
+  >;
 }): SystemColumnDef<ContentResponse, unknown>[] {
   // 테이블 컬럼 정의를 분리해 화면/모델 훅 양쪽에서 동일 규칙(상태 배지/액션)을 재사용한다.
-  const hrefForContent = params.getContentEditHref ?? ((id: number) => `/admin/content/contents/studio/${id}`);
+  const hrefForContent =
+    params.getContentEditHref ??
+    ((id: number) => `/admin/content/contents/studio/${id}`);
   const canLinkTitleToStudio = params.canLinkTitleToStudio !== false;
   const siteNodes = params.siteNodes ?? [];
   const siteNodeById = new Map(siteNodes.map((n) => [n.id, n]));
@@ -228,7 +256,9 @@ export function buildContentColumns(params: {
     const directId = row.siteNodeId ?? null;
     const resolvedId =
       directId ??
-      (row.siteNodePath == null ? null : (siteNodeIdByPath.get(row.siteNodePath.trim()) ?? null));
+      (row.siteNodePath == null
+        ? null
+        : (siteNodeIdByPath.get(row.siteNodePath.trim()) ?? null));
     if (resolvedId == null) {
       return null;
     }
@@ -256,23 +286,32 @@ export function buildContentColumns(params: {
       size: 72,
       meta: { align: 'center' },
       cell: ({ row }) => (
-        <span className="block w-full text-center font-mono text-sm tabular-nums text-slate-600">
+        <span className="block w-full text-center font-mono text-sm text-slate-600 tabular-nums">
           {row.original.id}
         </span>
       ),
     },
     {
       id: 'sitePath',
-      accessorFn: (row) => buildSiteNodeNamePath(row) ?? normalizeDisplayPath(row.siteNodePath) ?? '',
+      accessorFn: (row) =>
+        buildSiteNodeNamePath(row) ??
+        normalizeDisplayPath(row.siteNodePath) ??
+        '',
       header: '경로',
       size: 220,
       meta: { align: 'left' },
       cell: ({ row }) => (
         <span
           className="block max-w-[210px] truncate text-sm text-slate-700"
-          title={buildSiteNodeNamePath(row.original) ?? normalizeDisplayPath(row.original.siteNodePath) ?? ''}
+          title={
+            buildSiteNodeNamePath(row.original) ??
+            normalizeDisplayPath(row.original.siteNodePath) ??
+            ''
+          }
         >
-          {buildSiteNodeNamePath(row.original) ?? normalizeDisplayPath(row.original.siteNodePath) ?? '—'}
+          {buildSiteNodeNamePath(row.original) ??
+            normalizeDisplayPath(row.original.siteNodePath) ??
+            '—'}
         </span>
       ),
     },
@@ -290,7 +329,10 @@ export function buildContentColumns(params: {
             {row.original.title}
           </Link>
         ) : (
-          <span className="block max-w-[280px] truncate font-medium text-slate-800" title={row.original.title}>
+          <span
+            className="block max-w-[280px] truncate font-medium text-slate-800"
+            title={row.original.title}
+          >
             {row.original.title}
           </span>
         ),
@@ -305,14 +347,19 @@ export function buildContentColumns(params: {
       size: 90,
       meta: { align: 'center' },
       cell: ({ row }) => {
-        const hit = params.latestDeployReqByContentId?.get(row.original.id) ?? null;
+        const hit =
+          params.latestDeployReqByContentId?.get(row.original.id) ?? null;
         if (!hit?.status) {
           return <span className="text-sm text-slate-400">—</span>;
         }
         const label = deployStatusLabel(hit.status);
         const cls = deployStatusPillClassName(hit.status);
-        const typeLabel = hit.requestType ? deployRequestTypeLabel(hit.requestType) : '';
-        const typeCls = hit.requestType ? deployRequestTypePillClassName(hit.requestType) : '';
+        const typeLabel = hit.requestType
+          ? deployRequestTypeLabel(hit.requestType)
+          : '';
+        const typeCls = hit.requestType
+          ? deployRequestTypePillClassName(hit.requestType)
+          : '';
         return (
           <div className="inline-flex max-w-full items-center justify-center gap-1 whitespace-nowrap">
             {typeLabel.length > 0 ? (
@@ -341,7 +388,8 @@ export function buildContentColumns(params: {
       meta: { align: 'center' },
       cell: ({ row }) => {
         // 발행 상태 배지 + 빠른 미리보기 액션 아이콘(읽기 전용)
-        const serviceStatusCode = row.original.serviceStatus ?? row.original.status ?? '-';
+        const serviceStatusCode =
+          row.original.serviceStatus ?? row.original.status ?? '-';
         const serviceStatus = serviceStatusLabel(serviceStatusCode);
         return (
           <div className="flex w-full justify-center px-0.5">
@@ -359,7 +407,7 @@ export function buildContentColumns(params: {
               <button
                 type="button"
                 aria-label="마스터(저장본) 미리보기"
-                title="마스터(cms_content) 저장본 미리보기"
+                title="발행본 미리보기"
                 className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-500 hover:bg-slate-100 hover:text-slate-700"
                 onClick={() => {
                   params.onLivePreview(row.original);
@@ -379,8 +427,10 @@ export function buildContentColumns(params: {
       size: 176,
       meta: { align: 'center' },
       cell: ({ row }) => (
-        <span className="whitespace-nowrap text-sm tabular-nums text-slate-500">
-          {formatDateTimeDisplay(row.original.updatedAt ?? row.original.createdAt)}
+        <span className="text-sm whitespace-nowrap text-slate-500 tabular-nums">
+          {formatDateTimeDisplay(
+            row.original.updatedAt ?? row.original.createdAt,
+          )}
         </span>
       ),
     },
@@ -391,7 +441,9 @@ export function buildContentColumns(params: {
       size: 150,
       meta: { align: 'center' },
       cell: ({ row }) => (
-        <span className="text-sm text-slate-700">{row.original.serviceStatusActorUsername ?? '—'}</span>
+        <span className="text-sm text-slate-700">
+          {row.original.serviceStatusActorUsername ?? '—'}
+        </span>
       ),
     },
     {
@@ -404,9 +456,12 @@ export function buildContentColumns(params: {
         // 워크플로 상태는 "리비전(workflow_status)"만 표시한다.
         // 리비전이 없는 콘텐츠(예: PUBLISHED 라이브만 존재)는 워크플로가 없으므로 '-'로 표기해 발행 상태와 혼동을 방지한다.
         const workflowStatusCode = row.original.workflowStatus;
-        const workflowStatus = workflowStatusCode ? workflowStatusLabel(workflowStatusCode) : '—';
+        const workflowStatus = workflowStatusCode
+          ? workflowStatusLabel(workflowStatusCode)
+          : '—';
         // 활성 리비전이 없으면 API `/by-slug/.../revision`도 없음 → 미리보기 버튼은 비활성(발행 상태 열의 라이브 미리보기 사용).
-        const canRevisionPreview = workflowStatusCode != null && workflowStatusCode.trim().length > 0;
+        const canRevisionPreview =
+          workflowStatusCode != null && workflowStatusCode.trim().length > 0;
         return (
           <div className="flex w-full justify-center px-0.5">
             <div className="flex w-full max-w-[10.5rem] items-center gap-1.5">
@@ -464,8 +519,10 @@ export function buildContentColumns(params: {
           return <span className="text-sm text-slate-400">—</span>;
         }
         return (
-          <span className="whitespace-nowrap text-sm tabular-nums text-slate-500">
-            {formatDateTimeDisplay(row.original.updatedAt ?? row.original.createdAt)}
+          <span className="text-sm whitespace-nowrap text-slate-500 tabular-nums">
+            {formatDateTimeDisplay(
+              row.original.updatedAt ?? row.original.createdAt,
+            )}
           </span>
         );
       },
@@ -477,7 +534,9 @@ export function buildContentColumns(params: {
       size: 160,
       meta: { align: 'center' },
       cell: ({ row }) => (
-        <span className="text-sm text-slate-700">{row.original.workflowStatusActorUsername ?? '—'}</span>
+        <span className="text-sm text-slate-700">
+          {row.original.workflowStatusActorUsername ?? '—'}
+        </span>
       ),
     },
   ];
@@ -502,7 +561,9 @@ function serviceStatusBadgeClass(status: string): string {
 
 // 상태 라벨/색상은 `deploy-status-display` 공통 유틸을 사용한다.
 
-export function initialNodeForm(parentId: number | null = null): SiteNodeUpsertRequest {
+export function initialNodeForm(
+  parentId: number | null = null,
+): SiteNodeUpsertRequest {
   // 생성 모달 초기 상태: 기본은 제작 콘텐츠(LEAF_CMS)
   return {
     parentId,
@@ -528,13 +589,20 @@ export function nodeStatusBadgeClass(status: string): string {
   }
 }
 
-export function nodeModalTitleByMode(editingNodeId: number | null, isCmsCreateFixedMode: boolean): string {
+export function nodeModalTitleByMode(
+  editingNodeId: number | null,
+  isCmsCreateFixedMode: boolean,
+): string {
   if (editingNodeId != null) return '노드 수정';
   if (isCmsCreateFixedMode) return '콘텐츠 제작 추가';
   return '노드 추가';
 }
 
-type VisibleTreeItem = Readonly<{ node: SiteNode; depth: number; hasChildren: boolean }>;
+type VisibleTreeItem = Readonly<{
+  node: SiteNode;
+  depth: number;
+  hasChildren: boolean;
+}>;
 
 export function buildVisibleTree(
   childrenByParentId: ReadonlyMap<number | null, SiteNode[]>,
@@ -543,9 +611,13 @@ export function buildVisibleTree(
   // 확장(expanded) 상태를 반영한 "보이는 노드" 리스트를 DFS로 생성한다.
   const out: VisibleTreeItem[] = [];
   const walk = (parentId: number | null, depth: number) => {
-    const children = (childrenByParentId.get(parentId) ?? []).filter((n) => isSiteTreeVisibleRole(n.nodeRole));
+    const children = (childrenByParentId.get(parentId) ?? []).filter((n) =>
+      isSiteTreeVisibleRole(n.nodeRole),
+    );
     for (const node of children) {
-      const visibleChildCount = (childrenByParentId.get(node.id) ?? []).filter((n) => isSiteTreeVisibleRole(n.nodeRole)).length;
+      const visibleChildCount = (childrenByParentId.get(node.id) ?? []).filter(
+        (n) => isSiteTreeVisibleRole(n.nodeRole),
+      ).length;
       const hasChildren = visibleChildCount > 0;
       out.push({ node, depth, hasChildren });
       if (hasChildren && expandedNodeIds.has(node.id)) walk(node.id, depth + 1);

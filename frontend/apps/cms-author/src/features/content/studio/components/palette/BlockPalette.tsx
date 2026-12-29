@@ -1,8 +1,27 @@
 'use client';
 
-import { Code2, CreditCard, Download, GalleryHorizontal, LayoutGrid, List, type LucideIcon,Megaphone, Minus, MousePointerClick, Rows3, Search, Table2, Video } from 'lucide-react';
+import {
+  Code2,
+  CreditCard,
+  Download,
+  GalleryHorizontal,
+  LayoutGrid,
+  List,
+  type LucideIcon,
+  Megaphone,
+  Minus,
+  MousePointerClick,
+  Rows3,
+  Search,
+  Table2,
+  Video,
+} from 'lucide-react';
 
-import { IconChevronLeft, IconChevronUp, IconPlus } from '@/shared/components/ui-icons';
+import {
+  IconChevronLeft,
+  IconChevronUp,
+  IconPlus,
+} from '@/shared/components/ui-icons';
 
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { listBlockDefinitions } from '@sunset/cms-blocks';
@@ -12,15 +31,43 @@ type PaletteItemProps = Readonly<{
   type: string;
   label: string;
   description: string;
-  icon: 'heading' | 'quote' | 'richText' | 'layout' | 'image' | 'gallery' | 'video' | 'table' | 'list' | 'cta' | 'card' | 'accordion' | 'tabs' | 'divider' | 'code' | 'file' | 'banner';
+  icon:
+    | 'heading'
+    | 'quote'
+    | 'richText'
+    | 'layout'
+    | 'image'
+    | 'gallery'
+    | 'video'
+    | 'table'
+    | 'list'
+    | 'cta'
+    | 'card'
+    | 'accordion'
+    | 'tabs'
+    | 'divider'
+    | 'code'
+    | 'file'
+    | 'banner';
   onAddBlock: (type: string) => void;
 }>;
 
-const SIMPLE_ICONS: ReadonlyMap<string, LucideIcon> = new Map(Object.entries({
-  gallery: GalleryHorizontal, video: Video, table: Table2, list: List, cta: MousePointerClick,
-  card: CreditCard, accordion: Rows3, tabs: LayoutGrid, divider: Minus, code: Code2,
-  file: Download, banner: Megaphone,
-}));
+const SIMPLE_ICONS: ReadonlyMap<string, LucideIcon> = new Map(
+  Object.entries({
+    gallery: GalleryHorizontal,
+    video: Video,
+    table: Table2,
+    list: List,
+    cta: MousePointerClick,
+    card: CreditCard,
+    accordion: Rows3,
+    tabs: LayoutGrid,
+    divider: Minus,
+    code: Code2,
+    file: Download,
+    banner: Megaphone,
+  }),
+);
 
 function BlockTypeIcon({ icon }: Readonly<{ icon: PaletteItemProps['icon'] }>) {
   const SimpleIcon = SIMPLE_ICONS.get(icon);
@@ -29,7 +76,14 @@ function BlockTypeIcon({ icon }: Readonly<{ icon: PaletteItemProps['icon'] }>) {
   }
   if (icon === 'heading') {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className="h-4 w-4"
+        aria-hidden
+      >
         <path d="M4 6v12" strokeLinecap="round" />
         <path d="M10 6v12" strokeLinecap="round" />
         <path d="M4 12h6" strokeLinecap="round" />
@@ -40,7 +94,14 @@ function BlockTypeIcon({ icon }: Readonly<{ icon: PaletteItemProps['icon'] }>) {
   }
   if (icon === 'quote') {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className="h-4 w-4"
+        aria-hidden
+      >
         <path d="M7 8h10v5a5 5 0 0 1-5 5H9" strokeLinejoin="round" />
         <path d="M7 8v7" strokeLinecap="round" />
         <path d="M7 20v-2" strokeLinecap="round" />
@@ -49,7 +110,14 @@ function BlockTypeIcon({ icon }: Readonly<{ icon: PaletteItemProps['icon'] }>) {
   }
   if (icon === 'layout') {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className="h-4 w-4"
+        aria-hidden
+      >
         <rect x="3" y="4" width="8" height="16" rx="1" />
         <rect x="13" y="4" width="8" height="16" rx="1" />
       </svg>
@@ -57,16 +125,37 @@ function BlockTypeIcon({ icon }: Readonly<{ icon: PaletteItemProps['icon'] }>) {
   }
   if (icon === 'image') {
     return (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className="h-4 w-4"
+        aria-hidden
+      >
         <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
         <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" stroke="none" />
-        <path d="M21 15l-5-5L5 21" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="M21 15l-5-5L5 21"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     );
   }
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden>
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" strokeLinejoin="round" />
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      className="h-4 w-4"
+      aria-hidden
+    >
+      <path
+        d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+        strokeLinejoin="round"
+      />
       <path d="M14 2v6h6" strokeLinejoin="round" />
       <path d="M16 13H8" strokeLinecap="round" />
       <path d="M16 17H8" strokeLinecap="round" />
@@ -75,7 +164,13 @@ function BlockTypeIcon({ icon }: Readonly<{ icon: PaletteItemProps['icon'] }>) {
   );
 }
 
-function PaletteItem({ type, label, description, icon, onAddBlock }: PaletteItemProps) {
+function PaletteItem({
+  type,
+  label,
+  description,
+  icon,
+  onAddBlock,
+}: PaletteItemProps) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: `palette-${type}`,
     data: { source: 'palette', blockType: type },
@@ -83,9 +178,11 @@ function PaletteItem({ type, label, description, icon, onAddBlock }: PaletteItem
   const { setNodeRef: setDroppableNodeRef, isOver } = useDroppable({
     id: `palette-item-${type}`,
   });
-  let stateClass = 'border-slate-200 bg-white shadow-sm hover:border-slate-300 hover:shadow';
+  let stateClass =
+    'border-slate-200 bg-white shadow-sm hover:border-slate-300 hover:shadow';
   if (isDragging) {
-    stateClass = 'scale-[0.99] border-blue-400 bg-blue-50/80 opacity-40 shadow-md ring-2 ring-blue-200/60';
+    stateClass =
+      'scale-[0.99] border-blue-400 bg-blue-50/80 opacity-40 shadow-md ring-2 ring-blue-200/60';
   } else if (isOver) {
     stateClass = 'border-blue-300 bg-blue-50/50 ring-2 ring-blue-100 shadow-sm';
   }
@@ -98,10 +195,10 @@ function PaletteItem({ type, label, description, icon, onAddBlock }: PaletteItem
       className={cn(
         'w-full rounded-lg border px-3 py-2.5 text-left transition-[box-shadow,background-color,border-color]',
         'cursor-grab touch-none select-none active:cursor-grabbing',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/35 focus-visible:ring-offset-2',
+        'focus-visible:ring-2 focus-visible:ring-blue-500/35 focus-visible:ring-offset-2 focus-visible:outline-none',
         stateClass,
       )}
-      {...attributes}
+      {...{ ...attributes, role: undefined, tabIndex: undefined }}
       {...listeners}
     >
       <div className="flex items-start gap-2">
@@ -109,8 +206,13 @@ function PaletteItem({ type, label, description, icon, onAddBlock }: PaletteItem
           <BlockTypeIcon icon={icon} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-slate-900">{label}</span>
-          <span className="mt-0.5 block truncate whitespace-nowrap text-xs text-slate-500" title={description}>
+          <span className="block text-sm font-semibold text-slate-900">
+            {label}
+          </span>
+          <span
+            className="mt-0.5 block truncate text-xs whitespace-nowrap text-slate-500"
+            title={description}
+          >
             {description}
           </span>
         </span>
@@ -151,8 +253,8 @@ function paletteDefMatchesQuery(
     return true;
   }
   return (
-    def.label.toLowerCase().includes(normalizedQuery)
-    || def.description.toLowerCase().includes(normalizedQuery)
+    def.label.toLowerCase().includes(normalizedQuery) ||
+    def.description.toLowerCase().includes(normalizedQuery)
   );
 }
 
@@ -176,7 +278,7 @@ export function BlockPalette({
   return (
     <aside className="min-h-full min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
       <div className="mb-2 flex items-start justify-between gap-2">
-        <h2 className="min-w-0 shrink-0 whitespace-nowrap text-sm font-semibold text-slate-900 [word-break:keep-all]">
+        <h2 className="min-w-0 shrink-0 text-sm font-semibold [word-break:keep-all] whitespace-nowrap text-slate-900">
           컴포넌트
         </h2>
         {onCollapse ? (
@@ -239,4 +341,3 @@ export function BlockPalette({
     </aside>
   );
 }
-

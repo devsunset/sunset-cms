@@ -206,7 +206,7 @@ export function ContentTaxonomyMappingSection(props: Readonly<{ contentId?: numb
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold text-slate-900">콘텐츠 분류</p>
-          <p className="mt-1 text-xs text-slate-600">그룹별 텍사너미를 다중 선택해 콘텐츠를 묶습니다.</p>
+          <p className="mt-1 text-xs text-slate-600">그룹별 택소노미를 다중 선택해 콘텐츠를 묶습니다.</p>
           {groups.length > 0 ? (
             <p className="mt-2 text-xs text-slate-500">
               현재 선택: {totalSelectedCount.toLocaleString('ko-KR')}개
@@ -239,7 +239,7 @@ export function ContentTaxonomyMappingSection(props: Readonly<{ contentId?: numb
 
           <div className="mt-4 space-y-3">
             {groups.length === 0 ? (
-              <p className="text-sm text-slate-500">텍사너미 그룹이 없습니다. 먼저 “콘텐츠 분류 관리”에서 그룹/노드를 생성하세요.</p>
+              <p className="text-sm text-slate-500">택소노미 그룹이 없습니다. 먼저 “콘텐츠 분류 관리”에서 그룹/노드를 생성하세요.</p>
             ) : null}
 
             {groups.map((g, idx) => {

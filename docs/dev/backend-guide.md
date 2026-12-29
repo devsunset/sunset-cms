@@ -1,6 +1,6 @@
 # SUNSET CMS - 백엔드 개발 가이드
 
-> 현행화 기준: 2026-04-29 (main)
+> 현행화 기준: 현재 작업본 코드·의존성 파일. 패키지·계층 규칙의 정본은 `code-guide.md`다.
 >
 > - Controller Swagger(OpenAPI) 어노테이션은 전 모듈 기준 누락 없이 적용 완료되었습니다.
 > - 코드 주석은 클래스 책임 중심으로 전면 보강되어, 신규 참여자가 계층 역할을 빠르게 파악할 수 있습니다.
@@ -12,11 +12,11 @@
 
 | 항목 | 버전 |
 |------|------|
-| **Java** | 21 (Toolchain 강제) |
+| **Java** | 25 (Toolchain 강제) |
 | **Gradle** | 8+ (Wrapper 포함) |
-| **PostgreSQL** | 14+ |
-| **Redis** | 7+ |
-| **Elasticsearch** | 8.17+ |
+| **PostgreSQL** | 17 (compose/CI 기준) |
+| **Redis** | 7.4 (`redis:7-alpine`) |
+| **Elasticsearch** | 9.6.0 |
 
 ### 1.2 프로젝트 빌드
 
@@ -72,8 +72,8 @@ backend/
 ```
 cms-api-author ─┐
 cms-api-publish ┼─▶ cms-infra ─▶ cms-common
-cms-worker ─────┤
-cms-api-interface┘
+cms-worker ─────▶ cms-common (별도 데몬, cms-infra 미탑재)
+cms-api-interface (계약 전용, 현재 엔드포인트 없음)
 ```
 
 > **규칙:** 상위 모듈은 하위 모듈을 참조할 수 없음. cms-common은 어디에도 의존하지 않음.
@@ -84,19 +84,24 @@ cms-api-interface┘
 
 ### 3.1 패키지 구조
 
+패키지는 메뉴별 단수형 한 단어로 통일한다. 정본 규칙은 `code-guide.md` 2장이다.
+
 ```
-com.sunset.cms
-├── controller/        # REST 컨트롤러
-├── service/           # 비즈니스 로직
+com.sunset.cms.author.<메뉴>[/<하위메뉴>]
+├── controller/        # REST 컨트롤러 (매퍼 직접 주입 금지)
+├── service/           # 비즈니스 로직·트랜잭션 경계
 ├── mapper/            # MyBatis 매퍼 인터페이스
-├── dto/               # 요청/응답 DTO
-│   ├── request/
-│   └── response/
-├── config/            # 설정 클래스
-├── filter/            # 서블릿 필터
-├── util/              # 유틸리티
-└── domain/            # 도메인 모델
+└── dto/
+    ├── request/       # HTTP 요청 (검증 어노테이션은 여기에만)
+    ├── response/      # HTTP 응답 (Row 중첩 노출 금지)
+    ├── row/           # 매퍼 조회 행 (API 응답 노출 금지)
+    └── params/        # 내부 전달 파라미터
 ```
+
+공통 코드는 `cms-common`의 `com.sunset.cms.common.*`, 웹·보안 인프라는
+`cms-infra`의 `com.sunset.cms.infra.*`, worker는 별도 데몬으로
+`com.sunset.cms.worker.*`를 쓴다. 옛 복수형 패키지 트리(`assets`, `logs` 등)와
+`dto/query`, `dto/entity`는 제거됐다.
 
 ### 3.2 네이밍 규칙
 
@@ -111,19 +116,16 @@ com.sunset.cms
 | 필터 | `*Filter` | `XssParameterFilter` |
 | 유틸리티 | `*Util` | `AuthUtil` |
 
-### 3.3 Lombok 사용
+### 3.3 DTO와 주입
+
+DTO는 record로 선언하고, Row→Response 변환은 `Response.from(Row)`로 통일한다.
+주입은 `private final` 필드 + `@RequiredArgsConstructor`만 쓴다.
 
 ```java
-@Getter
-@Setter
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class ContentCreateRequest {
-    @NotBlank
-    private String title;
-    private String slug;
-    private Map<String, Object> metadata;
+public record ContentCreateRequest(
+        @NotBlank String title,
+        String slug,
+        Map<String, Object> metadata) {
 }
 ```
 
@@ -776,7 +778,7 @@ class ContentControllerTest {
 | 도메인 | Controller | Service | Mapper/XML |
 |--------|------------|---------|------------|
 | 콘텐츠/리비전/배포 | `cms-api-author/.../content/**` | `.../service/**` | `resources/mapper/**` |
-| 자산(DAM) | `cms-api-author/.../assets/**` | `.../assets/service/**` | `.../assets/mapper/**` |
+| 자산(DAM) | `cms-api-author/.../asset/**` | `.../asset/service/**` | `.../asset/mapper/**` |
 | 사이트 운영(캐시/검색/SEO) | `cms-api-author/.../site/**` + `cms-api-publish/.../search/**` | 각 운영 서비스 | 운영 매퍼/인덱스 서비스 |
 | 시스템(RBAC/코드/계정) | `cms-api-author/.../system/**` | 시스템 서비스 | 시스템 매퍼 |
 | 공개 조회 | `cms-api-publish/.../content/**` | publish service | publish mapper |
@@ -821,7 +823,7 @@ class ContentControllerTest {
 
 ### 18.1 "배포는 됐는데 Publish에 반영이 느림"
 
-- `cms-worker`의 deploy/queue 소비 로그 확인
+- `cms-worker`의 `processing/deploy` 소비 로그 확인
 - Redis 캐시 키(`cms:pub:*`) 무효화 여부 확인
 - 필요 시 관리자 캐시 flush 후, 검색 결과 이슈면 reindex-all 수행
 

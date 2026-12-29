@@ -30,11 +30,11 @@ const createNextConfig = (isDevServer: boolean): NextConfig => ({
       "base-uri 'self'",
       "frame-ancestors 'self'",
       "object-src 'none'",
-      "img-src 'self' data: blob: https:",
+      "img-src 'self' data: blob: https: http://localhost:* http://127.0.0.1:*",
       "style-src 'self' 'unsafe-inline'",
       "font-src 'self' data:",
       "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
-      "connect-src 'self' https:",
+      "connect-src 'self' https: http://localhost:* http://127.0.0.1:*",
     ].join('; ');
 
     const csp = cspReportTo

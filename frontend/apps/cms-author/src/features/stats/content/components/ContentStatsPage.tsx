@@ -584,7 +584,7 @@ export function ContentStatsPage() {
             분류 그룹별 콘텐츠 비중
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            텍사노미 그룹 단위 생성 건수 비중
+            택소노미 그룹 단위 생성 건수 비중
           </p>
           <EchartsPane
             option={taxonomyGroupOption}

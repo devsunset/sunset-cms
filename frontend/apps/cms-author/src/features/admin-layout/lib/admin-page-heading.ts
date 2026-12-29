@@ -138,7 +138,7 @@ const STATIC_HEADINGS_FULL: readonly { href: string; label: string; description:
   },
   {
     href: '/admin/content/types',
-    label: '콘텐츠 템플릿 관리',
+    label: '콘텐츠 유형 관리',
     description: '콘텐츠 템플릿을 관리합니다.',
   },
 ];

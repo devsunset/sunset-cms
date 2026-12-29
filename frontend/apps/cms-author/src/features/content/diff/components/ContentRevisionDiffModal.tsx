@@ -6,7 +6,10 @@ import { getContentDiff } from '@/features/content/content/services/content';
 import { IconSearch } from '@/shared/components/ui-icons';
 import { runWithGlobalLoading } from '@/shared/lib/global-loading-store';
 
-import type { LiveBlockDiffStatus, RevisionBlockDiffStatus } from '../lib/block-diff-status';
+import type {
+  LiveBlockDiffStatus,
+  RevisionBlockDiffStatus,
+} from '../lib/block-diff-status';
 import {
   buildLiveAndRevisionDiffMaps,
   mapRichTextHtmlByBlockId,
@@ -29,7 +32,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function readStringField(target: Record<string, unknown> | undefined, key: string): string | null {
+function readStringField(
+  target: Record<string, unknown> | undefined,
+  key: string,
+): string | null {
   if (target == null) {
     return null;
   }
@@ -91,10 +97,17 @@ function statusLabelRevision(status: RevisionBlockDiffStatus): string | null {
   return '라이브에 없음(추가)';
 }
 
-export function ContentRevisionDiffPanel({ contentId }: ContentRevisionDiffPanelProps) {
+export function ContentRevisionDiffPanel({
+  contentId,
+}: ContentRevisionDiffPanelProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [liveRecord, setLiveRecord] = useState<Record<string, unknown> | null>(null);
-  const [revisionRecord, setRevisionRecord] = useState<Record<string, unknown> | null>(null);
+  const [liveRecord, setLiveRecord] = useState<Record<string, unknown> | null>(
+    null,
+  );
+  const [revisionRecord, setRevisionRecord] = useState<Record<
+    string,
+    unknown
+  > | null>(null);
   const [noRevision, setNoRevision] = useState(false);
   const [tab, setTab] = useState<'structure' | 'metadata'>('structure');
 
@@ -177,7 +190,10 @@ export function ContentRevisionDiffPanel({ contentId }: ContentRevisionDiffPanel
     [liveBlocks, revisionBlocks],
   );
 
-  const richTextHtmlByIdLive = useMemo(() => mapRichTextHtmlByBlockId(liveBlocks), [liveBlocks]);
+  const richTextHtmlByIdLive = useMemo(
+    () => mapRichTextHtmlByBlockId(liveBlocks),
+    [liveBlocks],
+  );
   const richTextHtmlByIdRevision = useMemo(
     () => mapRichTextHtmlByBlockId(revisionBlocks),
     [revisionBlocks],
@@ -190,7 +206,10 @@ export function ContentRevisionDiffPanel({ contentId }: ContentRevisionDiffPanel
       return (
         <div className={liveWrapClass(status)}>
           {label != null && (
-            <p className="mb-1 text-[11px] font-medium text-slate-600" data-diff-label>
+            <p
+              className="mb-1 text-[11px] font-medium text-slate-600"
+              data-diff-label
+            >
               {label}
             </p>
           )}
@@ -218,7 +237,10 @@ export function ContentRevisionDiffPanel({ contentId }: ContentRevisionDiffPanel
       return (
         <div className={revisionWrapClass(status)}>
           {label != null && (
-            <p className="mb-1 text-[11px] font-medium text-slate-600" data-diff-label>
+            <p
+              className="mb-1 text-[11px] font-medium text-slate-600"
+              data-diff-label
+            >
               {label}
             </p>
           )}
@@ -243,28 +265,28 @@ export function ContentRevisionDiffPanel({ contentId }: ContentRevisionDiffPanel
     <div className="space-y-3">
       <div className="-mx-2 border-b border-slate-200 px-2">
         <nav className="flex items-center gap-6" aria-label="Diff tabs">
-        <button
-          type="button"
-          className={
-            tab === 'structure'
-              ? 'border-b-2 border-slate-900 pb-2 text-sm font-semibold text-slate-900'
-              : 'border-b-2 border-transparent pb-2 text-sm font-medium text-slate-600 hover:text-slate-900'
-          }
-          onClick={() => setTab('structure')}
-        >
-          structure
-        </button>
-        <button
-          type="button"
-          className={
-            tab === 'metadata'
-              ? 'border-b-2 border-slate-900 pb-2 text-sm font-semibold text-slate-900'
-              : 'border-b-2 border-transparent pb-2 text-sm font-medium text-slate-600 hover:text-slate-900'
-          }
-          onClick={() => setTab('metadata')}
-        >
-          metadata
-        </button>
+          <button
+            type="button"
+            className={
+              tab === 'structure'
+                ? 'border-b-2 border-slate-900 pb-2 text-sm font-semibold text-slate-900'
+                : 'border-b-2 border-transparent pb-2 text-sm font-medium text-slate-600 hover:text-slate-900'
+            }
+            onClick={() => setTab('structure')}
+          >
+            구조
+          </button>
+          <button
+            type="button"
+            className={
+              tab === 'metadata'
+                ? 'border-b-2 border-slate-900 pb-2 text-sm font-semibold text-slate-900'
+                : 'border-b-2 border-transparent pb-2 text-sm font-medium text-slate-600 hover:text-slate-900'
+            }
+            onClick={() => setTab('metadata')}
+          >
+            메타정보
+          </button>
         </nav>
       </div>
 
@@ -281,21 +303,29 @@ export function ContentRevisionDiffPanel({ contentId }: ContentRevisionDiffPanel
       )}
 
       {tab === 'metadata' ? (
-        <MetadataJsonDiff liveMetadata={liveMeta?.metadata ?? null} revisionMetadata={revMeta?.metadata ?? null} />
+        <MetadataJsonDiff
+          liveMetadata={liveMeta?.metadata ?? null}
+          revisionMetadata={revMeta?.metadata ?? null}
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           <section className="relative min-w-0 rounded-lg border border-slate-200 bg-slate-50/80 p-3">
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">LIVE (Master)</h3>
+            <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-600 uppercase">
+              발행본
+            </h3>
             <button
               type="button"
-              className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"
-              title="라이브(마스터) 미리보기 새 창 열기"
-              aria-label="라이브(마스터) 미리보기 열기"
+              className="absolute top-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50"
+              title="발행본 미리보기 새 창 열기"
+              aria-label="발행본 미리보기 열기"
               onClick={() => {
                 if (contentIdInvalid) {
                   return;
                 }
-                openPreviewWindow(`/admin/content/contents/preview/live-master/${contentId}`, `content-live-master-preview-${contentId}`);
+                openPreviewWindow(
+                  `/admin/content/contents/preview/live-master/${contentId}`,
+                  `content-live-master-preview-${contentId}`,
+                );
               }}
             >
               <IconSearch className="h-4 w-4" />
@@ -303,25 +333,43 @@ export function ContentRevisionDiffPanel({ contentId }: ContentRevisionDiffPanel
             <dl className="mb-3 space-y-1 text-sm">
               <div>
                 <dt className="text-xs text-slate-500">제목</dt>
-                <dd className={titleChanged ? 'rounded bg-amber-100/80 px-1 font-medium text-slate-900' : 'text-slate-900'}>
+                <dd
+                  className={
+                    titleChanged
+                      ? 'rounded bg-amber-100/80 px-1 font-medium text-slate-900'
+                      : 'text-slate-900'
+                  }
+                >
                   {liveTitle ?? '—'}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-slate-500">슬러그</dt>
-                <dd className={slugChanged ? 'rounded bg-amber-100/80 px-1 font-medium text-slate-900' : 'text-slate-900'}>
+                <dd
+                  className={
+                    slugChanged
+                      ? 'rounded bg-amber-100/80 px-1 font-medium text-slate-900'
+                      : 'text-slate-900'
+                  }
+                >
                   {liveSlug ?? '—'}
                 </dd>
               </div>
             </dl>
-            <ClientContentBlockRenderer blocks={liveBlocks} sanitizeHtml={sanitizeRichTextHtml} wrapBlock={wrapLive} />
+            <ClientContentBlockRenderer
+              blocks={liveBlocks}
+              sanitizeHtml={sanitizeRichTextHtml}
+              wrapBlock={wrapLive}
+            />
           </section>
 
           <section className="relative min-w-0 rounded-lg border border-slate-200 bg-slate-50/80 p-3">
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-600">ACTIVE REVISION</h3>
+            <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-600 uppercase">
+              작업 리비전
+            </h3>
             <button
               type="button"
-              className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="absolute top-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
               title="활성 리비전 미리보기 새 창 열기"
               aria-label="활성 리비전 미리보기 열기"
               disabled={noRevision || contentIdInvalid}
@@ -340,19 +388,33 @@ export function ContentRevisionDiffPanel({ contentId }: ContentRevisionDiffPanel
             <dl className="mb-3 space-y-1 text-sm">
               <div>
                 <dt className="text-xs text-slate-500">제목</dt>
-                <dd className={titleChanged ? 'rounded bg-amber-100/80 px-1 font-medium text-slate-900' : 'text-slate-900'}>
+                <dd
+                  className={
+                    titleChanged
+                      ? 'rounded bg-amber-100/80 px-1 font-medium text-slate-900'
+                      : 'text-slate-900'
+                  }
+                >
                   {revTitle ?? '—'}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-slate-500">슬러그</dt>
-                <dd className={slugChanged ? 'rounded bg-amber-100/80 px-1 font-medium text-slate-900' : 'text-slate-900'}>
+                <dd
+                  className={
+                    slugChanged
+                      ? 'rounded bg-amber-100/80 px-1 font-medium text-slate-900'
+                      : 'text-slate-900'
+                  }
+                >
                   {revSlug ?? '—'}
                 </dd>
               </div>
             </dl>
             {noRevision ? (
-              <p className="text-sm text-slate-500">표시할 리비전 본문이 없습니다.</p>
+              <p className="text-sm text-slate-500">
+                표시할 리비전 본문이 없습니다.
+              </p>
             ) : (
               <ClientContentBlockRenderer
                 blocks={revisionBlocks}

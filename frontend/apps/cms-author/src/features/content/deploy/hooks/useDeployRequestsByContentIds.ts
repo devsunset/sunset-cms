@@ -5,7 +5,10 @@ import type { DeployLatestRequestByContentRow } from '@/features/content/deploy/
 
 import { useQuery } from '@tanstack/react-query';
 
-export function useDeployRequestsByContentIds(contentIds: readonly number[], enabled: boolean) {
+export function useDeployRequestsByContentIds(
+  contentIds: readonly number[],
+  enabled: boolean,
+) {
   return useQuery({
     queryKey: ['deploy-request-by-content', contentIds],
     queryFn: async () => {
@@ -16,6 +19,15 @@ export function useDeployRequestsByContentIds(contentIds: readonly number[], ena
       return (res.data ?? []) as DeployLatestRequestByContentRow[];
     },
     enabled: enabled && contentIds.length > 0,
+    // 결재 진행 중에는 승인 완료가 화면 상태(저장/삭제/발행신청 버튼)에 바로 반영되도록 주기 조회한다.
+    refetchInterval: (query) => {
+      const rows = query.state.data ?? [];
+      const inProgress = rows.some((r) =>
+        ['SUBMITTED', 'IN_REVIEW', 'PROCESSING'].includes(
+          (r.status ?? '').trim().toUpperCase(),
+        ),
+      );
+      return inProgress ? 5_000 : false;
+    },
   });
 }
-

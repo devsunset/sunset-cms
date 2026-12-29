@@ -42,6 +42,8 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
   valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: CMS_STORAGE_TYPE } }
 - name: STORAGE_CLOUD_ENDPOINT
   valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: STORAGE_CLOUD_ENDPOINT } }
+- name: STORAGE_CLOUD_PUBLIC_ENDPOINT
+  valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: STORAGE_CLOUD_PUBLIC_ENDPOINT } }
 - name: STORAGE_CLOUD_BUCKET
   valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" . }}-config, key: STORAGE_CLOUD_BUCKET } }
 - name: CORS_ALLOWED_ORIGINS

@@ -2,13 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSession } from 'next-auth/react';
 
 import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
 import {
   canPermission,
   useRbacSession,
 } from '@/features/system/rbac/hooks/useRbacSession';
-import { useAdminDepartmentOptions } from '@/features/system/user/hooks/useAdminUserDetail';
+import {
+  useAdminDepartmentOptions,
+  useDeleteAdminUser,
+} from '@/features/system/user/hooks/useAdminUserDetail';
 import { useAdminUsers } from '@/features/system/user/hooks/useAdminUsers';
 import {
   buildUserExportBody,
@@ -34,12 +38,14 @@ import {
 } from '@/shared/components/ListPaging';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
+import { useToast } from '@/shared/components/toast/ToastProvider';
 import {
   IconDownload,
   IconDownloadArchive,
   IconPlus,
 } from '@/shared/components/ui-icons';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
+import { confirmAction } from '@/shared/lib/confirm-action';
 import {
   exportReasonDialogTitle,
   runExportPost,
@@ -69,6 +75,11 @@ export function UsersPage() {
   const canExport = canPermission(session, 'USER_ADMIN', 'EXPORT_EXCEL');
   const canCreate = canPermission(session, 'USER_ADMIN', 'CREATE');
   const canRead = canPermission(session, 'USER_ADMIN', 'READ');
+  const canDelete = canPermission(session, 'USER_ADMIN', 'DELETE');
+  const { data: authSession } = useSession();
+  const currentUserId = authSession?.user?.id ?? undefined;
+  const { push: toast } = useToast();
+  const deleteUserMutation = useDeleteAdminUser();
   const setActions = useSystemAdminHeaderSetActions();
 
   const getRowId = useCallback((row: AdminUserRow) => row.userId, []);
@@ -141,10 +152,54 @@ export function UsersPage() {
   const total = listData?.total ?? 0;
   const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) || 1 : 1;
 
+  const onDeleteUser = useCallback(
+    (row: AdminUserRow) => {
+      void (async () => {
+        const ok = await confirmAction(
+          `사용자를 삭제(탈퇴 처리)하시겠습니까?\n대상: ${row.userId}\n작성 이력은 보존되고 로그인은 차단됩니다.`,
+        );
+        if (!ok) return;
+        try {
+          await deleteUserMutation.mutateAsync(row.userId);
+          toast({ title: '사용자를 삭제했습니다.', variant: 'success' });
+          await refetch();
+        } catch (err) {
+          toast({
+            title: '사용자 삭제 실패',
+            description:
+              err instanceof Error ? err.message : '요청에 실패했습니다.',
+            variant: 'destructive',
+          });
+        }
+      })();
+    },
+    [deleteUserMutation, refetch, toast],
+  );
+
   const userColumns = useMemo(
     () =>
-      buildUsersAdminColumns({ canOpenDetail: canRead, total, page, pageSize }),
-    [canRead, total, page, pageSize],
+      buildUsersAdminColumns({
+        canOpenDetail: canRead,
+        onDeleteUser: canDelete ? onDeleteUser : undefined,
+        currentUserId,
+        deletingUserId: deleteUserMutation.isPending
+          ? (deleteUserMutation.variables ?? null)
+          : null,
+        total,
+        page,
+        pageSize,
+      }),
+    [
+      canRead,
+      canDelete,
+      onDeleteUser,
+      currentUserId,
+      deleteUserMutation.isPending,
+      deleteUserMutation.variables,
+      total,
+      page,
+      pageSize,
+    ],
   );
 
   useEffect(() => {
@@ -191,7 +246,11 @@ export function UsersPage() {
   // 직접 URL 접근 시에도 메뉴 숨김과 같은 기준으로 거부 화면을 보여준다.
   // (기존에는 검색 UI와 함께 "목록을 불러오지 못했습니다"만 떠서 권한 문제인지 알 수 없었다.)
   if (!canRead) {
-    return <p className="text-sm text-slate-600">이 페이지에 접근할 권한이 없습니다.</p>;
+    return (
+      <p className="text-sm text-slate-600">
+        이 페이지에 접근할 권한이 없습니다.
+      </p>
+    );
   }
 
   return (

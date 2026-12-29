@@ -1,6 +1,9 @@
 'use client';
 
-import type { CommonCodeGroupRow, CommonCodeItemRow } from '@/features/system/code/types';
+import type {
+  CommonCodeGroupRow,
+  CommonCodeItemRow,
+} from '@/features/system/code/types';
 import type { SearchResult } from '@/shared/types/search-result';
 
 import { apiFetchJson } from '@sunset/api-common';
@@ -15,7 +18,8 @@ export type GroupListParams = Readonly<{
 
 function buildGroupListQs(params: GroupListParams): string {
   const sp = new URLSearchParams();
-  if (params.enabled !== undefined) sp.set('enabled', params.enabled ? 'true' : 'false');
+  if (params.enabled !== undefined)
+    sp.set('enabled', params.enabled ? 'true' : 'false');
   const st = params.searchText?.trim() ?? '';
   if (st.length > 0) sp.set('searchText', st);
   sp.set('page', String(params.page ?? 0));
@@ -32,8 +36,11 @@ export function useCommonCodeGroups(
   return useQuery({
     queryKey: ['admin-common-code-groups', qs],
     queryFn: async () => {
-      const r = await apiFetchJson<SearchResult<CommonCodeGroupRow>>(`/api/admin/system/code/groups${qs}`);
-      if (!r.success || r.data == null) throw new Error(r.message ?? '그룹 목록을 불러오지 못했습니다.');
+      const r = await apiFetchJson<SearchResult<CommonCodeGroupRow>>(
+        `/api/admin/system/code/groups${qs}`,
+      );
+      if (!r.success || r.data == null)
+        throw new Error(r.message ?? '그룹 목록을 불러오지 못했습니다.');
       return r.data;
     },
     enabled: queryOptions?.enabled ?? true,
@@ -44,15 +51,20 @@ export function useReorderCommonCodeGroups() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (orderedIds: number[]) => {
-      const json = await apiFetchJson<null>('/api/admin/system/code/groups/reorder', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderedIds }),
-      });
-      if (!json.success) throw new Error(json.message ?? '요청에 실패했습니다.');
+      const json = await apiFetchJson<null>(
+        '/api/admin/system/code/groups/reorder',
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderedIds }),
+        },
+      );
+      if (!json.success)
+        throw new Error(json.message ?? '요청에 실패했습니다.');
     },
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin-common-code-groups'] }),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: ['admin-common-code-groups'] }),
   });
 }
 
@@ -60,33 +72,49 @@ export function useCreateCommonCodeGroup() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: Record<string, unknown>) => {
-      const json = await apiFetchJson<CommonCodeGroupRow>('/api/admin/system/code/groups', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!json.success || json.data == null) throw new Error(json.message ?? '요청에 실패했습니다.');
+      const json = await apiFetchJson<CommonCodeGroupRow>(
+        '/api/admin/system/code/groups',
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+      );
+      if (!json.success || json.data == null)
+        throw new Error(json.message ?? '요청에 실패했습니다.');
       return json.data;
     },
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin-common-code-groups'] }),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: ['admin-common-code-groups'] }),
   });
 }
 
 export function usePatchCommonCodeGroup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, body }: { id: number; body: Record<string, unknown> }) => {
-      const json = await apiFetchJson<CommonCodeGroupRow>(`/api/admin/system/code/groups/${id}`, {
-        method: 'PATCH',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!json.success || json.data == null) throw new Error(json.message ?? '요청에 실패했습니다.');
+    mutationFn: async ({
+      id,
+      body,
+    }: {
+      id: number;
+      body: Record<string, unknown>;
+    }) => {
+      const json = await apiFetchJson<CommonCodeGroupRow>(
+        `/api/admin/system/code/groups/${id}`,
+        {
+          method: 'PATCH',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+      );
+      if (!json.success || json.data == null)
+        throw new Error(json.message ?? '요청에 실패했습니다.');
       return json.data;
     },
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin-common-code-groups'] }),
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: ['admin-common-code-groups'] }),
   });
 }
 
@@ -98,13 +126,18 @@ export type ItemListParams = Readonly<{
 
 function buildItemListQs(params: ItemListParams): string {
   const sp = new URLSearchParams();
-  if (params.parentId !== undefined && params.parentId !== null) sp.set('parentId', String(params.parentId));
-  if (params.enabled !== undefined) sp.set('enabled', params.enabled ? 'true' : 'false');
+  if (params.parentId !== undefined && params.parentId !== null)
+    sp.set('parentId', String(params.parentId));
+  if (params.enabled !== undefined)
+    sp.set('enabled', params.enabled ? 'true' : 'false');
   const qs = sp.toString();
   return qs.length > 0 ? `?${qs}` : '';
 }
 
-export function useCommonCodeItems(params: ItemListParams, queryOptions?: Readonly<{ enabled?: boolean }>) {
+export function useCommonCodeItems(
+  params: ItemListParams,
+  queryOptions?: Readonly<{ enabled?: boolean }>,
+) {
   const qs = buildItemListQs(params);
   return useQuery({
     queryKey: ['admin-common-code-items', params.groupId, qs],
@@ -112,7 +145,8 @@ export function useCommonCodeItems(params: ItemListParams, queryOptions?: Readon
       const r = await apiFetchJson<CommonCodeItemRow[]>(
         `/api/admin/system/code/groups/${params.groupId}/items${qs}`,
       );
-      if (!r.success || r.data == null) throw new Error(r.message ?? '코드 목록을 불러오지 못했습니다.');
+      if (!r.success || r.data == null)
+        throw new Error(r.message ?? '코드 목록을 불러오지 못했습니다.');
       return r.data;
     },
     enabled: queryOptions?.enabled ?? true,
@@ -122,20 +156,35 @@ export function useCommonCodeItems(params: ItemListParams, queryOptions?: Readon
 export function useReorderCommonCodeItems() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ groupId, parentId, orderedIds }: { groupId: number; parentId: number | null; orderedIds: number[] }) => {
+    mutationFn: async ({
+      groupId,
+      parentId,
+      orderedIds,
+    }: {
+      groupId: number;
+      parentId: number | null;
+      orderedIds: number[];
+    }) => {
       const sp = new URLSearchParams();
       if (parentId != null) sp.set('parentId', String(parentId));
       const qs = sp.toString();
       const suffix = qs.length > 0 ? `?${qs}` : '';
-      const json = await apiFetchJson<null>(`/api/admin/system/code/groups/${groupId}/items/reorder${suffix}`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderedIds }),
-      });
-      if (!json.success) throw new Error(json.message ?? '요청에 실패했습니다.');
+      const json = await apiFetchJson<null>(
+        `/api/admin/system/code/groups/${groupId}/items/reorder${suffix}`,
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderedIds }),
+        },
+      );
+      if (!json.success)
+        throw new Error(json.message ?? '요청에 실패했습니다.');
     },
-    onSuccess: (_d, vars) => void qc.invalidateQueries({ queryKey: ['admin-common-code-items', vars.groupId] }),
+    onSuccess: (_d, vars) =>
+      void qc.invalidateQueries({
+        queryKey: ['admin-common-code-items', vars.groupId],
+      }),
   });
 }
 
@@ -143,18 +192,24 @@ export function useCreateCommonCodeItem() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: Record<string, unknown>) => {
-      const json = await apiFetchJson<CommonCodeItemRow>('/api/admin/system/code/items', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!json.success || json.data == null) throw new Error(json.message ?? '요청에 실패했습니다.');
+      const json = await apiFetchJson<CommonCodeItemRow>(
+        '/api/admin/system/code/items',
+        {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+      );
+      if (!json.success || json.data == null)
+        throw new Error(json.message ?? '요청에 실패했습니다.');
       return json.data;
     },
     onSuccess: (_d, vars) => {
       const groupId = Number(vars.groupId);
-      void qc.invalidateQueries({ queryKey: ['admin-common-code-items', groupId] });
+      void qc.invalidateQueries({
+        queryKey: ['admin-common-code-items', groupId],
+      });
     },
   });
 }
@@ -162,19 +217,71 @@ export function useCreateCommonCodeItem() {
 export function usePatchCommonCodeItem() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, body }: { id: number; body: Record<string, unknown> }) => {
-      const json = await apiFetchJson<CommonCodeItemRow>(`/api/admin/system/code/items/${id}`, {
-        method: 'PATCH',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!json.success || json.data == null) throw new Error(json.message ?? '요청에 실패했습니다.');
+    mutationFn: async ({
+      id,
+      body,
+    }: {
+      id: number;
+      body: Record<string, unknown>;
+    }) => {
+      const json = await apiFetchJson<CommonCodeItemRow>(
+        `/api/admin/system/code/items/${id}`,
+        {
+          method: 'PATCH',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        },
+      );
+      if (!json.success || json.data == null)
+        throw new Error(json.message ?? '요청에 실패했습니다.');
       return json.data;
     },
     onSuccess: (data) => {
-      void qc.invalidateQueries({ queryKey: ['admin-common-code-items', data.groupId] });
+      void qc.invalidateQueries({
+        queryKey: ['admin-common-code-items', data.groupId],
+      });
     },
   });
 }
 
+export function useDeleteCommonCodeGroup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const json = await apiFetchJson<null>(
+        `/api/admin/system/code/groups/${id}`,
+        {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        },
+      );
+      if (!json.success)
+        throw new Error(json.message ?? '요청에 실패했습니다.');
+    },
+    onSuccess: () =>
+      void qc.invalidateQueries({ queryKey: ['admin-common-code-groups'] }),
+  });
+}
+
+export function useDeleteCommonCodeItem() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id }: { id: number; groupId: number | null }) => {
+      const json = await apiFetchJson<null>(
+        `/api/admin/system/code/items/${id}`,
+        {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        },
+      );
+      if (!json.success)
+        throw new Error(json.message ?? '요청에 실패했습니다.');
+    },
+    onSuccess: (_d, vars) => {
+      void qc.invalidateQueries({
+        queryKey: ['admin-common-code-items', vars.groupId],
+      });
+    },
+  });
+}

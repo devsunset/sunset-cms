@@ -110,6 +110,7 @@ storage:
   type: ${CMS_STORAGE_TYPE:cloud}
   cloud:
     endpoint: ${STORAGE_CLOUD_ENDPOINT:http://localhost:9000}
+    public-endpoint: ${STORAGE_CLOUD_PUBLIC_ENDPOINT:}
     access-key: ${STORAGE_CLOUD_ACCESS_KEY}
     secret-key: ${STORAGE_CLOUD_SECRET_KEY}
     bucket: ${STORAGE_CLOUD_BUCKET:cms-files}

@@ -87,6 +87,8 @@ class AdminMenuPermissionAnnotationTest {
         assertThat(perms).containsEntry("updateItem", "@perm.has('COMMON_CODE','UPDATE')");
         assertThat(perms).containsEntry("reorderItems", "@perm.has('COMMON_CODE','UPDATE')");
         assertThat(perms).containsEntry("tree", "@perm.has('COMMON_CODE','READ')");
+        assertThat(perms).containsEntry("deleteGroup", "@perm.has('COMMON_CODE','DELETE')");
+        assertThat(perms).containsEntry("deleteItem", "@perm.has('COMMON_CODE','DELETE')");
         assertThat(perms.values()).allMatch(v -> v.contains("'COMMON_CODE'"));
         assertThat(perms.values()).noneMatch(v -> v.contains("RBAC_ADMIN") || v.contains("isSuperAdmin"));
     }

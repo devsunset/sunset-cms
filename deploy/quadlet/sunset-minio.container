@@ -7,8 +7,10 @@ Requires=sunset-network.service
 ContainerName=sunset-minio
 Image=docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z
 Network=sunset.network
+PublishPort=127.0.0.1:9000:9000
 PublishPort=127.0.0.1:9001:9001
 Exec=server /data --console-address :9001
+Environment=MINIO_API_CORS_ALLOW_ORIGIN=http://localhost:3001,http://127.0.0.1:3001,http://localhost:3000,http://127.0.0.1:3000
 Secret=sunset-minio-user,type=env,target=MINIO_ROOT_USER
 Secret=sunset-minio-password,type=env,target=MINIO_ROOT_PASSWORD
 Volume=sunset-minio-data.volume:/data

@@ -8,6 +8,7 @@ import com.sunset.cms.author.system.user.dto.response.AdminUserListItemResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionResponse;
 import com.sunset.cms.author.auth.service.AdminPasswordResetService;
+import com.sunset.cms.author.system.user.service.AdminUserDeleteService;
 import com.sunset.cms.author.system.user.service.AdminUserService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.common.dto.response.SearchResult;
@@ -21,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,6 +49,7 @@ import java.util.List;
 public class AdminUserController {
 
     private final AdminUserService adminUserService;
+    private final AdminUserDeleteService adminUserDeleteService;
     private final AdminPasswordResetService adminPasswordResetService;
 
     @Operation(summary = "역할 선택 목록", description = "사용자 편집 시 역할 드롭다운 (USER_ADMIN·READ)")
@@ -105,6 +108,17 @@ public class AdminUserController {
             @Valid @RequestBody AdminUserPatchRequest body,
             @AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(ApiResponse.ok(adminUserService.patch(userId, body, principal)));
+    }
+
+    @Operation(
+            summary = "사용자 삭제(탈퇴 처리)",
+            description = "참조 이력을 보존하기 위해 계정 상태를 WITHDRAWN으로 바꾸고 유효기간을 종료한다. 본인·마지막 활성 최고 관리자는 삭제 불가.")
+    @DeleteMapping("/{userId}")
+    @PreAuthorize("@perm.has('USER_ADMIN','DELETE')")
+    public ResponseEntity<ApiResponse<Void>> delete(
+            @PathVariable String userId, @AuthenticationPrincipal UserPrincipal principal) {
+        adminUserDeleteService.delete(userId, principal);
+        return ResponseEntity.ok(ApiResponse.ok());
     }
 
     @Operation(summary = "사용자 목록", description = "cms_user 기준 페이징·필터 조회 (USER_ADMIN·READ)")

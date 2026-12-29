@@ -51,7 +51,10 @@ export type ImageBlockData = Readonly<{
 
 export type { SimpleBlockData } from './blocks/simple/definitions';
 
-export type SerializedBlock<TType extends string = string, TData = unknown> = Readonly<{
+export type SerializedBlock<
+  TType extends string = string,
+  TData = unknown,
+> = Readonly<{
   id: string;
   type: TType;
   data: TData;
@@ -72,11 +75,31 @@ export type BlockEditorProps<TData> = Readonly<{
 
 export type BlockComponentLoader<TProps> = () => Promise<ComponentType<TProps>>;
 
-export type BlockDefinition<TType extends string = string, TData = unknown> = Readonly<{
+export type BlockDefinition<
+  TType extends string = string,
+  TData = unknown,
+> = Readonly<{
   type: TType;
   label: string;
   description: string;
-  icon: 'heading' | 'quote' | 'richText' | 'layout' | 'image' | 'gallery' | 'video' | 'table' | 'list' | 'cta' | 'card' | 'accordion' | 'tabs' | 'divider' | 'code' | 'file' | 'banner';
+  icon:
+    | 'heading'
+    | 'quote'
+    | 'richText'
+    | 'layout'
+    | 'image'
+    | 'gallery'
+    | 'video'
+    | 'table'
+    | 'list'
+    | 'cta'
+    | 'card'
+    | 'accordion'
+    | 'tabs'
+    | 'divider'
+    | 'code'
+    | 'file'
+    | 'banner';
   defaultData: () => TData;
   parseData: (input: unknown) => TData;
   /**
@@ -86,7 +109,8 @@ export type BlockDefinition<TType extends string = string, TData = unknown> = Re
   summarize?: (block: SerializedBlock<TType, TData>) => string;
   /** 스튜디오 블록 설정 모달 폭(앱에서 타입 하드코딩을 없애기 위한 메타) */
   editorModalSize?: 'md' | 'lg';
+  /** 설정 모달 확인 가능 여부. 오류 문구를 반환하면 확인 버튼이 비활성화된다. */
+  validateData?: (data: TData) => string | null;
   loadView: BlockComponentLoader<BlockViewProps<TData>>;
   loadEditor: BlockComponentLoader<BlockEditorProps<TData>>;
 }>;
-

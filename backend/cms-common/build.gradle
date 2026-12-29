@@ -15,5 +15,5 @@ dependencies {
     api 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
     api 'org.postgresql:postgresql'
     compileOnly 'jakarta.servlet:jakarta.servlet-api'
-    compileOnly 'org.springframework.security:spring-security-core'
+    api 'org.springframework.security:spring-security-core' // GlobalExceptionHandler가 AccessDeniedException을 참조한다(worker 포함 전 소비자 런타임 필요)
 }

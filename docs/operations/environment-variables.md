@@ -31,7 +31,8 @@
 | `CMS_STORAGE_TYPE` | 아니오 | `cloud`(기본, MinIO/S3) 또는 `server`(로컬 디스크). 바꿀 때는 author·publish·worker 전부에 동일 설정 |
 | `CMS_FLYWAY_BASELINE_ON_MIGRATE` | 아니오 | 비어 있지 않은 DB의 베이스라인 허용 여부, 기본 `false`(최초 등록 기준선 방식, `database-migration.md`) |
 | `CMS_FLYWAY_BASELINE_VERSION` | 아니오 | 베이스라인 버전, 기본 `1` |
-| `STORAGE_CLOUD_ENDPOINT` | prod 필수 | S3 호환 엔드포인트 (MinIO 등) |
+| `STORAGE_CLOUD_ENDPOINT` | prod 필수 | 서버가 접속하는 S3 호환 엔드포인트 (MinIO 등, 내부 호스트명 가능) |
+| `STORAGE_CLOUD_PUBLIC_ENDPOINT` | 아니오 | 브라우저가 직접 접속하는 presigned URL 전용 엔드포인트. 내부 엔드포인트를 브라우저가 해석할 수 없을 때 필수이며, 비우면 `STORAGE_CLOUD_ENDPOINT`를 쓴다. compose 기본값은 `http://localhost:9000` |
 | `STORAGE_CLOUD_ACCESS_KEY` | 필수 | 스토리지 액세스 키 |
 | `STORAGE_CLOUD_SECRET_KEY` | 필수 | 스토리지 시크릿 키 |
 | `STORAGE_CLOUD_BUCKET` | 아니오 | 기본 `cms-files` |
@@ -80,6 +81,7 @@
 | `CMS_STORAGE_SIGNED_URL_SECRET` | 필수 | 로컬 디스크 스토리지 서명 URL HMAC 키 |
 | `CMS_BOOTSTRAP_ADMIN_USERID` | 아니오 | 최초 관리자 ID, 기본 `admin` |
 | `CMS_BOOTSTRAP_ADMIN_PASSWORD` | 신규 설치 시 필수 | 최초 관리자 비밀번호(12자 이상). 생성 후 환경에서 제거 |
+| `CMS_BOOTSTRAP_ADMIN_EMAIL` | 아니오 | 최초 관리자 이메일. 주면 계정 생성 시 함께 등록 |
 
 ## 인프라 (compose/Podman)
 

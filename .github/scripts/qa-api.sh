@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 8단계 QA: 백엔드 엔드포인트 전수 검증 (docs/qa/api-audit.md 참조).
+# 8단계 QA: 백엔드 엔드포인트 전수 검증 (docs/qa/archive/api-audit.md 참조).
 #
 # 전제: CI integration 잡에서 qa-e2e.sh core 다음에 실행된다.
 #   author(8081)/publish(8082)/worker(8093) 기동, PostgreSQL/Redis 가동, ES 없음.

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -11,15 +11,22 @@ import {
   sanitizePhoneInput,
   sanitizeUserIdInput,
 } from '@/features/system/request/lib/public-account-request-schema';
-import type { AdminDepartmentOption, AdminGroupOption, AdminUserRoleOption } from '@/features/system/user/types';
+import type {
+  AdminDepartmentOption,
+  AdminGroupOption,
+  AdminUserRoleOption,
+} from '@/features/system/user/types';
 import { FieldLabel } from '@/shared/components/field-label';
-import { DatetimeLocalField, FILTER_CONTROL_CLASS } from '@/shared/components/FilterControls';
+import {
+  DatetimeLocalField,
+  FILTER_CONTROL_CLASS,
+} from '@/shared/components/FilterControls';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { apiFetchJson } from '@sunset/api-common';
-import { Button, cn,Input, PageTitle, Select } from '@sunset/ui';
+import { Button, cn, Input, PageTitle, Select } from '@sunset/ui';
 import { useQuery } from '@tanstack/react-query';
 
 /** Input과 동일한 토큰·포커스 링 (textarea 기본 테두리 불일치 방지) */
@@ -49,18 +56,30 @@ function defaultValidUntilLocal(): string {
 export function RequestAccountPage() {
   const { push: toast } = useToast();
   const router = useRouter();
+  const [submitPhase, setSubmitPhase] = useState<
+    'idle' | 'confirming' | 'sending'
+  >('idle');
 
   const rolesQuery = useQuery({
     queryKey: ['public-account-request-meta-roles'],
-    queryFn: () => apiFetchJson<AdminUserRoleOption[]>('/api/public/account-requests/meta/roles'),
+    queryFn: () =>
+      apiFetchJson<AdminUserRoleOption[]>(
+        '/api/public/account-requests/meta/roles',
+      ),
   });
   const deptQuery = useQuery({
     queryKey: ['public-account-request-meta-departments'],
-    queryFn: () => apiFetchJson<AdminDepartmentOption[]>('/api/public/account-requests/meta/departments'),
+    queryFn: () =>
+      apiFetchJson<AdminDepartmentOption[]>(
+        '/api/public/account-requests/meta/departments',
+      ),
   });
   const groupsQuery = useQuery({
     queryKey: ['public-account-request-meta-tenant-groups'],
-    queryFn: () => apiFetchJson<AdminGroupOption[]>('/api/public/account-requests/meta/tenant-groups'),
+    queryFn: () =>
+      apiFetchJson<AdminGroupOption[]>(
+        '/api/public/account-requests/meta/tenant-groups',
+      ),
   });
 
   const form = useForm<PublicAccountRequestFormValues>({
@@ -92,23 +111,31 @@ export function RequestAccountPage() {
 
   const toggleGroup = (groupId: number, checked: boolean) => {
     const prev = form.getValues('groupIds');
-    const nextIds = checked ? [...prev, groupId] : prev.filter((id) => id !== groupId);
+    const nextIds = checked
+      ? [...prev, groupId]
+      : prev.filter((id) => id !== groupId);
     const dedup = Array.from(new Set(nextIds));
     let nextDefault = form.getValues('defaultGroupId');
     if (nextDefault == null || !dedup.includes(nextDefault)) {
       nextDefault = dedup.length > 0 ? dedup[0] : null;
     }
-    form.setValue('groupIds', dedup, { shouldValidate: true, shouldDirty: true });
+    form.setValue('groupIds', dedup, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
     form.setValue('defaultGroupId', nextDefault, { shouldValidate: true });
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
+    setSubmitPhase('confirming');
     const ok = await confirmAction(
       '계정 신청을 제출하시겠습니까?\n입력하신 정보로 관리자 검토가 진행됩니다.',
     );
     if (!ok) {
+      setSubmitPhase('idle');
       return;
     }
+    setSubmitPhase('sending');
     const payload: Record<string, unknown> = {
       requestedUserid: values.requestedUserid.trim(),
       username: values.username.trim(),
@@ -135,19 +162,27 @@ export function RequestAccountPage() {
       }
     }
     try {
-      const json = await apiFetchJson<{ id: number }>('/api/public/account-requests', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      const json = await apiFetchJson<{ id: number }>(
+        '/api/public/account-requests',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        },
+      );
       if (!json.success) {
-        toast({ title: json.message ?? '신청에 실패했습니다.', variant: 'destructive' });
+        toast({
+          title: json.message ?? '신청에 실패했습니다.',
+          variant: 'destructive',
+        });
         return;
       }
       toast({ title: '신청이 접수되었습니다.', variant: 'success' });
       router.push('/login');
     } catch {
       toast({ title: '신청 중 오류가 발생했습니다.', variant: 'destructive' });
+    } finally {
+      setSubmitPhase('idle');
     }
   });
 
@@ -190,7 +225,11 @@ export function RequestAccountPage() {
               noValidate
             >
               <div className="space-y-1 sm:min-w-0">
-                <FieldLabel htmlFor="ra-userid" required className="text-sm font-medium text-slate-700">
+                <FieldLabel
+                  htmlFor="ra-userid"
+                  required
+                  className="text-sm font-medium text-slate-700"
+                >
                   사용자ID
                 </FieldLabel>
                 <Input
@@ -201,19 +240,29 @@ export function RequestAccountPage() {
                   className={inputCompactClass}
                   {...form.register('requestedUserid', {
                     onChange: (e) => {
-                      form.setValue('requestedUserid', sanitizeUserIdInput(e.target.value), {
-                        shouldValidate: true,
-                        shouldDirty: true,
-                      });
+                      form.setValue(
+                        'requestedUserid',
+                        sanitizeUserIdInput(e.target.value),
+                        {
+                          shouldValidate: true,
+                          shouldDirty: true,
+                        },
+                      );
                     },
                   })}
                 />
                 {form.formState.errors.requestedUserid ? (
-                  <p className="text-xs text-red-600">{form.formState.errors.requestedUserid.message}</p>
+                  <p className="text-xs text-red-600">
+                    {form.formState.errors.requestedUserid.message}
+                  </p>
                 ) : null}
               </div>
               <div className="space-y-1 sm:min-w-0">
-                <FieldLabel htmlFor="ra-username" required className="text-sm font-medium text-slate-700">
+                <FieldLabel
+                  htmlFor="ra-username"
+                  required
+                  className="text-sm font-medium text-slate-700"
+                >
                   사용자명
                 </FieldLabel>
                 <Input
@@ -223,11 +272,21 @@ export function RequestAccountPage() {
                   {...form.register('username')}
                 />
                 {form.formState.errors.username ? (
-                  <p className="text-xs text-red-600">{form.formState.errors.username.message}</p>
-                ) : null}
+                  <p className="text-xs text-red-600">
+                    {form.formState.errors.username.message}
+                  </p>
+                ) : (
+                  <p className="text-xs text-slate-500">
+                    글자, 숫자, 공백, . _ &apos; - 만 사용할 수 있습니다.
+                  </p>
+                )}
               </div>
               <div className="space-y-1 sm:min-w-0">
-                <FieldLabel htmlFor="ra-email" required className="text-sm font-medium text-slate-700">
+                <FieldLabel
+                  htmlFor="ra-email"
+                  required
+                  className="text-sm font-medium text-slate-700"
+                >
                   이메일
                 </FieldLabel>
                 <Input
@@ -240,11 +299,17 @@ export function RequestAccountPage() {
                   {...form.register('email')}
                 />
                 {form.formState.errors.email ? (
-                  <p className="text-xs text-red-600">{form.formState.errors.email.message}</p>
+                  <p className="text-xs text-red-600">
+                    {form.formState.errors.email.message}
+                  </p>
                 ) : null}
               </div>
               <div className="space-y-1 sm:min-w-0">
-                <FieldLabel htmlFor="ra-phone" required className="text-sm font-medium text-slate-700">
+                <FieldLabel
+                  htmlFor="ra-phone"
+                  required
+                  className="text-sm font-medium text-slate-700"
+                >
                   전화번호
                 </FieldLabel>
                 <Input
@@ -257,20 +322,30 @@ export function RequestAccountPage() {
                   className={inputCompactClass}
                   {...form.register('phone', {
                     onChange: (e) => {
-                      form.setValue('phone', sanitizePhoneInput(e.target.value), {
-                        shouldValidate: true,
-                        shouldDirty: true,
-                      });
+                      form.setValue(
+                        'phone',
+                        sanitizePhoneInput(e.target.value),
+                        {
+                          shouldValidate: true,
+                          shouldDirty: true,
+                        },
+                      );
                     },
                   })}
                 />
                 {form.formState.errors.phone ? (
-                  <p className="text-xs text-red-600">{form.formState.errors.phone.message}</p>
+                  <p className="text-xs text-red-600">
+                    {form.formState.errors.phone.message}
+                  </p>
                 ) : null}
               </div>
 
               <div className="space-y-1 sm:min-w-0">
-                <FieldLabel htmlFor="ra-role" required className="text-sm font-medium text-slate-700">
+                <FieldLabel
+                  htmlFor="ra-role"
+                  required
+                  className="text-sm font-medium text-slate-700"
+                >
                   역할
                 </FieldLabel>
                 <Select
@@ -287,15 +362,24 @@ export function RequestAccountPage() {
                   ))}
                 </Select>
                 {rolesQuery.isError ? (
-                  <p className="text-xs text-amber-700">역할 목록을 불러오지 못했습니다. 새로고침 후 다시 시도하세요.</p>
+                  <p className="text-xs text-amber-700">
+                    역할 목록을 불러오지 못했습니다. 새로고침 후 다시
+                    시도하세요.
+                  </p>
                 ) : null}
                 {form.formState.errors.roleId ? (
-                  <p className="text-xs text-red-600">{form.formState.errors.roleId.message}</p>
+                  <p className="text-xs text-red-600">
+                    {form.formState.errors.roleId.message}
+                  </p>
                 ) : null}
               </div>
 
               <div className="space-y-1 sm:min-w-0">
-                <FieldLabel htmlFor="ra-dept" required={false} className="text-sm font-medium text-slate-700">
+                <FieldLabel
+                  htmlFor="ra-dept"
+                  required={false}
+                  className="text-sm font-medium text-slate-700"
+                >
                   부서
                 </FieldLabel>
                 <Select
@@ -313,20 +397,29 @@ export function RequestAccountPage() {
                 </Select>
               </div>
 
-              <div className="space-y-2 sm:col-span-2 rounded-lg border border-slate-200 p-3">
-                <p className="pl-[1.125rem] text-sm font-medium text-slate-700">그룹 멤버십</p>
-                <p className="pl-[1.125rem] text-xs text-slate-500">복수 선택 가능, 기본 그룹 1개를 지정합니다.</p>
+              <div className="space-y-2 rounded-lg border border-slate-200 p-3 sm:col-span-2">
+                <p className="pl-[1.125rem] text-sm font-medium text-slate-700">
+                  그룹 멤버십
+                </p>
+                <p className="pl-[1.125rem] text-xs text-slate-500">
+                  복수 선택 가능, 기본 그룹 1개를 지정합니다.
+                </p>
                 <div className="space-y-2">
                   {(tenantGroups ?? []).map((g) => {
                     const checked = groupIds.includes(g.id);
                     return (
-                      <label key={g.id} className="flex items-center gap-2 text-sm">
+                      <label
+                        key={g.id}
+                        className="flex items-center gap-2 text-sm"
+                      >
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={(e) => toggleGroup(g.id, e.target.checked)}
                         />
-                        <span className="font-mono text-xs text-slate-500">{g.code}</span>
+                        <span className="font-mono text-xs text-slate-500">
+                          {g.code}
+                        </span>
                         <span>{g.name}</span>
                         {checked ? (
                           <input
@@ -334,16 +427,24 @@ export function RequestAccountPage() {
                             name="default-group-request"
                             className="ml-3"
                             checked={defaultGroupId === g.id}
-                            onChange={() => form.setValue('defaultGroupId', g.id, { shouldValidate: true })}
+                            onChange={() =>
+                              form.setValue('defaultGroupId', g.id, {
+                                shouldValidate: true,
+                              })
+                            }
                           />
                         ) : null}
-                        {checked ? <span className="text-xs text-slate-500">기본</span> : null}
+                        {checked ? (
+                          <span className="text-xs text-slate-500">기본</span>
+                        ) : null}
                       </label>
                     );
                   })}
                 </div>
                 {form.formState.errors.defaultGroupId ? (
-                  <p className="text-xs text-red-600">{form.formState.errors.defaultGroupId.message}</p>
+                  <p className="text-xs text-red-600">
+                    {form.formState.errors.defaultGroupId.message}
+                  </p>
                 ) : null}
               </div>
 
@@ -351,7 +452,9 @@ export function RequestAccountPage() {
                 <DatetimeLocalField
                   label="계정 유효 시작"
                   value={form.watch('validFrom') ?? ''}
-                  onChange={(v) => form.setValue('validFrom', v, { shouldValidate: true })}
+                  onChange={(v) =>
+                    form.setValue('validFrom', v, { shouldValidate: true })
+                  }
                   timePreset="start"
                   required
                   showClear={false}
@@ -362,7 +465,8 @@ export function RequestAccountPage() {
                   label="계정 유효 종료"
                   value={form.watch('validUntil') ?? ''}
                   onChange={(v) => {
-                    const next = v.trim().length > 0 ? v : defaultValidUntilLocal();
+                    const next =
+                      v.trim().length > 0 ? v : defaultValidUntilLocal();
                     form.setValue('validUntil', next, { shouldValidate: true });
                   }}
                   timePreset="end"
@@ -373,17 +477,26 @@ export function RequestAccountPage() {
                 />
               </div>
               {form.formState.errors.validFrom?.message ? (
-                <p className="text-xs text-red-600 sm:col-span-2">{form.formState.errors.validFrom.message}</p>
+                <p className="text-xs text-red-600 sm:col-span-2">
+                  {form.formState.errors.validFrom.message}
+                </p>
               ) : null}
               {form.formState.errors.validUntil?.message ? (
-                <p className="text-xs text-red-600 sm:col-span-2">{form.formState.errors.validUntil.message}</p>
+                <p className="text-xs text-red-600 sm:col-span-2">
+                  {form.formState.errors.validUntil.message}
+                </p>
               ) : null}
               <p className="text-xs text-slate-500 sm:col-span-2">
-                기본값은 시작·현재 시각, 종료·9999-12-31(무기한에 가깝게)입니다. 필요 시 조정하세요.
+                기본값은 시작·현재 시각, 종료·9999-12-31(무기한에 가깝게)입니다.
+                필요 시 조정하세요.
               </p>
 
               <div className="space-y-1 sm:col-span-2">
-                <FieldLabel htmlFor="ra-reason" required className="text-sm font-medium text-slate-700">
+                <FieldLabel
+                  htmlFor="ra-reason"
+                  required
+                  className="text-sm font-medium text-slate-700"
+                >
                   신청 사유
                 </FieldLabel>
                 <textarea
@@ -396,22 +509,30 @@ export function RequestAccountPage() {
                   spellCheck
                   {...form.register('reason', {
                     onChange: (e) => {
-                      const v = e.target.value.replaceAll(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
-                      form.setValue('reason', v, { shouldValidate: true, shouldDirty: true });
+                      const v = e.target.value.replaceAll(
+                        /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,
+                        '',
+                      );
+                      form.setValue('reason', v, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
                     },
                   })}
                 />
                 {form.formState.errors.reason ? (
-                  <p className="text-xs text-red-600">{form.formState.errors.reason.message}</p>
+                  <p className="text-xs text-red-600">
+                    {form.formState.errors.reason.message}
+                  </p>
                 ) : null}
               </div>
               <div className="pt-0.5 sm:col-span-2">
                 <Button
                   type="submit"
                   className="h-10 w-full rounded-lg bg-gradient-to-r from-sky-600 to-indigo-600 text-sm font-semibold text-white shadow-md shadow-sky-900/15 transition hover:from-sky-500 hover:to-indigo-500"
-                  disabled={form.formState.isSubmitting}
+                  disabled={submitPhase !== 'idle'}
                 >
-                  {form.formState.isSubmitting ? '전송 중…' : '신청하기'}
+                  {submitPhase === 'sending' ? '전송 중…' : '신청하기'}
                 </Button>
               </div>
             </form>
@@ -423,7 +544,10 @@ export function RequestAccountPage() {
                 size="sm"
                 className="h-10 w-full rounded-lg border-slate-300/90 bg-slate-50/80 px-5 text-xs text-slate-700 shadow-sm hover:bg-slate-100"
               >
-                <Link href="/login" className="inline-flex items-center justify-center gap-1.5 no-underline">
+                <Link
+                  href="/login"
+                  className="inline-flex items-center justify-center gap-1.5 no-underline"
+                >
                   로그인으로 돌아가기
                 </Link>
               </Button>

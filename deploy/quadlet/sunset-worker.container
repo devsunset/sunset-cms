@@ -19,6 +19,7 @@ Environment=ELASTICSEARCH_SCHEME=http
 Environment=ELASTICSEARCH_USERNAME=elastic
 Environment=CMS_STORAGE_TYPE=cloud
 Environment=STORAGE_CLOUD_ENDPOINT=http://sunset-minio:9000
+Environment=STORAGE_CLOUD_PUBLIC_ENDPOINT=http://localhost:9000
 Environment=STORAGE_CLOUD_BUCKET=cms-files
 Secret=sunset-postgres-password,type=env,target=SPRING_DATASOURCE_PASSWORD
 Secret=sunset-redis-password,type=env,target=SPRING_DATA_REDIS_PASSWORD

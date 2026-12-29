@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { AdminUserRow } from '@/features/system/user/types';
 import { TableCellText } from '@/shared/components/TableCellText';
 import { TruncateExpandCell } from '@/shared/components/TruncateExpandCell';
+import { IconTrash } from '@/shared/components/ui-icons';
 import { descendingListNo } from '@/shared/lib/pagination';
 import {
   maskEmailForDisplay,
@@ -13,10 +14,12 @@ import {
   codeLabel,
   codeLabelIfKnown,
 } from '@/shared/lib/status-labels';
-import { type SystemCellContext,type SystemColumnDef } from '@/shared/lib/system-table';
+import {
+  type SystemCellContext,
+  type SystemColumnDef,
+} from '@/shared/lib/system-table';
 
-import { formatDateTimeDisplay } from '@sunset/ui';
-
+import { Button, formatDateTimeDisplay } from '@sunset/ui';
 
 function fmtIso(s: string | null | undefined): string {
   return formatDateTimeDisplay(s);
@@ -39,7 +42,9 @@ function statusClass(status: string): string {
   }
 }
 
-function UserCellUsername(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>) {
+function UserCellUsername(
+  ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>,
+) {
   const row = ctx.row.original;
   const canOpenDetail =
     (ctx.column.columnDef.meta as { canOpenDetail?: boolean } | undefined)
@@ -57,7 +62,9 @@ function UserCellUsername(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>
   );
 }
 
-function UserCellEmail(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>) {
+function UserCellEmail(
+  ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>,
+) {
   return (
     <TruncateExpandCell text={maskEmailForDisplay(ctx.row.original.email)} />
   );
@@ -69,7 +76,7 @@ function UserCellAccountStatus(
   const status = ctx.row.original.accountStatus;
   return (
     <span
-      className={`inline-flex min-w-0 max-w-full items-center gap-1.5 truncate rounded-full px-2 py-0.5 text-[11px] font-medium ${statusClass(status)}`}
+      className={`inline-flex max-w-full min-w-0 items-center gap-1.5 truncate rounded-full px-2 py-0.5 text-[11px] font-medium ${statusClass(status)}`}
       title={codeDescription(status)}
     >
       <span
@@ -81,55 +88,65 @@ function UserCellAccountStatus(
   );
 }
 
-function UserCellLastLogin(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>) {
+function UserCellLastLogin(
+  ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>,
+) {
   const t = fmtIso(ctx.row.original.lastLoginAt);
   return (
     <span
-      className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600"
+      className="block max-w-full min-w-0 truncate whitespace-nowrap text-slate-600"
       title={t === '—' ? undefined : t}
     >
       {t}
     </span>
   );
 }
-function UserCellValidFrom(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>) {
+function UserCellValidFrom(
+  ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>,
+) {
   const t = fmtIso(ctx.row.original.validFrom);
   return (
     <span
-      className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600"
+      className="block max-w-full min-w-0 truncate whitespace-nowrap text-slate-600"
       title={t === '—' ? undefined : t}
     >
       {t}
     </span>
   );
 }
-function UserCellValidUntil(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>) {
+function UserCellValidUntil(
+  ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>,
+) {
   const t = fmtIso(ctx.row.original.validUntil);
   return (
     <span
-      className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600"
+      className="block max-w-full min-w-0 truncate whitespace-nowrap text-slate-600"
       title={t === '—' ? undefined : t}
     >
       {t}
     </span>
   );
 }
-function UserCellCreatedAt(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>) {
+function UserCellCreatedAt(
+  ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>,
+) {
   const t = fmtIso(ctx.row.original.createdAt);
   return (
     <span
-      className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600"
+      className="block max-w-full min-w-0 truncate whitespace-nowrap text-slate-600"
       title={t === '—' ? undefined : t}
     >
       {t}
     </span>
   );
 }
-function UserCellUpdatedAt(ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>) {
+function UserCellUpdatedAt(
+  ctx: Readonly<SystemCellContext<AdminUserRow, unknown>>,
+) {
   const t = fmtIso(ctx.row.original.updatedAt);
   return (
     <span
-      className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600"
+      className="block max-w-full min-w-0 truncate whitespace-nowrap text-slate-600"
       title={t === '—' ? undefined : t}
     >
       {t}
@@ -139,6 +156,10 @@ function UserCellUpdatedAt(ctx: Readonly<SystemCellContext<AdminUserRow, unknown
 
 type UsersAdminColumnsOptions = Readonly<{
   canOpenDetail: boolean;
+  /** 삭제(탈퇴 처리) 버튼. 없으면 관리 열을 표시하지 않는다. */
+  onDeleteUser?: (row: AdminUserRow) => void;
+  currentUserId?: string;
+  deletingUserId?: string | null;
   /** No 내림차순 계산용 (총건수·페이지). 없으면 서버 listNo 사용 */
   total?: number;
   page?: number;
@@ -147,11 +168,14 @@ type UsersAdminColumnsOptions = Readonly<{
 
 export function buildUsersAdminColumns({
   canOpenDetail,
+  onDeleteUser,
+  currentUserId,
+  deletingUserId,
   total,
   page,
   pageSize,
 }: UsersAdminColumnsOptions): SystemColumnDef<AdminUserRow>[] {
-  return [
+  const columns: SystemColumnDef<AdminUserRow>[] = [
     {
       id: 'no',
       header: 'No',
@@ -261,4 +285,33 @@ export function buildUsersAdminColumns({
       cell: UserCellUpdatedAt,
     },
   ];
+  if (onDeleteUser) {
+    columns.push({
+      id: 'actions',
+      header: '관리',
+      size: 96,
+      meta: { align: 'center' as const },
+      cell: (ctx) => {
+        const row = ctx.row.original;
+        if (row.accountStatus === 'WITHDRAWN') {
+          return <span className="text-xs text-slate-500">탈퇴됨</span>;
+        }
+        const isSelf = currentUserId != null && row.userId === currentUserId;
+        return (
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            disabled={isSelf || deletingUserId === row.userId}
+            title={isSelf ? '본인 계정은 삭제할 수 없습니다.' : undefined}
+            onClick={() => onDeleteUser(row)}
+          >
+            <IconTrash />
+            삭제
+          </Button>
+        );
+      },
+    });
+  }
+  return columns;
 }

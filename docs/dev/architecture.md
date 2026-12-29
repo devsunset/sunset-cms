@@ -1,8 +1,8 @@
 # SUNSET CMS - 시스템 아키텍처 문서
 
-> 현행화 기준: 2026-04-29 (main)
+> 현행화 기준: 현재 작업본 코드·의존성 파일
 >
-> - 백엔드 Controller는 Author 44개, Publish 7개, Interface 0개(총 51개, 2026-12-28 재실측) 기준입니다.
+> - 백엔드 Controller는 Author 46개, Publish 7개, Interface 0개(총 53개) 기준입니다.
 > - Controller 전역 Swagger(OpenAPI) 어노테이션 정비가 완료된 상태입니다.
 > - 공개 콘텐츠 캐시(`cms:pub:*`) 및 검색 재색인 운영 경로는 본 문서의 12, 13장을 최신으로 유지합니다.
 
@@ -69,8 +69,8 @@ SUNSET CMS는 엔터프라이즈급 콘텐츠 관리 시스템으로, **백엔�
 ```
 cms-api-author  ──┐
 cms-api-publish ──┼──▶ cms-infra ──▶ cms-common
-cms-worker      ──┤
-cms-api-interface─┘
+cms-worker      ───▶ cms-common (별도 데몬, cms-infra 미탑재)
+cms-api-interface   (계약 전용, 현재 엔드포인트 없음)
 ```
 
 ### 3.2 각 모듈 역할
@@ -79,9 +79,9 @@ cms-api-interface─┘
 |------|------|------|
 | **cms-common** | 공유 DTO, 예외, 유틸리티 | `ApiResponse<T>`, `BusinessException`, `ErrorCode` |
 | **cms-infra** | 인프라 설정 (보안, DB, 캐시, 검색, 감사) | Spring Security, MyBatis, Redis, Elasticsearch |
-| **cms-api-author** | 관리자용 REST API (CRUD + 워크플로) | 44개 컨트롤러, 인증 필수 |
+| **cms-api-author** | 관리자용 REST API (CRUD + 워크플로) | 46개 컨트롤러, 인증 필수 |
 | **cms-api-publish** | 공개용 읽기 전용 API | 콘텐츠 조회, 검색, 자산 다운로드 |
-| **cms-api-interface** | 외부 연동 API | B2B, 웹훅, 서드파티 연동 |
+| **cms-api-interface** | 외부 연동 계약 자리 | 현재 엔드포인트 없음. 인증 방식 결정 전 추가 금지 |
 | **cms-worker** | 백그라운드 작업 | Quartz 스케줄러, 배포/히트집계/메일 |
 
 ---
@@ -116,37 +116,37 @@ frontend/packages/
 | 카테고리 | 기술 |
 |----------|------|
 | **언어/런타임** | Java 25 (Toolchain 강제) |
-| **프레임워크** | Spring Boot 4.2.1, Spring Security 7.2+ |
-| **데이터 접근** | MyBatis 3.0.4 (JPA 미사용) |
-| **데이터베이스** | PostgreSQL (JSONB, Array 활용) |
+| **프레임워크** | Spring Boot 4.2.1, Spring Security는 Boot BOM 관리 |
+| **데이터 접근** | MyBatis Spring Boot Starter 4.1.0 (JPA 미사용) |
+| **데이터베이스** | PostgreSQL 17 (JSONB, Array 활용) |
 | **검색 엔진** | Elasticsearch 9.6.0 |
-| **캐시/세션** | Redis (Spring Cache + Spring Session) |
+| **캐시/세션** | Redis 7.4 (Spring Cache + Spring Session) |
 | **스케줄링** | Quartz (PostgreSQL 잡 스토어) |
-| **API 문서** | SpringDoc OpenAPI 3.0 (Swagger UI) |
+| **API 문서** | springdoc-openapi 3.3.1 (Swagger UI) |
 | **파일 저장** | S3 / Local 추상화 |
 | **이미지 처리** | ImageIO + WebP4J |
-| **엑셀 내보내기** | Apache POI 5.2.5 |
-| **로깅** | Logback + Logstash Encoder (JSON 구조화) |
+| **엑셀 내보내기** | Apache POI 6.0.1 |
+| **로깅** | Logback + logstash-logback-encoder 9.0 (JSON 구조화) |
 | **암호화** | Jasypt (YAML 비밀 암호화), BCrypt + Pepper |
 
 ### 5.2 프론트엔드
 
 | 카테고리 | 기술 |
 |----------|------|
-| **프레임워크** | Next.js 15.5.15 (App Router), React 18.3.1 |
-| **언어** | TypeScript 5.6.3 (strict mode) |
+| **프레임워크** | Next.js 16.5.3 (App Router), React 19.3.1 |
+| **언어** | TypeScript 6.0.2 (strict mode) |
 | **상태 관리** | TanStack React Query 5.x, Zustand 5.x |
-| **인증** | NextAuth.js 5.0.0-beta.25 (Credential) |
-| **폼** | React Hook Form 7.53 + Zod 3.23 |
-| **에디터** | Lexical 0.33, BlockNote 0.29 |
-| **테이블** | TanStack React Table 8.20 |
+| **인증** | NextAuth 5.0.0-beta.32 (Credentials, 정확히 고정) |
+| **폼** | React Hook Form 7.94 + Zod 4.6 |
+| **에디터** | Lexical 0.54 |
+| **테이블** | TanStack React Table 9.3 |
 | **UI 컴포넌트** | Radix UI + CVA (class-variance-authority) |
-| **아이콘** | Lucide React 0.454 |
-| **스타일링** | Tailwind CSS 3.4 + CSS Variables (HSL) |
+| **아이콘** | Lucide React 1.96 |
+| **스타일링** | Tailwind CSS 4.3 + CSS Variables |
 | **드래그앤드롭** | @atlaskit/pragmatic-drag-and-drop, @dnd-kit |
-| **차트** | ECharts 5.6 |
-| **E2E 테스트** | Playwright 1.50.1 |
-| **린트** | ESLint 9.14 + Prettier 3.8 |
+| **차트** | ECharts 6.1 |
+| **E2E 테스트** | Playwright 1.66.1 |
+| **린트** | ESLint 10.17 + Prettier 3.10 |
 
 ---
 

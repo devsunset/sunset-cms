@@ -54,7 +54,7 @@
 |---|---|---|
 | `STATS:READ` | 통계 3종, 콘텐츠별 조회수 | 전 역할 |
 | `CONTENT_TEMPLATE` R/C/U/D | 콘텐츠 템플릿 | EDITOR/AUTHOR 전체, REVIEWER READ·UPDATE, VIEWER READ, SUPER_ADMIN 전체 |
-| `COMMON_CODE` R/C/U | 공통코드 | SUPER_ADMIN만 기본, 위임 가능 |
+| `COMMON_CODE` R/C/U/D | 공통코드 | SUPER_ADMIN만 기본, 위임 가능 |
 | `SITE_POST`, `SITE_POPUP`, `SITE_BANNER`, `SITE_AUTHOR` R/C/U/D | 게시물·팝업·배너·작성자 | EDITOR 전체, AUTHOR R/C/U, REVIEWER/VIEWER READ, SUPER_ADMIN 전체 |
 | `TAXONOMY` R/C/U/D | 태그 | EDITOR 전체, AUTHOR R/C/U, SUPER_ADMIN 전체 |
 | `INBOX_TEMPLATE` R/C/U/D, `EXPORT_EXCEL` | 인박스 템플릿·내보내기 | SUPER_ADMIN 전체, EDITOR R/C/U/D. 내보내기는 EDITOR 기본 시드 없음 |
@@ -74,6 +74,6 @@
   `CONTENT_TEMPLATE:READ or CONTENT:READ`를 허용한다(자산 분류 OR 패턴과 동일).
 - 사용자 부서 메타 조회: 본인 프로필 화면 소비자 때문에 인증 사용자에게 부서명 목록만 반환한다.
 
-Flyway V9가 기존 DB의 메뉴 `resource_code`, 기본 시드, 영향 메뉴 15개의 access/action 매트릭스를
-새 코드 기준으로 재계산한다. V1은 체크섬 검증 때문에 수정하지 않으며, 신규 설치도 V1부터 V9까지
-순차 적용되어 같은 최종 상태가 된다. 코드가 바뀌지 않은 메뉴의 관리자 조정값은 건드리지 않는다.
+DB는 최초 등록 기준선(`V1__initial_baseline.sql`) 단일 파일로 관리한다. 기준선이 바뀌면
+기존 DB에는 자동 반영되지 않으므로, 재등록(full-setup)하거나 권한 부여 메뉴에서 직접
+조정해야 한다.

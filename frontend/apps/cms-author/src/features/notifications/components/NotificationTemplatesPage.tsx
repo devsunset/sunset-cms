@@ -34,9 +34,8 @@ import { type SystemColumnDef } from '@/shared/lib/system-table';
 import { apiFetchJson } from '@sunset/api-common';
 import { Button, formatDateTimeDisplay, Input } from '@sunset/ui';
 
-
 function sanitizeTemplateCode(input: string): string {
-  return input.toUpperCase().replaceAll(/[^A-Z0-9-]/g, '');
+  return input.toUpperCase().replaceAll(/[^A-Z0-9_-]/g, '');
 }
 
 type TemplateRow = Readonly<{
@@ -120,7 +119,7 @@ function UpdatedAtCell({ row }: CellProps) {
   const t = formatDateTimeDisplay(row.updatedAt);
   return (
     <span
-      className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600"
+      className="block max-w-full min-w-0 truncate whitespace-nowrap text-slate-600"
       title={t === '—' ? undefined : t}
     >
       {t}
@@ -132,7 +131,7 @@ function CreatedAtCell({ row }: CellProps) {
   const t = formatDateTimeDisplay(row.createdAt);
   return (
     <span
-      className="block min-w-0 max-w-full truncate whitespace-nowrap text-slate-600"
+      className="block max-w-full min-w-0 truncate whitespace-nowrap text-slate-600"
       title={t === '—' ? undefined : t}
     >
       {t}
@@ -271,7 +270,11 @@ export function NotificationTemplatesPage() {
   const canCreate = canPermission(rbacSession, 'INBOX_TEMPLATE', 'CREATE');
   const canUpdate = canPermission(rbacSession, 'INBOX_TEMPLATE', 'UPDATE');
   const canDelete = canPermission(rbacSession, 'INBOX_TEMPLATE', 'DELETE');
-  const canExport = canPermission(rbacSession, 'INBOX_TEMPLATE', 'EXPORT_EXCEL');
+  const canExport = canPermission(
+    rbacSession,
+    'INBOX_TEMPLATE',
+    'EXPORT_EXCEL',
+  );
   const [rows, setRows] = useState<readonly TemplateRow[]>([]);
   const [listError, setListError] = useState<string | null>(null);
   const [keyword, setKeyword] = useState('');
@@ -624,7 +627,7 @@ export function NotificationTemplatesPage() {
             </Button>
           </div>
 
-          <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain scroll-pb-8 px-4 pb-8 pt-4">
+          <div className="min-h-0 min-w-0 flex-1 scroll-pb-8 space-y-4 overflow-y-auto overscroll-contain px-4 pt-4 pb-8">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div className="space-y-2">
                 <label htmlFor="tmpl-code" className="block">
@@ -661,6 +664,14 @@ export function NotificationTemplatesPage() {
                     템플릿 코드는 생성 후 변경할 수 없습니다.
                   </output>
                 ) : null}
+                {isEditingMode ? null : (
+                  <output
+                    className="mt-1 block text-xs text-slate-500"
+                    aria-live="polite"
+                  >
+                    영문 대문자·숫자·밑줄(_)·하이픈(-)만 사용할 수 있습니다.
+                  </output>
+                )}
                 {duplicateCode ? (
                   <output
                     className="mt-1 block text-xs text-amber-700"
@@ -796,31 +807,31 @@ export function NotificationTemplatesPage() {
                 >
                   초기화
                 </Button>
-                {canDelete ? (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  disabled={loading || !isEditingMode}
-                  onClick={() => {
-                    const row = rows.find(
-                      (r) => r.templateCode === selectedCode,
-                    );
-                    if (!row) return;
-                    void deleteTemplate(row);
-                  }}
-                >
-                  <IconTrash />
-                  삭제
-                </Button>
+                {canDelete && isEditingMode ? (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    disabled={loading}
+                    onClick={() => {
+                      const row = rows.find(
+                        (r) => r.templateCode === selectedCode,
+                      );
+                      if (!row) return;
+                      void deleteTemplate(row);
+                    }}
+                  >
+                    <IconTrash />
+                    삭제
+                  </Button>
                 ) : null}
                 {canSaveCurrent ? (
-                <Button
-                  type="button"
-                  disabled={!canSubmit || loading}
-                  onClick={() => void submit()}
-                >
-                  저장
-                </Button>
+                  <Button
+                    type="button"
+                    disabled={!canSubmit || loading}
+                    onClick={() => void submit()}
+                  >
+                    저장
+                  </Button>
                 ) : null}
               </>
             ) : null}

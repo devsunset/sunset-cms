@@ -12,7 +12,7 @@ import type {
 import type { DragEndEvent } from '@dnd-kit/core';
 import { arrayMove } from '@dnd-kit/sortable';
 
-/** 슈퍼관리자 + 검색 비어 있을 때만: 드래그는 로컬만, 저장은「순번저장」 */
+/** 슈퍼관리자 + 검색 비어 있을 때만: 드래그는 로컬만, 저장은「순서 저장」 */
 export function handleGroupDragEnd(args: Readonly<{
   e: DragEndEvent;
   dragEnabled: boolean;
@@ -27,7 +27,7 @@ export function handleGroupDragEnd(args: Readonly<{
   args.setSortGroups(arrayMove(args.sortGroups, oldIndex, newIndex));
 }
 
-/** 코드 목록만: 드래그 시 로컬 순서만 갱신하고, 저장은「순서저장」버튼에서 수행 */
+/** 코드 목록만: 드래그 시 로컬 순서만 갱신하고, 저장은「순서 저장」버튼에서 수행 */
 export function handleItemDragEnd(args: Readonly<{
   e: DragEndEvent;
   dragEnabled: boolean;

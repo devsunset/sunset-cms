@@ -10,7 +10,7 @@
 
 - Kubernetes 1.27 이상, Helm 3, Ingress 컨트롤러
 - 5개 이미지를 접근 가능한 레지스트리에 푸시 (`values.image.registry`, `tag`)
-- PostgreSQL 17, Redis 7, Elasticsearch 8.17, S3 호환 스토리지 준비
+- PostgreSQL 17, Redis 7.4, Elasticsearch 9.6.0, S3 호환 스토리지(Silo 등) 준비
 
 ## 1. Secret 생성 (값은 차트에 넣지 않음)
 
@@ -52,6 +52,7 @@ config:
   elasticsearchScheme: https              # ES가 평문이면 http로 명시
   elasticsearchUsername: elastic          # 운영에서는 최소 권한 전용 계정 권고
   storageEndpoint: "https://<S3 호환 엔드포인트>"
+  storagePublicEndpoint: "https://<브라우저가 접속하는 스토리지 엔드포인트>"  # 내부 호스트명이면 필수, 같으면 비움
   storageBucket: cms-files
   corsAllowedOrigins: "https://www.example.com,https://author.example.com"  # 비우면 CORS가 깨진다
   authUrl: "https://author.example.com"   # 관리자 포털 공개 origin

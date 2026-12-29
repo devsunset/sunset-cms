@@ -81,8 +81,11 @@ export type ContentViewLoaders = Readonly<{
 export type StudioDefinition<TData> = Readonly<{
   defaultData: () => TData;
   parseData: (input: unknown) => TData;
-  summarize?: (block: Readonly<{ id: string; type: string; data: TData }>) => string;
+  summarize?: (
+    block: Readonly<{ id: string; type: string; data: TData }>,
+  ) => string;
   editorModalSize?: 'md' | 'lg';
+  validateData?: (data: TData) => string | null;
   loadView: ComponentLoader<StudioBlockViewProps<TData>>;
   loadEditor: ComponentLoader<StudioBlockEditorProps<TData>>;
   /**
@@ -134,4 +137,3 @@ export type BlockManifest = Readonly<{
    */
   studio?: StudioDefinition<any>;
 }>;
-

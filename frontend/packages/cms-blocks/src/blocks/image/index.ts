@@ -33,7 +33,11 @@ function parseOptionalId(v: unknown): number | null {
   return null;
 }
 
-function altFieldFromRaw(rawField: unknown, legacyAlt: string, defaultAlt: string): string {
+function altFieldFromRaw(
+  rawField: unknown,
+  legacyAlt: string,
+  defaultAlt: string,
+): string {
   if (typeof rawField === 'string') {
     return rawField;
   }
@@ -43,7 +47,11 @@ function altFieldFromRaw(rawField: unknown, legacyAlt: string, defaultAlt: strin
   return defaultAlt;
 }
 
-function captionFieldFromRaw(specific: unknown, legacy: string, fallback: string): string {
+function captionFieldFromRaw(
+  specific: unknown,
+  legacy: string,
+  fallback: string,
+): string {
   if (typeof specific === 'string') {
     return specific;
   }
@@ -75,18 +83,32 @@ function parseImageData(input: unknown): ImageBlockData {
   const mobileAssetId = parseOptionalId(raw.mobileAssetId);
   const legacyAlt = typeof raw.alt === 'string' ? raw.alt : '';
   const webAlt = altFieldFromRaw(raw.webAlt, legacyAlt, DEFAULT_IMAGE.webAlt);
-  const mobileAlt = altFieldFromRaw(raw.mobileAlt, legacyAlt, DEFAULT_IMAGE.mobileAlt);
+  const mobileAlt = altFieldFromRaw(
+    raw.mobileAlt,
+    legacyAlt,
+    DEFAULT_IMAGE.mobileAlt,
+  );
   const legacyCaption = typeof raw.caption === 'string' ? raw.caption : '';
-  const webCaption = captionFieldFromRaw(raw.webCaption, legacyCaption, DEFAULT_IMAGE.webCaption);
-  const mobileCaption = captionFieldFromRaw(raw.mobileCaption, legacyCaption, DEFAULT_IMAGE.mobileCaption);
+  const webCaption = captionFieldFromRaw(
+    raw.webCaption,
+    legacyCaption,
+    DEFAULT_IMAGE.webCaption,
+  );
+  const mobileCaption = captionFieldFromRaw(
+    raw.mobileCaption,
+    legacyCaption,
+    DEFAULT_IMAGE.mobileCaption,
+  );
   const webStorageUuid = parseOptionalUuid(raw.webStorageUuid);
   const mobileStorageUuid = parseOptionalUuid(raw.mobileStorageUuid);
   const webPublishResource =
-    typeof raw.webPublishResource === 'string' && raw.webPublishResource.trim().length > 0
+    typeof raw.webPublishResource === 'string' &&
+    raw.webPublishResource.trim().length > 0
       ? raw.webPublishResource.trim()
       : null;
   const mobilePublishResource =
-    typeof raw.mobilePublishResource === 'string' && raw.mobilePublishResource.trim().length > 0
+    typeof raw.mobilePublishResource === 'string' &&
+    raw.mobilePublishResource.trim().length > 0
       ? raw.mobilePublishResource.trim()
       : null;
   return {
@@ -124,6 +146,10 @@ export const imageBlockDefinition: BlockDefinition<'IMAGE', ImageBlockData> = {
     return parts.join(' · ');
   },
   editorModalSize: 'lg',
+  validateData: (data) =>
+    data.webAssetId == null && data.mobileAssetId == null
+      ? '웹/모바일 이미지 중 최소 1개는 선택해야 합니다.'
+      : null,
   loadView: async () => {
     const mod = await import('./View');
     return mod.ImageBlockView;

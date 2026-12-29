@@ -41,9 +41,14 @@ export const manifest: BlockManifest = {
     parseData: imageBlockDefinition.parseData,
     summarize: imageBlockDefinition.summarize as any,
     editorModalSize: imageBlockDefinition.editorModalSize,
+    validateData: imageBlockDefinition.validateData as any,
     loadView: imageBlockDefinition.loadView,
     loadEditor: imageBlockDefinition.loadEditor,
-    duplicate: ({ block, createId }) => ({ id: createId(), type: 'IMAGE', data: structuredClone(block.data) }),
+    duplicate: ({ block, createId }) => ({
+      id: createId(),
+      type: 'IMAGE',
+      data: structuredClone(block.data),
+    }),
     toContentBlockForPreview: ({ block }) => ({
       id: block.id,
       type: 'IMAGE',
@@ -51,14 +56,26 @@ export const manifest: BlockManifest = {
         webAlt: block.data.webAlt,
         mobileAlt: block.data.mobileAlt,
         alt: block.data.webAlt,
-        webCaption: block.data.webCaption.trim().length > 0 ? block.data.webCaption.trim() : undefined,
-        mobileCaption: block.data.mobileCaption.trim().length > 0 ? block.data.mobileCaption.trim() : undefined,
+        webCaption:
+          block.data.webCaption.trim().length > 0
+            ? block.data.webCaption.trim()
+            : undefined,
+        mobileCaption:
+          block.data.mobileCaption.trim().length > 0
+            ? block.data.mobileCaption.trim()
+            : undefined,
         webAssetId: block.data.webAssetId,
         mobileAssetId: block.data.mobileAssetId,
         webStorageUuid: block.data.webStorageUuid,
         mobileStorageUuid: block.data.mobileStorageUuid,
-        webSrc: block.data.webAssetId == null ? undefined : studioAuthorOriginalUrl(block.data.webAssetId),
-        mobileSrc: block.data.mobileAssetId == null ? undefined : studioAuthorOriginalUrl(block.data.mobileAssetId),
+        webSrc:
+          block.data.webAssetId == null
+            ? undefined
+            : studioAuthorOriginalUrl(block.data.webAssetId),
+        mobileSrc:
+          block.data.mobileAssetId == null
+            ? undefined
+            : studioAuthorOriginalUrl(block.data.mobileAssetId),
         webPublishResource: block.data.webPublishResource ?? undefined,
         mobilePublishResource: block.data.mobilePublishResource ?? undefined,
       },
@@ -66,4 +83,3 @@ export const manifest: BlockManifest = {
     placeholderData: imageBlockDefinition.defaultData,
   },
 };
-

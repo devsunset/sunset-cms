@@ -29,7 +29,11 @@ const ACTIONS: readonly { action: GroupPermissionAction; label: string }[] = [
 ];
 
 /** 부여하면 관리 권한 자체를 넘기는 민감 리소스 — 저장 전 경고한다. */
-const SENSITIVE_RESOURCES = new Set(['RBAC_ADMIN', 'USER_ADMIN', 'GROUP_COMPANY']);
+const SENSITIVE_RESOURCES = new Set([
+  'RBAC_ADMIN',
+  'USER_ADMIN',
+  'GROUP_COMPANY',
+]);
 
 function keyOf(item: GroupPermissionItem): string {
   return `${item.resourceCode}:${item.action}`;
@@ -131,15 +135,13 @@ export function GroupPermissionsModal({
       );
       if (!ok) return;
     }
-    const permissions: GroupPermissionItem[] = [...checked]
-      .sort()
-      .map((k) => {
-        const [resourceCode, action] = k.split(':');
-        return {
-          resourceCode,
-          action: action as GroupPermissionAction,
-        };
-      });
+    const permissions: GroupPermissionItem[] = [...checked].sort().map((k) => {
+      const [resourceCode, action] = k.split(':');
+      return {
+        resourceCode,
+        action: action as GroupPermissionAction,
+      };
+    });
     try {
       const result = await replace.mutateAsync({
         id: group.id,
@@ -189,7 +191,8 @@ export function GroupPermissionsModal({
       <div className="flex flex-col gap-3">
         <div className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200">
           <p>
-            그룹 권한은 소속 사용자의 <strong>역할 권한에 더해지는 추가 권한</strong>
+            그룹 권한은 소속 사용자의{' '}
+            <strong>역할 권한에 더해지는 추가 권한</strong>
             입니다. 그룹 소속 자체는 자산 저장소·데이터 범위를 나누는 테넌트
             격리이고, 여기서 정한 권한이 기능 사용 범위를 넓힙니다.
           </p>
@@ -202,8 +205,8 @@ export function GroupPermissionsModal({
           </p>
           {group == null || group.enabled ? null : (
             <p className="mt-1 text-xs font-medium text-amber-800">
-              지금 이 그룹은 미사용 상태라 아래 권한이 소속 사용자에게
-              적용되지 않습니다.
+              지금 이 그룹은 미사용 상태라 아래 권한이 소속 사용자에게 적용되지
+              않습니다.
             </p>
           )}
         </div>
@@ -247,50 +250,69 @@ export function GroupPermissionsModal({
               </tr>
             </thead>
             <tbody>
-              {visibleCatalog.map((row) => (
-                <tr key={row.resourceCode} className="border-t border-slate-100">
-                  <td className="px-3 py-2">
-                    <span className="block font-medium text-slate-900">
-                      {row.menuLabels ?? row.resourceCode}
-                      {SENSITIVE_RESOURCES.has(row.resourceCode) ? (
-                        <span className="ml-1.5 inline-flex items-center rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-medium text-red-700 ring-1 ring-red-600/20">
-                          민감
-                        </span>
-                      ) : null}
-                    </span>
+              {visibleCatalog.map((row) => {
+                const hasDistinctLabel =
+                  row.menuLabels != null && row.menuLabels !== row.resourceCode;
+                let subLabel: React.ReactNode = null;
+                if (hasDistinctLabel) {
+                  subLabel = (
                     <span className="block text-xs text-slate-500">
                       {row.groupLabels ? `${row.groupLabels} · ` : ''}
                       <span className="font-mono">{row.resourceCode}</span>
                     </span>
-                  </td>
-                  {ACTIONS.map(({ action, label }) => {
-                    const disabled =
-                      !canEdit ||
-                      (action === 'EXPORT_EXCEL' && !row.supportsExport);
-                    return (
-                      <td key={action} className="px-2 py-2 text-center">
-                        <input
-                          type="checkbox"
-                          className="h-4 w-4 accent-amber-600 disabled:opacity-30"
-                          checked={checked.has(
-                            `${row.resourceCode}:${action}`,
-                          )}
-                          disabled={disabled}
-                          aria-label={`${row.menuLabels ?? row.resourceCode} ${label} 권한`}
-                          title={
-                            action === 'EXPORT_EXCEL' && !row.supportsExport
-                              ? '엑셀 다운로드를 지원하지 않는 리소스입니다.'
-                              : undefined
-                          }
-                          onChange={(e) =>
-                            toggle(row.resourceCode, action, e.target.checked)
-                          }
-                        />
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
+                  );
+                } else if (row.groupLabels) {
+                  subLabel = (
+                    <span className="block text-xs text-slate-500">
+                      {row.groupLabels}
+                    </span>
+                  );
+                }
+                return (
+                  <tr
+                    key={row.resourceCode}
+                    className="border-t border-slate-100"
+                  >
+                    <td className="px-3 py-2">
+                      <span className="block font-medium text-slate-900">
+                        {row.menuLabels ?? row.resourceCode}
+                        {SENSITIVE_RESOURCES.has(row.resourceCode) ? (
+                          <span className="ml-1.5 inline-flex items-center rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-medium text-red-700 ring-1 ring-red-600/20">
+                            민감
+                          </span>
+                        ) : null}
+                      </span>
+                      {subLabel}
+                    </td>
+                    {ACTIONS.map(({ action, label }) => {
+                      const disabled =
+                        !canEdit ||
+                        (action === 'EXPORT_EXCEL' && !row.supportsExport);
+                      return (
+                        <td key={action} className="px-2 py-2 text-center">
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 accent-amber-600 disabled:opacity-30"
+                            checked={checked.has(
+                              `${row.resourceCode}:${action}`,
+                            )}
+                            disabled={disabled}
+                            aria-label={`${row.menuLabels ?? row.resourceCode} ${label} 권한`}
+                            title={
+                              action === 'EXPORT_EXCEL' && !row.supportsExport
+                                ? '엑셀 다운로드를 지원하지 않는 리소스입니다.'
+                                : undefined
+                            }
+                            onChange={(e) =>
+                              toggle(row.resourceCode, action, e.target.checked)
+                            }
+                          />
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
               {visibleCatalog.length === 0 ? (
                 <tr className="border-t border-slate-100">
                   <td

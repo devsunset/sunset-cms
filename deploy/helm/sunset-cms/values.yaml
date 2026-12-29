@@ -29,6 +29,9 @@ config:
   elasticsearchUsername: elastic
   storageType: cloud
   storageEndpoint: "http://minio:9000"
+  # Browser-reachable endpoint for presigned URLs. Empty = use storageEndpoint.
+  # Required when storageEndpoint is an in-cluster hostname browsers cannot resolve.
+  storagePublicEndpoint: ""
   storageBucket: cms-files
   corsAllowedOrigins: ""
   authUrl: "https://author.example.com"

@@ -184,7 +184,7 @@ function renderAuthorFieldControl(
               {hasInputValue(form[field.key] ?? '') ? (
                 <button
                   type="button"
-                  className="absolute right-1 top-1/2 z-20 -translate-y-1/2"
+                  className="absolute top-1/2 right-1 z-20 -translate-y-1/2"
                   aria-label={`${field.label} 지우기`}
                   onClick={() => setForm((p) => ({ ...p, [field.key]: '' }))}
                 >
@@ -209,7 +209,7 @@ function renderAuthorFieldControl(
         {(form.profileImageUrl ?? '').trim().length > 0 ? (
           <p className="text-xs leading-snug text-slate-600" aria-live="polite">
             적용된 프로필 URL:{' '}
-            <span className="break-all font-mono font-semibold text-slate-900">
+            <span className="font-mono font-semibold break-all text-slate-900">
               {form.profileImageUrl.trim()}
             </span>
           </p>
@@ -230,7 +230,7 @@ function renderAuthorFieldControl(
       {hasInputValue(form[field.key] ?? '') ? (
         <button
           type="button"
-          className="absolute right-1 top-1/2 z-20 -translate-y-1/2"
+          className="absolute top-1/2 right-1 z-20 -translate-y-1/2"
           aria-label={`${field.label} 지우기`}
           onClick={() => setForm((p) => ({ ...p, [field.key]: '' }))}
         >
@@ -264,7 +264,9 @@ export function AuthorsManagementPage() {
   // 정렬은 현재 페이지가 아니라 전체 데이터를 기준으로 서버에서 수행한다.
   const serverSort = useMemo(() => {
     const first = sorting[0];
-    return first == null ? null : { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' };
+    return first == null
+      ? null
+      : { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' };
   }, [sorting]);
   const [form, setForm] = useState<Record<string, string>>(
     fields.reduce<Record<string, string>>((acc, field) => {
@@ -288,7 +290,9 @@ export function AuthorsManagementPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = normalizeApiResponse<readonly Row[]>(await api.list({ ...filters, ...(serverSort ?? {}) }));
+      const res = normalizeApiResponse<readonly Row[]>(
+        await api.list({ ...filters, ...(serverSort ?? {}) }),
+      );
       if (!res.success || res.data == null) {
         setListError('작성자 목록을 불러오지 못했습니다.');
         toast({
@@ -304,7 +308,8 @@ export function AuthorsManagementPage() {
       setListError('작성자 목록을 불러오지 못했습니다.');
       toast({
         title: '작성자 목록 조회 실패',
-        description: e instanceof Error ? e.message : '네트워크 오류가 발생했습니다.',
+        description:
+          e instanceof Error ? e.message : '네트워크 오류가 발생했습니다.',
         variant: 'destructive',
       });
     } finally {
@@ -328,8 +333,6 @@ export function AuthorsManagementPage() {
 
   const submit = async () => {
     if (!(editingId == null ? canCreate : canUpdate)) return;
-    const ok = await confirmAction('작성자 데이터를 저장하시겠습니까?');
-    if (!ok) return;
     const displayName = (form.displayName ?? '').trim();
     if (!hasInputValue(displayName)) {
       toast({
@@ -339,6 +342,8 @@ export function AuthorsManagementPage() {
       });
       return;
     }
+    const ok = await confirmAction('작성자 데이터를 저장하시겠습니까?');
+    if (!ok) return;
     const payload: AuthorWriteRequest = {
       displayName,
       active: form.active === 'true',
@@ -387,7 +392,10 @@ export function AuthorsManagementPage() {
       return;
     }
     toast({ title: '작성자 삭제 완료', variant: 'success' });
-    if (editingId === id) reset();
+    if (editingId === id) {
+      setFormModalOpen(false);
+      reset();
+    }
     await load();
   };
 
@@ -620,7 +628,9 @@ export function AuthorsManagementPage() {
               <Button
                 type="button"
                 onClick={() => void submit()}
-                disabled={loading || !(editingId == null ? canCreate : canUpdate)}
+                disabled={
+                  loading || !(editingId == null ? canCreate : canUpdate)
+                }
               >
                 <IconSave className="mr-1" />
                 저장
@@ -641,6 +651,12 @@ export function AuthorsManagementPage() {
                 <label key={field.key} className={colClass}>
                   <span className="mb-1 block text-xs font-semibold text-slate-600">
                     {field.label}
+                    {field.required ? (
+                      <span className="text-red-600" aria-hidden="true">
+                        {' '}
+                        *
+                      </span>
+                    ) : null}
                   </span>
                   {control}
                 </label>

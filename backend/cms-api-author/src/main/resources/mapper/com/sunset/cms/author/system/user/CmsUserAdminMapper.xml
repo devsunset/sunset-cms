@@ -299,4 +299,9 @@
         </foreach>
     </select>
 
+    <select id="countActiveSuperAdmins" resultType="long">
+        SELECT COUNT(*) FROM cms_user
+        WHERE role_id = 'SUPER_ADMIN' AND account_status = 'ACTIVE'
+    </select>
+
 </mapper>

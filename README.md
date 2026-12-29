@@ -14,8 +14,8 @@
 - [프로젝트 구조](#프로젝트-구조)
 - [API 문서](#api-문서)
 - [SEO 공개 파일 엔드포인트](#seo-공개-파일-엔드포인트)
-- [공개 콘텐츠 캐시 운영 (2026-04)](#공개-콘텐츠-캐시-운영-2026-04)
-- [검색 인덱스 운영 (2026-04)](#검색-인덱스-운영-2026-04)
+- [공개 콘텐츠 캐시 운영](#공개-콘텐츠-캐시-운영)
+- [검색 인덱스 운영](#검색-인덱스-운영)
 - [라이선스](#라이선스)
 
 ---
@@ -91,16 +91,16 @@
 |------|------|
 | **Language** | Java 25 (Gradle toolchain 강제) |
 | **Framework** | Spring Boot **4.2.1** (Web, Validation, Security, AOP) |
-| **Persistence** | **MyBatis Spring Boot Starter 3.0.4**, PostgreSQL (JSONB, Array), 커스텀 TypeHandler |
-| **보안** | Spring Security 6.3+ (Role Hierarchy, Method Security, x509/mTLS), PepperedPasswordEncoder(BCrypt+Pepper), 환경 변수/Secret 주입 |
+| **Persistence** | **MyBatis Spring Boot Starter 4.1.0**, PostgreSQL (JSONB, Array), 커스텀 TypeHandler |
+| **보안** | Spring Security (Spring Boot 4.2.1 BOM 관리, Role Hierarchy, Method Security, x509/mTLS), PepperedPasswordEncoder(BCrypt+Pepper), 환경 변수/Secret 주입 |
 | **세션** | Spring Session (Redis / JDBC 듀얼 모드) |
 | **캐시** | Redis (Spring Cache 추상화, 버전 관리) |
 | **검색** | Elasticsearch Java API Client **9.6.0** |
 | **스케줄링** | Quartz (PostgreSQL 잡 스토어, 클러스터 지원) |
-| **API 문서** | springdoc-openapi **2.8.4** (Swagger UI) |
+| **API 문서** | springdoc-openapi **3.3.1** (Swagger UI) |
 | **파일 저장** | S3 / Local 추상화, WebP4J + ImageIO |
-| **엑셀** | Apache POI **5.2.5** |
-| **로깅** | Logback + logstash-logback-encoder **7.4** (구조화 JSON) |
+| **엑셀** | Apache POI **6.0.1** |
+| **로깅** | Logback + logstash-logback-encoder **9.0** (구조화 JSON) |
 | **보안 필터** | CRLF, XSS(JSON+Parameter), SQL Injection 방어 필터 |
 | **감사** | MyBatis 인터셉터 + AOP 기반, PII 마스킹 |
 
@@ -110,7 +110,7 @@
 |------|------|
 | `cms-common` | 공유 DTO(`ApiResponse`, `SearchResult`), `ErrorCode`, 커스텀 검증, 유틸리티 |
 | `cms-infra` | Security, MyBatis, Redis, Elasticsearch, 감사, 스토리지 설정 |
-| `cms-api-author` | 관리자 API (44개 컨트롤러) - 콘텐츠 CRUD, 인증, 자산, 사용자, RBAC, 감사, 배포 등 |
+| `cms-api-author` | 관리자 API (46개 컨트롤러) - 콘텐츠 CRUD, 인증, 자산, 사용자, RBAC, 감사, 배포 등 |
 | `cms-api-publish` | 공개 API (읽기 전용) - 콘텐츠 조회, 검색, 자산 다운로드, 히트 수집 |
 | `cms-api-interface` | 외부 연동 계약 전용 모듈(현재 엔드포인트 없음, 인증 방식 결정 전 추가 금지) |
 | `cms-worker` | 백그라운드 작업 - 배포 파이프라인(Quartz), 히트 집계(Redis Streams), 히트 롤업, 메일 |
@@ -119,18 +119,18 @@
 
 | 구분 | 기술 |
 |------|------|
-| **런타임** | **Next.js 15.5.15** (App Router), **React 18.3.1**, TypeScript **5.9.3** (잠금 파일 기준, strict) |
-| **상태 관리** | **TanStack React Query 5.99** (잠금 파일 기준) (서버 상태), **Zustand 5.0** (클라이언트 상태) |
-| **인증** | **NextAuth v5 beta.32** (Credentials, JWT + Spring Session Cookie 전달) |
-| **폼** | **react-hook-form 7.53** + **Zod 3.23** |
-| **에디터** | **Lexical 0.33** |
-| **테이블** | **TanStack React Table 8.20** |
+| **런타임** | **Next.js 16.5.3** (App Router), **React 19.3.1**, TypeScript **6.0.2** (strict) |
+| **상태 관리** | **TanStack React Query 5.109** (서버 상태), **Zustand 5.1** (클라이언트 상태) |
+| **인증** | **NextAuth 5.0.0-beta.32** (Credentials, JWT + Spring Session Cookie 전달) |
+| **폼** | **react-hook-form 7.94** + **Zod 4.6** |
+| **에디터** | **Lexical 0.54** |
+| **테이블** | **TanStack React Table 9.3** |
 | **UI 컴포넌트** | Radix UI + CVA (class-variance-authority), Lucide React 아이콘 |
-| **스타일** | **Tailwind CSS 3.4** + CSS Variables (HSL), PostCSS, Autoprefixer |
+| **스타일** | **Tailwind CSS 4.3** + CSS Variables |
 | **드래그앤드롭** | @atlaskit/pragmatic-drag-and-drop, @dnd-kit |
-| **차트** | ECharts 5.6 |
-| **날짜** | date-fns 4.1, react-day-picker 9.14 |
-| **품질** | ESLint 9 (Flat Config), Prettier 3.8 + Tailwind 정렬, Husky / lint-staged |
+| **차트** | ECharts 6.1 |
+| **날짜** | date-fns 4.4, react-day-picker 10.0 |
+| **품질** | ESLint 10 (Flat Config), Prettier 3.10 + Tailwind 정렬, Husky / lint-staged |
 | **E2E 테스트** | Playwright 1.66.1 |
 
 **앱 구성:**
@@ -198,10 +198,10 @@ full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 
 | 항목 | 비고 |
 |------|------|
-| **Java** | 21 (`java -version`) |
+| **Java** | 25 (`java -version`, Gradle toolchain 강제) |
 | **Gradle** | Wrapper 권장: `backend/gradlew` (Windows: `gradlew.bat`) |
 | **Node.js / npm** | Node 26 LTS (CI·컨테이너 이미지 기준) / npm workspaces 사용 |
-| **Podman** | 로컬 PostgreSQL, Redis, Elasticsearch, MinIO 및 전체 스택 실행 |
+| **Podman** | 로컬 PostgreSQL, Redis, Elasticsearch, Silo 및 전체 스택 실행 |
 | **비밀값** | 환경 변수/Secret으로 주입. 기본값 없음, 미설정 시 기동 실패 (`docs/operations/environment-variables.md`) |
 
 ### 로컬 포트 (개발 기본값)
@@ -216,7 +216,7 @@ full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 | PostgreSQL | 5432 |
 | Redis | 6379 |
 | Elasticsearch | 9200 |
-| MinIO | 9000 / 9001 (Console) |
+| Silo (S3 호환) | 9000 / 9001 (Console) |
 
 ### 설치 및 실행
 
@@ -289,34 +289,36 @@ sunset-cms/
 │   │   └── src/main/java/.../infra/
 │   │       ├── security/                  # SecurityConfig, 보안 필터 체인
 │   │       ├── mybatis/                   # MyBatisConfig, TypeHandler, 인터셉터
-│   │       ├── cache/                     # RedisCacheConfig
-│   │       ├── search/                    # ElasticsearchConfig
-│   │       ├── storage/                   # StorageConfig
+│   │       ├── elasticsearch/             # Elasticsearch 설정·색인
+│   │       ├── config/                    # 공통 인프라 설정
+│   │       ├── storage/                   # 스토리지 설정
 │   │       └── audit/                     # AuditLogMapper, PII 마스킹
 │   ├── cms-api-author/                    # 관리자 API
 │   │   └── src/main/java/.../author/
-│   │       ├── content/                   # 콘텐츠 CRUD, 리비전, 워크플로우
+│   │       ├── asset/                     # 자산(DAM), 스토리지
 │   │       ├── auth/                      # 로그인/로그아웃
-│   │       ├── assets/                    # 자산(DAM), 스토리지
-│   │       ├── user/                      # 사용자 관리
-│   │       ├── rbac/                      # RBAC 매트릭스
-│   │       ├── audit/                     # 감사 로그 조회
-│   │       ├── deploy/                    # 배포 관리
+│   │       ├── content/                   # 콘텐츠·승인·배포·분류·타입
+│   │       ├── dashboard/                 # 대시보드
+│   │       ├── geo/                       # GEO 점수·AI 인용·AI 보조
+│   │       ├── log/                       # 감사 로그·내보내기
 │   │       ├── notification/              # 알림
-│   │       ├── export/                    # XLSX 내보내기
-│   │       └── code/                      # 공통 코드
+│   │       ├── site/                      # 저자·배너·팝업·게시물·태그·캐시·검색·SEO
+│   │       ├── stat/                      # 통계
+│   │       └── system/                    # 사용자·그룹·RBAC·공통코드·템플릿·계정요청
 │   ├── cms-api-publish/                   # 공개 API (읽기 전용)
 │   │   └── src/main/java/.../publish/
+│   │       ├── asset/                     # 자산 다운로드
 │   │       ├── content/                   # 콘텐츠 조회
+│   │       ├── hit/                       # 조회수 수집
 │   │       ├── search/                    # Elasticsearch 검색
-│   │       └── asset/                     # 자산 다운로드
-│   ├── cms-api-interface/                 # 외부 연동 API
+│   │       ├── seo/                       # SEO 공개 파일
+│   │       └── site/                      # 공개 사이트 정보
+│   ├── cms-api-interface/                 # 외부 연동 계약(현재 엔드포인트 없음)
 │   └── cms-worker/                        # 백그라운드 작업
 │       └── src/main/java/.../worker/
-│           ├── deploy/                    # 배포 파이프라인 (Quartz)
-│           ├── hit/                       # 히트 집계 (Redis Streams)
-│           ├── rollup/                    # 히트 롤업
-│           └── mail/                      # 메일 발송
+│           ├── config/                    # worker 전용 ES·MyBatis·Quartz 설정
+│           ├── processing/                # 배포·조회수·롤업·SEO·AI 인용 처리
+│           └── schedule/                  # Quartz 데몬
 ├── frontend/                              # npm workspaces 모노레포
 │   ├── package.json                       # 루트 워크스페이스 설정
 │   ├── eslint.config.mjs                  # ESLint Flat Config
@@ -355,6 +357,7 @@ sunset-cms/
 │       └── ui/                            # @sunset/ui
 ├── deploy/                                # Podman Compose / Quadlet / Helm / Containerfile
 ├── docs/
+│   ├── architecture/                      # API 정책·모듈 경계
 │   ├── install/                           # 설치 문서 (개발/단일 서버/Kubernetes)
 │   ├── operations/                        # 운영 문서 (백업/업그레이드/환경 변수 등)
 │   ├── commercial/                        # 라이선스·상용 준비 문서
@@ -363,7 +366,7 @@ sunset-cms/
 │   │   ├── code-guide.md                  # 코드 가이드 (전면 통일 규칙)
 │   │   ├── backend-guide.md               # 백엔드 개발 가이드
 │   │   └── frontend-guide.md              # 프론트엔드 개발 가이드
-│   └── infra/                             # 인프라 문서
+│   └── qa/                                # QA 기록 아카이브(archive/)와 현행 기준
 ├── local_exec.bat                         # Windows 로컬 실행 스크립트
 ├── SECURITY.md
 └── README.md
@@ -402,7 +405,7 @@ sunset-cms/
 
 ---
 
-## 공개 콘텐츠 캐시 운영 (2026-04)
+## 공개 콘텐츠 캐시 운영
 
 SEO 공개 파일 4종(`sitemap.xml`, `robots.txt`, `llm.txt`, `ai.txt`)과 별도로, 공개 콘텐츠 조회 성능 최적화를 위해 아래 구조를 적용했습니다.
 
@@ -430,7 +433,7 @@ SEO 공개 파일 4종(`sitemap.xml`, `robots.txt`, `llm.txt`, `ai.txt`)과 별�
 
 ---
 
-## 검색 인덱스 운영 (2026-04)
+## 검색 인덱스 운영
 
 공개 검색(`GET /api/search`)은 Elasticsearch 인덱스(`cms_content`)를 조회합니다.  
 기존 발행 데이터 백필과 품질 개선을 위해 전체 재색인 운영 기능을 추가했습니다.

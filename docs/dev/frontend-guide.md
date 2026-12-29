@@ -1,6 +1,6 @@
 # SUNSET CMS - 프론트엔드 개발 가이드
 
-> 현행화 기준: 2026-04-29 (main)
+> 현행화 기준: 현재 작업본 코드·의존성 파일. 공통 규칙의 정본은 `code-guide.md`다.
 >
 > - `cms-author`/`cms-publish` 운영 메뉴와 API 프록시 경로는 현재 구현 상태 기준으로 유지됩니다.
 > - Publish 캐시/ISR 및 검색 운영 UI(`캐시 운영`, `검색 운영`)는 문서 하단 16, 17장을 최신 기준으로 유지합니다.
@@ -12,16 +12,16 @@
 
 | 항목 | 버전 |
 |------|------|
-| **Node.js** | 18+ |
-| **npm** | 9+ (npm workspaces 사용) |
-| **TypeScript** | 5.6.3 |
+| **Node.js** | 26 LTS (`engines: >=26.0.0`) |
+| **npm** | Node 26 동봉 버전 (npm workspaces 사용) |
+| **TypeScript** | 6.0.2 |
 
 ### 1.2 프로젝트 설치 및 실행
 
 ```bash
 # 의존성 설치 (루트에서)
 cd frontend
-npm install
+npm ci
 
 # 개발 서버 실행
 npm run dev:author      # cms-author (포트 3001)
@@ -116,7 +116,7 @@ src/
 
 ```tsx
 // app/admin/authors/page.tsx
-import { AuthorsManagementPage } from '@/features/authors/components/AuthorsManagementPage';
+import { AuthorsManagementPage } from '@/features/site/authors/components/AuthorsManagementPage';
 
 export default function AuthorsPage() {
   return <AuthorsManagementPage />;
@@ -144,7 +144,7 @@ features/[기능명]/
 ### 4.2 예시: Authors 기능 모듈
 
 ```
-features/authors/
+features/site/authors/
 ├── components/
 │   └── AuthorsManagementPage.tsx    # 메인 페이지 컴포넌트
 ├── hooks/
@@ -168,7 +168,7 @@ features/authors/
 ### 5.2 서비스 함수 작성
 
 ```typescript
-// features/authors/services/authors.ts
+// features/site/authors/services/authors.ts
 import { apiFetchJson, type ApiResponse } from '@sunset/api-common';
 import type { AuthorItem } from '../types';
 
@@ -203,7 +203,7 @@ export async function deleteAuthor(id: string) {
 ### 5.3 커스텀 훅 작성
 
 ```typescript
-// features/authors/hooks/useAuthors.ts
+// features/site/authors/hooks/useAuthors.ts
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fetchAuthors, createAuthor, deleteAuthor } from '../services/authors';
 

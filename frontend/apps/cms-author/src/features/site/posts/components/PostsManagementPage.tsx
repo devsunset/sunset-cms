@@ -27,6 +27,7 @@ import {
   IconPlus,
   IconRotateCcw,
   IconSave,
+  IconTrash,
 } from '@/shared/components/ui-icons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { GRID_ROW_LINK_BUTTON_CLASS } from '@/shared/lib/grid-row-link-class';
@@ -63,6 +64,7 @@ export function PostsManagementPage() {
   const { session: rbacSession } = useRbacSession();
   const canCreate = canPermission(rbacSession, 'SITE_POST', 'CREATE');
   const canUpdate = canPermission(rbacSession, 'SITE_POST', 'UPDATE');
+  const canDelete = canPermission(rbacSession, 'SITE_POST', 'DELETE');
   const { push: toast } = useToast();
   const {
     groups,
@@ -74,6 +76,7 @@ export function PostsManagementPage() {
     load,
     saveGroup,
     savePost,
+    removeGroup,
     fillPostForEdit,
     fillGroupForEdit,
     editingPostId,
@@ -92,7 +95,9 @@ export function PostsManagementPage() {
   // 정렬은 현재 페이지가 아니라 전체 데이터를 기준으로 서버에서 수행한다.
   const serverSort = useMemo(() => {
     const first = sorting[0];
-    return first == null ? null : { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' };
+    return first == null
+      ? null
+      : { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' };
   }, [sorting]);
   const [listError, setListError] = useState<string | null>(null);
   const [listLoading, setListLoading] = useState(false);
@@ -127,13 +132,21 @@ export function PostsManagementPage() {
       setListError('게시물 목록을 불러오지 못했습니다.');
       toast({
         title: '게시물 조회 실패',
-        description: e instanceof Error ? e.message : '네트워크 오류가 발생했습니다.',
+        description:
+          e instanceof Error ? e.message : '네트워크 오류가 발생했습니다.',
         variant: 'destructive',
       });
     } finally {
       setListLoading(false);
     }
-  }, [load, postFilters.status, postFilters.title, selectedGroupCode, serverSort, toast]);
+  }, [
+    load,
+    postFilters.status,
+    postFilters.title,
+    selectedGroupCode,
+    serverSort,
+    toast,
+  ]);
 
   useEffect(() => {
     void loadWithToast();
@@ -145,6 +158,14 @@ export function PostsManagementPage() {
       toast({
         title: '그룹 코드를 확인하세요',
         description: '영문 대문자(A–Z)만 입력할 수 있습니다.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    if (groupForm.groupName.trim().length === 0) {
+      toast({
+        title: '그룹명을 확인하세요',
+        description: '그룹명은 필수입니다.',
         variant: 'destructive',
       });
       return;
@@ -174,6 +195,37 @@ export function PostsManagementPage() {
       active: 'true',
     });
   }, [setEditingGroupId, setGroupForm]);
+
+  const onDeleteGroup = async () => {
+    if (!canDelete || editingGroupId == null) return;
+    const ok = await confirmAction(
+      '게시물 그룹을 삭제하시겠습니까?\n게시물이 연결된 그룹은 삭제할 수 없습니다.',
+    );
+    if (!ok) return;
+    try {
+      const res = await removeGroup(editingGroupId);
+      if (!res.success) {
+        toast({
+          title: '그룹 삭제 실패',
+          description: res.message ?? '요청 실패',
+          variant: 'destructive',
+        });
+        return;
+      }
+    } catch (e) {
+      toast({
+        title: '그룹 삭제 실패',
+        description:
+          e instanceof Error ? e.message : '네트워크 오류가 발생했습니다.',
+        variant: 'destructive',
+      });
+      return;
+    }
+    toast({ title: '게시물 그룹을 삭제했습니다.', variant: 'success' });
+    if (selectedGroupCode === groupForm.groupCode) setSelectedGroupCode('');
+    closeGroupModal();
+    await loadWithToast();
+  };
 
   const openGroupEditFromFilter = useCallback(() => {
     if (!canUpdate) return;
@@ -210,6 +262,17 @@ export function PostsManagementPage() {
 
   const onSavePost = async () => {
     if (!(editingPostId == null ? canCreate : canUpdate)) return;
+    if (
+      postForm.groupId.trim().length === 0 ||
+      postForm.title.trim().length === 0
+    ) {
+      toast({
+        title: '게시물 저장 실패',
+        description: '그룹과 제목은 필수입니다.',
+        variant: 'destructive',
+      });
+      return;
+    }
     const ok = await confirmAction('게시물을 저장하시겠습니까?');
     if (!ok) return;
     const res = await savePost();
@@ -324,7 +387,9 @@ export function PostsManagementPage() {
     setSelectedGroupCode(groups[0]?.groupCode ?? '');
   }, [groups, selectedGroupCode]);
 
-  const postColumns = useMemo<SystemColumnDef<(typeof posts)[number], unknown>[]>(
+  const postColumns = useMemo<
+    SystemColumnDef<(typeof posts)[number], unknown>[]
+  >(
     () => [
       {
         id: 'no',
@@ -444,46 +509,46 @@ export function PostsManagementPage() {
               canCreate || canUpdate ? (
                 <>
                   {canCreate ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      setEditingGroupId(null);
-                      setGroupForm({
-                        groupCode: '',
-                        groupName: '',
-                        description: '',
-                        active: 'true',
-                      });
-                      setGroupModalOpen(true);
-                    }}
-                  >
-                    <IconPlus className="mr-1" />
-                    그룹 등록
-                  </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setEditingGroupId(null);
+                        setGroupForm({
+                          groupCode: '',
+                          groupName: '',
+                          description: '',
+                          active: 'true',
+                        });
+                        setGroupModalOpen(true);
+                      }}
+                    >
+                      <IconPlus className="mr-1" />
+                      그룹 등록
+                    </Button>
                   ) : null}
                   {canUpdate ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={groups.length === 0}
-                    onClick={openGroupEditFromFilter}
-                  >
-                    <IconPencil className="mr-1" />
-                    그룹 수정
-                  </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={groups.length === 0}
+                      onClick={openGroupEditFromFilter}
+                    >
+                      <IconPencil className="mr-1" />
+                      그룹 수정
+                    </Button>
                   ) : null}
                   {canCreate ? (
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      openPostCreateModal();
-                    }}
-                    disabled={groups.length === 0}
-                  >
-                    <IconPlus className="mr-1" />
-                    등록
-                  </Button>
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        openPostCreateModal();
+                      }}
+                      disabled={groups.length === 0}
+                    >
+                      <IconPlus className="mr-1" />
+                      등록
+                    </Button>
                   ) : null}
                 </>
               ) : null
@@ -550,6 +615,7 @@ export function PostsManagementPage() {
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <SelectField
               label="그룹"
+              required
               value={postForm.groupId}
               onChange={(value) =>
                 setPostForm((p) => ({ ...p, groupId: value }))
@@ -559,6 +625,7 @@ export function PostsManagementPage() {
             />
             <TextField
               label="제목"
+              required
               value={postForm.title}
               onChange={(value) => setPostForm((p) => ({ ...p, title: value }))}
               placeholder="제목"
@@ -613,6 +680,16 @@ export function PostsManagementPage() {
           onClose={closeGroupModal}
           footer={
             <>
+              {editingGroupId != null && canDelete ? (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => void onDeleteGroup()}
+                >
+                  <IconTrash className="mr-1" />
+                  삭제
+                </Button>
+              ) : null}
               <Button
                 type="button"
                 variant="outline"
@@ -649,6 +726,7 @@ export function PostsManagementPage() {
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <TextField
               label="그룹 코드"
+              required
               value={groupForm.groupCode}
               onChange={(value) =>
                 setGroupForm((p) => ({
@@ -661,6 +739,7 @@ export function PostsManagementPage() {
             />
             <TextField
               label="그룹명"
+              required
               value={groupForm.groupName}
               onChange={(value) =>
                 setGroupForm((p) => ({ ...p, groupName: value }))

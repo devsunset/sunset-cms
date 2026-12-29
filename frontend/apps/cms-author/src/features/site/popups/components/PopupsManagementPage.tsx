@@ -266,7 +266,9 @@ export function PopupsManagementPage() {
   // 정렬은 현재 페이지가 아니라 전체 데이터를 기준으로 서버에서 수행한다.
   const serverSort = useMemo(() => {
     const first = sorting[0];
-    return first == null ? null : { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' };
+    return first == null
+      ? null
+      : { sortBy: first.id, sortDir: first.desc ? 'desc' : 'asc' };
   }, [sorting]);
   const [form, setForm] = useState<Record<string, string>>(
     fields.reduce<Record<string, string>>((acc, field) => {
@@ -290,7 +292,9 @@ export function PopupsManagementPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = normalizeApiResponse<readonly Row[]>(await api.list({ ...filters, ...(serverSort ?? {}) }));
+      const res = normalizeApiResponse<readonly Row[]>(
+        await api.list({ ...filters, ...(serverSort ?? {}) }),
+      );
       if (!res.success || res.data == null) {
         setListError('팝업 목록을 불러오지 못했습니다.');
         toast({
@@ -330,10 +334,6 @@ export function PopupsManagementPage() {
 
   const submit = async () => {
     if (!(editingId == null ? canCreate : canUpdate)) return;
-    const ok = await confirmAction('팝업 데이터를 저장하시겠습니까?');
-    if (!ok) {
-      return;
-    }
     const title = (form.title ?? '').trim();
     const channel = (form.channel ?? '').trim();
     const contentType = (form.contentType ?? '').trim();
@@ -358,6 +358,8 @@ export function PopupsManagementPage() {
       });
       return;
     }
+    const ok = await confirmAction('팝업 데이터를 저장하시겠습니까?');
+    if (!ok) return;
     const payload = buildPopupWriteRequest(form);
     const res =
       editingId == null
@@ -393,7 +395,10 @@ export function PopupsManagementPage() {
       return;
     }
     toast({ title: '팝업 삭제 완료', variant: 'success' });
-    if (editingId === id) reset();
+    if (editingId === id) {
+      setFormModalOpen(false);
+      reset();
+    }
     await load();
   };
 

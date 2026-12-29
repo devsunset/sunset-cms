@@ -22,7 +22,12 @@ type BlockEditorModalProps = Readonly<{
   onSave: (nextBlock: StudioBlock) => void;
 }>;
 
-export function BlockEditorModal({ block, open, onClose, onSave }: BlockEditorModalProps) {
+export function BlockEditorModal({
+  block,
+  open,
+  onClose,
+  onSave,
+}: BlockEditorModalProps) {
   const definition = useMemo(() => {
     if (block == null) {
       return null;
@@ -52,7 +57,9 @@ export function BlockEditorModal({ block, open, onClose, onSave }: BlockEditorMo
       return;
     }
     void (async () => {
-      const confirmed = await confirmAction('저장하지 않은 변경사항이 있습니다.');
+      const confirmed = await confirmAction(
+        '저장하지 않은 변경사항이 있습니다.',
+      );
       if (confirmed) {
         onClose();
       }
@@ -65,75 +72,98 @@ export function BlockEditorModal({ block, open, onClose, onSave }: BlockEditorMo
     return null;
   }
   const modalSize = definition.editorModalSize ?? 'md';
+  const validationError = definition.validateData?.(draftData) ?? null;
 
   return (
     <ModalShell
       open={open}
       onClose={requestClose}
       ariaLabelledBy="studio-block-editor-title"
-      innerClassName={modalSize === 'lg' ? 'w-full max-w-6xl' : 'w-full max-w-xl'}
+      innerClassName={
+        modalSize === 'lg' ? 'w-full max-w-6xl' : 'w-full max-w-xl'
+      }
     >
       <div className="flex max-h-[min(92dvh,56rem)] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
         <StudioImageAssetPickerProvider>
-        <header className="flex shrink-0 items-start justify-between gap-2 border-b border-slate-100 px-4 py-4 sm:px-6">
-          <div>
-            <h2 id="studio-block-editor-title" className="text-base font-semibold text-slate-900">
-              {label} 설정
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">{description}</p>
-          </div>
-          <button
-            type="button"
-            className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-            onClick={requestClose}
-            title="닫기"
-            aria-label="닫기"
-          >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <path d="M6 6l12 12" strokeLinecap="round" />
-              <path d="M18 6L6 18" strokeLinecap="round" />
-            </svg>
-          </button>
-        </header>
-
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain scroll-pb-8 px-4 pb-8 pt-4 sm:px-6">
-        <CmsBlockEditor
-          key={block.id}
-          block={block}
-          draftData={draftData}
-          onChange={(next) => {
-            setDraftData(next);
-          }}
-          loadingFallback={<div className="py-10 text-center text-sm text-slate-500">에디터를 불러오는 중…</div>}
-          missingFallback={
-            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              에디터를 불러오지 못했습니다. 개발자 콘솔 로그를 확인해 주세요.
+          <header className="flex shrink-0 items-start justify-between gap-2 border-b border-slate-100 px-4 py-4 sm:px-6">
+            <div>
+              <h2
+                id="studio-block-editor-title"
+                className="text-base font-semibold text-slate-900"
+              >
+                {label} 설정
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">{description}</p>
             </div>
-          }
-        />
+            <button
+              type="button"
+              className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              onClick={requestClose}
+              title="닫기"
+              aria-label="닫기"
+            >
+              <svg
+                className="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden
+              >
+                <path d="M6 6l12 12" strokeLinecap="round" />
+                <path d="M18 6L6 18" strokeLinecap="round" />
+              </svg>
+            </button>
+          </header>
 
-        </div>
-        <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:px-6">
-          <Button type="button" variant="outline" size="sm" title="취소" onClick={requestClose}>
-            <IconX />
-            취소
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            title="확인"
-            onClick={() => {
-              onSave(replaceBlockData(block, draftData));
-              onClose();
-            }}
-          >
-            <IconCheck />
-            확인
-          </Button>
-        </footer>
+          <div className="min-h-0 min-w-0 flex-1 scroll-pb-8 overflow-y-auto overscroll-contain px-4 pt-4 pb-8 sm:px-6">
+            <CmsBlockEditor
+              key={block.id}
+              block={block}
+              draftData={draftData}
+              onChange={(next) => {
+                setDraftData(next);
+              }}
+              loadingFallback={
+                <div className="py-10 text-center text-sm text-slate-500">
+                  에디터를 불러오는 중…
+                </div>
+              }
+              missingFallback={
+                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  에디터를 불러오지 못했습니다. 개발자 콘솔 로그를 확인해
+                  주세요.
+                </div>
+              }
+            />
+          </div>
+          <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:px-6">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              title="취소"
+              onClick={requestClose}
+            >
+              <IconX />
+              취소
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              title={validationError ?? '확인'}
+              disabled={validationError != null}
+              onClick={() => {
+                onSave(replaceBlockData(block, draftData));
+                onClose();
+              }}
+            >
+              <IconCheck />
+              확인
+            </Button>
+          </footer>
         </StudioImageAssetPickerProvider>
       </div>
     </ModalShell>
   );
 }
-

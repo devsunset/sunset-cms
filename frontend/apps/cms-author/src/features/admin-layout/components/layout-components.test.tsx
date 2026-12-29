@@ -53,6 +53,8 @@ describe('layout & misc components', () => {
       screen.getByRole('button', { name: '단축키 안내 닫기' }),
     );
     expect(onClose).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 
   it('사용자 메뉴 열기/닫기', async () => {

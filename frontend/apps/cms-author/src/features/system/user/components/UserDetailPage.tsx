@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 
 import { useSetAdminHeadingOverride } from '@/features/admin-layout/context/AdminHeadingOverrideContext';
@@ -15,6 +15,7 @@ import {
   useAdminRoleOptions,
   useAdminUserDetail,
   useAdminUserPasswordReset,
+  useDeleteAdminUser,
   useEnabledGroups,
   usePatchAdminUser,
 } from '@/features/system/user/hooks/useAdminUserDetail';
@@ -31,7 +32,7 @@ import {
 } from '@/shared/components/FilterControls';
 import { ReadonlyStat } from '@/shared/components/ReadonlyStat';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconSave } from '@/shared/components/ui-icons';
+import { IconSave, IconTrash } from '@/shared/components/ui-icons';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
 import {
   isFormDirty,
@@ -161,20 +162,21 @@ type UserDetailFormProps = Readonly<{
   canManageUsers: boolean;
   roleOptions: readonly AdminUserRoleOption[] | undefined;
   departmentOptions:
-    | ReadonlyArray<{ id: number; code: string; name: string }>
-    | undefined;
+    ReadonlyArray<{ id: number; code: string; name: string }> | undefined;
   enabledGroups:
-    | ReadonlyArray<{ id: number; code: string; name: string }>
-    | undefined;
+    ReadonlyArray<{ id: number; code: string; name: string }> | undefined;
   roleOptionsError: boolean;
   patchPending: boolean;
   passwordResetPending: boolean;
+  canDeleteUser: boolean;
+  deletePending: boolean;
   /** 저장 안 한 변경이 있는지 */
   dirty: boolean;
   onFieldChange: (key: keyof Draft, v: string) => void;
   onToggleGroup: (groupId: number, checked: boolean) => void;
   onDefaultGroupChange: (groupId: number) => void;
   onPasswordReset: () => void;
+  onDeleteUser: () => void;
   onSubmit: (e: React.FormEvent) => void;
 }>;
 
@@ -188,11 +190,14 @@ function UserDetailForm({
   roleOptionsError,
   patchPending,
   passwordResetPending,
+  canDeleteUser,
+  deletePending,
   dirty,
   onFieldChange,
   onToggleGroup,
   onDefaultGroupChange,
   onPasswordReset,
+  onDeleteUser,
   onSubmit,
 }: UserDetailFormProps) {
   const statusOptions = USER_ACCOUNT_STATUS_OPTIONS.filter(
@@ -272,6 +277,12 @@ function UserDetailForm({
                 required
                 {...textFieldFormLabel}
               />
+              {draft.email.trim().length === 0 ? (
+                <p className="mt-1 text-xs text-slate-500">
+                  최초 관리자 계정은 이메일이 비어 있을 수 있습니다. 저장하려면
+                  이메일을 입력하세요.
+                </p>
+              ) : null}
             </div>
 
             <div>
@@ -292,7 +303,9 @@ function UserDetailForm({
                   }
                 >
                   {draft.accountStatus === '' ||
-                  statusOptions.some((o) => o.value === draft.accountStatus) ? null : (
+                  statusOptions.some(
+                    (o) => o.value === draft.accountStatus,
+                  ) ? null : (
                     <option value={draft.accountStatus}>
                       {draft.accountStatus}
                     </option>
@@ -312,7 +325,9 @@ function UserDetailForm({
             </div>
 
             <div>
-              {canManageUsers && roleOptions != null && roleOptions.length > 0 ? (
+              {canManageUsers &&
+              roleOptions != null &&
+              roleOptions.length > 0 ? (
                 <label className="flex flex-col gap-1" htmlFor="u-role">
                   <FormFieldLabel
                     required
@@ -331,7 +346,9 @@ function UserDetailForm({
                       <option value="">선택</option>
                     ) : null}
                     {draft.roleId === '' ||
-                    roleOptions.some((r) => String(r.id) === draft.roleId) ? null : (
+                    roleOptions.some(
+                      (r) => String(r.id) === draft.roleId,
+                    ) ? null : (
                       <option value={draft.roleId}>
                         {data.roleName || draft.roleId}
                       </option>
@@ -503,7 +520,7 @@ function UserDetailForm({
 
         <section className="rounded-xl border border-dashed border-slate-300 bg-gradient-to-b from-slate-50/95 to-slate-100/40 p-4 sm:p-5">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+            <span className="inline-flex items-center rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold tracking-wide text-slate-600 uppercase">
               읽기 전용
             </span>
             <h2 className="text-sm font-semibold text-slate-800">
@@ -532,19 +549,31 @@ function UserDetailForm({
         </section>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
-          {canManageUsers ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-lg border-amber-200 text-amber-900 hover:bg-amber-50"
-              disabled={patchPending || passwordResetPending}
-              onClick={onPasswordReset}
-            >
-              {passwordResetPending ? '처리 중…' : '비밀번호 초기화'}
-            </Button>
-          ) : (
-            <span />
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {canManageUsers ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-lg border-amber-200 text-amber-900 hover:bg-amber-50"
+                disabled={patchPending || passwordResetPending || deletePending}
+                onClick={onPasswordReset}
+              >
+                {passwordResetPending ? '처리 중…' : '비밀번호 초기화'}
+              </Button>
+            ) : null}
+            {canDeleteUser ? (
+              <Button
+                type="button"
+                variant="destructive"
+                className="rounded-lg"
+                disabled={patchPending || passwordResetPending || deletePending}
+                onClick={onDeleteUser}
+              >
+                <IconTrash className="mr-1" />
+                {deletePending ? '삭제 중…' : '삭제(탈퇴 처리)'}
+              </Button>
+            ) : null}
+          </div>
           <div className="flex items-center gap-2">
             {dirty ? (
               <Badge
@@ -582,6 +611,8 @@ export function UserDetailPage() {
   const { session: rbacSession } = useRbacSession();
   const canReadUsers = canPermission(rbacSession, 'USER_ADMIN', 'READ');
   const canManageUsers = canPermission(rbacSession, 'USER_ADMIN', 'UPDATE');
+  const canDeleteUsers = canPermission(rbacSession, 'USER_ADMIN', 'DELETE');
+  const router = useRouter();
   const sessionReady = sessionStatus === 'authenticated';
   const sessionLoginId = parseSessionLoginId(session);
   const idValid = userKey.length > 0;
@@ -616,6 +647,7 @@ export function UserDetailPage() {
   const { data: enabledGroups } = useEnabledGroups(canManageUsers && canAccess);
   const patchMutation = usePatchAdminUser(userKey);
   const passwordResetMutation = useAdminUserPasswordReset(userKey);
+  const deleteUserMutation = useDeleteAdminUser();
 
   const onPasswordReset = useCallback(() => {
     if (!canManageUsers || !canAccess) {
@@ -641,6 +673,27 @@ export function UserDetailPage() {
       });
     })();
   }, [canAccess, canManageUsers, passwordResetMutation, toast]);
+
+  const onDeleteUser = useCallback(() => {
+    void (async () => {
+      const ok = await confirmAction(
+        `사용자를 삭제(탈퇴 처리)하시겠습니까?\n대상: ${userKey}\n작성 이력은 보존되고 로그인은 차단됩니다.`,
+      );
+      if (!ok) return;
+      try {
+        await deleteUserMutation.mutateAsync(userKey);
+        toast({ title: '사용자를 삭제했습니다.', variant: 'success' });
+        router.push('/admin/system/users');
+      } catch (err) {
+        toast({
+          title: '사용자 삭제 실패',
+          description:
+            err instanceof Error ? err.message : fmtUnknownError(err),
+          variant: 'destructive',
+        });
+      }
+    })();
+  }, [deleteUserMutation, router, toast, userKey]);
 
   const invalidIdToast = useRef(false);
   const accessDeniedToast = useRef(false);
@@ -896,11 +949,18 @@ export function UserDetailPage() {
       roleOptionsError={roleOptionsError != null}
       patchPending={patchMutation.isPending}
       dirty={dirty}
-      passwordResetPending={canManageUsers ? passwordResetMutation.isPending : false}
+      passwordResetPending={
+        canManageUsers ? passwordResetMutation.isPending : false
+      }
+      canDeleteUser={
+        canDeleteUsers && !isSelf && data.accountStatus !== 'WITHDRAWN'
+      }
+      deletePending={deleteUserMutation.isPending}
       onFieldChange={setField}
       onToggleGroup={toggleGroup}
       onDefaultGroupChange={setDefaultGroup}
       onPasswordReset={canManageUsers ? onPasswordReset : () => {}}
+      onDeleteUser={onDeleteUser}
       onSubmit={onSubmit}
     />
   );

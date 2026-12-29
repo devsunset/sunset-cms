@@ -15,6 +15,8 @@ import org.springframework.stereotype.Component;
  * <p>초기 스키마에는 알려진 비밀번호를 가진 시드 계정을 심지 않는다. {@code cms_user}가
  * 비어 있는 신규 설치에서만 환경 변수 {@code CMS_BOOTSTRAP_ADMIN_USERID} /
  * {@code CMS_BOOTSTRAP_ADMIN_PASSWORD} 로 SUPER_ADMIN 계정을 생성하고, 첫 로그인 시
+ * 비밀번호 변경을 강제한다. {@code CMS_BOOTSTRAP_ADMIN_EMAIL} 을 주면 최초 관리자
+ * 이메일을 함께 등록한다(없으면 첫 프로필 저장 때 입력해야 한다).
  * 비밀번호 변경을 강제한다({@code must_change_password=TRUE}).
  *
  * <p>사용자가 이미 존재하면 계정은 만들지 않는다. 사용자가 없는데 부트스트랩 비밀번호가
@@ -36,6 +38,7 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final String bootstrapUserId;
     private final String bootstrapPassword;
+    private final String bootstrapEmail;
 
     public BootstrapAdminInitializer(
             JdbcTemplate jdbcTemplate,
@@ -43,11 +46,14 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
             @Value("${cms.bootstrap.admin-userid:${CMS_BOOTSTRAP_ADMIN_USERID:admin}}")
                     String bootstrapUserId,
             @Value("${cms.bootstrap.admin-password:${CMS_BOOTSTRAP_ADMIN_PASSWORD:}}")
-                    String bootstrapPassword) {
+                    String bootstrapPassword,
+            @Value("${cms.bootstrap.admin-email:${CMS_BOOTSTRAP_ADMIN_EMAIL:}}")
+                    String bootstrapEmail) {
         this.jdbcTemplate = jdbcTemplate;
         this.passwordEncoder = passwordEncoder;
         this.bootstrapUserId = bootstrapUserId;
         this.bootstrapPassword = bootstrapPassword;
+        this.bootstrapEmail = bootstrapEmail;
     }
 
     @Override
@@ -68,12 +74,18 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
                             + MIN_PASSWORD_LENGTH
                             + " characters. Set it in the environment to create the first administrator.");
         }
+        String email = bootstrapEmail == null ? "" : bootstrapEmail.trim();
+        if (!email.isEmpty() && !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            throw new IllegalStateException(
+                    "CMS_BOOTSTRAP_ADMIN_EMAIL is set but is not a valid email address.");
+        }
         jdbcTemplate.update(
-                "INSERT INTO cms_user (userid, password, role_id, username, account_status,"
+                "INSERT INTO cms_user (userid, password, email, role_id, username, account_status,"
                         + " must_change_password, created_at, updated_at)"
-                        + " VALUES (?, ?, 'SUPER_ADMIN', ?, 'ACTIVE', TRUE, NOW(), NOW())",
+                        + " VALUES (?, ?, ?, 'SUPER_ADMIN', ?, 'ACTIVE', TRUE, NOW(), NOW())",
                 userId,
                 passwordEncoder.encode(bootstrapPassword),
+                email.isEmpty() ? null : email,
                 userId);
         log.info("Bootstrap administrator created: userid={} (password change required on first login)", userId);
         ensureDefaultApprovalLine(userId);

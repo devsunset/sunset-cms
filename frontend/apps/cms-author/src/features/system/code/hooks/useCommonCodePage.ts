@@ -17,6 +17,8 @@ import {
   useCommonCodeItems,
   useCreateCommonCodeGroup,
   useCreateCommonCodeItem,
+  useDeleteCommonCodeGroup,
+  useDeleteCommonCodeItem,
   usePatchCommonCodeGroup,
   usePatchCommonCodeItem,
   useReorderCommonCodeGroups,
@@ -57,6 +59,7 @@ export function useCommonCodePage() {
   const canRead = canPermission(session, 'COMMON_CODE', 'READ');
   const canCreate = canPermission(session, 'COMMON_CODE', 'CREATE');
   const canUpdate = canPermission(session, 'COMMON_CODE', 'UPDATE');
+  const canDelete = canPermission(session, 'COMMON_CODE', 'DELETE');
   // systemOnly 행 보호는 데이터 범위 성격이라 SUPER_ADMIN 표시 조건을 유지한다.
   const isSuperAdmin = session?.superAdmin === true;
 
@@ -269,6 +272,8 @@ export function useCommonCodePage() {
   const patchGroupMutation = usePatchCommonCodeGroup();
   const createItemMutation = useCreateCommonCodeItem();
   const patchItemMutation = usePatchCommonCodeItem();
+  const deleteGroupMutation = useDeleteCommonCodeGroup();
+  const deleteItemMutation = useDeleteCommonCodeItem();
 
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [createItemOpen, setCreateItemOpen] = useState(false);
@@ -450,6 +455,59 @@ export function useCommonCodePage() {
     );
   };
 
+  const onDeleteGroupEdit = () => {
+    if (!canDelete || editGroupId == null) return;
+    fireAndForget(
+      (async () => {
+        const ok = await confirmAction(
+          '이 그룹을 삭제하시겠습니까?\n코드가 남아 있는 그룹은 삭제할 수 없습니다.',
+        );
+        if (!ok) return;
+        try {
+          await deleteGroupMutation.mutateAsync(editGroupId);
+          push({ title: '그룹을 삭제했습니다.', variant: 'success' });
+          if (selectedGroupId === editGroupId) {
+            setSelectedGroupId(null);
+            setItemPath([]);
+          }
+          closeEditGroupModal();
+        } catch (err) {
+          push({
+            title: '그룹 삭제 실패',
+            description: err instanceof Error ? err.message : String(err),
+            variant: 'destructive',
+          });
+        }
+      })(),
+    );
+  };
+
+  const onDeleteItemEdit = () => {
+    if (!canDelete || editItemId == null) return;
+    fireAndForget(
+      (async () => {
+        const ok = await confirmAction(
+          '이 코드를 삭제하시겠습니까?\n하위 코드가 있거나 사용 중인 코드는 삭제할 수 없습니다.',
+        );
+        if (!ok) return;
+        try {
+          await deleteItemMutation.mutateAsync({
+            id: editItemId,
+            groupId: selectedGroupId,
+          });
+          push({ title: '코드를 삭제했습니다.', variant: 'success' });
+          closeEditItemModal();
+        } catch (err) {
+          push({
+            title: '코드 삭제 실패',
+            description: err instanceof Error ? err.message : String(err),
+            variant: 'destructive',
+          });
+        }
+      })(),
+    );
+  };
+
   const displayGroups = dragGroupsEnabled ? sortGroups : groups;
   const displayItems = dragItemsEnabled ? sortItems : items;
 
@@ -458,6 +516,7 @@ export function useCommonCodePage() {
     canRead,
     canCreate,
     canUpdate,
+    canDelete,
     isSuperAdmin,
     groupSearch,
     setGroupSearch,
@@ -492,6 +551,8 @@ export function useCommonCodePage() {
     patchGroupMutation,
     createItemMutation,
     patchItemMutation,
+    deleteGroupMutation,
+    deleteItemMutation,
     createGroupOpen,
     createItemOpen,
     groupDraft,
@@ -518,5 +579,7 @@ export function useCommonCodePage() {
     onCreateItem,
     onSaveGroupEdit,
     onSaveItemEdit,
+    onDeleteGroupEdit,
+    onDeleteItemEdit,
   };
 }

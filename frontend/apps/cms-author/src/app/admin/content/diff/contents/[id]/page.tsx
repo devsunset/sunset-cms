@@ -18,14 +18,15 @@ export default function ContentDiffWindowPage({ params }: PageProps) {
 
   return (
     <div className="mx-auto w-full max-w-[90rem] p-4 md:p-6">
-      {contentId != null && contentId >= 1 ? <ContentDiffForcePopupGate contentId={contentId} /> : null}
+      {contentId != null && contentId >= 1 ? (
+        <ContentDiffForcePopupGate contentId={contentId} />
+      ) : null}
       <div className="mb-4">
         <h2 className="text-lg font-semibold text-slate-900">콘텐츠 Diff</h2>
-        <p className="text-xs text-slate-500">라이브(cms_content) ↔ 활성 리비전(cms_content_revision)</p>
+        <p className="text-xs text-slate-500">발행본 ↔ 작업 리비전</p>
       </div>
 
       <ContentRevisionDiffPanel contentId={contentId} />
     </div>
   );
 }
-

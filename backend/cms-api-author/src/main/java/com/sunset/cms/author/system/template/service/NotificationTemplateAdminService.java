@@ -4,7 +4,6 @@ import com.sunset.cms.author.system.template.dto.response.NotificationTemplateRe
 
 import com.sunset.cms.author.system.template.dto.row.NotificationTemplateRow;
 import com.sunset.cms.author.system.template.dto.request.NotificationTemplateUpsertRequest;
-import com.sunset.cms.author.system.template.dto.row.NotificationTemplateRow;
 import com.sunset.cms.author.notification.mapper.NotificationMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -31,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 public class NotificationTemplateAdminService {
 
-    private static final String TEMPLATE_CODE_PATTERN = "^[A-Z0-9-]+$";
+    private static final String TEMPLATE_CODE_PATTERN = "^[A-Z0-9_-]+$";
 
     private final NotificationMapper notificationMapper;
 

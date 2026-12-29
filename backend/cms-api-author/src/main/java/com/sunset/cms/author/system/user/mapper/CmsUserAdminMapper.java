@@ -73,4 +73,6 @@ public interface CmsUserAdminMapper {
     long countEnabledGroupsByIds(@Param("ids") List<Long> ids);
 
     List<CmsUserEmailRow> selectEmailsByUserIds(@Param("ids") List<String> ids);
+
+    long countActiveSuperAdmins();
 }

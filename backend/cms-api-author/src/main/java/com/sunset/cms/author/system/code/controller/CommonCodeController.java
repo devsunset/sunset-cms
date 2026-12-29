@@ -8,6 +8,7 @@ import com.sunset.cms.author.system.code.dto.request.CommonCodeItemPatchRequest;
 import com.sunset.cms.author.system.code.dto.response.CommonCodeGroupResponse;
 import com.sunset.cms.author.system.code.dto.response.CommonCodeItemResponse;
 import com.sunset.cms.author.system.code.dto.response.CommonCodeTreeResponse;
+import com.sunset.cms.author.system.code.service.CommonCodeDeleteService;
 import com.sunset.cms.author.system.code.service.CommonCodeService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.common.dto.response.SearchResult;
@@ -18,6 +19,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,6 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CommonCodeController {
 
     private final CommonCodeService service;
+    private final CommonCodeDeleteService deleteService;
 
     @Operation(summary = "공통코드 그룹 목록")
     @GetMapping("/groups")
@@ -83,6 +86,14 @@ public class CommonCodeController {
         return ResponseEntity.ok(ApiResponse.ok(service.patchGroup(id, body)));
     }
 
+    @Operation(summary = "공통코드 그룹 삭제", description = "코드가 남아 있거나 시스템 전용인 그룹은 삭제할 수 없다.")
+    @DeleteMapping("/groups/{id}")
+    @PreAuthorize("@perm.has('COMMON_CODE','DELETE')")
+    public ResponseEntity<ApiResponse<Void>> deleteGroup(@PathVariable long id) {
+        deleteService.deleteGroup(id);
+        return ResponseEntity.ok(ApiResponse.ok());
+    }
+
     @Operation(summary = "공통코드 그룹 정렬 순서 일괄 반영")
     @PostMapping("/groups/reorder")
     @PreAuthorize("@perm.has('COMMON_CODE','UPDATE')")
@@ -121,6 +132,14 @@ public class CommonCodeController {
     @PreAuthorize("@perm.has('COMMON_CODE','UPDATE')")
     public ResponseEntity<ApiResponse<CommonCodeItemResponse>> updateItem(@PathVariable long id, @Valid @RequestBody CommonCodeItemPatchRequest body) {
         return ResponseEntity.ok(ApiResponse.ok(service.patchItem(id, body)));
+    }
+
+    @Operation(summary = "공통코드 삭제", description = "하위 코드가 있거나 사용 중이거나 시스템 전용인 코드는 삭제할 수 없다.")
+    @DeleteMapping("/items/{id}")
+    @PreAuthorize("@perm.has('COMMON_CODE','DELETE')")
+    public ResponseEntity<ApiResponse<Void>> deleteItem(@PathVariable long id) {
+        deleteService.deleteItem(id);
+        return ResponseEntity.ok(ApiResponse.ok());
     }
 
     @Operation(summary = "공통코드 정렬 순서 일괄 반영(동일 parent 레벨)")
