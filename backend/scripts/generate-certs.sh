@@ -44,7 +44,7 @@ openssl pkcs12 -export -in client.crt -inkey client.key -certfile ca.crt \
   -out client-keystore.p12 -name client -passout "pass:${CERT_KEYSTORE_PASSWORD}"
 
 # Cleanup CSR files
-rm -f *.csr *.srl
+rm -f ./*.csr ./*.srl
 
 echo ""
 echo "=== Certificates generated successfully ==="

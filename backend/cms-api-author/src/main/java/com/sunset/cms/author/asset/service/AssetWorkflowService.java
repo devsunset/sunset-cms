@@ -183,9 +183,4 @@ public class AssetWorkflowService {
         }
         return raw.trim().toUpperCase(Locale.ROOT);
     }
-
-    /**
-     * {@code cms_asset_version.alt_text}는 NOT NULL. 마스터/버전 행에서 null이면 JDBC NULL 바인딩으로 INSERT가 실패할 수 있어
-     * 빈 문자열로 정규화한다.
-     */
 }

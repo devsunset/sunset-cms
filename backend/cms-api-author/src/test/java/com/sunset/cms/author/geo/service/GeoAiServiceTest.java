@@ -86,6 +86,7 @@ class GeoAiServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void approveAppliesSummaryToEditableRevision() {
         AiGenerationRow generation = generation("SUMMARY", "새 AI 요약", "PENDING_APPROVAL");
         when(geoMapper.selectAiGeneration(5L)).thenReturn(generation,

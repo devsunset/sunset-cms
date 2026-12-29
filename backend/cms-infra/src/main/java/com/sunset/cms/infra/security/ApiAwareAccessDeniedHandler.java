@@ -25,12 +25,6 @@ import java.nio.charset.StandardCharsets;
  */
 @Component
 @RequiredArgsConstructor
-/**
- * ApiAwareAccessDeniedHandler 클래스.
- *
- * 인증·인가 및 요청 보호 정책을 적용하는 보안 구성 요소이다.
- * 입력 필터링, 권한 검증, 보안 컨텍스트 처리 같은 교차 관심사를 담당한다.
- */
 public class ApiAwareAccessDeniedHandler implements AccessDeniedHandler {
 
     private final ObjectMapper objectMapper;

@@ -236,11 +236,6 @@ public class BannerService {
     private static final Set<String> TARGET_VISITORS = Set.of("NEW", "RETURNING");
     private static final Set<String> TARGET_DEVICES = Set.of("MOBILE", "TABLET", "DESKTOP");
 
-    /**
-     * 언어·개인화·A/B 필드를 저장 전에 정규화한다.
-     * 타게팅은 허용 키만 남기고, A/B는 그룹·변형이 함께 있을 때만 유지한다
-     * (DB chk_banner_ab_pair와 같은 규칙을 서비스에서 먼저 보장).
-     */
     /** 공개 화면에 실제 슬롯이 있는 배치 코드만 허용한다(오타 배너의 조용한 미노출 방지). */
     private static final Set<String> PLACEMENTS =
             Set.of("TOP_BAR", "HOME_HERO", "HOME_TOP", "COMMON_TOP", "COMMON_BOTTOM");
@@ -254,6 +249,11 @@ public class BannerService {
         return code;
     }
 
+    /**
+     * 언어·개인화·A/B 필드를 저장 전에 정규화한다.
+     * 타게팅은 허용 키만 남기고, A/B는 그룹·변형이 함께 있을 때만 유지한다
+     * (DB chk_banner_ab_pair와 같은 규칙을 서비스에서 먼저 보장).
+     */
     static BannerUpsertRequest normalize(BannerUpsertRequest body) {
         if (body.exposeFrom() != null && body.exposeTo() != null
                 && body.exposeFrom().isAfter(body.exposeTo())) {

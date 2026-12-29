@@ -13,12 +13,6 @@ import lombok.Setter;
 @ConfigurationProperties(prefix = "cms.audit.snapshot")
 @Getter
 @Setter
-/**
- * AuditSnapshotProperties 클래스.
- *
- * 공통 인프라 연동을 캡슐화해 상위 계층이 도메인 로직에 집중하도록 돕는다.
- * 스토리지·캐시·검색·감사 같은 기술 구현 세부사항을 일관된 인터페이스로 제공한다.
- */
 public class AuditSnapshotProperties {
 
     /** {@code true}이면 요청 스냅샷(쿼리·폼·JSON body 등, multipart 파일 제외)을 감사 레코드에 포함 */

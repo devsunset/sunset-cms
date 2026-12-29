@@ -10,12 +10,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "cms.redis")
 @Getter
 @Setter
-/**
- * CmsRedisProperties 클래스.
- *
- * 스프링 빈과 인프라 동작 방식을 조합하는 설정 클래스이다.
- * 프로파일/조건부 설정에 따라 런타임 구성 요소를 일관되게 초기화한다.
- */
 public class CmsRedisProperties {
 
     /** {@code false}일 때 Redis 연동 및 Redis 기반 캐시를 사용하지 않는다. 기본 {@code true}는 기존 동작. */

@@ -27,12 +27,6 @@ import java.util.regex.Pattern;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 2)
 @Slf4j
-/**
- * SqlInjectionRequestFilter 클래스.
- *
- * 인증·인가 및 요청 보호 정책을 적용하는 보안 구성 요소이다.
- * 입력 필터링, 권한 검증, 보안 컨텍스트 처리 같은 교차 관심사를 담당한다.
- */
 public class SqlInjectionRequestFilter extends OncePerRequestFilter {
 
     /** SQL 주석 및 문장 분리 + 키워드 조합만 검사 (최소 패턴, 오탐 최소화) */

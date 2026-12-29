@@ -45,7 +45,9 @@ subprojects {
     tasks.withType(JavaCompile).configureEach {
         options.encoding = 'UTF-8'
         options.compilerArgs.add('-parameters')
-        options.compilerArgs.addAll(['-Xlint:all', '-Werror'])
+        // processing: Spring 등 프레임워크 애너테이션을 처리할 프로세서가 없다는 경고는
+        // 코드 결함이 아니므로 제외한다. 나머지 -Xlint:all 범주는 경고 0을 강제한다.
+        options.compilerArgs.addAll(['-Xlint:all,-processing', '-Werror'])
     }
 
     test {

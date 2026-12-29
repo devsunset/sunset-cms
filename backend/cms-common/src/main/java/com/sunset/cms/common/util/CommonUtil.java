@@ -188,12 +188,10 @@ public final class CommonUtil {
         return s.substring(0, maxLen);
     }
 
-    /**
-     * 목록 조회에서 page가 음수이면 0으로 보정.
-     */
     /** 페이지 상한. 오프셋 오버플로·과대 스캔을 막는다(0부터 시작). */
     public static final int MAX_PAGE = 10_000;
 
+    /** 목록 조회에서 page가 음수이면 0으로 보정. */
     public static int normalizePage(int page) {
         return Math.min(MAX_PAGE, Math.max(0, page));
     }

@@ -154,9 +154,9 @@ public class ContentService {
             return out;
         }
         Map<String, Object> page = out.get("page") instanceof Map<?, ?> rawPage
-                ? new HashMap<>((Map<String, Object>) rawPage) : new HashMap<>();
+                ? toStringKeyMap(rawPage) : new HashMap<>();
         Map<String, Object> meta = page.get("meta") instanceof Map<?, ?> rawMeta
-                ? new HashMap<>((Map<String, Object>) rawMeta) : new HashMap<>();
+                ? toStringKeyMap(rawMeta) : new HashMap<>();
         Object current = meta.get("contentType");
         boolean blank = !(current instanceof String text) || text.isBlank();
         if (force || blank) {
@@ -169,6 +169,17 @@ public class ContentService {
         }
         page.put("meta", meta);
         out.put("page", page);
+        return out;
+    }
+
+    /** metadata 하위 맵을 문자열 키 맵으로 복사한다(JSON 객체 키는 문자열이다). */
+    private static Map<String, Object> toStringKeyMap(Map<?, ?> raw) {
+        Map<String, Object> out = new HashMap<>();
+        for (Map.Entry<?, ?> entry : raw.entrySet()) {
+            if (entry.getKey() instanceof String key) {
+                out.put(key, entry.getValue());
+            }
+        }
         return out;
     }
 
@@ -358,7 +369,6 @@ public class ContentService {
         return self.findById(id);
     }
 
-    /** 예약 발행 등록·변경. 지정 시각에 worker가 발행한다. */
     /**
      * 승인 대기·예약·발행 결재 진행 중 리비전의 제자리 수정을 막는다.
      *

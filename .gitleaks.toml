@@ -11,3 +11,21 @@ paths = [
 regexes = [
   '''elastic:\$\$ELASTIC_PASSWORD''',
 ]
+
+# Historical finding be397d401efac0bb87bcdd76d16991c32567a5d0:.github/workflows/verify-b.yml:curl-auth-user:59
+# The flagged value is the CI-only dummy password (it contains "dummy") for the
+# ephemeral, localhost-only Elasticsearch service container in verify-b; the
+# same dummy is the ELASTIC_PASSWORD/ELASTICSEARCH_PASSWORD of that throwaway
+# service, not a real credential. The current healthcheck sends no auth.
+# Scoped to this rule + this commit + this path only (AND), so any other
+# curl-auth-user finding still fails the scan.
+[[rules]]
+id = "curl-auth-user"
+
+[[rules.allowlists]]
+description = "CI-only dummy elastic password in historical verify-b healthcheck (be397d4)"
+condition = "AND"
+commits = ["be397d401efac0bb87bcdd76d16991c32567a5d0"]
+paths = [
+  '''^\.github/workflows/verify-b\.yml$''',
+]

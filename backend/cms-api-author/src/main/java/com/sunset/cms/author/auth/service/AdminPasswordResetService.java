@@ -15,12 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 최고 관리자만 초기화할 수 있다(위임받은 관리자의 계정 탈취 방지).
  */
 @Service
-/**
- * AdminPasswordResetService 클래스.
- *
- * 도메인 규칙을 조합하고 트랜잭션 경계를 관리하는 비즈니스 서비스이다.
- * Mapper/외부 연동을 묶어 유스케이스 단위로 처리 결과와 실패 조건을 통제한다.
- */
 public class AdminPasswordResetService {
 
     private final AuthMapper authMapper;

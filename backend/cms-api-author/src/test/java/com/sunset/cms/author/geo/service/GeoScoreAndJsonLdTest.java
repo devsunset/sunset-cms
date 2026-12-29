@@ -66,6 +66,7 @@ class GeoScoreAndJsonLdTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void faqPageWithoutCompleteFaqFallsBackToArticle() {
         Map<String, Object> metadata = GeoTestFixtures.fullMetadata();
         Map<String, Object> page = new LinkedHashMap<>((Map<String, Object>) metadata.get("page"));
@@ -83,6 +84,7 @@ class GeoScoreAndJsonLdTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
     void howToUsesHeadingsAsSteps() {
         Map<String, Object> metadata = GeoTestFixtures.fullMetadata();
         Map<String, Object> page = new LinkedHashMap<>((Map<String, Object>) metadata.get("page"));

@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatus;
  */
 public class GeoApiException extends RuntimeException {
 
+    private static final long serialVersionUID = 1L;
+
     private final HttpStatus httpStatus;
     private final String code;
 

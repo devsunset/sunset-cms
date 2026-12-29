@@ -13,6 +13,8 @@ public record UserPrincipal(
         String userId, String displayName, String role, String roleId, boolean mustChangePassword)
         implements Serializable, Principal {
 
+    private static final long serialVersionUID = 1L;
+
     /**
      * 세션 등에 {@link UserPrincipal}은 있으나 {@code userId}가 비어 있는 경우(필터·API 공통 메시지).
      */

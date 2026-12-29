@@ -22,12 +22,6 @@ import org.springframework.context.annotation.Configuration;
  * <p>애플리케이션 코드는 주로 {@link ElasticsearchClient}만 주입받아 검색/색인을 수행합니다.</p>
  */
 @Configuration
-/**
- * ElasticsearchConfig 클래스.
- *
- * 스프링 빈과 인프라 동작 방식을 조합하는 설정 클래스이다.
- * 프로파일/조건부 설정에 따라 런타임 구성 요소를 일관되게 초기화한다.
- */
 public class ElasticsearchConfig {
 
     @Value("${elasticsearch.host:localhost}")

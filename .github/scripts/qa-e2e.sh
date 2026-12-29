@@ -85,7 +85,7 @@ ensure_second_approver() { # <adminJar>
     fail "psql 없음: 두 번째 승인자 시드 불가"
     return 1
   fi
-  PGPASSWORD="${SPRING_DATASOURCE_PASSWORD:-}" psql -h localhost -U "${SPRING_DATASOURCE_USERNAME:-cms_user}" \
+  if ! PGPASSWORD="${SPRING_DATASOURCE_PASSWORD:-}" psql -h localhost -U "${SPRING_DATASOURCE_USERNAME:-cms_user}" \
     -d "${QA_DB_NAME:-sunset-cms}" -v ON_ERROR_STOP=1 -q <<SQL
 INSERT INTO cms_user (userid, username, password, account_status, must_change_password, role_id, group_id, created_by, updated_by)
 SELECT '$APPROVER_ID', 'QA 승인자', password, 'ACTIVE', false, 'SUPER_ADMIN',
@@ -97,7 +97,10 @@ ON CONFLICT (userid) DO UPDATE SET password = EXCLUDED.password,
   account_status = 'ACTIVE', must_change_password = false, role_id = 'SUPER_ADMIN',
   group_id = COALESCE(cms_user.group_id, EXCLUDED.group_id);
 SQL
-  if [ $? -ne 0 ]; then fail "두 번째 승인자 시드 실패"; return 1; fi
+  then
+    fail "두 번째 승인자 시드 실패"
+    return 1
+  fi
   pass "두 번째 승인자 시드($APPROVER_ID)"
   req PUT "$AUTHOR/api/admin/content/approval-lines/me" "$1" \
     "$(jq -n --arg a "$APPROVER_ID" '{stages:[{stageNo:1, rule:"ANY", approverUserIds:[$a]}]}')"

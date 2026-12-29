@@ -98,17 +98,15 @@ class ContentDeployProcessorTest {
 
     @BeforeEach
     void setUp() {
+        ContentDeployCacheSearchService cacheSearchService = new ContentDeployCacheSearchService(
+                contentDeployMapper, cacheManager, elasticsearchIndexService,
+                stringRedisTemplateProvider, meterRegistryProvider);
         processor = new ContentDeployProcessor(
                 contentDeployMapper,
-                cacheManager,
-                elasticsearchIndexService,
                 seoArtifactProcessor,
-                stringRedisTemplateProvider,
-                meterRegistryProvider,
                 self,
-                new ContentDeployCacheSearchService(
-                        contentDeployMapper, cacheManager, elasticsearchIndexService,
-                        stringRedisTemplateProvider, meterRegistryProvider),
+                cacheSearchService,
+                new ContentRevisionPublishSupport(contentDeployMapper, cacheSearchService),
                 lifecycleProcessor);
         when(meterRegistryProvider.getIfAvailable()).thenReturn(meterRegistry);
     }

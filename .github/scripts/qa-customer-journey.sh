@@ -101,8 +101,11 @@ expect_code "잘못된 비밀번호 로그인 거부" "401 403"
 # 3) 부트스트랩 로그인 -> 강제 변경 -> 변경 전 차단
 login "$JAR" "$BOOT_PW"
 expect_code "부트스트랩 관리자 로그인" "200"
-[ "$(echo "$BODY" | jq -r '.data.mustChangePassword // empty')" = "true" ] \
-  && pass "mustChangePassword=true" || fail "mustChangePassword가 true가 아님"
+if [ "$(echo "$BODY" | jq -r '.data.mustChangePassword // empty')" = "true" ]; then
+  pass "mustChangePassword=true"
+else
+  fail "mustChangePassword가 true가 아님"
+fi
 req GET "$AUTHOR/api/content/contents" "$JAR" -
 expect_code "비밀번호 변경 전 일반 API 차단" "403"
 req POST "$AUTHOR/api/auth/change-password" "$JAR" \
@@ -119,8 +122,11 @@ rm -f "$JAR"
 login "$JAR" "$NEW_PW"
 expect_code "새 비밀번호 재로그인" "200"
 MCP="$(echo "$BODY" | jq -r '.data.mustChangePassword')"
-[ "$MCP" = "false" ] \
-  && pass "재로그인 시 mustChangePassword=false" || fail "재로그인 mustChangePassword=$MCP (기대 false)"
+if [ "$MCP" = "false" ]; then
+  pass "재로그인 시 mustChangePassword=false"
+else
+  fail "재로그인 mustChangePassword=$MCP (기대 false)"
+fi
 req GET "$AUTHOR/api/content/contents" "$JAR" -
 expect_code "재로그인 후 일반 API 허용" "200"
 
@@ -128,9 +134,11 @@ expect_code "재로그인 후 일반 API 허용" "200"
 req GET "$AUTHOR/api/admin/content/approval-lines/me" "$JAR" -
 expect_code "내 결재 라인 조회" "200"
 STAGES="$(echo "$BODY" | jq -r '.data.stages | length' 2>/dev/null)"
-[ "${STAGES:-0}" -ge 1 ] 2>/dev/null \
-  && pass "기본 결재 라인 존재(단계 $STAGES개, 수동 설정 없음)" \
-  || fail "기본 결재 라인 없음(stages=$STAGES) — 첫 발행이 막힌다"
+if [ "${STAGES:-0}" -ge 1 ] 2>/dev/null; then
+  pass "기본 결재 라인 존재(단계 $STAGES개, 수동 설정 없음)"
+else
+  fail "기본 결재 라인 없음(stages=$STAGES) — 첫 발행이 막힌다"
+fi
 
 # 6) 콘텐츠 작성
 META="$(jq -n --arg seo "$SEO_TITLE" '{
@@ -153,7 +161,13 @@ req POST "$AUTHOR/api/content/contents" "$JAR" \
   "$(jq -n --arg t "$TITLE" --arg slug "$SLUG" --argjson meta "$META" '{title:$t,slug:$slug,metadata:$meta}')"
 expect_code "콘텐츠 작성" "200 201"
 CONTENT_ID="$(echo "$BODY" | jq -r '.data.id // empty')"
-[ -n "$CONTENT_ID" ] && pass "콘텐츠 ID 발급($CONTENT_ID)" || { fail "콘텐츠 ID 없음"; echo "qa-customer-journey checks=$CHECKS failures=$FAILURES"; exit 1; }
+if [ -n "$CONTENT_ID" ]; then
+  pass "콘텐츠 ID 발급($CONTENT_ID)"
+else
+  fail "콘텐츠 ID 없음"
+  echo "qa-customer-journey checks=$CHECKS failures=$FAILURES"
+  exit 1
+fi
 
 # 7) 배포 전 검사 -> 본인뿐인 라인 신청 거부 안내 -> 두 번째 승인자 지정
 #    -> 승인 요청 -> 본인 승인 거부 -> 승인자 승인 -> 워커 게시
@@ -193,8 +207,11 @@ while [ "$WAITED" -lt 180 ]; do
   sleep 5; WAITED=$((WAITED + 5))
 done
 expect_code "워커 게시 후 공개 API 조회 (${WAITED}s)" "200"
-[ "$(echo "$BODY" | jq -r '.data.title // empty')" = "$TITLE" ] \
-  && pass "공개 API 제목 일치" || fail "공개 API 제목 불일치"
+if [ "$(echo "$BODY" | jq -r '.data.title // empty')" = "$TITLE" ]; then
+  pass "공개 API 제목 일치"
+else
+  fail "공개 API 제목 불일치"
+fi
 
 # 8) 공개 화면 실제 렌더링 + JSON-LD/메타 삽입
 req GET "$FE_PUBLISH/contents/$SLUG" - -
@@ -217,10 +234,17 @@ else
 fi
 req GET "$AUTHOR/api/admin/geo/contents/$CONTENT_ID/jsonld" "$JAR" -
 expect_code "JSON-LD API 조회" "200"
-[ "$(echo "$BODY" | jq -r '.data.valid // empty')" = "true" ] \
-  && pass "JSON-LD valid=true" || fail "JSON-LD valid가 true가 아님 body=$(echo "$BODY" | head -c 200)"
+if [ "$(echo "$BODY" | jq -r '.data.valid // empty')" = "true" ]; then
+  pass "JSON-LD valid=true"
+else
+  fail "JSON-LD valid가 true가 아님 body=$(echo "$BODY" | head -c 200)"
+fi
 JTYPE="$(echo "$BODY" | jq -r '.data.jsonLd."@type" // .data.schemaType // empty')"
-[ -n "$JTYPE" ] && pass "JSON-LD @type=$JTYPE" || fail "JSON-LD @type 없음"
+if [ -n "$JTYPE" ]; then
+  pass "JSON-LD @type=$JTYPE"
+else
+  fail "JSON-LD @type 없음"
+fi
 
 # 10) ES 가동 상태 검색 (compose 스택에는 ES가 있다)
 WAITED=0
@@ -245,10 +269,18 @@ expect_contains "sitemap에 발행 콘텐츠 URL" "$SLUG"
 if [ -n "${QA_PG_CONTAINER:-}" ] && command -v podman >/dev/null 2>&1; then
   MC="$(podman exec "$QA_PG_CONTAINER" psql -U cms_user -d sunset-cms -tAc \
     "SELECT must_change_password FROM cms_user WHERE userid='$ADMIN_ID';" 2>/dev/null | tr -d '[:space:]')"
-  [ "$MC" = "f" ] && pass "DB: must_change_password=false 반영" || fail "DB must_change_password=$MC"
+  if [ "$MC" = "f" ]; then
+    pass "DB: must_change_password=false 반영"
+  else
+    fail "DB must_change_password=$MC"
+  fi
   LINES="$(podman exec "$QA_PG_CONTAINER" psql -U cms_user -d sunset-cms -tAc \
     "SELECT COUNT(*) FROM cms_approval_line WHERE owner_user_id='$ADMIN_ID';" 2>/dev/null | tr -d '[:space:]')"
-  [ "${LINES:-0}" -ge 1 ] 2>/dev/null && pass "DB: 결재 라인 $LINES건" || fail "DB 결재 라인 없음"
+  if [ "${LINES:-0}" -ge 1 ] 2>/dev/null; then
+    pass "DB: 결재 라인 $LINES건"
+  else
+    fail "DB 결재 라인 없음"
+  fi
 else
   echo "SKIP: QA_PG_CONTAINER 미지정으로 DB 반영 확인 생략(미검증)"
 fi

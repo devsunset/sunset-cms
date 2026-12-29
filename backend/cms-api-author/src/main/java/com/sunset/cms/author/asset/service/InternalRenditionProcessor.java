@@ -31,12 +31,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-/**
- * InternalRenditionProcessor 클래스.
- *
- * 도메인 규칙을 조합하고 트랜잭션 경계를 관리하는 비즈니스 서비스이다.
- * Mapper/외부 연동을 묶어 유스케이스 단위로 처리 결과와 실패 조건을 통제한다.
- */
 public class InternalRenditionProcessor implements RenditionProcessor {
 
     private static final String STATUS_PROCESSED = "PROCESSED";
@@ -191,8 +185,7 @@ public class InternalRenditionProcessor implements RenditionProcessor {
         if (data == null || data.length == 0) {
             return new int[0];
         }
-        try (ByteArrayInputStream in = new ByteArrayInputStream(data);
-                ImageInputStream iis = ImageIO.createImageInputStream(in)) {
+        try (ImageInputStream iis = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
             if (iis == null) {
                 return new int[0];
             }

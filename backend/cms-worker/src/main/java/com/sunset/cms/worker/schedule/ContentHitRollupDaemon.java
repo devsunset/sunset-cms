@@ -22,12 +22,6 @@ import org.springframework.scheduling.quartz.QuartzJobBean;
 @Configuration
 @ConditionalOnProperty(prefix = "cms.worker.daemon.content-hit-rollup", name = "enabled", havingValue = "true",
         matchIfMissing = true)
-/**
- * ContentHitRollupDaemon 클래스.
- *
- * 배치/워커 실행 흐름에서 작업 단계를 수행하는 처리 구성 요소이다.
- * 주기 실행, 상태 전이, 후속 작업 트리거를 운영 정책에 맞춰 조정한다.
- */
 public class ContentHitRollupDaemon {
 
     @Value("${cms.worker.daemon.content-hit-rollup.cron:15 0/1 * * * ?}")

@@ -20,6 +20,8 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+// 시드 자산 등록(DB 쓰기·스토리지 업로드)은 author에서만 실행한다. publish·worker는
+// cms.seed.assets.enabled=false라 빈 자체가 생성되지 않는다(동시 기동 UNIQUE 충돌 방지).
 /**
  * 기본 콘텐츠 시드 자산(DAM) 등록 로더.
  *
@@ -40,8 +42,6 @@ import org.springframework.stereotype.Component;
  * 뒤에 실행되도록 {@code @Order(200)}을 둔다. 사용자가 아직 없으면 파일 업로드만
  * 하고 행 등록은 다음 기동으로 미룬다.
  */
-// 시드 자산 등록(DB 쓰기·스토리지 업로드)은 author에서만 실행한다. publish·worker는
-// cms.seed.assets.enabled=false라 빈 자체가 생성되지 않는다(동시 기동 UNIQUE 충돌 방지).
 @Component
 @ConditionalOnProperty(name = "cms.seed.assets.enabled", havingValue = "true")
 @Order(200)

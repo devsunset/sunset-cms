@@ -8,6 +8,8 @@ package com.sunset.cms.common.exception;
  */
 public class BusinessException extends RuntimeException {
 
+    private static final long serialVersionUID = 1L;
+
     private final ErrorCode errorCode;
 
     /** 기본 메시지는 {@link ErrorCode#getMessage()}와 동일합니다. */

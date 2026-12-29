@@ -292,6 +292,17 @@ export function GroupPermissionsModal({
                         (action === 'EXPORT_EXCEL' && !row.supportsExport) ||
                         ((action === 'PUBLISH' || action === 'APPROVE') &&
                           row.resourceCode !== 'CONTENT');
+                      let disabledTitle: string | undefined;
+                      if (action === 'EXPORT_EXCEL' && !row.supportsExport) {
+                        disabledTitle =
+                          '엑셀 다운로드를 지원하지 않는 리소스입니다.';
+                      } else if (
+                        (action === 'PUBLISH' || action === 'APPROVE') &&
+                        row.resourceCode !== 'CONTENT'
+                      ) {
+                        disabledTitle =
+                          '발행·승인 권한은 콘텐츠 리소스에만 부여할 수 있습니다.';
+                      }
                       return (
                         <td key={action} className="px-2 py-2 text-center">
                           <input
@@ -302,14 +313,7 @@ export function GroupPermissionsModal({
                             )}
                             disabled={disabled}
                             aria-label={`${row.menuLabels ?? row.resourceCode} ${label} 권한`}
-                            title={
-                              action === 'EXPORT_EXCEL' && !row.supportsExport
-                                ? '엑셀 다운로드를 지원하지 않는 리소스입니다.'
-                                : (action === 'PUBLISH' || action === 'APPROVE') &&
-                                    row.resourceCode !== 'CONTENT'
-                                  ? '발행·승인 권한은 콘텐츠 리소스에만 부여할 수 있습니다.'
-                                  : undefined
-                            }
+                            title={disabledTitle}
                             onChange={(e) =>
                               toggle(row.resourceCode, action, e.target.checked)
                             }

@@ -340,7 +340,7 @@ for port_key in FE_PUBLISH_PORT FE_AUTHOR_PORT API_AUTHOR_PORT API_PUBLISH_PORT;
     API_AUTHOR_PORT) default_port=8081 ;; *) default_port=8082 ;;
   esac
   check_port="${PRESERVED[$port_key]:-$default_port}"
-  if command -v ss >/dev/null 2>&1 && ss -ltn 2>/dev/null | grep -q ":$check_port "; then
+  if command -v ss >/dev/null 2>&1 && grep -q ":$check_port " < <(ss -ltn 2>/dev/null); then
     if [ "$HAS_EXISTING" != "1" ]; then
       warn "포트 $check_port 가 이미 사용 중입니다. 다른 프로그램이 쓰고 있으면 기동이 실패합니다($port_key 변경 또는 해당 프로그램 종료)."
     fi
@@ -353,9 +353,11 @@ if [ "$DRY_RUN" != "1" ] && [ -r /proc/sys/vm/max_map_count ]; then
     if sysctl -w vm.max_map_count=262144 >/dev/null 2>&1 || sudo -n sysctl -w vm.max_map_count=262144 >/dev/null 2>&1; then
       info "vm.max_map_count를 262144로 설정했습니다."
       if [ -w /etc/sysctl.d ] || sudo -n true 2>/dev/null; then
-        echo 'vm.max_map_count=262144' | sudo -n tee /etc/sysctl.d/99-sunset-cms.conf >/dev/null 2>&1 \
-          && info "재부팅 후에도 유지되도록 /etc/sysctl.d/99-sunset-cms.conf 에 기록했습니다." \
-          || warn "vm.max_map_count 영구 기록에 실패했습니다. 재부팅 후에는 sudo sysctl -w vm.max_map_count=262144 를 다시 실행하세요."
+        if echo 'vm.max_map_count=262144' | sudo -n tee /etc/sysctl.d/99-sunset-cms.conf >/dev/null 2>&1; then
+          info "재부팅 후에도 유지되도록 /etc/sysctl.d/99-sunset-cms.conf 에 기록했습니다."
+        else
+          warn "vm.max_map_count 영구 기록에 실패했습니다. 재부팅 후에는 sudo sysctl -w vm.max_map_count=262144 를 다시 실행하세요."
+        fi
       else
         warn "재부팅 후에는 vm.max_map_count가 초기화됩니다. 영구 적용: echo 'vm.max_map_count=262144' | sudo tee /etc/sysctl.d/99-sunset-cms.conf"
       fi

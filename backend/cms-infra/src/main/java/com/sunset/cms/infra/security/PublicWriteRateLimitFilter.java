@@ -50,13 +50,14 @@ public class PublicWriteRateLimitFilter extends OncePerRequestFilter {
      * INCR과 첫 만료 설정을 한 번에 수행한다. 둘을 나누면 그 사이 장애 시 만료 없는 키가 남아
      * 해당 IP가 영구 차단될 수 있다. 반환값은 {현재 건수, 남은 밀리초}다.
      */
-    private static final DefaultRedisScript<List> FIXED_WINDOW_SCRIPT = new DefaultRedisScript<>(
+    @SuppressWarnings("unchecked")
+    private static final DefaultRedisScript<List<Long>> FIXED_WINDOW_SCRIPT = new DefaultRedisScript<>(
             "local count = redis.call('INCR', KEYS[1])\n"
                     + "if count == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end\n"
                     + "local ttl = redis.call('PTTL', KEYS[1])\n"
                     + "if ttl < 0 then redis.call('PEXPIRE', KEYS[1], ARGV[1]); ttl = tonumber(ARGV[1]) end\n"
                     + "return {count, ttl}",
-            List.class);
+            (Class<List<Long>>) (Class<?>) List.class);
 
     private final ObjectProvider<StringRedisTemplate> stringRedisTemplateProvider;
     private final PublicWriteRateLimitProperties properties;

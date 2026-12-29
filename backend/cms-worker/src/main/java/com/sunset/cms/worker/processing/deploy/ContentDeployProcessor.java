@@ -6,26 +6,16 @@ import com.sunset.cms.worker.processing.deploy.dto.row.ContentDeployRow;
 import com.sunset.cms.worker.processing.deploy.dto.row.DeployRequestItemRow;
 import com.sunset.cms.common.dto.row.ContentRevisionRow;
 import com.sunset.cms.common.exception.BusinessException;
-import com.sunset.cms.common.exception.ErrorCode;
-import com.sunset.cms.common.util.ContentSlug;
-import com.sunset.cms.common.config.RedisCacheConfig;
 import com.sunset.cms.worker.processing.deploy.mapper.ContentDeployMapper;
-import com.sunset.cms.worker.processing.deploy.service.ContentElasticsearchIndexService;
 import com.sunset.cms.worker.processing.seo.SeoArtifactProcessor;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.ArrayList;
 import java.util.Set;
-import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,12 +41,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @Slf4j
-/**
- * ContentDeployProcessor 클래스.
- *
- * 배치/워커 실행 흐름에서 작업 단계를 수행하는 처리 구성 요소이다.
- * 주기 실행, 상태 전이, 후속 작업 트리거를 운영 정책에 맞춰 조정한다.
- */
 public class ContentDeployProcessor {
 
     private static final String EVENT_CONTENT_DELETED = "CONTENT_DELETED";
@@ -69,11 +53,8 @@ public class ContentDeployProcessor {
     private static final String SERVICE_ARCHIVED = "ARCHIVED";
     private static final String CONTENT_DEPLOY_SUBJECT_TYPE = "CONTENT";
     private static final String PAYLOAD_KEY_CONTENT_ID = "contentId";
-    private static final String PAYLOAD_KEY_SLUG = "slug";
     private static final String WORKFLOW_SCHEDULED = "SCHEDULED";
     private static final String WORKFLOW_MERGED = "MERGED";
-    private static final String PUB_CACHE_PREFIX = "cms:pub:";
-    private static final String PUB_CACHE_CONTENT_SLUG_PREFIX = PUB_CACHE_PREFIX + "content:slug:";
     private static final Set<String> PUBLISH_CACHE_EVICT_EVENT_TYPES = Set.of(
             EVENT_CONTENT_DELETED,
             EVENT_CONTENT_PUBLISHED,
@@ -91,33 +72,24 @@ public class ContentDeployProcessor {
     private int maxApprovedDeployRequestsPerRun;
 
     private final ContentDeployMapper contentDeployMapper;
-    private final CacheManager cacheManager;
-    private final ContentElasticsearchIndexService elasticsearchIndexService;
     private final SeoArtifactProcessor seoArtifactProcessor;
-    private final ObjectProvider<StringRedisTemplate> stringRedisTemplateProvider;
-    private final ObjectProvider<MeterRegistry> meterRegistryProvider;
     private final ContentDeployProcessor self;
     private final ContentDeployCacheSearchService cacheSearchService;
+    private final ContentRevisionPublishSupport revisionPublishSupport;
     private final ContentLifecycleProcessor lifecycleProcessor;
 
     public ContentDeployProcessor(
             ContentDeployMapper contentDeployMapper,
-            CacheManager cacheManager,
-            ContentElasticsearchIndexService elasticsearchIndexService,
             SeoArtifactProcessor seoArtifactProcessor,
-            ObjectProvider<StringRedisTemplate> stringRedisTemplateProvider,
-            ObjectProvider<MeterRegistry> meterRegistryProvider,
             @Lazy ContentDeployProcessor self,
             ContentDeployCacheSearchService cacheSearchService,
+            ContentRevisionPublishSupport revisionPublishSupport,
             ContentLifecycleProcessor lifecycleProcessor) {
         this.contentDeployMapper = contentDeployMapper;
-        this.cacheManager = cacheManager;
-        this.elasticsearchIndexService = elasticsearchIndexService;
         this.seoArtifactProcessor = seoArtifactProcessor;
-        this.stringRedisTemplateProvider = stringRedisTemplateProvider;
-        this.meterRegistryProvider = meterRegistryProvider;
         this.self = self;
         this.cacheSearchService = cacheSearchService;
+        this.revisionPublishSupport = revisionPublishSupport;
         this.lifecycleProcessor = lifecycleProcessor;
     }
 
@@ -179,9 +151,9 @@ public class ContentDeployProcessor {
         if (locked == null || !WORKFLOW_SCHEDULED.equals(locked.workflowStatus())) {
             return;
         }
-        validateSlugForScheduledPublish(locked.slug());
-        assertNotExpired(locked);
-        applyRevisionMergeToMaster(locked, null, SERVICE_PUBLISHED, EVENT_CONTENT_PUBLISHED_SCHEDULED);
+        revisionPublishSupport.validateSlugForPublish(locked.slug());
+        revisionPublishSupport.assertNotExpired(locked);
+        revisionPublishSupport.applyRevisionMergeToMaster(locked, null, SERVICE_PUBLISHED, EVENT_CONTENT_PUBLISHED_SCHEDULED);
         ContentResponse published = ContentResponse.from(contentDeployMapper.selectById(locked.contentId()));
         if (published == null) {
             log.warn("[CONTENT-DEPLOY] Scheduled publish: content missing after merge (contentId={})", locked.contentId());
@@ -241,11 +213,6 @@ public class ContentDeployProcessor {
         contentDeployMapper.markDeployRequestFailed(req.id());
     }
 
-    /**
-     * 승인된 발행 요청 반영. 대상이 비었거나, 활성 리비전이 없거나, 리비전이 사라진 콘텐츠가 하나라도 있으면
-     * 요청 전체를 실패로 처리한다(예외 → 트랜잭션 롤백 후 호출자가 FAILED 표시).
-     * 일부만 발행하고 DONE으로 끝내면 운영자가 미발행을 성공으로 오인하기 때문이다.
-     */
     /** 신청 시점 고정 리비전을 우선 쓰고, 레거시 항목은 콘텐츠 ID만으로 폴백한다. */
     private List<DeployRequestItemRow> requestedItems(long deployRequestId, List<Long> contentIds) {
         List<DeployRequestItemRow> items = contentDeployMapper.selectDeployRequestItems(deployRequestId);
@@ -255,6 +222,11 @@ public class ContentDeployProcessor {
         return contentIds.stream().map(id -> new DeployRequestItemRow(id, null)).toList();
     }
 
+    /**
+     * 승인된 발행 요청 반영. 대상이 비었거나, 활성 리비전이 없거나, 리비전이 사라진 콘텐츠가 하나라도 있으면
+     * 요청 전체를 실패로 처리한다(예외 → 트랜잭션 롤백 후 호출자가 FAILED 표시).
+     * 일부만 발행하고 DONE으로 끝내면 운영자가 미발행을 성공으로 오인하기 때문이다.
+     */
     private void processDeployFromDeployRequest(
             long deployRequestId, List<DeployRequestItemRow> items, String requestedBy) {
         if (items.isEmpty()) {
@@ -294,8 +266,8 @@ public class ContentDeployProcessor {
             // 실행 시점 재검증: 슬러그 없음·형식 오류, 만료 경과, 휴지통 콘텐츠는
             // 발행하지 않고 요청 전체를 실패로 남긴다(DONE 오인 방지).
             try {
-                validateSlugForScheduledPublish(rev.slug());
-                assertNotExpired(rev);
+                revisionPublishSupport.validateSlugForPublish(rev.slug());
+                revisionPublishSupport.assertNotExpired(rev);
             } catch (BusinessException e) {
                 log.warn("[CONTENT-DEPLOY] deploy from request revalidation failed: "
                         + "requestId={} contentId={} reason={}", deployRequestId, contentId, e.getMessage());
@@ -446,54 +418,6 @@ public class ContentDeployProcessor {
         cacheSearchService.recordUnknownEventMetric(eventType);
         return true;
     }
-
-    private void applyRevisionMergeToMaster(
-            ContentRevisionRow revision,
-            String actorUserId,
-            String serviceStatus,
-            String deployEventType) {
-        Long contentId = revision.contentId();
-        Long revisionId = revision.id();
-        contentDeployMapper.updateMasterFromRevision(
-                contentId,
-                revision.title(),
-                revision.slug(),
-                revision.metadata(),
-                revision.contentTypeId(),
-                serviceStatus,
-                revision.expiresAt());
-        contentDeployMapper.updateRevisionWorkflow(revisionId, WORKFLOW_MERGED, null);
-        contentDeployMapper.insertApprovalLog(contentId, revisionId, "APPROVE", revision.workflowStatus(), WORKFLOW_MERGED, null, actorUserId);
-        contentDeployMapper.setActiveRevisionId(contentId, null);
-
-        Map<String, Object> payload = new HashMap<>();
-        payload.put(PAYLOAD_KEY_CONTENT_ID, contentId);
-        payload.put("title", revision.title());
-        payload.put("slug", revision.slug());
-        payload.put("status", serviceStatus);
-        contentDeployMapper.insert(CONTENT_DEPLOY_SUBJECT_TYPE, contentId, deployEventType, payload);
-        cacheSearchService.evictPublishCacheEntryForSlug(revision.slug());
-    }
-
-    private static void assertNotExpired(ContentRevisionRow revision) {
-        if (revision.expiresAt() != null
-                && !revision.expiresAt().isAfter(java.time.LocalDateTime.now(java.time.ZoneOffset.UTC))) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT,
-                    "만료 시각이 이미 지나 발행할 수 없습니다.");
-        }
-    }
-
-    private static void validateSlugForScheduledPublish(String slug) {
-        String s = slug != null ? slug.trim() : null;
-        if (s == null || s.isEmpty()) {
-            throw new BusinessException(ErrorCode.CONTENT_SLUG_REQUIRED);
-        }
-        String normalized = ContentSlug.normalize(s);
-        if (normalized == null || !ContentSlug.isValidFormat(normalized) || ContentSlug.isReservedPath(normalized)) {
-            throw new BusinessException(ErrorCode.CONTENT_SLUG_INVALID);
-        }
-    }
-
 
     // -------------------------------------------------------------------------
     // 5) 외부에서 큐 적재, 조회 (모니터링, 향후 API)
