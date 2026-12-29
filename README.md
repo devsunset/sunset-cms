@@ -361,12 +361,11 @@ sunset-cms/
 │   ├── install/                           # 설치 문서 (개발/단일 서버/Kubernetes)
 │   ├── operations/                        # 운영 문서 (백업/업그레이드/환경 변수 등)
 │   ├── commercial/                        # 라이선스·상용 준비 문서
-│   ├── dev/                               # 개발 문서
-│   │   ├── architecture.md                # 시스템 아키텍처
-│   │   ├── code-guide.md                  # 코드 가이드 (전면 통일 규칙)
-│   │   ├── backend-guide.md               # 백엔드 개발 가이드
-│   │   └── frontend-guide.md              # 프론트엔드 개발 가이드
-│   └── qa/                                # QA 기록 아카이브(archive/)와 현행 기준
+│   └── dev/                               # 개발 문서
+│       ├── architecture.md                # 시스템 아키텍처
+│       ├── code-guide.md                  # 코드 가이드 (전면 통일 규칙)
+│       ├── backend-guide.md               # 백엔드 개발 가이드
+│       └── frontend-guide.md              # 프론트엔드 개발 가이드
 ├── local_exec.bat                         # Windows 로컬 실행 스크립트
 ├── SECURITY.md
 └── README.md
