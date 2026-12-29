@@ -129,7 +129,7 @@ function InboxDetailModal({ row, onClose, onOpenLink, onMarkRead }: InboxDetailM
   );
 }
 
-export default function NotificationsPage() {
+export function NotificationsPage() {
   const router = useRouter();
   const { push: toast } = useToast();
   const { session } = useRbacSession();

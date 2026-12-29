@@ -1,17 +1,17 @@
-﻿'use client';
+'use client';
 
 import { useMemo } from 'react';
 import type { EChartsOption } from 'echarts';
 
 import { EchartsPane } from '@/features/dashboard/components/charts/EchartsPane';
-import { StatsFilterPanel } from '@/features/stats/content-usage/components/StatsFilterPanel';
-import { StatsMetricCard } from '@/features/stats/content-usage/components/StatsMetricCard';
 import { useContentUsageStatsData } from '@/features/stats/content-usage/hooks/use-content-usage-stats-data';
 import { useStatsFilters } from '@/features/stats/content-usage/hooks/useStatsFilters';
 import type {
   ContentUsageStatsFilterState,
   ContentUsageStatsOverview,
 } from '@/features/stats/content-usage/types';
+import { StatsFilterPanel } from '@/features/stats/shared/components/StatsFilterPanel';
+import { StatsMetricCard } from '@/features/stats/shared/components/StatsMetricCard';
 import {
   PermissionDenied,
   PermissionSessionLoading,

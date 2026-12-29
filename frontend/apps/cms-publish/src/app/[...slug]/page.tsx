@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
-import AppScreenPage from '@/features/content/components/AppScreenPage';
-import ArticleFooterNav from '@/features/content/components/ArticleFooterNav';
-import ContentHitRecorder from '@/features/content/components/ContentHitRecorder';
+import { AppScreenPage } from '@/features/content/components/AppScreenPage';
+import { ArticleFooterNav } from '@/features/content/components/ArticleFooterNav';
+import { ContentHitRecorder } from '@/features/content/components/ContentHitRecorder';
 import { ContentJsonLd } from '@/features/content/components/ContentJsonLd';
 import { buildContentMetadata } from '@/features/content/lib/page-meta';
 import {

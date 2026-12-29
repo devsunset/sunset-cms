@@ -571,7 +571,7 @@ function UserDetailForm({
 }
 
 /** `/admin/system/users/[userId]` — 본인 프로필 또는 USER_ADMIN 권한자 전체 편집 */
-export default function UserDetailPage() {
+export function UserDetailPage() {
   const params = useParams();
   const { push: toast } = useToast();
   const { data: session, status: sessionStatus } = useSession();

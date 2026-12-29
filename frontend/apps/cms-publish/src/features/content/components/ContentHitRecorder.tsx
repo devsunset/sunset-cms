@@ -2,14 +2,14 @@
 
 import { useEffect, useRef } from 'react';
 
-type Props = Readonly<{
+type ContentHitRecorderProps = Readonly<{
   contentId?: number | null;
 }>;
 
 /**
  * 콘텐츠 상세 화면 진입 시 조회수(히트)를 1회 기록한다.
  */
-export default function ContentHitRecorder({ contentId }: Props) {
+export function ContentHitRecorder({ contentId }: ContentHitRecorderProps) {
   const sentForIdRef = useRef<number | null>(null);
 
   useEffect(() => {

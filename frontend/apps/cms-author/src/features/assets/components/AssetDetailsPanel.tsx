@@ -35,7 +35,7 @@ import {
   ASSET_CUSTOM_METADATA_KEYS,
   type AssetResponse,
   type AssetUpdateRequest,
-} from '@/features/assets/types/Asset';
+} from '@/features/assets/types/asset';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import {

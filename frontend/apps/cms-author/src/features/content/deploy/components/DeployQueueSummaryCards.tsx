@@ -29,7 +29,6 @@ type Tone =
   | 'emerald'
   | 'rose'
   | 'stone'
-  | 'violet'
   | 'green'
   | 'orange';
 
@@ -67,11 +66,6 @@ const TONE: Record<
     iconWrap: 'bg-stone-100',
     icon: 'text-stone-600',
   },
-  violet: {
-    border: 'border-violet-200',
-    iconWrap: 'bg-violet-100',
-    icon: 'text-violet-700',
-  },
   green: {
     border: 'border-emerald-200',
     iconWrap: 'bg-emerald-50',
@@ -101,7 +95,7 @@ const STATUS_ICON: Partial<Record<string, { Icon: LucideIcon; tone: Tone }>> = {
   APPROVED: { Icon: CheckCircle2, tone: 'emerald' },
   REJECTED: { Icon: XCircle, tone: 'rose' },
   CANCELLED: { Icon: Ban, tone: 'stone' },
-  PROCESSING: { Icon: Loader2, tone: 'violet' },
+  PROCESSING: { Icon: Loader2, tone: 'sky' },
   DONE: { Icon: ShieldCheck, tone: 'green' },
   FAILED: { Icon: AlertOctagon, tone: 'orange' },
 };
@@ -171,7 +165,7 @@ function SummaryMiniCard({
   );
 
   const className = cn(
-    'flex h-full w-full min-w-0 rounded-lg border-2 bg-white/95 p-2',
+    'flex h-full w-full min-w-0 rounded-lg border-2 bg-white p-2',
     'shadow-sm',
     t.border,
     interactive &&

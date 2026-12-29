@@ -6,7 +6,7 @@ import { getLatestContents } from '../services/content';
 import { buildPublishedContentListHref, withPublicPathSuffix } from '@sunset/cms-pages';
 import { Card, CardContent, CardHeader, CardTitle } from '@sunset/ui';
 
-export default async function HomePage() {
+export async function HomePage() {
   const { contents, error } = await getLatestContents(6);
   const hasContents = contents.length > 0;
   const showEmpty = !error && !hasContents;

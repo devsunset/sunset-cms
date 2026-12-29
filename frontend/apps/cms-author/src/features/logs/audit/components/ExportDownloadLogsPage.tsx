@@ -53,7 +53,7 @@ import { Button } from '@sunset/ui';
 import type { SortingState } from '@tanstack/react-table';
 
 /** 검색 조건은 6단 그리드로 한 번에 표시. */
-export default function ExportDownloadLogsPage() {
+export function ExportDownloadLogsPage() {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<PageSizeOption>(DEFAULT_PAGE_SIZE);
   const [draft, setDraft] = useState<ExportDownloadLogFilterState>(

@@ -8,8 +8,8 @@ import {
   deployStatusPillClassName,
 } from '@/features/content/deploy/lib/deploy-status-display';
 import type { DeployLatestRequestByContentRow } from '@/features/content/deploy/types';
-import type { ContentResponse } from '@/features/content/types/Content';
-import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/SiteNode';
+import type { ContentResponse } from '@/features/content/types/content';
+import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/site-node';
 import { IconSearch } from '@/shared/components/ui-icons';
 import { type SystemColumnDef } from '@/shared/lib/system-table';
 

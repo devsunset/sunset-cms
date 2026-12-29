@@ -311,7 +311,7 @@ function ContentTypeCard({
   );
 }
 
-export default function ContentTypesListPage() {
+export function ContentTypesListPage() {
   const router = useRouter();
   const { push: toast } = useToast();
   const queryClient = useQueryClient();

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import ContentDetailPage from '@/features/content/components/ContentDetailPage';
+import { ContentDetailPage } from '@/features/content/components/ContentDetailPage';
 import { buildContentMetadata } from '@/features/content/lib/page-meta';
 import { getContentBySlug } from '@/features/content/services/content';
 

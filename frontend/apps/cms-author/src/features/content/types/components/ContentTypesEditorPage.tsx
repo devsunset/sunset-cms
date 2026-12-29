@@ -90,7 +90,7 @@ function editLoadState(args: Readonly<{
   return null;
 }
 
-export default function ContentTypesEditorPage({ contentTypeId }: ContentTypesEditorPageProps) {
+export function ContentTypesEditorPage({ contentTypeId }: ContentTypesEditorPageProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { push: toast } = useToast();

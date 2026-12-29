@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
 import { searchContents } from '../services/search';
-import type { SearchItem, SearchResult } from '../types/Search';
+import type { SearchItem, SearchResult } from '../types/search';
 
 import { withPublicPathSuffix } from '@sunset/cms-pages';
 import { Button, Input } from '@sunset/ui';
@@ -38,7 +38,7 @@ function loadRecentSearches(): string[] {
   }
 }
 
-export default function SearchPage() {
+export function SearchPage() {
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState('');
   const [page, setPage] = useState(0);
@@ -150,7 +150,7 @@ export default function SearchPage() {
 
   return (
     <div className="space-y-8">
-      <header className="sunset-hero relative overflow-hidden rounded-3xl bg-[hsl(var(--sunset-ink))] px-6 py-8 text-amber-50 shadow-md sm:px-10 sm:py-10">
+      <header className="sunset-hero relative overflow-hidden rounded-md bg-[hsl(var(--sunset-ink))] px-6 py-8 text-amber-50 shadow-md sm:px-10 sm:py-10">
         <nav aria-label="현재 위치" className="relative flex items-center gap-1.5 text-sm text-amber-100/70">
           <Link href="/" className="inline-flex min-h-11 shrink-0 items-center transition-colors hover:text-amber-300">
             홈
@@ -173,7 +173,7 @@ export default function SearchPage() {
               placeholder="예: 처음 시작하기, 템플릿, 발행 절차"
               value={query}
               onChange={(e) => handleQueryChange(e.target.value)}
-              className="h-12 w-full rounded-full border-amber-200/40 bg-white/95 px-5 text-base text-slate-900"
+              className="h-12 w-full rounded-full border-amber-200/40 bg-white px-5 text-base text-slate-900"
               clearAriaLabel="검색어 지우기"
               aria-label="검색어"
             />
@@ -279,7 +279,7 @@ export default function SearchPage() {
                 </>
               );
               const cardClass =
-                'group flex h-full min-w-0 flex-col rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md';
+                'group flex h-full min-w-0 flex-col rounded-md border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:border-primary/50 hover:shadow-md';
               return path === null ? (
                 <article key={String(item.id ?? idx)} className={cardClass}>
                   {card}
@@ -302,7 +302,7 @@ export default function SearchPage() {
       )}
 
       {showEmpty && (
-        <div className="rounded-2xl border border-dashed border-border bg-card/60 px-6 py-14 text-center">
+        <div className="rounded-md border border-dashed border-border bg-card/60 px-6 py-14 text-center">
           <p className="font-semibold">&quot;{submitted}&quot;에 대한 검색 결과가 없습니다.</p>
           <p className="mt-2 text-sm text-muted-foreground">
             검색어를 줄이거나 다른 표현으로 다시 검색해 보세요.

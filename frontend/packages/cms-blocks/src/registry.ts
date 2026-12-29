@@ -13,6 +13,9 @@ const ICON_BY_BLOCK_TYPE: Readonly<Partial<Record<string, BlockDefinition['icon'
   LAYOUT_ROW: 'layout',
   QUOTE: 'quote',
   RICH_TEXT: 'richText',
+  GALLERY: 'gallery', VIDEO: 'video', TABLE: 'table', LIST: 'list', CTA: 'cta',
+  CARD: 'card', ACCORDION: 'accordion', TABS: 'tabs', DIVIDER: 'divider',
+  CODE: 'code', FILE_DOWNLOAD: 'file', BANNER: 'banner',
 };
 
 function mergeManifestAndStudio(

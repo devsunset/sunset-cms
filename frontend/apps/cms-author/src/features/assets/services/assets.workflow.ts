@@ -1,4 +1,4 @@
-import type { AssetResponse } from '@/features/assets/types/Asset';
+import type { AssetResponse } from '@/features/assets/types/asset';
 
 import { apiFetchJson } from '@sunset/api-common';
 

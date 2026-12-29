@@ -1,5 +1,5 @@
 import { getPublicBanners } from '../services/site-server';
-import type { PublicBanner } from '../types/Site';
+import type { PublicBanner } from '../types/site';
 
 function BannerBody({ banner }: Readonly<{ banner: PublicBanner }>) {
   return (
@@ -32,7 +32,7 @@ function BannerBody({ banner }: Readonly<{ banner: PublicBanner }>) {
  * placement 슬롯 배너 영역. 등록된 배너가 없거나 API가 실패하면 아무것도 렌더하지 않는다.
  * author 배너 관리에서 같은 placementCode(COMMON_TOP/HOME_TOP)로 등록해야 노출된다.
  */
-export default async function BannerSlot({ placement }: Readonly<{ placement: string }>) {
+export async function BannerSlot({ placement }: Readonly<{ placement: string }>) {
   const banners = await getPublicBanners(placement);
   if (banners.length === 0) {
     return null;

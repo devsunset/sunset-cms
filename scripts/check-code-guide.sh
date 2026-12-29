@@ -69,6 +69,23 @@ for f in $JAVA_MAIN; do
   fi
 done
 
+# 10. 프론트엔드: Next 고정 파일 외 default export 금지 (named export 통일)
+hits=$(grep -rnE '^export default' frontend/apps frontend/packages --include='*.tsx' \
+  | grep -v node_modules | grep -v '/.next' \
+  | grep -vE '/(page|layout|loading|error|not-found|template|global-error)\.tsx:' || true)
+[ -n "$hits" ] && { echo "$hits"; report "Next 고정 파일 외 default export가 있습니다"; }
+
+# 11. 프론트엔드: 보라 그라데이션·글래스모피즘 금지 (디자인 벤치마크 가이드)
+hits=$(grep -rnE 'violet|backdrop-blur' frontend/apps frontend/packages --include='*.tsx' \
+  | grep -v node_modules | grep -v '/.next' \
+  | grep -vE 'ModalShell|PopupModal|DatetimeLocalPopoverField' || true)
+[ -n "$hits" ] && { echo "$hits"; report "보라/글래스모피즘 표현이 있습니다"; }
+
+# 12. 동작 없는 버튼 금지 (빈 onClick, href="#")
+hits=$(grep -rnE 'onClick=\{\(\) => (\{\}|undefined)\}|href="#"' frontend/apps frontend/packages --include='*.tsx' \
+  | grep -v node_modules | grep -v '/.next' || true)
+[ -n "$hits" ] && { echo "$hits"; report "동작 없는 버튼/링크가 있습니다"; }
+
 if [ "$fail" -ne 0 ]; then
   echo "[code-guide] 위반이 있습니다. docs/dev/code-guide.md를 확인하세요."
   exit 1

@@ -58,7 +58,7 @@ import {
   updateTaxonomyNode,
 } from '../services/content-taxonomies';
 import type { TaxonomyGroup, TaxonomyNodeUpsert, TaxonomyTreeNode } from '../types';
-import TaxonomyContentMappingPanel from './TaxonomyContentMappingPanel';
+import { TaxonomyContentMappingPanel } from './TaxonomyContentMappingPanel';
 
 import {
   closestCenter,
@@ -809,7 +809,7 @@ function TreeNodeRow(props: Readonly<{
   );
 }
 
-export default function ContentTaxonomiesPage() { // NOSONAR - page-level UI composition; logic is covered by extracted helpers/services
+export function ContentTaxonomiesPage() { // NOSONAR - page-level UI composition; logic is covered by extracted helpers/services
   const { session: rbacSession, loading: sessionLoading } = useRbacSession();
   const canRead = canPermission(rbacSession, 'TAXONOMY', 'READ');
   const queryEnabled = !sessionLoading && canRead;

@@ -1,3 +1,4 @@
+import { ApiError } from './api-error';
 import type { ApiResponse } from './api-response';
 
 /**
@@ -51,7 +52,7 @@ export async function apiFetchJson<T>(
       statusText: res.statusText,
       contentType,
     });
-    throw new Error(`응답 본문이 비어있습니다 (${method} ${url}, ${res.status})`);
+    throw new ApiError({ message: `응답 본문이 비어있습니다 (${method} ${url}, ${res.status})`, code: 'EMPTY_RESPONSE', status: res.status, url, method });
   }
 
   if (!contentType.includes('application/json')) {
@@ -63,7 +64,7 @@ export async function apiFetchJson<T>(
       contentType,
       rawPreview,
     });
-    throw new Error(`JSON이 아닌 응답입니다 (${method} ${url}, ${res.status})`);
+    throw new ApiError({ message: `JSON이 아닌 응답입니다 (${method} ${url}, ${res.status})`, code: 'NON_JSON_RESPONSE', status: res.status, url, method });
   }
 
   let json: ApiResponse<T>;
@@ -79,11 +80,11 @@ export async function apiFetchJson<T>(
       rawPreview,
       error,
     });
-    throw new Error(`JSON 파싱 실패 (${method} ${url}, ${res.status})`);
+    throw new ApiError({ message: `JSON 파싱 실패 (${method} ${url}, ${res.status})`, code: 'JSON_PARSE_FAILED', status: res.status, url, method });
   }
 
   if (!res.ok) {
-    throw new Error(json.message ?? `요청 실패 (${method} ${url}, ${res.status})`);
+    throw new ApiError({ message: json.message ?? `요청 실패 (${method} ${url}, ${res.status})`, code: json.code ?? 'API_ERROR', status: res.status, url, method });
   }
   return json;
 }

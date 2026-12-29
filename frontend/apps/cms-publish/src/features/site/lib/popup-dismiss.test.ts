@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { PublicPopup } from '../types/Site';
+import type { PublicPopup } from '../types/site';
 import {
   dismissButtonLabel,
   dismissExpiresAt,

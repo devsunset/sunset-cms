@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 
-import type { ContentResponse } from '@/features/content/types/Content';
+import type { ContentResponse } from '@/features/content/types/content';
 
 type ApiEnvelope = Readonly<{ success?: boolean; message?: string }>;
 

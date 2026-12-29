@@ -9,7 +9,7 @@ import type {
   ContentCreateRequest,
   ContentResponse,
   ContentUpdateRequest,
-} from '@/features/content/types/Content';
+} from '@/features/content/types/content';
 import type { SearchResult } from '@/shared/types/search-result';
 
 import { apiFetchJson } from '@sunset/api-common';

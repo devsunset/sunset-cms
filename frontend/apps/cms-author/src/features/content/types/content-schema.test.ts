@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { contentSchema } from './Content';
+import { contentSchema } from './content';
 
 describe('contentSchema (콘텐츠 폼 검증)', () => {
   it('제목만 있는 최소 입력은 통과한다', () => {

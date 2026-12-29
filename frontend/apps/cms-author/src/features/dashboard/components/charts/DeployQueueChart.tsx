@@ -22,7 +22,7 @@ const STATUS_TONES: Readonly<Record<string, StatusTone>> = {
   APPROVED: { iconBg: 'bg-emerald-100', iconFg: 'text-emerald-700', border: 'border-emerald-200', icon: CheckCircle2 },
   REJECTED: { iconBg: 'bg-rose-100', iconFg: 'text-rose-700', border: 'border-rose-200', icon: ShieldX },
   CANCELLED: { iconBg: 'bg-slate-200', iconFg: 'text-slate-700', border: 'border-slate-200', icon: XCircle },
-  PROCESSING: { iconBg: 'bg-violet-100', iconFg: 'text-violet-700', border: 'border-violet-200', icon: PlayCircle },
+  PROCESSING: { iconBg: 'bg-amber-100', iconFg: 'text-amber-700', border: 'border-amber-200', icon: PlayCircle },
   DONE: { iconBg: 'bg-green-100', iconFg: 'text-green-700', border: 'border-green-200', icon: ShieldCheck },
   FAILED: { iconBg: 'bg-orange-100', iconFg: 'text-orange-700', border: 'border-orange-200', icon: AlertTriangle },
 };

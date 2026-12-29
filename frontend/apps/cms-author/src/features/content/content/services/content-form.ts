@@ -10,7 +10,7 @@ import {
   emptyTwitterCard,
   type GeoFaqPair,
 } from '@/features/content/content/services/content-metadata-skeleton';
-import type { ContentFormValues } from '@/features/content/types/Content';
+import type { ContentFormValues } from '@/features/content/types/content';
 
 import type { AnyContentBlock as ContentBlock } from '@sunset/cms-blocks';
 

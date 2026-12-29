@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { DefaultNodeContentsScreen } from './features/default/components/DefaultNodeContentsScreen';
-import { Menu1NodeContentsScreen } from './features/menu1/components/Menu1NodeContentsScreen';
-import { Menu1RegistryScreen } from './features/menu1/components/Menu1RegistryScreen';
-import { Menu2NodeContentsScreen } from './features/menu2/components/Menu2NodeContentsScreen';
-import { Menu2RegistryScreen } from './features/menu2/components/Menu2RegistryScreen';
-import { Menu3NodeContentsScreen } from './features/menu3/components/Menu3NodeContentsScreen';
-import { Menu3RegistryScreen } from './features/menu3/components/Menu3RegistryScreen';
-import { Menu4NodeContentsScreen } from './features/menu4/components/Menu4NodeContentsScreen';
-import { Menu4RegistryScreen } from './features/menu4/components/Menu4RegistryScreen';
-import { Menu5NodeContentsScreen } from './features/menu5/components/Menu5NodeContentsScreen';
-import { Menu5RegistryScreen } from './features/menu5/components/Menu5RegistryScreen';
+import { createMenuRegistryScreen } from './features/menu/components/MenuRegistryScreen';
 import { buildPathPrefixContentHref } from './lib/build-path-prefix-content-href';
 import { withPublicPathSuffix } from './lib/public-path-suffix';
 import { buildPublishedContentListHref } from './lib/published-content-href';
@@ -32,20 +23,13 @@ const contents = [
     createdAt: '2026-12-01T00:00:00Z',
   },
 ];
-const nodeScreens = [
-  DefaultNodeContentsScreen,
-  Menu1NodeContentsScreen,
-  Menu2NodeContentsScreen,
-  Menu3NodeContentsScreen,
-  Menu4NodeContentsScreen,
-  Menu5NodeContentsScreen,
-];
+const nodeScreens = [DefaultNodeContentsScreen];
 const registryScreens = [
-  Menu1RegistryScreen,
-  Menu2RegistryScreen,
-  Menu3RegistryScreen,
-  Menu4RegistryScreen,
-  Menu5RegistryScreen,
+  createMenuRegistryScreen({ label: '소개', path: '/menu1' }),
+  createMenuRegistryScreen({ label: '공지사항', path: '/menu2' }),
+  createMenuRegistryScreen({ label: '가이드', path: '/menu3' }),
+  createMenuRegistryScreen({ label: 'FAQ', path: '/menu4' }),
+  createMenuRegistryScreen({ label: '자료실', path: '/menu5' }),
 ];
 
 describe('cms-pages screens', () => {

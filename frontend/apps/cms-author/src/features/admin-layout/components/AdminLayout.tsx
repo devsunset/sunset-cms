@@ -1353,7 +1353,7 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
       ) : null}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="sticky top-0 z-40 flex h-14 w-full shrink-0 items-center gap-1 border-b border-slate-200/80 bg-white/95 px-2 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/80 dark:border-slate-800 dark:bg-slate-900/95 sm:px-4 md:px-6">
+        <header className="sticky top-0 z-40 flex h-14 w-full shrink-0 items-center gap-1 border-b border-slate-200/80 bg-white px-2 shadow-sm dark:border-slate-800 dark:bg-slate-900/95 sm:px-4 md:px-6">
           <button
             type="button"
             className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white lg:hidden"

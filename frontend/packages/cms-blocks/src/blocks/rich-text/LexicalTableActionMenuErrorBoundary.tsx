@@ -2,7 +2,7 @@
 
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
-type Props = Readonly<{
+type LexicalTableActionMenuErrorBoundaryProps = Readonly<{
   children: ReactNode;
 }>;
 
@@ -11,8 +11,8 @@ type State = Readonly<{ hasError: boolean }>;
 /**
  * 테이블 셀 ⋁ 드롭다운 렌더/effect 중 예외가 Lexical/Next 전역 에러로 번지지 않도록 격리합니다.
  */
-export class LexicalTableActionMenuErrorBoundary extends Component<Props, State> {
-  public constructor(props: Props) {
+export class LexicalTableActionMenuErrorBoundary extends Component<LexicalTableActionMenuErrorBoundaryProps, State> {
+  public constructor(props: LexicalTableActionMenuErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false };
   }

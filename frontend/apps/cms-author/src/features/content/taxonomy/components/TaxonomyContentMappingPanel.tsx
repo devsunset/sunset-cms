@@ -10,8 +10,8 @@ import {
 } from '@/features/content/content/lib/content-list-query-params';
 import { SERVICE_STATUS_LABELS, WORKFLOW_STATUS_SELECT_KEYS, workflowStatusLabel } from '@/features/content/content/lib/content-status';
 import { DEPLOY_QUEUE_STATUS_OPTIONS } from '@/features/content/deploy/types';
-import type { ContentResponse } from '@/features/content/types/Content';
-import type { SiteNode } from '@/features/content/types/SiteNode';
+import type { ContentResponse } from '@/features/content/types/content';
+import type { SiteNode } from '@/features/content/types/site-node';
 import { DatetimeLocalField } from '@/shared/components/FilterControls';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
@@ -631,7 +631,7 @@ export type TaxonomyContentMappingPanelProps = Readonly<{
   canManageMapping: boolean;
 }>;
 
-export default function TaxonomyContentMappingPanel(props: TaxonomyContentMappingPanelProps) {
+export function TaxonomyContentMappingPanel(props: TaxonomyContentMappingPanelProps) {
   const qc = useQueryClient();
   const { push } = useToast();
   const { data: siteNodeData } = useSiteNodeTree();

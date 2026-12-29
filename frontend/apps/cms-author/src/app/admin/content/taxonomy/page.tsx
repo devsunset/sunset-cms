@@ -1,2 +1,1 @@
-export { default } from '@/features/content/taxonomy/components/ContentTaxonomiesPage';
-
+export { ContentTaxonomiesPage as default } from '@/features/content/taxonomy/components/ContentTaxonomiesPage';

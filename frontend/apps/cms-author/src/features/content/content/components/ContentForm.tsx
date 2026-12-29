@@ -16,7 +16,7 @@ import { ContentFormPropertiesModalBody } from '@/features/content/content/compo
 import { useSiteNodeTree } from '@/features/content/content/hooks/useSiteNode';
 import { isValidSlugSegment } from '@/features/content/content/model/contents-page-shared';
 import { getDefaultMetadataFormValues } from '@/features/content/content/services/content-form';
-import { type ContentFormValues, contentSchema } from '@/features/content/types/Content';
+import { type ContentFormValues, contentSchema } from '@/features/content/types/content';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { IconEye, IconPlus, IconSave, IconTrash, IconX } from '@/shared/components/ui-icons';

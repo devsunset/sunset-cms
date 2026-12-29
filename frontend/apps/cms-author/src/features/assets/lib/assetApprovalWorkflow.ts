@@ -1,7 +1,7 @@
 'use client';
 
 import { approveAssetWorkflow, submitAssetWorkflow } from '@/features/assets/services/assets';
-import type { AssetResponse } from '@/features/assets/types/Asset';
+import type { AssetResponse } from '@/features/assets/types/asset';
 import type { ToastInput } from '@/shared/components/toast/ToastProvider';
 import { confirmAction } from '@/shared/lib/confirm-action';
 

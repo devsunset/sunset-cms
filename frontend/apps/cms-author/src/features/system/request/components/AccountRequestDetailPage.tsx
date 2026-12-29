@@ -334,7 +334,7 @@ function AccountRequestDetailApproveCard({
   );
 }
 
-export default function AccountRequestDetailPage({ id }: AccountRequestDetailPageProps) {
+export function AccountRequestDetailPage({ id }: AccountRequestDetailPageProps) {
   const router = useRouter();
   const { push: toast } = useToast();
   const { session } = useRbacSession();

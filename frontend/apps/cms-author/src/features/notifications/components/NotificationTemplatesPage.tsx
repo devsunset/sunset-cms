@@ -264,7 +264,7 @@ function getTemplateColumns({
   return cols;
 }
 
-export default function NotificationTemplatesPage() {
+export function NotificationTemplatesPage() {
   const { push: toast } = useToast();
   const setActions = useSystemAdminHeaderSetActions();
   const { session: rbacSession } = useRbacSession();

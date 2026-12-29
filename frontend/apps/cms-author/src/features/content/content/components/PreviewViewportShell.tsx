@@ -93,7 +93,7 @@ export function PreviewViewportShell({ children }: Readonly<{ children: ReactNod
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header
-        className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80"
+        className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3"
         role="toolbar"
         aria-label="미리보기 화면 크기"
       >

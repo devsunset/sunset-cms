@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import type { ContentDetail } from '../types/Content';
+import type { ContentDetail } from '../types/content';
 import {
   hasRenderableStructuredData,
   isRecord,

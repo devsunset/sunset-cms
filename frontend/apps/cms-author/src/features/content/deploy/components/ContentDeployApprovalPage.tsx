@@ -57,7 +57,7 @@ import { Button, cn } from '@sunset/ui';
 import type { SortingState } from '@tanstack/react-table';
 
 /** `/admin/content/deploy` — 발행·발행 취소 결재 큐 조회 */
-export default function ContentDeployApprovalPage() {
+export function ContentDeployApprovalPage() {
   const { session, loading: sessionLoading } = useRbacSession();
   const canRead = canPermission(session, 'CONTENT_DEPLOY', 'READ');
   // 날짜 기본값(7일 전)은 마운트 후 로컬 타임존으로 채운다. 그 전에는

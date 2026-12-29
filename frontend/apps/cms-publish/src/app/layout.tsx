@@ -3,9 +3,9 @@ import { headers } from 'next/headers';
 import Link from 'next/link';
 
 import { getRootNodeLabel, getTopLevelModuleMenus } from '@/features/content/services/content';
-import BannerSlot from '@/features/site/components/BannerSlot';
-import PopupModal from '@/features/site/components/PopupModal';
-import { BANNER_PLACEMENTS } from '@/features/site/types/Site';
+import { BannerSlot } from '@/features/site/components/BannerSlot';
+import { PopupModal } from '@/features/site/components/PopupModal';
+import { BANNER_PLACEMENTS } from '@/features/site/types/site';
 
 import '../styles/globals.css';
 import { withPublicPathSuffix } from '@sunset/cms-pages';
@@ -217,7 +217,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
                         <path d="m6 9 6 6 6-6" />
                       </svg>
                     </summary>
-                    <div className="absolute right-0 top-[calc(100%+8px)] z-40 w-[min(320px,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-3 shadow-xl">
+                    <div className="absolute right-0 top-[calc(100%+8px)] z-40 w-[min(320px,calc(100vw-2rem))] rounded-md border border-border bg-card p-3 shadow-xl">
                       <form action={withPublicPathSuffix('/search')} method="get" role="search">
                         <label className="flex h-11 items-center gap-2 rounded-full border border-input bg-background pl-4 pr-1.5 focus-within:border-primary/60">
                           <span className="sr-only">통합검색</span>

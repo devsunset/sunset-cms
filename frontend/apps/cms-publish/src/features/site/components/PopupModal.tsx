@@ -9,14 +9,14 @@ import {
   rememberPopupDismissed,
 } from '../lib/popup-dismiss';
 import { fetchPublicPopups } from '../services/site-client';
-import type { PublicPopup } from '../types/Site';
+import type { PublicPopup } from '../types/site';
 
 /**
  * 공개 팝업 모달. 현재 경로·채널(뷰포트 폭)에 맞는 팝업을 priority 순으로
  * 한 번에 하나씩 맨 앞에 띄운다. API 실패 시 아무것도 띄우지 않는다.
  * 닫기(Esc·배경 클릭·닫기 버튼)와 dismissPolicy 기반 숨김(localStorage)을 지원한다.
  */
-export default function PopupModal() {
+export function PopupModal() {
   const pathname = usePathname() ?? '/';
   const [queue, setQueue] = useState<PublicPopup[]>([]);
   const closeButtonRef = useRef<HTMLButtonElement>(null);

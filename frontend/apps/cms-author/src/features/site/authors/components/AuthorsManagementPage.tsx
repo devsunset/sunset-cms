@@ -243,7 +243,7 @@ function renderAuthorFieldControl(
   );
 }
 
-export default function AuthorsManagementPage() {
+export function AuthorsManagementPage() {
   const { session: rbacSession } = useRbacSession();
   const canCreate = canPermission(rbacSession, 'SITE_AUTHOR', 'CREATE');
   const canUpdate = canPermission(rbacSession, 'SITE_AUTHOR', 'UPDATE');

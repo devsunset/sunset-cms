@@ -7,6 +7,6 @@ export type {
   AssetFolderNodeResponse,
   AssetResponse,
   AssetUpdateRequest,
-} from './Asset';
-export { ASSET_CUSTOM_METADATA_KEYS, assetAltTextSchema, assetTagsSchema } from './Asset';
+} from './asset';
+export { ASSET_CUSTOM_METADATA_KEYS, assetAltTextSchema, assetTagsSchema } from './asset';
 

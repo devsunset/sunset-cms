@@ -234,7 +234,7 @@ function AuditLogsFilters({
   );
 }
 
-export default function AuditLogsPage({
+export function AuditLogsPage({
   variant = 'work',
 }: AuditLogsPageProps) {
   const auditScope: AuditLogScopeParam =

@@ -1,14 +1,14 @@
 import Link from 'next/link';
 
 import { getContentBySlug, getPublishedContents } from '../services/content';
-import ArticleFooterNav from './ArticleFooterNav';
-import ContentHitRecorder from './ContentHitRecorder';
+import { ArticleFooterNav } from './ArticleFooterNav';
+import { ContentHitRecorder } from './ContentHitRecorder';
 import { ContentJsonLd } from './ContentJsonLd';
 
 import { ContentArticleView } from '@sunset/cms-blocks';
 import { withPublicPathSuffix } from '@sunset/cms-pages';
 
-export default async function ContentDetailPage({
+export async function ContentDetailPage({
   params,
 }: {
   readonly params: Promise<{ slug: string }>;

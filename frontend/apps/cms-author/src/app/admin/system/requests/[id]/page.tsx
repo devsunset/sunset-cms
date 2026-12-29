@@ -1,5 +1,5 @@
 import { PermissionGate } from '@/features/system/rbac/components/PermissionGate';
-import AccountRequestDetailPage from '@/features/system/request/components/AccountRequestDetailPage';
+import { AccountRequestDetailPage } from '@/features/system/request/components/AccountRequestDetailPage';
 
 type PageProps = Readonly<{
   params: Promise<{ id: string }>;

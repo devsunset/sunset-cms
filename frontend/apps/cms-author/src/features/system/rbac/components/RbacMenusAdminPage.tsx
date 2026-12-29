@@ -46,7 +46,7 @@ type GroupBlock = Readonly<{
   menus: RbacMenuItemDto[];
 }>;
 
-export default function RbacMenusAdminPage() {
+export function RbacMenusAdminPage() {
   const router = useRouter();
   const { push: toast } = useToast();
   const { session, loading: sessionLoading } = useRbacSession();

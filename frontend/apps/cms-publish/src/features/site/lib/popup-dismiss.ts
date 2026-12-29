@@ -1,4 +1,4 @@
-import type { PopupDismissPolicy, PublicPopup } from '../types/Site';
+import type { PopupDismissPolicy, PublicPopup } from '../types/site';
 
 const STORAGE_PREFIX = 'sunset:popup-dismissed:';
 const DAY_MS = 24 * 60 * 60 * 1000;

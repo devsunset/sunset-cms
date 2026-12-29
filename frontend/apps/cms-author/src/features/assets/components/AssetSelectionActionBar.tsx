@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 
 import { runAutoWorkflow } from '@/features/assets/lib/assetApprovalWorkflow';
 import { assetsKeys } from '@/features/assets/queryKeys';
-import type { AssetResponse } from '@/features/assets/types/Asset';
+import type { AssetResponse } from '@/features/assets/types/asset';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { IconCheck, IconTrash, IconX } from '@/shared/components/ui-icons';
@@ -61,7 +61,7 @@ export function AssetSelectionActionBar(
   if (selectedCount === 0) return null;
 
   return (
-    <div className="sticky top-0 z-20 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 shadow-sm backdrop-blur">
+    <div className="sticky top-0 z-20 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-sm text-slate-700">
           선택 <span className="font-semibold">{selectedCount}</span>개

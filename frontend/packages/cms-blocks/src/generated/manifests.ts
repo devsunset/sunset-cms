@@ -4,11 +4,23 @@
  * DO NOT EDIT MANUALLY.
  */
 
-import { manifest as m0 } from '../blocks/heading/manifest';
-import { manifest as m1 } from '../blocks/image/manifest';
-import { manifest as m2 } from '../blocks/layout/manifest';
-import { manifest as m3 } from '../blocks/quote/manifest';
-import { manifest as m4 } from '../blocks/rich-text/manifest';
+import { manifest as m0 } from '../blocks/accordion/manifest';
+import { manifest as m1 } from '../blocks/banner/manifest';
+import { manifest as m2 } from '../blocks/card/manifest';
+import { manifest as m3 } from '../blocks/code/manifest';
+import { manifest as m4 } from '../blocks/cta/manifest';
+import { manifest as m5 } from '../blocks/divider/manifest';
+import { manifest as m6 } from '../blocks/file-download/manifest';
+import { manifest as m7 } from '../blocks/gallery/manifest';
+import { manifest as m8 } from '../blocks/heading/manifest';
+import { manifest as m9 } from '../blocks/image/manifest';
+import { manifest as m10 } from '../blocks/layout/manifest';
+import { manifest as m11 } from '../blocks/list/manifest';
+import { manifest as m12 } from '../blocks/quote/manifest';
+import { manifest as m13 } from '../blocks/rich-text/manifest';
+import { manifest as m14 } from '../blocks/table/manifest';
+import { manifest as m15 } from '../blocks/tabs/manifest';
+import { manifest as m16 } from '../blocks/video/manifest';
 
 export const BLOCK_MANIFESTS = [
   m0,
@@ -16,6 +28,18 @@ export const BLOCK_MANIFESTS = [
   m2,
   m3,
   m4,
+  m5,
+  m6,
+  m7,
+  m8,
+  m9,
+  m10,
+  m11,
+  m12,
+  m13,
+  m14,
+  m15,
+  m16,
 ] as const;
 
 export type BlockType = (typeof BLOCK_MANIFESTS)[number]['type'];
@@ -28,4 +52,4 @@ export function getBlockManifest(type: string) {
   return blockManifestByType.get(type) ?? null;
 }
 
-export const __codegenStats = { count: 5, types: ['HEADING', 'IMAGE', 'LAYOUT_ROW', 'QUOTE', 'RICH_TEXT'] } as const;
+export const __codegenStats = { count: 17, types: ['ACCORDION', 'BANNER', 'CARD', 'CODE', 'CTA', 'DIVIDER', 'FILE_DOWNLOAD', 'GALLERY', 'HEADING', 'IMAGE', 'LAYOUT_ROW', 'LIST', 'QUOTE', 'RICH_TEXT', 'TABLE', 'TABS', 'VIDEO'] } as const;

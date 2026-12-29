@@ -1,1 +1,1 @@
-export { default } from '@/features/system/user/components/UserCreatePage';
+export { UserCreatePage as default } from '@/features/system/user/components/UserCreatePage';

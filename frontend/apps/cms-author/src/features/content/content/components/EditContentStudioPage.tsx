@@ -36,7 +36,7 @@ import { computeDeployApprovalPolicy } from '@/features/content/deploy/lib/deplo
 import { ensureApprovalLineForDeploy } from '@/features/content/deploy/lib/ensure-approval-line-for-deploy';
 import { ContentStudioWorkspace } from '@/features/content/studio/components/ContentStudioWorkspace';
 import { parseCanvasBlocksExcludingStudio } from '@/features/content/studio/lib/map-studio-to-content-blocks';
-import type { ContentFormValues, ContentResponse } from '@/features/content/types/Content';
+import type { ContentFormValues, ContentResponse } from '@/features/content/types/content';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { IconEye, IconSave, IconTrash, IconX } from '@/shared/components/ui-icons';
@@ -245,7 +245,7 @@ function useContentStudioHeaderActions(params: Readonly<{
   ]);
 }
 
-export default function EditContentStudioPage({ params }: EditContentStudioPageProps) { // NOSONAR
+export function EditContentStudioPage({ params }: EditContentStudioPageProps) { // NOSONAR
   const { id: idStr } = use(params);
   const id = Number(idStr);
   const router = useRouter();

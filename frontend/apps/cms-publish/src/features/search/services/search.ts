@@ -1,4 +1,4 @@
-import type { SearchResult } from '../types/Search';
+import type { SearchResult } from '../types/search';
 
 import { apiFetchJson, type ApiResponse } from '@sunset/api-common';
 

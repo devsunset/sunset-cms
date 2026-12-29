@@ -321,7 +321,7 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                   asChild
                   variant="outline"
                   size="sm"
-                  className="h-9 w-full rounded-lg border border-white/25 bg-white/[0.06] px-4 text-xs font-medium text-amber-100 shadow-sm backdrop-blur-sm transition-colors hover:border-amber-400/50 hover:bg-amber-500/10 hover:text-white"
+                  className="h-9 w-full rounded-lg border border-white/25 bg-white/[0.06] px-4 text-xs font-medium text-amber-100 shadow-sm transition-colors hover:border-amber-400/50 hover:bg-amber-500/10 hover:text-white"
                 >
                   <Link href="/request-account" className="inline-flex items-center justify-center gap-1.5 no-underline">
                     <IconPlus className="h-3.5 w-3.5 opacity-90" aria-hidden />

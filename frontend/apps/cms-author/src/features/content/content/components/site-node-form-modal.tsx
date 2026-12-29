@@ -12,7 +12,7 @@ import {
   normalizeDisplayPath,
   normalizeSlugSegmentInput,
 } from '@/features/content/content/model/contents-page-shared';
-import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/SiteNode';
+import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/site-node';
 import { FormFieldLabel } from '@/shared/components/field-label';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { IconSave, IconX } from '@/shared/components/ui-icons';

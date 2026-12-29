@@ -2,7 +2,7 @@ import {
   appendContentListFilterParams,
   type ContentListFilters,
 } from '@/features/content/content/lib/content-list-query-params';
-import type { ContentResponse } from '@/features/content/types/Content';
+import type { ContentResponse } from '@/features/content/types/content';
 
 import type { TaxonomyGroup, TaxonomyNodeUpsert, TaxonomyTreeNode } from '../types';
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { Search } from 'lucide-react';
+import { Code2, CreditCard, Download, GalleryHorizontal, LayoutGrid, List, type LucideIcon,Megaphone, Minus, MousePointerClick, Rows3, Search, Table2, Video } from 'lucide-react';
 
 import { IconChevronLeft, IconChevronUp, IconPlus } from '@/shared/components/ui-icons';
 
@@ -12,11 +12,21 @@ type PaletteItemProps = Readonly<{
   type: string;
   label: string;
   description: string;
-  icon: 'heading' | 'quote' | 'richText' | 'layout' | 'image';
+  icon: 'heading' | 'quote' | 'richText' | 'layout' | 'image' | 'gallery' | 'video' | 'table' | 'list' | 'cta' | 'card' | 'accordion' | 'tabs' | 'divider' | 'code' | 'file' | 'banner';
   onAddBlock: (type: string) => void;
 }>;
 
-function BlockTypeIcon({ icon }: Readonly<{ icon: 'heading' | 'quote' | 'richText' | 'layout' | 'image' }>) {
+const SIMPLE_ICONS: ReadonlyMap<string, LucideIcon> = new Map(Object.entries({
+  gallery: GalleryHorizontal, video: Video, table: Table2, list: List, cta: MousePointerClick,
+  card: CreditCard, accordion: Rows3, tabs: LayoutGrid, divider: Minus, code: Code2,
+  file: Download, banner: Megaphone,
+}));
+
+function BlockTypeIcon({ icon }: Readonly<{ icon: PaletteItemProps['icon'] }>) {
+  const SimpleIcon = SIMPLE_ICONS.get(icon);
+  if (SimpleIcon != null) {
+    return <SimpleIcon className="h-4 w-4" strokeWidth={2} aria-hidden />;
+  }
   if (icon === 'heading') {
     return (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden>

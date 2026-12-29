@@ -54,7 +54,7 @@ import { Button } from '@sunset/ui';
 import type { SortingState } from '@tanstack/react-table';
 
 /** 메뉴「사용자 관리」(`/admin/system/users`) 화면 */
-export default function UsersPage() {
+export function UsersPage() {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<PageSizeOption>(DEFAULT_PAGE_SIZE);
   const [draft, setDraft] = useState<UserAdminFilterState>(EMPTY_USER_FILTERS);

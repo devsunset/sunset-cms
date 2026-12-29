@@ -9,7 +9,7 @@ import {
   safeJsonLdSerialize,
   safeTrimString,
 } from '../lib/metadata-safe';
-import type { ContentDetail } from '../types/Content';
+import type { ContentDetail } from '../types/content';
 
 import { withPublicPathSuffix } from '@sunset/cms-pages';
 

@@ -46,7 +46,7 @@ function defaultValidUntilLocal(): string {
 }
 
 /** 비로그인 계정 신청 (`/request-account`) */
-export default function RequestAccountPage() {
+export function RequestAccountPage() {
   const { push: toast } = useToast();
   const router = useRouter();
 
@@ -165,9 +165,9 @@ export default function RequestAccountPage() {
         aria-hidden
       />
       <div className="relative mx-auto flex min-h-[100dvh] max-w-3xl flex-col justify-center px-4 py-6 sm:px-6 sm:py-8">
-        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 shadow-[0_22px_50px_-12px_rgba(15,23,42,0.18)] backdrop-blur-sm">
+        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_22px_50px_-12px_rgba(15,23,42,0.18)]">
           <div
-            className="h-1.5 bg-gradient-to-r from-sky-500 via-indigo-500 to-violet-500"
+            className="h-1.5 bg-gradient-to-r from-amber-600 to-amber-400"
             aria-hidden
           />
           <div className="px-5 py-5 sm:px-7 sm:py-6">

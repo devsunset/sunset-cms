@@ -59,7 +59,7 @@ const postColumnSizeByKey: Readonly<
   viewCount: 110,
 };
 
-export default function PostsManagementPage() {
+export function PostsManagementPage() {
   const { session: rbacSession } = useRbacSession();
   const canCreate = canPermission(rbacSession, 'SITE_POST', 'CREATE');
   const canUpdate = canPermission(rbacSession, 'SITE_POST', 'UPDATE');

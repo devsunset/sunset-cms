@@ -1,1 +1,1 @@
-export { default } from '@/features/content/deploy/components/ContentDeployApprovalPage';
+export { ContentDeployApprovalPage as default } from '@/features/content/deploy/components/ContentDeployApprovalPage';

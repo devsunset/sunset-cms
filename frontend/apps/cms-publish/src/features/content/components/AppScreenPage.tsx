@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import { getAppScreen } from '@sunset/cms-pages';
 
-export default function AppScreenPage({
+export function AppScreenPage({
   screenKey,
   bindingParams,
 }: Readonly<{ screenKey: string; bindingParams?: Record<string, unknown> | null }>) {

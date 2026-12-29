@@ -163,6 +163,16 @@ XML statement id는 매퍼 메서드명과 **항상 동일**하게 유지한다.
 
 - **구조**: 앱(`apps/cms-author`, `apps/cms-publish`)은 화면 조립만 하고,
   공유 컴포넌트·로직은 `packages/`에 한 번만 둔다. 같은 컴포넌트를 앱마다 복제하지 않는다.
+- **export**: named export로 통일한다. Next 고정 파일(`page/layout/loading/error/not-found/
+  template/global-error/route`)만 default를 허용하고, 그 경우도
+  `export { X as default } from '...'` 형태로 실제 컴포넌트는 named로 둔다.
+- **Props**: `type XProps = Readonly<{...}>`로 선언한다. 익명 `Props`·인라인 객체 타입 금지.
+- **파일명**: 컴포넌트 TSX는 PascalCase, 그 외 TS는 kebab-case. 테스트는 대상 파일명 + `.test`.
+- **API·에러**: 호출은 `apiFetchJson` 단일 경로, 실패는 `ApiError`(code/status/message)로 던지고
+  화면 표시는 `getErrorMessage`로 통일한다. raw `fetch`는 presigned PUT·blob·상태 분기 등
+  계약이 다른 경우만 허용하고 이유를 주석으로 남긴다.
+- **디자인**: [design-benchmark.md](design-benchmark.md) 기준. 보라 그라데이션·글래스모피즘·
+  카드 반복·과한 그림자/라운드를 금지한다.
 - **API 호출**은 각 기능의 `services/`(또는 공통 api 클라이언트)를 통해서만 한다.
   컴포넌트에서 `fetch`를 직접 부르지 않는다. 응답 타입은 백엔드 `Response` 필드명과
   1:1로 맞춘 타입으로 선언하고 `any`를 쓰지 않는다.

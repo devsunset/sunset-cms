@@ -1,3 +1,3 @@
 'use client';
 
-export { default } from '@/features/search/components/SearchPage';
+export { SearchPage as default } from '@/features/search/components/SearchPage';

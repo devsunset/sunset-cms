@@ -1,4 +1,4 @@
-import type { PublicPopup } from '../types/Site';
+import type { PublicPopup } from '../types/site';
 
 /** 팝업은 경로·채널이 클라이언트에서 정해져 BFF(/api/site/popups)를 거친다. */
 export async function fetchPublicPopups(

@@ -11,7 +11,7 @@ import {
 
 import { formatBytes } from '@/features/assets/constants/asset-upload-policy';
 import { getAssetsList } from '@/features/assets/services/assets';
-import type { AssetResponse } from '@/features/assets/types/Asset';
+import type { AssetResponse } from '@/features/assets/types/asset';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { IconChevronLeft, IconChevronRight, IconX } from '@/shared/components/ui-icons';
 

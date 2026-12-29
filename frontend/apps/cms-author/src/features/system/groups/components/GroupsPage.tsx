@@ -93,7 +93,7 @@ function errorMessage(e: unknown, fallback: string): string {
 }
 
 /** 메뉴「그룹(테넌트) 관리」(`/admin/system/groups`) 화면 */
-export default function GroupsPage() {
+export function GroupsPage() {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<PageSizeOption>(DEFAULT_PAGE_SIZE);
   const [draft, setDraft] = useState<GroupFilters>(EMPTY_FILTERS);

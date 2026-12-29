@@ -1,6 +1,6 @@
-export { default as ContentDetailPage } from './components/ContentDetailPage';
-export { default as ContentsPage } from './components/ContentsPage';
-export { default as HomePage } from './components/HomePage';
+export { ContentDetailPage } from './components/ContentDetailPage';
+export { ContentsPage } from './components/ContentsPage';
+export { HomePage } from './components/HomePage';
 export {
   getContentBySlug,
   getLatestContents,

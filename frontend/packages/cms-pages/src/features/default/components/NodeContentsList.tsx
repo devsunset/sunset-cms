@@ -34,7 +34,7 @@ export function NodeContentsList({
   const description = MENU_DESCRIPTIONS[title.trim()];
   return (
     <section className="w-full">
-      <header className="sunset-hero relative overflow-hidden rounded-3xl bg-[hsl(var(--sunset-ink))] px-6 py-8 text-amber-50 shadow-md sm:px-10 sm:py-10">
+      <header className="sunset-hero relative overflow-hidden rounded-md bg-[hsl(var(--sunset-ink))] px-6 py-8 text-amber-50 shadow-md sm:px-10 sm:py-10">
         <nav aria-label="현재 위치" className="relative flex items-center gap-1.5 text-sm text-amber-100/70">
           <Link href="/" className="shrink-0 transition-colors hover:text-amber-300">
             홈
@@ -74,7 +74,7 @@ export function NodeContentsList({
       ) : null}
 
       {contents.length > 0 ? (
-        <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+        <ul className="mt-4 divide-y divide-border overflow-hidden rounded-md border border-border bg-card shadow-sm">
           {contents.map((item, index) => (
             <li key={item.id} className="group transition-colors hover:bg-accent/40">
               <Link
@@ -103,7 +103,7 @@ export function NodeContentsList({
           ))}
         </ul>
       ) : (
-        <div className="mt-4 rounded-2xl border border-dashed border-border bg-card/60 px-6 py-14 text-center">
+        <div className="mt-4 rounded-md border border-dashed border-border bg-card/60 px-6 py-14 text-center">
           <p className="text-muted-foreground">아직 게시된 콘텐츠가 없습니다.</p>
           <Link
             href="/"

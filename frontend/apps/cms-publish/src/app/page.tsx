@@ -1,8 +1,8 @@
 export const revalidate = 60;
 
-import AppScreenPage from '@/features/content/components/AppScreenPage';
-import BannerSlot from '@/features/site/components/BannerSlot';
-import { BANNER_PLACEMENTS } from '@/features/site/types/Site';
+import { AppScreenPage } from '@/features/content/components/AppScreenPage';
+import { BannerSlot } from '@/features/site/components/BannerSlot';
+import { BANNER_PLACEMENTS } from '@/features/site/types/site';
 
 /**
  * 루트 홈(/)은 @sunset/cms-pages registry의 HOME_MAIN 화면을 사용한다.

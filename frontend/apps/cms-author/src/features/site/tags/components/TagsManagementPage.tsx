@@ -123,7 +123,7 @@ function renderTagFilterField(
   );
 }
 
-export default function TagsManagementPage() {
+export function TagsManagementPage() {
   const { session: rbacSession } = useRbacSession();
   const canCreate = canPermission(rbacSession, 'TAXONOMY', 'CREATE');
   const canUpdate = canPermission(rbacSession, 'TAXONOMY', 'UPDATE');

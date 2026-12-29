@@ -44,7 +44,7 @@ const PENDING_SORT_OPTIONS: ReadonlyArray<
   { key: 'author-asc', label: '작성자순', sortBy: 'author', sortDir: 'asc' },
 ];
 
-export default function PendingApprovalsPage() {
+export function PendingApprovalsPage() {
   const queryClient = useQueryClient();
   const { push: toast } = useToast();
   const { session: rbacSession } = useRbacSession();

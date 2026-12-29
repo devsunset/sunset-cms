@@ -113,7 +113,7 @@ export function DashboardKpiStrip(
         title="발행 콘텐츠 수"
         value={props.publishedContents ?? '—'}
         icon={CheckCircle2}
-        iconBgClassName="bg-violet-500"
+        iconBgClassName="bg-amber-500"
         loading={props.contentLoading && props.publishedContents == null}
       />
       <KpiCard

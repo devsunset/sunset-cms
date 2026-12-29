@@ -10,7 +10,7 @@ import type {
   AssetFolderNodeResponse,
   AssetResponse,
   AssetUpdateRequest,
-} from '@/features/assets/types/Asset';
+} from '@/features/assets/types/asset';
 import type { SearchResult } from '@/shared/types/search-result';
 
 import { apiFetchJson } from '@sunset/api-common';

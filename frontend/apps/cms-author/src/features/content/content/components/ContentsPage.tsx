@@ -24,7 +24,7 @@ import {
 } from '@/features/content/deploy/lib/deploy-approval-policy';
 import { ensureApprovalLineForDeploy } from '@/features/content/deploy/lib/ensure-approval-line-for-deploy';
 import { DEPLOY_QUEUE_STATUS_OPTIONS } from '@/features/content/deploy/types';
-import type { SiteNode } from '@/features/content/types/SiteNode';
+import type { SiteNode } from '@/features/content/types/site-node';
 import {
   canPermission,
   useRbacSession,
@@ -1440,6 +1440,6 @@ function ContentsPageView(props: Readonly<ContentsPageModel>) {
   );
 }
 
-export default function ContentsPage() {
+export function ContentsPage() {
   return <ContentsPageView {...useContentsPageModel()} />;
 }

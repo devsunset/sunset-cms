@@ -6,14 +6,14 @@ import { getPublishedContents } from '../services/content';
 import { buildPublishedContentListHref } from '@sunset/cms-pages';
 
 /** 전체 콘텐츠: 홈 최신 카드와 같은 카드 규칙(칩·제목·요약·날짜·자세히 보기). */
-export default async function ContentsPage() {
+export async function ContentsPage() {
   const { contents, error } = await getPublishedContents(0, 50);
   const hasContents = contents.length > 0;
   const showEmpty = !error && !hasContents;
 
   return (
     <div className="space-y-8">
-      <header className="sunset-hero relative overflow-hidden rounded-3xl bg-[hsl(var(--sunset-ink))] px-6 py-8 text-amber-50 shadow-md sm:px-10 sm:py-10">
+      <header className="sunset-hero relative overflow-hidden rounded-md bg-[hsl(var(--sunset-ink))] px-6 py-8 text-amber-50 shadow-md sm:px-10 sm:py-10">
         <nav aria-label="현재 위치" className="relative flex items-center gap-1.5 text-sm text-amber-100/70">
           <Link href="/" className="inline-flex min-h-11 shrink-0 items-center transition-colors hover:text-amber-300">
             홈
@@ -50,7 +50,7 @@ export default async function ContentsPage() {
                 <Link
                   key={c.id}
                   href={href}
-                  className="group flex h-full min-w-0 flex-col rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"
+                  className="group flex h-full min-w-0 flex-col rounded-md border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:border-primary/50 hover:shadow-md"
                 >
                   {category ? (
                     <span className="inline-flex w-fit rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">
@@ -82,7 +82,7 @@ export default async function ContentsPage() {
       )}
 
       {showEmpty && (
-        <p className="rounded-2xl border border-dashed border-border bg-card/60 px-6 py-14 text-center text-muted-foreground">
+        <p className="rounded-md border border-dashed border-border bg-card/60 px-6 py-14 text-center text-muted-foreground">
           게시된 콘텐츠가 없습니다.
         </p>
       )}

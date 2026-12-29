@@ -147,9 +147,9 @@ const IMAGE_COLUMN_THEME = {
   },
   mobile: {
     shell:
-      'border border-violet-300/90 bg-gradient-to-br from-violet-100/50 via-white to-violet-50/40 shadow-sm ring-2 ring-violet-300/70',
-    chip: 'bg-violet-300 text-violet-950 ring-1 ring-violet-400/90',
-    iconWrap: 'bg-violet-200 text-violet-900 ring-1 ring-violet-400/80',
+      'border border-amber-300/90 bg-gradient-to-br from-amber-100/50 via-white to-amber-50/40 shadow-sm ring-2 ring-amber-300/70',
+    chip: 'bg-amber-300 text-amber-950 ring-1 ring-amber-400/90',
+    iconWrap: 'bg-amber-200 text-amber-900 ring-1 ring-amber-400/80',
   },
 } as const;
 
@@ -173,12 +173,12 @@ function ImageAssetThumbnailSlot({
       /** 어두운 배경은 이미지 본문의 검은색과 혼동되므로 밝은 캔버스 톤 사용(투명 PNG도 프레임과 구분). */
       return isWeb
         ? 'border border-solid border-slate-200 bg-slate-100'
-        : 'border border-solid border-violet-200/90 bg-violet-50/90';
+        : 'border border-solid border-amber-200/90 bg-amber-50/90';
     }
     if (isWeb) {
       return 'border-2 border-dashed border-blue-400/90 bg-blue-50/60 ring-1 ring-blue-200/70';
     }
-    return 'border-2 border-dashed border-violet-400/90 bg-violet-50/60 ring-1 ring-violet-300/70';
+    return 'border-2 border-dashed border-amber-400/90 bg-amber-50/60 ring-1 ring-amber-300/70';
   })();
 
   return (
@@ -194,7 +194,7 @@ function ImageAssetThumbnailSlot({
         <div
           className={cn(
             'absolute inset-0 z-[1] flex items-center justify-center px-2 text-center text-[11px] font-medium',
-            isWeb ? 'bg-blue-50/95 text-blue-950' : 'bg-violet-50/95 text-violet-950',
+            isWeb ? 'bg-blue-50/95 text-blue-950' : 'bg-amber-50/95 text-amber-950',
           )}
         >
           확인 중…
@@ -204,7 +204,7 @@ function ImageAssetThumbnailSlot({
         <div
           className={cn(
             'absolute inset-0 flex min-h-0 min-w-0 items-center justify-center p-1.5',
-            isWeb ? 'bg-slate-100' : 'bg-violet-50/90',
+            isWeb ? 'bg-slate-100' : 'bg-amber-50/90',
           )}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -219,7 +219,7 @@ function ImageAssetThumbnailSlot({
       {loading || hasImage ? null : (
         <div className="absolute inset-0 flex items-center justify-center" aria-hidden>
           <ImageIcon
-            className={cn('h-11 w-11 shrink-0', isWeb ? 'text-blue-500/65' : 'text-violet-600/70')}
+            className={cn('h-11 w-11 shrink-0', isWeb ? 'text-blue-500/65' : 'text-amber-600/70')}
             strokeWidth={1.25}
             aria-hidden
           />
@@ -293,7 +293,7 @@ function StudioImageAssetColumn({
                             'gap-2 text-xs font-semibold',
                             isWeb
                               ? '!bg-blue-600 !text-white hover:!bg-blue-700'
-                              : '!bg-violet-600 !text-white hover:!bg-violet-700',
+                              : '!bg-amber-600 !text-white hover:!bg-amber-700',
                           )}
                           onClick={onPick}
                         >
@@ -309,7 +309,7 @@ function StudioImageAssetColumn({
                             'gap-2 text-xs font-semibold',
                             isWeb
                               ? '!border-red-300 !text-red-800 hover:!bg-red-50'
-                              : '!border-violet-400 !text-violet-950 hover:!bg-violet-50/90',
+                              : '!border-amber-400 !text-amber-950 hover:!bg-amber-50/90',
                           )}
                           onClick={onRemoveImage}
                         >
@@ -600,9 +600,9 @@ export function ImageBlockEditor({ data, onChange }: BlockEditorProps<ImageBlock
             inputClassName="focus-visible:!ring-blue-400"
           />
         </label>
-        <label className="block space-y-1 rounded-lg border border-violet-100/90 bg-violet-50/25 p-3 ring-1 ring-violet-100/60">
+        <label className="block space-y-1 rounded-lg border border-amber-100/90 bg-amber-50/25 p-3 ring-1 ring-amber-100/60">
           <span className="flex items-center gap-2 text-xs font-medium text-slate-700">
-            <span className="rounded bg-violet-200 px-1.5 py-0.5 text-[10px] font-bold text-violet-950">
+            <span className="rounded bg-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-950">
               MOBILE
             </span>
             <span>모바일 대체 텍스트(alt)</span>
@@ -614,7 +614,7 @@ export function ImageBlockEditor({ data, onChange }: BlockEditorProps<ImageBlock
             }}
             placeholder="스크린리더용 설명"
             clearLabel="모바일 대체 텍스트 지우기"
-            inputClassName="focus-visible:!ring-violet-500"
+            inputClassName="focus-visible:!ring-amber-500"
           />
         </label>
       </div>
@@ -636,9 +636,9 @@ export function ImageBlockEditor({ data, onChange }: BlockEditorProps<ImageBlock
             textAreaClassName="focus-visible:!ring-blue-400"
           />
         </label>
-        <label className="block space-y-1 rounded-lg border border-violet-100/90 bg-violet-50/25 p-3 ring-1 ring-violet-100/60">
+        <label className="block space-y-1 rounded-lg border border-amber-100/90 bg-amber-50/25 p-3 ring-1 ring-amber-100/60">
           <span className="flex items-center gap-2 text-xs font-medium text-slate-700">
-            <span className="rounded bg-violet-200 px-1.5 py-0.5 text-[10px] font-bold text-violet-950">
+            <span className="rounded bg-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-950">
               MOBILE
             </span>
             <span>모바일 캡션(선택)</span>
@@ -651,7 +651,7 @@ export function ImageBlockEditor({ data, onChange }: BlockEditorProps<ImageBlock
             placeholder="이미지 아래에 표시할 설명(모바일)"
             clearLabel="모바일 캡션 지우기"
             rows={2}
-            textAreaClassName="focus-visible:!ring-violet-500"
+            textAreaClassName="focus-visible:!ring-amber-500"
           />
         </label>
       </div>

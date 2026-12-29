@@ -240,7 +240,7 @@ describe('smoke pages error path', () => {
     for (const [name, load] of pages) {
       try {
         const mod = await load();
-        const Comp = mod.default as React.ComponentType;
+        const Comp = (mod.default ?? Object.entries(mod).find(([k]) => k === name)?.[1]) as React.ComponentType;
         const qc = new QueryClient({
           defaultOptions: { queries: { retry: false } },
         });

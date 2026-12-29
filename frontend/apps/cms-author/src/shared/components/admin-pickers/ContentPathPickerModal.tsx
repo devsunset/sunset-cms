@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { appendContentListFilterParams, emptyContentListFilters } from '@/features/content/content/lib/content-list-query-params';
 import { buildPublicContentPathPreview } from '@/features/content/content/lib/public-content-path';
-import type { ContentResponse } from '@/features/content/types/Content';
+import type { ContentResponse } from '@/features/content/types/content';
 import { AdminScrollableModalCard } from '@/shared/components/AdminScrollableModalCard';
 import { TextField } from '@/shared/components/FilterControls';
 import { ModalShell } from '@/shared/components/ModalShell';

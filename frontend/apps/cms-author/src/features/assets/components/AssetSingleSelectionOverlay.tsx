@@ -9,7 +9,7 @@ import {
   submitAssetWorkflow,
   withdrawAssetWorkflow,
 } from '@/features/assets/services/assets';
-import type { AssetResponse } from '@/features/assets/types/Asset';
+import type { AssetResponse } from '@/features/assets/types/asset';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
@@ -120,7 +120,7 @@ export function AssetSingleSelectionOverlay(
   if (!props.show) return null;
 
   const iconBtn =
-    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white/95 text-slate-800 shadow-md backdrop-blur hover:bg-white disabled:opacity-50';
+    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/90 bg-white text-slate-800 shadow-md hover:bg-white disabled:opacity-50';
 
   const wrapClass =
     props.variant === 'card'

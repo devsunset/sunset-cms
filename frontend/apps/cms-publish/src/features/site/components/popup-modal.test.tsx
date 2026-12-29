@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import AppScreenPage from '../../content/components/AppScreenPage';
-import ContentHitRecorder from '../../content/components/ContentHitRecorder';
+import { AppScreenPage } from '../../content/components/AppScreenPage';
+import { ContentHitRecorder } from '../../content/components/ContentHitRecorder';
 import { ContentJsonLd } from '../../content/components/ContentJsonLd';
-import SearchPage from '../../search/components/SearchPage';
-import BannerSlot from './BannerSlot';
-import PopupModal from './PopupModal';
+import { SearchPage } from '../../search/components/SearchPage';
+import { BannerSlot } from './BannerSlot';
+import { PopupModal } from './PopupModal';
 
 import '@testing-library/jest-dom/vitest';
 import { render, screen, waitFor } from '@testing-library/react';

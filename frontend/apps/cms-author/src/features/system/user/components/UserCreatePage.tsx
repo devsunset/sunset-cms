@@ -54,7 +54,7 @@ const textFieldFormLabel = {
 } as const;
 
 /** `/admin/system/users/new` — USER_ADMIN·CREATE 권한(시드상 최고 관리자) */
-export default function UserCreatePage() {
+export function UserCreatePage() {
   const router = useRouter();
   const { push: toast } = useToast();
   const { session, loading: rbacLoading, error: rbacError } = useRbacSession();

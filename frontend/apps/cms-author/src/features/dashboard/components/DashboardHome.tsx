@@ -35,7 +35,7 @@ function SectionHeader(
   );
 }
 
-export default function DashboardHome() {
+export function DashboardHome() {
   const dash = useDashboardData();
   const overview = dash.overviewQuery.data;
   const canRefresh = dash.canDashboard;

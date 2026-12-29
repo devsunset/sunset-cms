@@ -5,8 +5,8 @@ import { type Control, Controller, type FieldErrors, type UseFieldArrayReturn, t
 
 import { normalizeSlugSegmentInput } from '@/features/content/content/model/contents-page-shared';
 import { ContentTaxonomyMappingSection } from '@/features/content/taxonomy/components/ContentTaxonomyMappingSection';
-import { type ContentFormValues } from '@/features/content/types/Content';
-import type { SiteNode } from '@/features/content/types/SiteNode';
+import { type ContentFormValues } from '@/features/content/types/content';
+import type { SiteNode } from '@/features/content/types/site-node';
 import { FieldLabel } from '@/shared/components/field-label';
 import { IconPlus, IconTrash } from '@/shared/components/ui-icons';
 
@@ -135,7 +135,7 @@ function AccordionSection({
         </div>
         <span className="shrink-0 text-slate-500">{open ? '▴' : '▾'}</span>
       </button>
-      {open ? <div className={`${divider} bg-white/95 px-4 py-4`}>{children}</div> : null}
+      {open ? <div className={`${divider} bg-white px-4 py-4`}>{children}</div> : null}
     </section>
   );
 }

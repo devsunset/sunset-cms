@@ -1,4 +1,4 @@
-import type { ContentDetail, ContentListItem } from '../types/Content';
+import type { ContentDetail, ContentListItem } from '../types/content';
 
 import { sanitizeRichTextHtml } from '@sunset/cms-blocks';
 

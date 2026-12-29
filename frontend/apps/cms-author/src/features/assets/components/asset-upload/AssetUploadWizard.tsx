@@ -23,7 +23,7 @@ import {
 import {
   ASSET_CUSTOM_METADATA_KEYS,
   type AssetCreateRequest,
-} from '@/features/assets/types/Asset';
+} from '@/features/assets/types/asset';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { IconChevronLeft, IconChevronRight, IconPlus, IconX } from '@/shared/components/ui-icons';

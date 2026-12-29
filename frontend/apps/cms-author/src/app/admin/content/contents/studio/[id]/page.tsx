@@ -1,4 +1,4 @@
-import EditContentStudioPage from '@/features/content/content/components/EditContentStudioPage';
+import { EditContentStudioPage } from '@/features/content/content/components/EditContentStudioPage';
 import { PermissionGate } from '@/features/system/rbac/components/PermissionGate';
 
 type PageProps = Readonly<{

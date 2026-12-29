@@ -239,7 +239,7 @@ function createBannerDataFieldColumn(
   };
 }
 
-export default function BannersManagementPage() {
+export function BannersManagementPage() {
   const { session: rbacSession } = useRbacSession();
   const canCreate = canPermission(rbacSession, 'SITE_BANNER', 'CREATE');
   const canUpdate = canPermission(rbacSession, 'SITE_BANNER', 'UPDATE');

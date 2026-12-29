@@ -49,6 +49,8 @@ export type ImageBlockData = Readonly<{
   mobilePublishResource?: string | null;
 }>;
 
+export type { SimpleBlockData } from './blocks/simple/definitions';
+
 export type SerializedBlock<TType extends string = string, TData = unknown> = Readonly<{
   id: string;
   type: TType;
@@ -74,7 +76,7 @@ export type BlockDefinition<TType extends string = string, TData = unknown> = Re
   type: TType;
   label: string;
   description: string;
-  icon: 'heading' | 'quote' | 'richText' | 'layout' | 'image';
+  icon: 'heading' | 'quote' | 'richText' | 'layout' | 'image' | 'gallery' | 'video' | 'table' | 'list' | 'cta' | 'card' | 'accordion' | 'tabs' | 'divider' | 'code' | 'file' | 'banner';
   defaultData: () => TData;
   parseData: (input: unknown) => TData;
   /**

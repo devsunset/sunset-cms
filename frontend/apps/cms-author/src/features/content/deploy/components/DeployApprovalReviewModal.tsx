@@ -466,7 +466,7 @@ function DetailBody({
   );
 }
 
-type Props = Readonly<{
+type DeployApprovalReviewModalProps = Readonly<{
   open: boolean;
   requestId: number | null;
   onClose: () => void;
@@ -478,7 +478,7 @@ export function DeployApprovalReviewModal({
   requestId,
   onClose,
   onResolved,
-}: Props) {
+}: DeployApprovalReviewModalProps) {
   const { push } = useToast();
   const queryClient = useQueryClient();
   const { data, isLoading, error, refetch } = useDeployDetail(requestId, open);

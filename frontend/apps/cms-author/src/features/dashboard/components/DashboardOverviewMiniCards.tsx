@@ -18,7 +18,7 @@ type CardTone = Readonly<{
 const CARD_TONES: readonly CardTone[] = [
   { border: 'border-amber-200', iconBg: 'bg-amber-100', iconFg: 'text-amber-700', icon: Files },
   { border: 'border-cyan-200', iconBg: 'bg-cyan-100', iconFg: 'text-cyan-700', icon: BadgeCheck },
-  { border: 'border-violet-200', iconBg: 'bg-violet-100', iconFg: 'text-violet-700', icon: CircleDot },
+  { border: 'border-amber-200', iconBg: 'bg-amber-100', iconFg: 'text-amber-700', icon: CircleDot },
   { border: 'border-emerald-200', iconBg: 'bg-emerald-100', iconFg: 'text-emerald-700', icon: FileStack },
   { border: 'border-blue-200', iconBg: 'bg-blue-100', iconFg: 'text-blue-700', icon: Shapes },
   { border: 'border-orange-200', iconBg: 'bg-orange-100', iconFg: 'text-orange-700', icon: ListTree },

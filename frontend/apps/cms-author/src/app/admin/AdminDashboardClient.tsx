@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 
-const DashboardHome = dynamic(() => import('@/features/dashboard/components/DashboardHome'), {
+const DashboardHome = dynamic(() => import('@/features/dashboard/components/DashboardHome').then((m) => ({ default: m.DashboardHome })), {
   ssr: false,
   loading: () => (
     <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-slate-200 bg-white p-10">

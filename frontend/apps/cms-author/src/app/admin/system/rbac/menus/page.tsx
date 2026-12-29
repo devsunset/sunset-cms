@@ -1,2 +1,1 @@
-export { default } from '@/features/system/rbac/components/RbacMenusAdminPage';
-
+export { RbacMenusAdminPage as default } from '@/features/system/rbac/components/RbacMenusAdminPage';

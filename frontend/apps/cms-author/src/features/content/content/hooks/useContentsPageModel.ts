@@ -41,11 +41,11 @@ import {
 import { createDefaultMetadata } from '@/features/content/content/services/content-form';
 import { useDeployRequestsByContentIds } from '@/features/content/deploy/hooks/useDeployRequestsByContentIds';
 import type { DeployLatestRequestByContentRow } from '@/features/content/deploy/types';
-import type { ContentResponse } from '@/features/content/types/Content';
+import type { ContentResponse } from '@/features/content/types/content';
 import type {
   SiteNode,
   SiteNodeUpsertRequest,
-} from '@/features/content/types/SiteNode';
+} from '@/features/content/types/site-node';
 import {
   canPermission,
   useRbacSession,

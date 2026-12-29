@@ -74,7 +74,7 @@ export function AdminRouteHeading({ session, loading, error }: AdminRouteHeading
         <div
           className={cn(
             wideToolbar &&
-              'rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white via-white to-slate-50/70 px-4 py-4 shadow-sm ring-1 ring-slate-900/[0.05] sm:px-5',
+              'rounded-md border border-slate-200 bg-white px-4 py-4 sm:px-5',
           )}
         >
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">

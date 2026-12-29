@@ -82,7 +82,7 @@ import {
   type AssetFolderNodeResponse,
   type AssetResponse,
   type AssetUpdateRequest,
-} from '@/features/assets/types/Asset';
+} from '@/features/assets/types/asset';
 import {
   canPermission,
   useRbacSession,
@@ -1611,7 +1611,7 @@ function AssetsPageStorageRail(
 
 // ==================== 페이지 본문: 상태 · React Query · 레이아웃 ====================
 
-export default function AssetsPage() {
+export function AssetsPage() {
   return <AssetsPageMain />;
 }
 

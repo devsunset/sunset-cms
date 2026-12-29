@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import type {
   AuthorLoginProfile,
   AuthorServerSession,
-} from '@/features/auth/types/AuthorSession';
+} from '@/features/auth/types/author-session';
 
 import type { ApiResponse } from '@sunset/api-common';
 

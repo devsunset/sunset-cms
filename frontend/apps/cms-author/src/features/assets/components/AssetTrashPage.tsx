@@ -49,7 +49,7 @@ function formatDeletedAt(deletedAt: string | null): string {
   return formatted === '-' ? '-' : formatted.slice(0, 16).replace(/-/g, '.');
 }
 
-export default function AssetTrashPage() {
+export function AssetTrashPage() {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
   const [q, setQ] = useState('');

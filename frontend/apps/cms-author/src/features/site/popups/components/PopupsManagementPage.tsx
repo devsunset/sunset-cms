@@ -248,7 +248,7 @@ function renderPopupFilterField(
   );
 }
 
-export default function PopupsManagementPage() {
+export function PopupsManagementPage() {
   const { session: rbacSession } = useRbacSession();
   const canCreate = canPermission(rbacSession, 'SITE_POPUP', 'CREATE');
   const canUpdate = canPermission(rbacSession, 'SITE_POPUP', 'UPDATE');

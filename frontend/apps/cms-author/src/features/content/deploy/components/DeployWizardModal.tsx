@@ -29,7 +29,7 @@ const CHECK_META: Record<string, { title: string; desc: string }> = {
   GEO_TARGET: { title: 'GEO 타겟팅 정보', desc: '서비스 지역 설정 정보(전체)' },
 };
 
-type Props = Readonly<{
+type DeployWizardModalProps = Readonly<{
   open: boolean;
   onClose: () => void;
   /** 신청 성공 시(서버 저장 완료) 호출. 호출 측에서 상태 pill 갱신용 invalidate/refetch를 수행한다. */
@@ -419,7 +419,7 @@ function Step3View(props: Readonly<{ mode: WizardMode }>) {
   );
 }
 
-export function DeployWizardModal({ open, onClose, onSubmitted, mode, contentIds }: Props) {
+export function DeployWizardModal({ open, onClose, onSubmitted, mode, contentIds }: DeployWizardModalProps) {
   const router = useRouter();
   const { push: toast } = useToast();
   const initialStep = mode === 'CANCEL' ? 2 : 1;

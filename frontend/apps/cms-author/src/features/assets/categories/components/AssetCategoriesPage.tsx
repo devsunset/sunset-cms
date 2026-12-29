@@ -81,7 +81,7 @@ function formFromRow(row: AssetCategoryItem): CategoryForm {
   };
 }
 
-export default function AssetCategoriesPage() {
+export function AssetCategoriesPage() {
   const { session } = useRbacSession();
   // 메뉴 기준(ASSET_CATEGORY:READ)만으로 연다. 자산 목록 권한으로는 열리지 않는다.
   const canRead = canPermission(session, 'ASSET_CATEGORY', 'READ');

@@ -48,7 +48,7 @@ import {
 import { Button } from '@sunset/ui';
 
 /** 계정 신청 목록 (`/admin/system/requests`) */
-export default function AccountRequestsPage() {
+export function AccountRequestsPage() {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<PageSizeOption>(DEFAULT_PAGE_SIZE);
   const [draft, setDraft] = useState<AccountRequestFilterState>(

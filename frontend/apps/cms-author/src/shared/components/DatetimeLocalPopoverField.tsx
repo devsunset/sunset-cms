@@ -230,7 +230,7 @@ export function DatetimeLocalField({
           className={cn(
             'fixed z-[90] m-0 max-h-[min(85vh,32rem)] overflow-hidden rounded-xl bg-white p-0 shadow-2xl',
             'border-2 border-slate-300 ring-2 ring-slate-300/45',
-            '[&::backdrop]:bg-transparent [&::backdrop]:backdrop-blur-0',
+            '[&::backdrop]:bg-transparent [&::backdrop]:-0',
           )}
           onCancel={(e) => {
             e.preventDefault();

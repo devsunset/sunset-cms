@@ -11,7 +11,7 @@ import {
   parseCanvasBlocksExcludingStudio,
 } from '@/features/content/studio/lib/map-studio-to-content-blocks';
 import { ContentTypesPicker } from '@/features/content/types/components/ContentTypesPicker';
-import type { ContentFormValues } from '@/features/content/types/Content';
+import type { ContentFormValues } from '@/features/content/types/content';
 import { newContentStudioHistoryKey } from '@/features/content/types/lib/new-content-studio-key';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { useToast } from '@/shared/components/toast/ToastProvider';
@@ -29,7 +29,7 @@ import {
 import { Button } from '@sunset/ui';
 import { useQueryClient } from '@tanstack/react-query';
 
-export default function NewContentPage() {
+export function NewContentPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isPending, startTransition] = useTransition();

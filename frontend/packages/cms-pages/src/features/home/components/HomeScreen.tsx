@@ -173,7 +173,7 @@ export function HomeScreen(_props: ScreenProps) {
   return (
     <div className="space-y-12 sm:space-y-16">
       {/* 히어로: 핵심 가치 + 최신 소식 패널 */}
-      <section className="sunset-hero relative overflow-hidden rounded-3xl bg-[hsl(var(--sunset-ink))] text-amber-50 shadow-lg">
+      <section className="sunset-hero relative overflow-hidden rounded-md bg-[hsl(var(--sunset-ink))] text-amber-50 shadow-lg">
         <div className="relative grid gap-10 px-6 py-10 sm:px-10 sm:py-14 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:px-14">
           <div className="min-w-0">
             <p className="inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-white/5 px-3 py-1 text-xs font-semibold tracking-wide text-amber-200">
@@ -211,7 +211,7 @@ export function HomeScreen(_props: ScreenProps) {
               <li>GEO 점수·AI 인용 추적</li>
             </ul>
           </div>
-          <div className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-sm sm:p-6">
+          <div className="min-w-0 rounded-md border border-white/10 bg-white/[0.06] p-5 sm:p-6">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-base font-bold">최신 소식</h2>
               <Link
@@ -271,7 +271,7 @@ export function HomeScreen(_props: ScreenProps) {
             <Link
               key={menu.id}
               href={withPublicPathSuffix(menu.path.startsWith('/') ? menu.path : `/${menu.path}`)}
-              className="group flex min-w-0 flex-1 basis-[calc(50%-0.375rem)] flex-col rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md sm:basis-[calc(33.333%-0.667rem)] lg:basis-0"
+              className="group flex min-w-0 flex-1 basis-[calc(50%-0.375rem)] flex-col rounded-md border border-border bg-card p-5 text-card-foreground shadow-sm transition-all hover:border-primary/50 hover:shadow-md sm:basis-[calc(33.333%-0.667rem)] lg:basis-0"
             >
               <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-accent-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                 {menuIcon(menu.name)}
@@ -311,7 +311,7 @@ export function HomeScreen(_props: ScreenProps) {
                 <Link
                   key={item.id}
                   href={buildPublishedContentListHref(item)}
-                  className="group flex h-full min-w-0 flex-col rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"
+                  className="group flex h-full min-w-0 flex-col rounded-md border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:border-primary/50 hover:shadow-md"
                 >
                   <span className="inline-flex w-fit rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">
                     {categoryOf(item)}
@@ -336,7 +336,7 @@ export function HomeScreen(_props: ScreenProps) {
           </div>
         ) : (
           !error && (
-            <p className="rounded-2xl border border-dashed border-border bg-card/60 px-6 py-14 text-center text-muted-foreground">
+            <p className="rounded-md border border-dashed border-border bg-card/60 px-6 py-14 text-center text-muted-foreground">
               게시된 콘텐츠가 없습니다.
             </p>
           )
@@ -355,7 +355,7 @@ export function HomeScreen(_props: ScreenProps) {
           {FEATURES.map((feature, index) => (
             <article
               key={feature.title}
-              className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-card p-6 shadow-sm"
+              className="flex h-full min-w-0 flex-col rounded-md border border-border bg-card p-6 shadow-sm"
             >
               <span className="text-sm font-extrabold tracking-widest text-primary">
                 {String(index + 1).padStart(2, '0')}
@@ -381,7 +381,7 @@ export function HomeScreen(_props: ScreenProps) {
       </section>
 
       {/* 하단 CTA */}
-      <section className="sunset-hero relative overflow-hidden rounded-3xl bg-[hsl(var(--sunset-ink))] px-6 py-10 text-center text-amber-50 shadow-lg sm:px-10 sm:py-12">
+      <section className="sunset-hero relative overflow-hidden rounded-md bg-[hsl(var(--sunset-ink))] px-6 py-10 text-center text-amber-50 shadow-lg sm:px-10 sm:py-12">
         <h2 className="relative break-keep text-2xl font-extrabold tracking-tight sm:text-3xl">
           처음이신가요? 가이드부터 따라 해 보세요
         </h2>

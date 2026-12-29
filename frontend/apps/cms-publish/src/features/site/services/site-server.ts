@@ -1,5 +1,5 @@
 import { getPublishApiOrigin } from '../../../shared/server/publish-api-origin';
-import type { PublicBanner } from '../types/Site';
+import type { PublicBanner } from '../types/site';
 
 /**
  * 배너·팝업 조회는 부가 요소다. API가 실패해도 화면이 깨지지 않게 빈 목록으로 돌린다.

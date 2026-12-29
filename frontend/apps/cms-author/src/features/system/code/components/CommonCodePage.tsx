@@ -1343,7 +1343,7 @@ function CommonCodePageBody({
   );
 }
 
-export default function CommonCodePage() {
+export function CommonCodePage() {
   const page = useCommonCodePage();
   if (page.loading) {
     return (

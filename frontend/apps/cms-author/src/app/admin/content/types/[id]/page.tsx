@@ -1,4 +1,4 @@
-import ContentTypesEditorPage from '@/features/content/types/components/ContentTypesEditorPage';
+import { ContentTypesEditorPage } from '@/features/content/types/components/ContentTypesEditorPage';
 import { PermissionGate } from '@/features/system/rbac/components/PermissionGate';
 
 type PageProps = Readonly<{

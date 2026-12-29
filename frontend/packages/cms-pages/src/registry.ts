@@ -1,9 +1,5 @@
 import { HomeScreen } from './features/home/components/HomeScreen';
-import { Menu1RegistryScreen } from './features/menu1/components/Menu1RegistryScreen';
-import { Menu2RegistryScreen } from './features/menu2/components/Menu2RegistryScreen';
-import { Menu3RegistryScreen } from './features/menu3/components/Menu3RegistryScreen';
-import { Menu4RegistryScreen } from './features/menu4/components/Menu4RegistryScreen';
-import { Menu5RegistryScreen } from './features/menu5/components/Menu5RegistryScreen';
+import { createMenuRegistryScreen } from './features/menu/components/MenuRegistryScreen';
 import type { SiteScreenComponent, SiteScreenRegistry } from './types';
 
 type AppScreenDefinition = Readonly<{
@@ -18,31 +14,31 @@ const APP_SCREEN_DEFINITIONS: readonly AppScreenDefinition[] = [
   {
     value: 'MENU1',
     label: '소개 (/menu1)',
-    component: Menu1RegistryScreen,
+    component: createMenuRegistryScreen({ label: '소개', path: '/menu1' }),
     visibleInSelect: true,
   },
   {
     value: 'MENU2',
     label: '공지사항 (/menu2)',
-    component: Menu2RegistryScreen,
+    component: createMenuRegistryScreen({ label: '공지사항', path: '/menu2' }),
     visibleInSelect: true,
   },
   {
     value: 'MENU3',
     label: '가이드 (/menu3)',
-    component: Menu3RegistryScreen,
+    component: createMenuRegistryScreen({ label: '가이드', path: '/menu3' }),
     visibleInSelect: true,
   },
   {
     value: 'MENU4',
     label: 'FAQ (/menu4)',
-    component: Menu4RegistryScreen,
+    component: createMenuRegistryScreen({ label: 'FAQ', path: '/menu4' }),
     visibleInSelect: true,
   },
   {
     value: 'MENU5',
     label: '자료실 (/menu5)',
-    component: Menu5RegistryScreen,
+    component: createMenuRegistryScreen({ label: '자료실', path: '/menu5' }),
     visibleInSelect: true,
   },
 ];
