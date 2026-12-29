@@ -43,7 +43,7 @@ export function TruncateExpandCell({ text, className, mono }: TruncateExpandCell
         type="button"
         className={cn(
           'block w-full min-w-0 rounded px-0.5 text-left text-inherit',
-          'hover:bg-slate-100/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/40',
+          'hover:bg-slate-100/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30',
           expanded ? expandedBlockCls : collapsedLineCls,
           monoCls,
           className,

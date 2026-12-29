@@ -510,7 +510,7 @@ fi
 
 # ---------------------------------------------------------------- 전체 기동
 step "6/8 전체 스택 기동 (처음에는 수 분 걸릴 수 있습니다)"
-if ! run "${COMPOSE_CMD[@]}" up -d; then
+if ! run "${COMPOSE_CMD[@]}" up -d --force-recreate; then
   die 6 "기동에 실패했습니다. 위 오류를 확인하고, 로그는 다음으로 보세요: ${COMPOSE[*]} -f $COMPOSE_FILE --env-file $ENV_FILE logs --tail 100  (포트 $FE_PUBLISH_PORT/$FE_AUTHOR_PORT/$API_AUTHOR_PORT/$API_PUBLISH_PORT 가 이미 사용 중인지도 확인하세요)"
 fi
 

@@ -15,7 +15,7 @@ export default function NotFound() {
       <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
         <Link
           href="/admin"
-          className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary"
         >
           관리자 홈으로
         </Link>

@@ -100,7 +100,7 @@ export function TreeNodeRow(props: Readonly<{
         {...sortable.attributes}
         {...sortable.listeners}
         className={cn(
-          'flex w-full items-center gap-1 rounded-md border border-blue-100/40 px-1.5 py-1 text-left text-sm transition-colors',
+          'flex w-full items-center gap-1 rounded-md border border-foreground/40 px-1.5 py-1 text-left text-sm transition-colors',
           props.selectedId === node.id ? 'border-slate-200 bg-white shadow-sm' : 'hover:border-slate-200/80 hover:bg-white/70',
           node.enabled ? 'text-slate-900' : 'text-slate-400',
         )}
@@ -108,14 +108,14 @@ export function TreeNodeRow(props: Readonly<{
         <span className="flex shrink-0 items-center" aria-hidden>
           {Array.from({ length: Math.max(0, level - 1) }).map((_, idx) => (
             <span key={`guide-${node.id}-${idx}`} className="relative h-5 w-4">
-              <span className="absolute left-2 top-0 h-5 w-px bg-blue-300" />
+              <span className="absolute left-2 top-0 h-5 w-px bg-border" />
             </span>
           ))}
           {level > 0 ? (
             <span className="relative h-5 w-4">
-              <span className="absolute left-2 top-0 h-2.5 w-px bg-blue-300" />
-              <span className="absolute left-2 top-2.5 h-px w-3 bg-blue-300" />
-              <span className="absolute left-[13px] top-2 h-1.5 w-1.5 rounded-full bg-blue-400" />
+              <span className="absolute left-2 top-0 h-2.5 w-px bg-border" />
+              <span className="absolute left-2 top-2.5 h-px w-3 bg-border" />
+              <span className="absolute left-[13px] top-2 h-1.5 w-1.5 rounded-full bg-primary" />
             </span>
           ) : null}
         </span>
@@ -159,7 +159,7 @@ export function TreeNodeRow(props: Readonly<{
       </div>
 
       {isExpanded ? (
-        <div className="mt-0.5 ml-1 border-l-2 border-blue-300 pl-2">
+        <div className="mt-0.5 ml-1 border-l-2 border-foreground/40 pl-2">
           {children.length > 0 ? (
             <SortableContext items={children.map((ch) => ch.id)} strategy={verticalListSortingStrategy}>
               {childSection}

@@ -27,29 +27,28 @@ function KpiCard(props: KpiCardProps) {
   return (
     <div
       className={cn(
-        'rounded-2xl border border-slate-200/80 bg-white p-3 shadow sm:p-4',
+        'bg-card p-4',
         props.muted && 'opacity-70',
         props.className,
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="break-keep text-[13px] font-semibold leading-snug text-slate-600">{props.title}</p>
+          <p className="break-keep text-xs font-medium leading-snug text-muted-foreground">{props.title}</p>
           <div className="mt-1.5 flex items-baseline gap-2">
             {props.loading ? (
               <Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-hidden />
             ) : (
-              <p className="whitespace-nowrap text-[clamp(1.25rem,3.5vw,1.875rem)] font-bold leading-none tabular-nums tracking-tight text-slate-900">{props.value}</p>
+              <p className="whitespace-nowrap text-2xl font-semibold leading-none tabular-nums tracking-tight text-foreground">{props.value}</p>
             )}
           </div>
         </div>
         <div
           className={cn(
-            'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white sm:h-10 sm:w-10',
-            props.iconBgClassName,
+            'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground',
           )}
         >
-          <Icon className="h-4.5 w-4.5" aria-hidden />
+          <Icon className="h-4 w-4" aria-hidden />
         </div>
       </div>
     </div>
@@ -76,51 +75,51 @@ export function DashboardKpiStrip(
   const ok = props.canDashboard;
   if (!ok) {
     return (
-      <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 xl:grid-cols-5 [&>*]:col-span-2 xl:[&>*]:col-span-1 [&>*:last-child]:col-span-4 sm:[&>*:last-child]:col-span-2 xl:[&>*:last-child]:col-span-1 sm:[&>*:nth-child(4)]:col-start-2 xl:[&>*:nth-child(4)]:col-start-auto">
-        <KpiCard title="콘텐츠 전체" value="—" icon={FileText} iconBgClassName="bg-slate-400" muted />
-        <KpiCard title="자산 전체" value="—" icon={ImageIcon} iconBgClassName="bg-slate-400" muted />
-        <KpiCard title="사용자수" value="—" icon={Users} iconBgClassName="bg-slate-400" muted />
-        <KpiCard title="발행 콘텐츠 수" value="—" icon={CheckCircle2} iconBgClassName="bg-slate-400" muted />
-        <KpiCard title="발행률" value="—" icon={BadgePercent} iconBgClassName="bg-slate-400" muted />
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3 xl:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
+        <KpiCard title="콘텐츠 전체" value="—" icon={FileText} iconBgClassName="" muted />
+        <KpiCard title="자산 전체" value="—" icon={ImageIcon} iconBgClassName="" muted />
+        <KpiCard title="사용자수" value="—" icon={Users} iconBgClassName="" muted />
+        <KpiCard title="발행 콘텐츠 수" value="—" icon={CheckCircle2} iconBgClassName="" muted />
+        <KpiCard title="발행률" value="—" icon={BadgePercent} iconBgClassName="" muted />
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 xl:grid-cols-5 [&>*]:col-span-2 xl:[&>*]:col-span-1 [&>*:last-child]:col-span-4 sm:[&>*:last-child]:col-span-2 xl:[&>*:last-child]:col-span-1 sm:[&>*:nth-child(4)]:col-start-2 xl:[&>*:nth-child(4)]:col-start-auto">
+    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3 xl:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
       <KpiCard
         title="콘텐츠 전체"
         value={props.totalContents ?? '—'}
         icon={FileText}
-        iconBgClassName="bg-blue-500"
+        iconBgClassName=""
         loading={props.contentLoading && props.totalContents == null}
       />
       <KpiCard
         title="자산 전체"
         value={props.totalAssets ?? '—'}
         icon={ImageIcon}
-        iconBgClassName="bg-emerald-500"
+        iconBgClassName=""
         loading={props.assetsLoading && props.totalAssets == null}
       />
       <KpiCard
         title="사용자수"
         value={props.totalUsers ?? '—'}
         icon={Users}
-        iconBgClassName="bg-orange-500"
+        iconBgClassName=""
         loading={props.usersLoading && props.totalUsers == null}
       />
       <KpiCard
         title="발행 콘텐츠 수"
         value={props.publishedContents ?? '—'}
         icon={CheckCircle2}
-        iconBgClassName="bg-amber-500"
+        iconBgClassName=""
         loading={props.contentLoading && props.publishedContents == null}
       />
       <KpiCard
         title="발행률"
         value={publishRateText}
         icon={BadgePercent}
-        iconBgClassName="bg-cyan-500"
+        iconBgClassName=""
         loading={props.contentLoading && props.totalContents == null}
       />
     </div>

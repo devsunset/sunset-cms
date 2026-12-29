@@ -30,8 +30,8 @@ const INITIAL: ContentStatsFilterState = {
 };
 const CHART_LABEL_MAX = 18;
 // 좌측(발행 상태) 도넛은 블루/퍼플 계열 중심으로 구성해 워크플로우(그린 계열)와 시각적으로 분리한다.
-const SERVICE_STATUS_COLORS = ['#3b82f6', '#6366f1', '#f59e0b', '#8b5cf6'];
-const WORKFLOW_STATUS_COLORS = ['#22c55e', '#f59e0b', '#ef4444', '#94a3b8'];
+const SERVICE_STATUS_COLORS = ['#18181B', '#71717A', '#D97706', '#A1A1AA'];
+const WORKFLOW_STATUS_COLORS = ['#5C7A61', '#D97706', '#B35547', '#A1A1AA'];
 
 function buildNoDataChartOption(message: string): EChartsOption {
   return {
@@ -45,7 +45,7 @@ function buildNoDataChartOption(message: string): EChartsOption {
         top: 'middle',
         style: {
           text: message,
-          fill: '#64748b',
+          fill: '#71717A',
           fontSize: 13,
           fontWeight: 500,
         },
@@ -137,16 +137,16 @@ export function ContentStatsPage() {
           type: 'line',
           smooth: true,
           data: data?.createdDaily.map((row) => row.count) ?? [],
-          lineStyle: { color: '#2563eb', width: 2 },
-          itemStyle: { color: '#2563eb' },
+          lineStyle: { color: '#18181B', width: 2 },
+          itemStyle: { color: '#18181B' },
         },
         {
           name: '발행',
           type: 'line',
           smooth: true,
           data: data?.publishedDaily.map((row) => row.count) ?? [],
-          lineStyle: { color: '#059669', width: 2 },
-          itemStyle: { color: '#059669' },
+          lineStyle: { color: '#52525B', width: 2 },
+          itemStyle: { color: '#52525B' },
         },
       ],
     };
@@ -249,7 +249,7 @@ export function ContentStatsPage() {
           name: '미발행 잔량(생성-발행)',
           type: 'bar',
           data: dailyGapRows.map((row) => row.gap),
-          itemStyle: { color: '#0ea5e9' },
+          itemStyle: { color: '#71717A' },
         },
       ],
     };
@@ -273,19 +273,19 @@ export function ContentStatsPage() {
           name: '생성',
           type: 'bar',
           data: typeRowsTop.map((row) => row.createdCount),
-          itemStyle: { color: '#2563eb' },
+          itemStyle: { color: '#18181B' },
         },
         {
           name: '발행',
           type: 'bar',
           data: typeRowsTop.map((row) => row.publishedCount),
-          itemStyle: { color: '#16a34a' },
+          itemStyle: { color: '#5C7A61' },
         },
         {
           name: '승인 대기',
           type: 'bar',
           data: typeRowsTop.map((row) => row.pendingCount),
-          itemStyle: { color: '#f59e0b' },
+          itemStyle: { color: '#D97706' },
         },
       ],
     };
@@ -346,13 +346,13 @@ export function ContentStatsPage() {
           name: '생성',
           type: 'bar',
           data: taxonomyTopRows.map((row) => row.createdCount),
-          itemStyle: { color: '#7c3aed' },
+          itemStyle: { color: '#3F3F46' },
         },
         {
           name: '발행',
           type: 'bar',
           data: taxonomyTopRows.map((row) => row.publishedCount),
-          itemStyle: { color: '#16a34a' },
+          itemStyle: { color: '#5C7A61' },
         },
       ],
     };
@@ -482,7 +482,7 @@ export function ContentStatsPage() {
             </div>
           ))}
         </div>
-        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow">
+        <div className="overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow">
           <TableSkeleton rows={6} columns={5} />
         </div>
       </div>
@@ -491,7 +491,7 @@ export function ContentStatsPage() {
 
   if (query.error && data == null) {
     return (
-      <div className="rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+      <div className="rounded-lg border border-slate-200/90 bg-white shadow-sm">
         <ErrorState
           title="콘텐츠 통계를 불러오지 못했습니다."
           description="기간 조건을 확인한 뒤 다시 시도해 주세요."

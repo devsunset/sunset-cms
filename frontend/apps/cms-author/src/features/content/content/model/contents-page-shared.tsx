@@ -323,7 +323,7 @@ export function buildContentColumns(params: {
         canLinkTitleToStudio ? (
           <Link
             href={hrefForContent(row.original.id)}
-            className="block max-w-[280px] truncate font-medium text-blue-600 hover:text-blue-700 hover:underline"
+            className="block max-w-[280px] truncate font-medium text-foreground hover:text-foreground hover:underline"
             title={row.original.title}
           >
             {row.original.title}
@@ -546,12 +546,12 @@ function serviceStatusBadgeClass(status: string): string {
   // 발행 상태는 "라이브 운영 상태" 관점으로 색을 분리한다.
   switch (status) {
     case 'PUBLISHED':
-      return 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-600/15';
+      return 'bg-muted text-emerald-800 ring-1 ring-emerald-600/15';
     case 'UNPUBLISHED':
     case 'DRAFT':
       return 'bg-slate-100 text-slate-700 ring-1 ring-slate-500/15';
     case 'ARCHIVED':
-      return 'bg-amber-100 text-amber-900 ring-1 ring-amber-600/15';
+      return 'bg-muted text-foreground ring-1 ring-amber-600/15';
     case 'INACTIVE':
       return 'bg-zinc-100 text-zinc-800 ring-1 ring-zinc-500/15';
     default:
@@ -581,9 +581,9 @@ export function initialNodeForm(
 export function nodeStatusBadgeClass(status: string): string {
   switch (status) {
     case 'ACTIVE':
-      return 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-600/15';
+      return 'bg-muted text-emerald-800 ring-1 ring-emerald-600/15';
     case 'INACTIVE':
-      return 'bg-amber-100 text-amber-900 ring-1 ring-amber-600/15';
+      return 'bg-muted text-foreground ring-1 ring-amber-600/15';
     default:
       return 'bg-slate-100 text-slate-700 ring-1 ring-slate-500/15';
   }

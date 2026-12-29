@@ -100,7 +100,7 @@ function GeoHintSelect({
 }
 
 function FieldBlock({ children }: Readonly<{ children: ReactNode }>) {
-  return <div className="rounded-xl border border-slate-200 bg-white p-4">{children}</div>;
+  return <div className="rounded-lg border border-border bg-card p-4">{children}</div>;
 }
 
 function AccordionSection({
@@ -116,26 +116,23 @@ function AccordionSection({
   open: boolean;
   onToggle: () => void;
   children: ReactNode;
-  /** 기본·메타·SEO·SNS·GEO 계열 — 하늘색 시각적 구분 */
+  /** 기본·메타·SEO·SNS·GEO 계열 강조 섹션 */
   emphasis?: boolean;
 }>) {
-  const shell = emphasis
-    ? 'overflow-hidden rounded-xl border border-sky-300/70 bg-gradient-to-b from-sky-50/90 to-white shadow-sm ring-1 ring-sky-200/40'
-    : 'overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm';
-  const btn = emphasis
-    ? 'flex w-full items-center justify-between gap-3 bg-gradient-to-r from-sky-100/80 to-white px-4 py-3 text-left hover:from-sky-100 hover:to-white'
-    : 'flex w-full items-center justify-between gap-3 bg-gradient-to-r from-slate-50 to-white px-4 py-3 text-left hover:from-slate-100 hover:to-white';
-  const divider = emphasis ? 'border-t border-sky-200/70' : 'border-t border-slate-200/80';
+  const shell = 'overflow-hidden rounded-lg border border-border bg-card';
+  const btn =
+    'flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-accent/60';
+  const divider = 'border-t border-border';
   return (
     <section className={shell}>
       <button type="button" className={btn} aria-expanded={open} onClick={onToggle}>
         <div className="min-w-0">
-          <p className={`text-sm font-semibold ${emphasis ? 'text-sky-950' : 'text-slate-900'}`}>{title}</p>
-          {subtitle ? <p className="mt-0.5 text-xs text-slate-600">{subtitle}</p> : null}
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">{emphasis ? <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted0" /> : null}{title}</p>
+          {subtitle ? <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p> : null}
         </div>
-        <span className="shrink-0 text-slate-500">{open ? '▴' : '▾'}</span>
+        <span className="shrink-0 text-muted-foreground">{open ? '▴' : '▾'}</span>
       </button>
-      {open ? <div className={`${divider} bg-white px-4 py-4`}>{children}</div> : null}
+      {open ? <div className={`${divider} bg-card px-4 py-4`}>{children}</div> : null}
     </section>
   );
 }
@@ -370,7 +367,7 @@ export function ContentFormPropertiesModalBody({
         open={propertiesAccordion.seo}
         onToggle={() => setPropertiesAccordion((p) => ({ ...p, seo: !p.seo }))}
       >
-        <p className="mb-4 text-xs text-slate-600">
+        <p className="mb-4 text-xs text-muted-foreground">
           검색 결과·SNS 공유에 노출되는 정보입니다. 비워 두면 일부 항목은 페이지 제목·설명을 그대로 씁니다.
         </p>
 
@@ -526,11 +523,11 @@ export function ContentFormPropertiesModalBody({
         onToggle={() => setPropertiesAccordion((p) => ({ ...p, social: !p.social }))}
       >
         <div className="space-y-3">
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-muted-foreground">
             비워 두면 바로 위 「검색·SNS(SEO)」의 검색 제목·설명·대표 이미지·OG 제목/설명이 적용됩니다. 플랫폼별 문구·이미지만 다르게 쓸 때만 채우면 됩니다.
           </p>
           <FieldBlock>
-            <p className="mb-2 text-xs text-slate-600">Open Graph</p>
+            <p className="mb-2 text-xs text-muted-foreground">Open Graph</p>
             <div className="grid gap-4 lg:grid-cols-2">
               <div className="space-y-2">
                 <FieldLabel className="text-xs font-semibold text-slate-700">og:title</FieldLabel>
@@ -587,7 +584,7 @@ export function ContentFormPropertiesModalBody({
             </div>
           </FieldBlock>
           <FieldBlock>
-            <p className="mb-2 text-xs text-slate-600">Twitter / X</p>
+            <p className="mb-2 text-xs text-muted-foreground">Twitter / X</p>
             <div className="grid gap-4 lg:grid-cols-2">
               <div className="space-y-2">
                 <FieldLabel className="text-xs font-semibold text-slate-700">twitter:card</FieldLabel>

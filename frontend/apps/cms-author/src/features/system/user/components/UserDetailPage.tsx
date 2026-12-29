@@ -10,6 +10,7 @@ import {
   canPermission,
   useRbacSession,
 } from '@/features/system/rbac/hooks/useRbacSession';
+import { SkinSettingsSection } from '@/features/system/user/components/SkinSettingsSection';
 import {
   useAdminDepartmentOptions,
   useAdminRoleOptions,
@@ -217,7 +218,7 @@ function UserDetailForm({
           {canManageUsers ? (
             <Link
               href="/admin/system/users"
-              className="text-sm font-medium text-blue-700 hover:text-blue-900"
+              className="text-sm font-medium text-foreground hover:text-foreground"
             >
               ← 목록
             </Link>
@@ -518,16 +519,16 @@ function UserDetailForm({
           </div>
         </section>
 
-        <section className="rounded-xl border border-dashed border-slate-300 bg-gradient-to-b from-slate-50/95 to-slate-100/40 p-4 sm:p-5">
+        <section className="rounded-lg border border-dashed border-border bg-muted/40 p-4 sm:p-5">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold tracking-wide text-slate-600 uppercase">
+            <span className="inline-flex items-center rounded-md border border-border bg-card px-2 py-0.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
               읽기 전용
             </span>
-            <h2 className="text-sm font-semibold text-slate-800">
+            <h2 className="text-sm font-semibold text-foreground">
               시스템·감사
             </h2>
           </div>
-          <p className="mb-4 text-xs leading-relaxed text-slate-600">
+          <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
             서버에서 자동으로 기록되는 값입니다. 이 화면에서는 수정할 수
             없습니다.
           </p>
@@ -554,7 +555,7 @@ function UserDetailForm({
               <Button
                 type="button"
                 variant="outline"
-                className="rounded-lg border-amber-200 text-amber-900 hover:bg-amber-50"
+                className="rounded-lg border-border text-foreground hover:bg-muted"
                 disabled={patchPending || passwordResetPending || deletePending}
                 onClick={onPasswordReset}
               >
@@ -939,29 +940,32 @@ export function UserDetailPage() {
   }
 
   return (
-    <UserDetailForm
-      data={data}
-      draft={draft}
-      canManageUsers={canManageUsers}
-      roleOptions={roleOptions}
-      departmentOptions={departmentOptions}
-      enabledGroups={enabledGroups}
-      roleOptionsError={roleOptionsError != null}
-      patchPending={patchMutation.isPending}
-      dirty={dirty}
-      passwordResetPending={
-        canManageUsers ? passwordResetMutation.isPending : false
-      }
-      canDeleteUser={
-        canDeleteUsers && !isSelf && data.accountStatus !== 'WITHDRAWN'
-      }
-      deletePending={deleteUserMutation.isPending}
-      onFieldChange={setField}
-      onToggleGroup={toggleGroup}
-      onDefaultGroupChange={setDefaultGroup}
-      onPasswordReset={canManageUsers ? onPasswordReset : () => {}}
-      onDeleteUser={onDeleteUser}
-      onSubmit={onSubmit}
-    />
+    <div className="space-y-4">
+      <UserDetailForm
+        data={data}
+        draft={draft}
+        canManageUsers={canManageUsers}
+        roleOptions={roleOptions}
+        departmentOptions={departmentOptions}
+        enabledGroups={enabledGroups}
+        roleOptionsError={roleOptionsError != null}
+        patchPending={patchMutation.isPending}
+        dirty={dirty}
+        passwordResetPending={
+          canManageUsers ? passwordResetMutation.isPending : false
+        }
+        canDeleteUser={
+          canDeleteUsers && !isSelf && data.accountStatus !== 'WITHDRAWN'
+        }
+        deletePending={deleteUserMutation.isPending}
+        onFieldChange={setField}
+        onToggleGroup={toggleGroup}
+        onDefaultGroupChange={setDefaultGroup}
+        onPasswordReset={canManageUsers ? onPasswordReset : () => {}}
+        onDeleteUser={onDeleteUser}
+        onSubmit={onSubmit}
+      />
+      {isSelf ? <SkinSettingsSection /> : null}
+    </div>
   );
 }

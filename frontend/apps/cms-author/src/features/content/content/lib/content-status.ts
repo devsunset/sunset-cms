@@ -45,18 +45,18 @@ export function serviceStatusLabel(status: string | null | undefined): string {
 /** 워크플로 상태 배지 색상 (목록·편집 툴바 공통, 테이블 배지와 동일 팔레트). */
 export function workflowStatusBadgeClassName(status: string | null | undefined): string {
   if (status == null || status.length === 0) {
-    return 'bg-slate-100 text-slate-700 ring-1 ring-slate-500/15';
+    return 'bg-muted text-foreground border border-border';
   }
   switch (status) {
     case 'DRAFT':
-      return 'bg-slate-100 text-slate-700 ring-1 ring-slate-500/15';
+      return 'bg-muted text-foreground border border-border';
     case 'EDITING_IN_PROGRESS':
-      return 'bg-indigo-100 text-indigo-800 ring-1 ring-indigo-600/15';
+      return 'bg-muted text-foreground border border-border';
     case 'APPLIED':
-      return 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-600/15';
+      return 'bg-muted text-foreground border border-border';
     default:
       // 미정의 코드는 알림·배지를 '수정중'과 동일 톤으로 표시(결재 상태는 Deploy 플로우가 담당).
-      return 'bg-indigo-100 text-indigo-800 ring-1 ring-indigo-600/15';
+      return 'bg-muted text-foreground border border-border';
   }
 }
 

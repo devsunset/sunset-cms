@@ -39,7 +39,9 @@ type VariantDraft = Readonly<{
   sanitizeHtml?: SanitizeHtmlFn;
 }>;
 
-export type ContentArticleViewProps = Readonly<VariantRecord | VariantPage | VariantDraft>;
+export type ContentArticleViewProps = Readonly<
+  VariantRecord | VariantPage | VariantDraft
+>;
 
 /** 공개 화면 날짜: YYYY.MM.DD (ISO 원문·초 노출 금지). */
 export function formatArticleDate(input: string | null | undefined): string {
@@ -82,7 +84,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function pageMeta(
   metadata: Record<string, unknown> | null | undefined,
 ): Record<string, unknown> | undefined {
-  if (!isRecord(metadata) || !isRecord(metadata.page) || !isRecord(metadata.page.meta)) {
+  if (
+    !isRecord(metadata) ||
+    !isRecord(metadata.page) ||
+    !isRecord(metadata.page.meta)
+  ) {
     return undefined;
   }
   return metadata.page.meta;
@@ -100,43 +106,38 @@ export function articleCategoryLabel(
 export function articleLeadText(
   metadata: Record<string, unknown> | null | undefined,
 ): string {
-  if (!isRecord(metadata) || !isRecord(metadata.page) || !isRecord(metadata.page.seo)) {
+  if (
+    !isRecord(metadata) ||
+    !isRecord(metadata.page) ||
+    !isRecord(metadata.page.seo)
+  ) {
     return '';
   }
   const description = metadata.page.seo.description;
   if (typeof description !== 'string') return '';
-  const plain = description.replaceAll(/<[^>]*>/g, ' ').replaceAll(/\s+/g, ' ').trim();
+  const plain = description
+    .replaceAll(/<[^>]*>/g, ' ')
+    .replaceAll(/\s+/g, ' ')
+    .trim();
   return plain.startsWith('/') || plain.startsWith('http') ? '' : plain;
 }
 
 /** 기본 템플릿 5종 구분: metadata.page.meta.contentType. */
-export type ArticleContentType = 'ARTICLE' | 'PAGE' | 'NOTICE' | 'FAQ' | 'GUIDE' | '';
+export type ArticleContentType =
+  'ARTICLE' | 'PAGE' | 'NOTICE' | 'FAQ' | 'GUIDE' | '';
 
 export function articleContentType(
   metadata: Record<string, unknown> | null | undefined,
 ): ArticleContentType {
   const raw = pageMeta(metadata)?.contentType;
   const value = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
-  return value === 'ARTICLE' || value === 'PAGE' || value === 'NOTICE' || value === 'FAQ' || value === 'GUIDE'
+  return value === 'ARTICLE' ||
+    value === 'PAGE' ||
+    value === 'NOTICE' ||
+    value === 'FAQ' ||
+    value === 'GUIDE'
     ? value
     : '';
-}
-
-function contentTypeLabel(type: ArticleContentType): string {
-  switch (type) {
-    case 'ARTICLE':
-      return '기본 글';
-    case 'PAGE':
-      return '일반 페이지';
-    case 'NOTICE':
-      return '공지';
-    case 'FAQ':
-      return 'FAQ';
-    case 'GUIDE':
-      return '가이드';
-    default:
-      return '';
-  }
 }
 
 /** metadata.page.meta.readingTimeMinutes — 1 이상 정수만. */
@@ -144,7 +145,9 @@ export function articleReadingTime(
   metadata: Record<string, unknown> | null | undefined,
 ): number {
   const raw = pageMeta(metadata)?.readingTimeMinutes;
-  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 1 ? Math.round(raw) : 0;
+  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 1
+    ? Math.round(raw)
+    : 0;
 }
 
 /** metadata.page.meta.tags — 문자열 태그만, 최대 6개. */
@@ -154,7 +157,9 @@ export function articleTags(
   const raw = pageMeta(metadata)?.tags;
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter((tag): tag is string => typeof tag === 'string' && tag.trim().length > 0)
+    .filter(
+      (tag): tag is string => typeof tag === 'string' && tag.trim().length > 0,
+    )
     .map((tag) => tag.trim())
     .slice(0, 6);
 }
@@ -163,11 +168,35 @@ export function articleTags(
 export function articleSourceName(
   metadata: Record<string, unknown> | null | undefined,
 ): string {
-  if (!isRecord(metadata) || !isRecord(metadata.page) || !isRecord(metadata.page.source)) {
+  if (
+    !isRecord(metadata) ||
+    !isRecord(metadata.page) ||
+    !isRecord(metadata.page.source)
+  ) {
     return '';
   }
   const name = metadata.page.source.name;
   return typeof name === 'string' ? name.trim() : '';
+}
+
+/** metadata.page.meta.author → geo.authorName → source.name — 바이라인 작성자. */
+export function articleAuthorName(
+  metadata: Record<string, unknown> | null | undefined,
+): string {
+  const author = pageMeta(metadata)?.author;
+  if (typeof author === 'string' && author.trim().length > 0)
+    return author.trim();
+  if (
+    isRecord(metadata) &&
+    isRecord(metadata.page) &&
+    isRecord(metadata.page.geo)
+  ) {
+    const geoAuthor = metadata.page.geo.authorName;
+    if (typeof geoAuthor === 'string' && geoAuthor.trim().length > 0) {
+      return geoAuthor.trim();
+    }
+  }
+  return articleSourceName(metadata);
 }
 
 function headingText(block: AnyContentBlock): string {
@@ -217,33 +246,31 @@ async function faqBody(
   return (
     <div className="space-y-6">
       {introNode}
-      <div className="overflow-hidden rounded-2xl border border-border">
+      <div className="border-border border-t">
         {groupNodes.map((group) => (
           <details
             key={group.index}
             open={group.index === 0}
-            className="group border-b border-border last:border-b-0"
+            className="group border-border border-b last:border-b-0"
           >
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 px-5 py-4 transition-colors hover:bg-accent/40 [&::-webkit-details-marker]:hidden">
+            <summary className="hover:text-primary flex min-h-11 cursor-pointer list-none items-center gap-3 py-5 transition-colors [&::-webkit-details-marker]:hidden">
               <span
                 aria-hidden="true"
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground"
+                className="text-primary shrink-0 font-semibold"
               >
-                Q
+                Q.
               </span>
-              <span className="min-w-0 flex-1 break-keep text-base font-bold leading-snug">
+              <span className="text-foreground min-w-0 flex-1 text-lg leading-snug font-semibold tracking-tight break-keep">
                 {group.question}
               </span>
               <span
                 aria-hidden="true"
-                className="shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                className="text-muted-foreground shrink-0 transition-transform group-open:rotate-180"
               >
                 ▾
               </span>
             </summary>
-            <div className="border-t border-border bg-muted/30 px-5 py-5 pl-[3.75rem]">
-              {group.answerNode}
-            </div>
+            <div className="pr-2 pb-6 pl-7">{group.answerNode}</div>
           </details>
         ))}
       </div>
@@ -265,9 +292,18 @@ async function guideBody(
     .filter((block) => block.type === 'HEADING')
     .map((block) => {
       const match = STEP_HEADING.exec(headingText(block));
-      return match ? { id: block.id, number: match[1], label: match[2] || headingText(block) } : null;
+      return match
+        ? {
+            id: block.id,
+            number: match[1],
+            label: match[2] || headingText(block),
+          }
+        : null;
     })
-    .filter((step): step is { id: string; number: string; label: string } => step !== null);
+    .filter(
+      (step): step is { id: string; number: string; label: string } =>
+        step !== null,
+    );
   if (steps.length === 0) return renderBlocks(blocks, sanitizeHtml);
   const stepById = new Map(steps.map((step) => [step.id, step]));
   const body = await ContentBlockRenderer({
@@ -277,32 +313,31 @@ async function guideBody(
       const step = stepById.get(block.id);
       if (!step) return children;
       return (
-        <div id={`guide-step-${step.number}`} className="flex scroll-mt-24 items-start gap-3">
-          <span
-            aria-hidden="true"
-            className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground"
-          >
-            {step.number}
-          </span>
-          <div className="min-w-0 flex-1">{children}</div>
+        <div id={`guide-step-${step.number}`} className="scroll-mt-24">
+          {children}
         </div>
       );
     },
   });
   return (
     <div className="space-y-8">
-      <nav aria-label="가이드 단계 요약" className="rounded-2xl border border-border bg-muted/40 px-5 py-4">
-        <p className="text-sm font-bold">이 가이드의 단계</p>
-        <ol className="mt-2.5 space-y-1.5">
+      <nav
+        aria-label="가이드 단계 요약"
+        className="border-border border-y py-5"
+      >
+        <p className="text-foreground text-lg font-semibold tracking-tight">
+          이 가이드의 단계
+        </p>
+        <ol className="mt-3 grid gap-x-8 sm:grid-cols-2">
           {steps.map((step) => (
             <li key={step.id}>
               <a
                 href={`#guide-step-${step.number}`}
-                className="inline-flex min-h-8 items-center gap-2.5 text-sm font-medium text-foreground transition-colors hover:text-primary"
+                className="text-foreground hover:text-primary inline-flex min-h-11 items-center gap-3 text-[15px] transition-colors"
               >
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-extrabold text-accent-foreground"
+                  className="text-primary shrink-0 text-sm font-semibold tabular-nums"
                 >
                   {step.number}
                 </span>
@@ -325,7 +360,11 @@ async function articleBody(
   const blocks = metadata ? parseBlocksFromMetadata(metadata) : null;
   const visible = blocks ? dropDuplicateTitleBlock(blocks, title) : [];
   if (visible.length === 0) {
-    return <div className="prose prose-sm max-w-none text-muted-foreground">내용 없음</div>;
+    return (
+      <div className="prose prose-sm text-muted-foreground max-w-none">
+        내용 없음
+      </div>
+    );
   }
   const type = articleContentType(metadata);
   if (type === 'FAQ') return faqBody(visible, sanitizeHtml);
@@ -343,7 +382,11 @@ async function articleBodyFromDraft(
   if (visible.length > 0) {
     return ContentBlockRenderer({ blocks: visible, sanitizeHtml });
   }
-  return <div className="prose prose-sm max-w-none text-muted-foreground">내용 없음</div>;
+  return (
+    <div className="prose prose-sm text-muted-foreground max-w-none">
+      내용 없음
+    </div>
+  );
 }
 
 function ArticleHeader({
@@ -358,72 +401,67 @@ function ArticleHeader({
   const category = articleCategoryLabel(metadata);
   const lead = articleLeadText(metadata);
   const type = articleContentType(metadata);
-  const typeLabel = contentTypeLabel(type);
-  const readingTime = articleReadingTime(metadata);
-  const sourceName = articleSourceName(metadata);
   const tags = articleTags(metadata);
+  const author = articleAuthorName(metadata);
   const isImportantNotice =
-    type === 'NOTICE' && tags.some((tag) => tag.includes('중요') || tag.includes('긴급'));
-  const metaParts: string[] = [];
-  if (dateLabel) metaParts.push(`게시일 ${dateLabel}`);
-  if (readingTime > 0 && type !== 'PAGE') metaParts.push(`읽는 시간 약 ${readingTime}분`);
-  if (sourceName && (type === 'ARTICLE' || type === 'NOTICE')) {
-    metaParts.push(`출처 ${sourceName}`);
-  }
+    type === 'NOTICE' &&
+    tags.some((tag) => tag.includes('중요') || tag.includes('긴급'));
+  const bylineParts: string[] = [];
+  if (author) bylineParts.push(author);
+  if (dateLabel) bylineParts.push(`게시일 ${dateLabel}`);
   return (
-    <header
-      className={`border-b border-border px-6 py-8 sm:px-10 ${
-        type === 'NOTICE' ? 'border-l-4 border-l-primary' : ''
-      }`}
-    >
-      {category || typeLabel ? (
-        <p className="flex flex-wrap items-center gap-2">
-          {category ? (
-            <span className="inline-flex rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-foreground">
-              {category}
-            </span>
-          ) : null}
-          {typeLabel && typeLabel !== category ? (
-            <span className="inline-flex rounded-full border border-primary/40 px-3 py-1 text-xs font-bold text-primary">
-              {typeLabel}
-            </span>
-          ) : null}
-          {isImportantNotice ? (
-            <span className="inline-flex rounded-full bg-destructive px-3 py-1 text-xs font-bold text-destructive-foreground">
-              중요
-            </span>
-          ) : null}
+    <header className="pt-2 sm:pt-4">
+      {category || isImportantNotice ? (
+        <p className="text-primary flex flex-wrap items-center gap-x-3 text-xs font-semibold tracking-[0.14em] uppercase">
+          {category ? <span>{category}</span> : null}
+          {isImportantNotice ? <span>중요</span> : null}
         </p>
       ) : null}
-      <h1 className="mt-3 break-keep text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+      <h1 className="text-foreground mt-3 text-4xl leading-[1.15] font-semibold tracking-tight break-keep sm:text-[44px]">
         {title}
       </h1>
       {lead ? (
-        <p className="mt-3 break-keep text-base leading-relaxed text-muted-foreground">{lead}</p>
+        <p className="text-muted-foreground mt-5 text-lg leading-relaxed font-normal break-keep">
+          {lead}
+        </p>
       ) : null}
-      {metaParts.length > 0 ? (
-        <p className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border pt-4 text-sm text-muted-foreground">
-          {metaParts.map((part, index) => (
-            <span key={part} className="inline-flex items-center gap-2">
-              {index > 0 ? <span aria-hidden="true">·</span> : null}
-              {part}
+      {bylineParts.length > 0 ? (
+        <p className="border-border text-muted-foreground mt-7 border-b pb-6 text-sm">
+          {bylineParts.map((part, index) => (
+            <span key={part}>
+              {index > 0 ? <span aria-hidden="true"> · </span> : null}
+              <span
+                className={
+                  index === 0 && author
+                    ? 'text-foreground font-medium'
+                    : undefined
+                }
+              >
+                {part}
+              </span>
             </span>
           ))}
         </p>
       ) : null}
-      {tags.length > 0 ? (
-        <ul aria-label="태그" className="mt-3 flex flex-wrap gap-1.5">
-          {tags.map((tag) => (
-            <li
-              key={tag}
-              className="inline-flex rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground"
-            >
-              #{tag}
-            </li>
-          ))}
-        </ul>
-      ) : null}
     </header>
+  );
+}
+
+/** 태그는 본문 하단에 텍스트로만 표시한다(칩 장치 없음). */
+function ArticleTags({
+  metadata,
+}: Readonly<{ metadata: Record<string, unknown> | null | undefined }>) {
+  const tags = articleTags(metadata);
+  if (tags.length === 0) return null;
+  return (
+    <ul
+      aria-label="태그"
+      className="border-border text-muted-foreground mt-12 flex flex-wrap gap-x-4 gap-y-2 border-t pt-6 text-sm"
+    >
+      {tags.map((tag) => (
+        <li key={tag}>#{tag}</li>
+      ))}
+    </ul>
   );
 }
 
@@ -433,12 +471,14 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
   if (props.variant === 'draft') {
     const { title, blocks } = props;
     return (
-      <article className="mx-auto w-full max-w-4xl">
-        <div className="overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-sm">
-          <header className="border-b border-border px-6 py-8 sm:px-10">
-            <h1 className="break-keep text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{title}</h1>
+      <article className="mx-auto w-full max-w-[680px]">
+        <div>
+          <header className="pt-2 sm:pt-4">
+            <h1 className="text-foreground text-4xl leading-[1.15] font-semibold tracking-tight break-keep sm:text-[44px]">
+              {title}
+            </h1>
           </header>
-          <div className="sunset-article-body overflow-x-hidden px-6 py-8 sm:px-10">
+          <div className="sunset-article-body overflow-x-hidden py-8 sm:py-10">
             {await articleBodyFromDraft(blocks, title, sanitize)}
           </div>
         </div>
@@ -452,12 +492,13 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
     props.variant === 'page' ? props.publishedAt : props.createdAt,
   );
   return (
-    <article className="mx-auto w-full max-w-4xl">
+    <article className="mx-auto w-full max-w-[680px]">
       {beforeCard}
-      <div className="overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-sm">
-        <ArticleHeader title={title} metadata={metadata} dateLabel={dateLabel} />
-        <div className="sunset-article-body overflow-x-hidden px-6 py-8 sm:px-10">{body}</div>
+      <ArticleHeader title={title} metadata={metadata} dateLabel={dateLabel} />
+      <div className="sunset-article-body overflow-x-hidden py-8 sm:py-10">
+        {body}
       </div>
+      <ArticleTags metadata={metadata} />
       {afterCard}
     </article>
   );

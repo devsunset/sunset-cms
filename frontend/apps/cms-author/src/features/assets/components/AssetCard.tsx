@@ -95,7 +95,7 @@ export function AssetCard({
       <button
         type="button"
         className={`relative w-full cursor-pointer rounded-xl border border-slate-200/80 bg-white p-3 text-left shadow-sm outline-none transition hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring ${
-          selected ? 'ring-2 ring-blue-200' : ''
+          selected ? 'ring-2 ring-foreground/30' : ''
         }`}
         data-asset-id={asset.id}
         aria-label={`자산 선택: ${asset.title?.trim() ? asset.title : asset.originalName}`}

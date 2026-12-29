@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-
 import type { ContentBlockViewProps } from '../../manifest';
 import type { BlockViewProps, HeadingBlockData } from '../../types';
 
@@ -12,29 +10,30 @@ const ALIGN_CLASS: Record<HeadingBlockData['align'], string> = {
 };
 
 const LEVEL_CLASS: Record<HeadingBlockData['level'], string> = {
-  2: 'text-2xl md:text-3xl',
+  2: 'text-2xl md:text-[28px]',
   3: 'text-xl md:text-2xl',
   4: 'text-lg md:text-xl',
 };
 
-const VARIANT_STYLE: Record<HeadingBlockData['variant'], CSSProperties> = {
-  default: { color: 'var(--block-heading-color, #0f172a)' },
-  accent: { color: 'var(--block-point-color, #1d4ed8)' },
-};
+/** 강조 변형은 앰버 텍스트로만 구분한다(장식 바 없음). */
+function variantClass(variant: HeadingBlockData['variant']): string {
+  return variant === 'accent' ? 'text-primary' : 'text-foreground';
+}
 
 export function HeadingBlockView({ data }: BlockViewProps<HeadingBlockData>) {
   const className = cn(
-    'break-words font-semibold leading-tight',
+    'break-keep font-semibold leading-snug tracking-tight',
     ALIGN_CLASS[data.align],
     LEVEL_CLASS[data.level],
+    variantClass(data.variant),
   );
   if (data.level === 2) {
-    return <h2 className={className} style={VARIANT_STYLE[data.variant]}>{data.text}</h2>;
+    return <h2 className={className}>{data.text}</h2>;
   }
   if (data.level === 3) {
-    return <h3 className={className} style={VARIANT_STYLE[data.variant]}>{data.text}</h3>;
+    return <h3 className={className}>{data.text}</h3>;
   }
-  return <h4 className={className} style={VARIANT_STYLE[data.variant]}>{data.text}</h4>;
+  return <h4 className={className}>{data.text}</h4>;
 }
 
 function headingLevelToTag(level: unknown): 'h2' | 'h3' | 'h4' {
@@ -44,9 +43,9 @@ function headingLevelToTag(level: unknown): 'h2' | 'h3' | 'h4' {
 }
 
 const SERVER_LEVEL_CLASS: Record<string, string> = {
-  h2: 'text-[22px] leading-snug sm:text-2xl',
-  h3: 'text-lg leading-snug sm:text-xl',
-  h4: 'text-base leading-snug sm:text-lg',
+  h2: 'text-2xl leading-snug sm:text-[28px]',
+  h3: 'text-xl leading-snug sm:text-2xl',
+  h4: 'text-lg leading-snug sm:text-xl',
 };
 
 export function HeadingServerView({ block }: ContentBlockViewProps) {
@@ -59,10 +58,8 @@ export function HeadingServerView({ block }: ContentBlockViewProps) {
   const accent = data.variant === 'accent';
   return (
     <Tag
-      className={`break-keep font-extrabold tracking-tight text-foreground ${levelClass} ${align} ${
-        accent && align === 'text-left'
-          ? 'border-l-4 border-primary pl-3.5'
-          : ''
+      className={`font-semibold tracking-tight break-keep ${levelClass} ${align} ${
+        accent ? 'text-primary' : 'text-foreground'
       }`}
     >
       {typeof data.text === 'string' ? data.text : ''}

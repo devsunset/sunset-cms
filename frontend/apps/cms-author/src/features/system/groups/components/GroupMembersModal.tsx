@@ -246,7 +246,7 @@ export function GroupMembersModal({
                   {canReadUsers ? (
                     <Link
                       href={`/admin/system/users/${encodeURIComponent(m.userId)}`}
-                      className="font-medium text-blue-700 underline decoration-blue-600 underline-offset-2 hover:text-blue-900"
+                      className="font-medium text-foreground underline decoration-foreground/40 underline-offset-2 hover:text-foreground"
                     >
                       {m.userId}
                     </Link>
@@ -260,7 +260,7 @@ export function GroupMembersModal({
                 <td className="px-3 py-2">{codeLabel(m.accountStatus)}</td>
                 <td className="px-3 py-2">
                   {m.isDefault ? (
-                    <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 ring-1 ring-amber-600/20">
+                    <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground ring-1 ring-amber-600/20">
                       기본
                     </span>
                   ) : (
@@ -291,7 +291,7 @@ export function GroupMembersModal({
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="rounded-lg text-red-700 hover:bg-red-50 hover:text-red-800"
+                        className="rounded-lg text-red-700 hover:bg-muted hover:text-red-800"
                         disabled={busy}
                         onClick={() => void submitRemove(m)}
                       >
@@ -337,7 +337,7 @@ export function GroupMembersModal({
           {privileged && canUpdate && !canManagePrivileged ? (
             <p
               role="note"
-              className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-600/20"
+              className="rounded-lg bg-muted px-3 py-2 text-sm text-foreground ring-1 ring-amber-600/20"
             >
               그룹 권한이 {group?.permissionCount}건 설정된 그룹이라 구성원
               변경은 권한 관리자(RBAC_ADMIN 수정 권한 보유자)만 할 수 있습니다.

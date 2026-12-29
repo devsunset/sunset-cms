@@ -130,13 +130,13 @@ export function AssetPreviewSection({
   return (
     <div className="shrink-0 border-b border-slate-100 px-4 py-3">
       {previewFocusVersionNo == null ? null : (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200/80 bg-amber-50/90 px-2.5 py-2 text-xs text-amber-950">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted px-2.5 py-2 text-xs text-foreground">
           <span>
             과거 버전 <strong className="font-semibold">v{previewFocusVersionNo}</strong> 미리보기 — 오른쪽 패널에 표시됩니다.
           </span>
           <button
             type="button"
-            className="shrink-0 rounded-md border border-amber-300/90 bg-white px-2 py-0.5 text-xs font-medium text-amber-950 hover:bg-amber-100/80"
+            className="shrink-0 rounded-md border border-border bg-white px-2 py-0.5 text-xs font-medium text-foreground hover:bg-muted"
             onClick={() => {
               onClearVersionPreview();
               onSelectPreviewVariant('original');

@@ -48,6 +48,9 @@ export function useContentStudioHeaderActions(
     > | null;
     deployInProgress?: boolean;
     cancelInProgress?: boolean;
+    /** 우상단 저장(primary). 폼 제출을 트리거한다. */
+    onSave?: () => void;
+    saveBlocked?: boolean;
   }>,
 ) {
   const {
@@ -65,6 +68,8 @@ export function useContentStudioHeaderActions(
     deployApprovalPills,
     deployInProgress,
     cancelInProgress,
+    onSave,
+    saveBlocked,
   } = params;
   useEffect(() => {
     if (isLoading || contentQueryError != null || content == null) {
@@ -88,7 +93,7 @@ export function useContentStudioHeaderActions(
         {(deployApprovalPills ?? []).map((p) => (
           <output
             key={`${p.label}:${p.className}`}
-            className={`m-0 inline-flex h-8 shrink-0 items-center justify-center rounded-full px-3 text-[11px] font-semibold whitespace-nowrap shadow-sm ring-1 ring-inset ${p.className}`}
+            className={`m-0 inline-flex h-8 shrink-0 items-center justify-center rounded-full px-3 text-[11px] font-semibold whitespace-nowrap  ring-1 ring-inset ${p.className}`}
             aria-label={`발행요청 정보: ${p.label}`}
             title={`발행요청 정보: ${p.label}`}
           >
@@ -97,11 +102,17 @@ export function useContentStudioHeaderActions(
         ))}
         <output
           id="content-workflow-status-display"
-          className={`m-0 inline-flex h-8 max-w-full shrink-0 items-center justify-center rounded-full px-3 text-[11px] font-semibold whitespace-nowrap shadow-sm ring-1 ring-inset ${workflowStatusBadgeClassName(
+          className={`m-0 inline-flex h-8 max-w-full shrink-0 items-center justify-center rounded-full px-3 text-[11px] font-semibold whitespace-nowrap  ring-1 ring-inset ${workflowStatusBadgeClassName(
             workflowStatusCode,
           )}`}
           aria-label={`콘텐츠 워크플로 상태: ${workflowStatusLabel(workflowStatusCode)}`}
         >
+          <span
+            aria-hidden
+            className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+              isPublished ? 'bg-muted0' : 'bg-muted0'
+            }`}
+          />
           {workflowStatusLabel(workflowStatusCode)}
         </output>
         {canContentUpdate ? (
@@ -109,7 +120,7 @@ export function useContentStudioHeaderActions(
             type="button"
             variant="outline"
             size="sm"
-            className="h-9 shrink-0 whitespace-nowrap"
+            className="h-8 shrink-0 whitespace-nowrap"
             disabled={isPending || deployInProgress}
             title={
               deployInProgress
@@ -127,7 +138,7 @@ export function useContentStudioHeaderActions(
             type="button"
             variant="outline"
             size="sm"
-            className="h-9 shrink-0 whitespace-nowrap"
+            className="h-8 shrink-0 whitespace-nowrap"
             disabled={isPending || !isPublished || cancelInProgress}
             title={cancelTitle}
             onClick={openCancelWizardAfterApprovalCheck}
@@ -140,7 +151,7 @@ export function useContentStudioHeaderActions(
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 shrink-0 whitespace-nowrap"
+          className="h-8 shrink-0 whitespace-nowrap"
           disabled={isPending}
           onClick={() => {
             openContentDiffInWindow(id);
@@ -154,7 +165,7 @@ export function useContentStudioHeaderActions(
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 shrink-0 whitespace-nowrap"
+          className="h-8 shrink-0 whitespace-nowrap"
           disabled={isPending}
           onClick={openProperties}
           aria-label="페이지 속성 및 메타정보"
@@ -166,7 +177,7 @@ export function useContentStudioHeaderActions(
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 shrink-0 whitespace-nowrap"
+          className="h-8 shrink-0 whitespace-nowrap"
           disabled={isPending}
           data-testid="content-form-preview"
           onClick={openPreview}
@@ -174,6 +185,19 @@ export function useContentStudioHeaderActions(
           <IconEye className="mr-1" />
           미리보기
         </Button>
+        {canContentUpdate && onSave ? (
+          <Button
+            type="button"
+            className="h-8 shrink-0 whitespace-nowrap"
+            disabled={isPending || saveBlocked}
+            data-testid="content-form-submit"
+            title={saveBlocked ? '저장할 수 없습니다' : '저장하기'}
+            onClick={onSave}
+          >
+            <IconSave className="mr-1" />
+            {isPending ? '처리 중...' : '저장'}
+          </Button>
+        ) : null}
       </div>,
     );
     return () => {
@@ -193,6 +217,8 @@ export function useContentStudioHeaderActions(
     openDeployWizardAfterApprovalCheck,
     openPreview,
     openProperties,
+    onSave,
+    saveBlocked,
     setHeaderActions,
   ]);
 }

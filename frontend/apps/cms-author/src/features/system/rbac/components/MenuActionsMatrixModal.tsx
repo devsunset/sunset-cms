@@ -235,7 +235,7 @@ export function MenuActionsMatrixModal({
                       <td key={col.key} className={td}>
                         <input
                           type="checkbox"
-                          className="h-4 w-4 accent-blue-600"
+                          className="h-4 w-4 accent-foreground"
                           checked={getDraftFlag(d, col.key)}
                           disabled={accessOk === false}
                           onChange={(e) => toggle(r.id, col.key, e.target.checked)}

@@ -51,14 +51,14 @@ export function ContentViewsTrendChart(
         type: 'category',
         boundaryGap: false,
         data: rows.map((r) => r.statDate),
-        axisLabel: { rotate: 0, hideOverlap: true, interval: 'auto', margin: 10, fontSize: 10, color: '#475569' },
-        axisLine: { lineStyle: { color: '#cbd5e1' } },
+        axisLabel: { rotate: 0, hideOverlap: true, interval: 'auto', margin: 10, fontSize: 10, color: '#71717A' },
+        axisLine: { lineStyle: { color: '#D4D4D8' } },
       },
       yAxis: {
         type: 'value',
         axisPointer: { label: { show: false } },
-        splitLine: { lineStyle: { type: 'dashed', color: '#e2e8f0' } },
-        axisLabel: { fontSize: 10, color: '#64748b' },
+        splitLine: { lineStyle: { type: 'dashed', color: '#E4E4E7' } },
+        axisLabel: { fontSize: 10, color: '#71717A' },
       },
       series: [
         {

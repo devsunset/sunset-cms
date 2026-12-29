@@ -60,7 +60,7 @@ export function GeoPage() {
 
   if (!loading && visibleTabs.length === 0) {
     return (
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+      <div className="rounded-xl border border-border bg-muted p-4 text-sm text-amber-800">
         GEO 기능을 사용할 권한이 없습니다. 관리자에게 GEO 권한 부여를
         요청하세요.
       </div>
@@ -87,7 +87,7 @@ export function GeoPage() {
               className={cn(
                 'min-h-10 rounded-lg px-1 py-2 text-xs font-semibold leading-tight transition-colors [word-break:keep-all] sm:px-2 sm:text-sm',
                 tab === t.value
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-primary text-white'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
               )}
               onClick={() => setTab(t.value)}

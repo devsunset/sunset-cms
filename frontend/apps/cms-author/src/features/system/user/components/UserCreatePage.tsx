@@ -181,7 +181,7 @@ export function UserCreatePage() {
             <h2 className="text-sm font-semibold text-slate-900">사용자 정보</h2>
             <p className="mt-1 text-xs text-slate-500">사용자를 관리합니다.</p>
           </div>
-          <Link href="/admin/system/users" className="text-sm font-medium text-blue-700 hover:text-blue-900">
+          <Link href="/admin/system/users" className="text-sm font-medium text-foreground hover:text-foreground">
             ← 목록
           </Link>
         </div>

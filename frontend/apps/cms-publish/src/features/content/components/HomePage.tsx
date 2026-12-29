@@ -1,29 +1,40 @@
 import Link from 'next/link';
 
-import { contentSummary, formatPublicDate } from '../lib/content-summary';
+import {
+  contentCategory,
+  contentOgImage,
+  contentSummary,
+  formatPublicDate,
+} from '../lib/content-summary';
 import { getLatestContents } from '../services/content';
 
-import { buildPublishedContentListHref, withPublicPathSuffix } from '@sunset/cms-pages';
-import { Card, CardContent, CardHeader, CardTitle } from '@sunset/ui';
+import {
+  buildPublishedContentListHref,
+  withPublicPathSuffix,
+} from '@sunset/cms-pages';
 
+/** 기본 홈(목록형): 큰 타이포 히어로 + 최신 콘텐츠 기사 행. */
 export async function HomePage() {
   const { contents, error } = await getLatestContents(6);
   const hasContents = contents.length > 0;
   const showEmpty = !error && !hasContents;
 
   return (
-    <div className="space-y-8">
-      <section className="py-12 text-center">
-        <h1 className="break-keep text-3xl font-extrabold tracking-tight">
+    <div className="space-y-16">
+      <section className="pt-4 sm:pt-10">
+        <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">
+          Content Operations Platform
+        </p>
+        <h1 className="text-foreground mt-4 text-5xl leading-[1.02] font-semibold tracking-tight break-keep sm:text-8xl">
           SUNSET CMS
         </h1>
-        <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
+        <p className="text-muted-foreground mt-6 max-w-2xl text-lg leading-relaxed break-keep">
           최신 게시 콘텐츠를 확인하세요.
         </p>
-        <div className="mt-5 flex justify-center">
+        <div className="mt-8 flex">
           <Link
             href={withPublicPathSuffix('/search')}
-            className="inline-flex h-10 items-center justify-center rounded-lg border border-border bg-card px-5 text-sm font-semibold text-card-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+            className="bg-foreground text-background hover:bg-primary hover:text-primary-foreground inline-flex h-12 items-center justify-center rounded-full px-7 text-[15px] font-medium transition-colors"
           >
             검색
           </Link>
@@ -31,59 +42,78 @@ export async function HomePage() {
       </section>
 
       <section>
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-2xl font-semibold">최신 콘텐츠</h2>
+        <div className="border-border mb-2 flex items-end justify-between gap-4 border-b pb-5">
+          <h2 className="text-foreground text-3xl font-semibold tracking-tight sm:text-4xl">
+            최신 콘텐츠
+          </h2>
           <Link
             href={withPublicPathSuffix('/contents')}
-            className="text-sm text-primary hover:underline"
+            className="text-primary inline-flex min-h-11 shrink-0 items-center text-sm font-medium underline-offset-4 hover:underline"
           >
             전체 보기
           </Link>
         </div>
 
         {error && (
-          <p className="rounded-md bg-destructive/10 py-2 text-center text-sm text-destructive">
+          <p className="border-destructive bg-destructive/5 text-destructive mt-4 border-l-2 px-4 py-3 text-sm">
             {error}
           </p>
         )}
 
         {hasContents && (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {contents.map((c) => (
-              <Link
-                key={c.id}
-                href={buildPublishedContentListHref(c)}
-                className="block h-full"
-              >
-                <Card className="h-full rounded-lg transition-shadow hover:shadow-lg">
-                  <CardHeader className="p-5 pb-2">
-                    <CardTitle className="line-clamp-2 text-lg" title={c.title}>
+          <div>
+            {contents.map((c) => {
+              const summary = contentSummary(c.metadata);
+              const category = contentCategory(c.metadata);
+              const ogImage = contentOgImage(c.metadata);
+              const date = formatPublicDate(c.publishedAt ?? c.createdAt);
+              return (
+                <Link
+                  key={c.id}
+                  href={buildPublishedContentListHref(c)}
+                  className="group border-border flex items-start gap-5 border-b py-6 sm:gap-8"
+                >
+                  <span className="min-w-0 flex-1">
+                    {category ? (
+                      <span className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">
+                        {category}
+                      </span>
+                    ) : null}
+                    <span
+                      className="text-foreground mt-1.5 line-clamp-2 block text-xl leading-snug font-semibold tracking-tight break-keep group-hover:underline group-hover:underline-offset-4 sm:text-2xl"
+                      title={c.title}
+                    >
                       {c.title}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-5 pt-0">
-                    {contentSummary(c.metadata) ? (
-                      <p
-                        className="line-clamp-3 text-sm text-muted-foreground"
-                        title={contentSummary(c.metadata) ?? undefined}
-                      >
-                        {contentSummary(c.metadata)}
-                      </p>
+                    </span>
+                    {summary ? (
+                      <span className="text-muted-foreground mt-2 line-clamp-2 block max-w-3xl text-sm leading-relaxed break-keep sm:text-base">
+                        {summary}
+                      </span>
                     ) : null}
-                    {formatPublicDate(c.publishedAt ?? c.createdAt) ? (
-                      <p className="mt-3 text-xs text-muted-foreground">
-                        {formatPublicDate(c.publishedAt ?? c.createdAt)}
-                      </p>
+                    {date ? (
+                      <span className="text-muted-foreground mt-3 block text-xs tabular-nums">
+                        {date}
+                      </span>
                     ) : null}
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
+                  </span>
+                  {ogImage ? (
+                    // ogImage는 운영자 지정 주소라 next/image 도메인 제한을 받지 않는다.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={ogImage}
+                      alt=""
+                      loading="lazy"
+                      className="aspect-[4/3] w-24 shrink-0 rounded-lg object-cover sm:w-40"
+                    />
+                  ) : null}
+                </Link>
+              );
+            })}
           </div>
         )}
 
         {showEmpty && (
-          <p className="py-12 text-center text-muted-foreground">
+          <p className="border-border text-muted-foreground border-b px-6 py-16 text-center">
             게시된 콘텐츠가 없습니다.
           </p>
         )}

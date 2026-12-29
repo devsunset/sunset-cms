@@ -1,88 +1,152 @@
 import Link from 'next/link';
 
-import { contentCategory, contentSummary, formatPublicDate } from '../lib/content-summary';
+import {
+  contentCategory,
+  contentOgImage,
+  contentSummary,
+  formatPublicDate,
+} from '../lib/content-summary';
 import { getPublishedContents } from '../services/content';
 
-import { buildPublishedContentListHref } from '@sunset/cms-pages';
+import {
+  buildPublishedContentListHref,
+  withPublicPathSuffix,
+} from '@sunset/cms-pages';
 
-/** 전체 콘텐츠: 홈 최신 카드와 같은 카드 규칙(칩·제목·요약·날짜·자세히 보기). */
+/**
+ * 전체 콘텐츠: 공통 기사 행 목록.
+ * 킥커·제목·요약·날짜 순으로 읽히고, ogImage가 있을 때만 썸네일을 붙인다.
+ * 카테고리는 칩이 아니라 텍스트 탭으로 표시한다.
+ */
 export async function ContentsPage() {
   const { contents, error } = await getPublishedContents(0, 50);
   const hasContents = contents.length > 0;
   const showEmpty = !error && !hasContents;
+  const categories = [
+    ...new Set(
+      contents
+        .map((content) => contentCategory(content.metadata))
+        .filter((category) => category.length > 0),
+    ),
+  ];
 
   return (
-    <div className="space-y-8">
-      <header className="sunset-hero relative overflow-hidden rounded-md bg-[hsl(var(--sunset-ink))] px-6 py-8 text-amber-50 shadow-md sm:px-10 sm:py-10">
-        <nav aria-label="현재 위치" className="relative flex items-center gap-1.5 text-sm text-amber-100/70">
-          <Link href="/" className="inline-flex min-h-11 shrink-0 items-center transition-colors hover:text-amber-300">
+    <div>
+      <header className="pt-2 sm:pt-4">
+        <nav
+          aria-label="현재 위치"
+          className="text-muted-foreground flex items-center gap-1.5 text-sm"
+        >
+          <Link
+            href="/"
+            className="hover:text-foreground inline-flex min-h-11 shrink-0 items-center transition-colors"
+          >
             홈
           </Link>
           <span aria-hidden="true">/</span>
-          <span aria-current="page" className="font-semibold text-amber-200">
+          <span aria-current="page" className="text-foreground font-medium">
             전체 콘텐츠
           </span>
         </nav>
-        <h1 className="relative mt-1 break-keep text-3xl font-extrabold tracking-tight sm:text-4xl">전체 콘텐츠</h1>
-        <p className="relative mt-2 break-keep text-sm leading-relaxed text-amber-100/80 sm:text-base">
+        <h1 className="text-foreground mt-2 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
+          전체 콘텐츠
+        </h1>
+        <p className="text-muted-foreground mt-3 max-w-2xl text-base leading-relaxed break-keep">
           게시된 모든 안내와 공지를 최신순으로 확인하세요.
         </p>
       </header>
 
       {error && (
-        <p className="rounded-xl bg-destructive/10 px-4 py-3 text-center text-sm text-destructive">
+        <p className="border-destructive bg-destructive/5 text-destructive mt-8 border-l-2 px-4 py-3 text-sm">
           {error}
         </p>
       )}
 
       {hasContents && (
         <>
-          <p className="text-sm text-muted-foreground">
-            게시된 콘텐츠 <span className="font-bold text-foreground">{contents.length}건</span>
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {contents.map((c) => {
-              const href = buildPublishedContentListHref(c);
-              const summary = contentSummary(c.metadata);
-              const category = contentCategory(c.metadata);
-              const date = formatPublicDate(c.publishedAt ?? c.createdAt);
+          <nav
+            aria-label="카테고리"
+            className="border-border mt-8 flex flex-nowrap gap-x-6 overflow-x-auto border-b"
+          >
+            <span
+              aria-current="page"
+              className="text-foreground -mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 border-[hsl(var(--sunset-amber))] text-[15px] font-semibold whitespace-nowrap"
+            >
+              전체 {contents.length}건
+            </span>
+            {categories.map((category) => (
+              <Link
+                key={category}
+                href={withPublicPathSuffix(
+                  `/search?q=${encodeURIComponent(category)}`,
+                )}
+                className="text-muted-foreground hover:text-foreground inline-flex min-h-11 shrink-0 items-center text-[15px] whitespace-nowrap transition-colors"
+              >
+                {category}
+              </Link>
+            ))}
+          </nav>
+          <ol>
+            {contents.map((content) => {
+              const href = buildPublishedContentListHref(content);
+              const summary = contentSummary(content.metadata);
+              const category = contentCategory(content.metadata);
+              const ogImage = contentOgImage(content.metadata);
+              const date = formatPublicDate(
+                content.publishedAt ?? content.createdAt,
+              );
               return (
-                <Link
-                  key={c.id}
-                  href={href}
-                  className="group flex h-full min-w-0 flex-col rounded-md border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:border-primary/50 hover:shadow-md"
-                >
-                  {category ? (
-                    <span className="inline-flex w-fit rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">
-                      {category}
-                    </span>
-                  ) : null}
-                  <h2
-                    className="mt-3 line-clamp-2 break-keep text-lg font-bold leading-snug group-hover:text-primary"
-                    title={c.title}
+                <li key={content.id} className="border-border border-b">
+                  <Link
+                    href={href}
+                    className="group flex items-start gap-5 py-6 sm:gap-8"
                   >
-                    {c.title}
-                  </h2>
-                  {summary ? (
-                    <p className="mt-2 line-clamp-3 break-keep text-sm leading-relaxed text-muted-foreground" title={summary}>
-                      {summary}
-                    </p>
-                  ) : null}
-                  <span className="mt-auto flex items-center justify-between pt-4 text-xs text-muted-foreground">
-                    <span>{date}</span>
-                    <span className="font-semibold text-primary">
-                      자세히 보기 <span aria-hidden="true">&rarr;</span>
+                    <span className="min-w-0 flex-1">
+                      {category ? (
+                        <span className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">
+                          {category}
+                        </span>
+                      ) : null}
+                      <h2
+                        className="text-foreground mt-1.5 line-clamp-2 text-xl leading-snug font-semibold tracking-tight break-keep group-hover:underline group-hover:underline-offset-4 sm:text-2xl"
+                        title={content.title}
+                      >
+                        {content.title}
+                      </h2>
+                      {summary ? (
+                        <p
+                          className="text-muted-foreground mt-2 line-clamp-2 max-w-3xl text-sm leading-relaxed break-keep sm:text-base"
+                          title={summary}
+                        >
+                          {summary}
+                        </p>
+                      ) : null}
+                      {date ? (
+                        <span className="text-muted-foreground mt-3 block text-xs tabular-nums">
+                          {date}
+                        </span>
+                      ) : null}
                     </span>
-                  </span>
-                </Link>
+                    {ogImage ? (
+                      // ogImage는 운영자 지정 주소라 next/image 도메인 제한을 받지 않는다.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={ogImage}
+                        alt=""
+                        loading="lazy"
+                        className="aspect-[4/3] w-24 shrink-0 rounded-lg object-cover sm:w-40"
+                      />
+                    ) : null}
+                  </Link>
+                </li>
               );
             })}
-          </div>
+          </ol>
         </>
       )}
 
       {showEmpty && (
-        <p className="rounded-md border border-dashed border-border bg-card/60 px-6 py-14 text-center text-muted-foreground">
+        <p className="border-border text-muted-foreground mt-10 border-b px-6 py-16 text-center">
           게시된 콘텐츠가 없습니다.
         </p>
       )}

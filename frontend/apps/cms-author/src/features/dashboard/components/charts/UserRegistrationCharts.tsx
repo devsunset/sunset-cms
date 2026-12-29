@@ -22,13 +22,13 @@ export function UserRegistrationCharts(
       grid: { left: 12, right: 24, top: 14, bottom: 20, containLabel: true },
       xAxis: {
         type: 'value',
-        splitLine: { lineStyle: { type: 'dashed', color: '#e2e8f0' } },
+        splitLine: { lineStyle: { type: 'dashed', color: '#E4E4E7' } },
         axisLabel: { fontSize: 10 },
       },
       yAxis: {
         type: 'category',
         data: rows.map((r) => r.label),
-        axisLabel: { fontSize: 10, color: '#475569' },
+        axisLabel: { fontSize: 10, color: '#71717A' },
         axisLine: { show: false },
         axisTick: { show: false },
       },
@@ -40,7 +40,7 @@ export function UserRegistrationCharts(
             itemStyle: { color: chartColorAt(i), borderRadius: [0, 6, 6, 0] },
           })),
           barWidth: 18,
-          label: { show: true, position: 'right', fontSize: 10, color: '#334155' },
+          label: { show: true, position: 'right', fontSize: 10, color: '#3F3F46' },
         },
       ],
     };
@@ -57,14 +57,14 @@ export function UserRegistrationCharts(
             center: ['50%', '44%'],
             silent: true,
             label: { show: false },
-            data: [{ name: '데이터 없음', value: 1, itemStyle: { color: '#e2e8f0' } }],
+            data: [{ name: '데이터 없음', value: 1, itemStyle: { color: '#E4E4E7' } }],
           },
         ],
         graphic: {
           type: 'text',
           left: 'center',
           top: 'middle',
-          style: { text: '데이터 없음', fill: '#94a3b8', fontSize: 12, fontWeight: 600 },
+          style: { text: '데이터 없음', fill: '#A1A1AA', fontSize: 12, fontWeight: 600 },
         },
       };
     }
@@ -83,10 +83,10 @@ export function UserRegistrationCharts(
             formatter: '{b}\n{c}명',
             fontSize: 11,
             fontWeight: 600,
-            color: '#334155',
+            color: '#3F3F46',
           },
           emphasis: { scale: true, scaleSize: 6 },
-          labelLine: { show: true, length: 10, length2: 8, lineStyle: { color: '#94a3b8' } },
+          labelLine: { show: true, length: 10, length2: 8, lineStyle: { color: '#A1A1AA' } },
           data: rows.map((r, i) => ({
             name: r.label,
             value: r.value,

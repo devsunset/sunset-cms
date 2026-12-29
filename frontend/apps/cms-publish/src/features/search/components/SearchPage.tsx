@@ -23,7 +23,13 @@ function contentPathFromSearchItem(item: SearchItem): string | null {
 }
 
 const RECENT_SEARCHES_KEY = 'sunset:recent-searches';
-const SUGGESTED_SEARCHES = ['처음 시작하기', '템플릿', '발행 절차', '공지사항', 'GEO 점수'];
+const SUGGESTED_SEARCHES = [
+  '처음 시작하기',
+  '템플릿',
+  '발행 절차',
+  '공지사항',
+  'GEO 점수',
+];
 const MAX_RECENT_SEARCHES = 8;
 
 function loadRecentSearches(): string[] {
@@ -31,7 +37,9 @@ function loadRecentSearches(): string[] {
     const raw = window.localStorage.getItem(RECENT_SEARCHES_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed)
-      ? parsed.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+      ? parsed.filter(
+          (v): v is string => typeof v === 'string' && v.trim().length > 0,
+        )
       : [];
   } catch {
     return [];
@@ -53,7 +61,10 @@ export function SearchPage() {
 
   const rememberSearch = (q: string) => {
     setRecentSearches((prev) => {
-      const next = [q, ...prev.filter((v) => v !== q)].slice(0, MAX_RECENT_SEARCHES);
+      const next = [q, ...prev.filter((v) => v !== q)].slice(
+        0,
+        MAX_RECENT_SEARCHES,
+      );
       try {
         window.localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
       } catch {
@@ -94,7 +105,9 @@ export function SearchPage() {
 
   useEffect(() => {
     // 헤더 검색 폼(/search?q=...)으로 들어오면 바로 검색을 실행한다.
-    const initial = new URLSearchParams(window.location.search).get('q')?.trim();
+    const initial = new URLSearchParams(window.location.search)
+      .get('q')
+      ?.trim();
     if (initial) {
       void runSearch(initial);
     }
@@ -149,36 +162,50 @@ export function SearchPage() {
   };
 
   return (
-    <div className="space-y-8">
-      <header className="sunset-hero relative overflow-hidden rounded-md bg-[hsl(var(--sunset-ink))] px-6 py-8 text-amber-50 shadow-md sm:px-10 sm:py-10">
-        <nav aria-label="현재 위치" className="relative flex items-center gap-1.5 text-sm text-amber-100/70">
-          <Link href="/" className="inline-flex min-h-11 shrink-0 items-center transition-colors hover:text-amber-300">
+    <div className="space-y-10">
+      <header className="pt-2 sm:pt-4">
+        <nav
+          aria-label="현재 위치"
+          className="text-muted-foreground flex items-center gap-1.5 text-sm"
+        >
+          <Link
+            href="/"
+            className="hover:text-foreground inline-flex min-h-11 shrink-0 items-center transition-colors"
+          >
             홈
           </Link>
           <span aria-hidden="true">/</span>
-          <span aria-current="page" className="font-semibold text-amber-200">
+          <span aria-current="page" className="text-foreground font-medium">
             통합검색
           </span>
         </nav>
-        <h1 className="relative mt-1 break-keep text-3xl font-extrabold tracking-tight sm:text-4xl">
+        <h1 className="text-foreground mt-2 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
           통합검색
         </h1>
-        <p className="relative mt-2 break-keep text-sm leading-relaxed text-amber-100/80 sm:text-base">
+        <p className="text-muted-foreground mt-3 max-w-2xl text-base leading-relaxed break-keep">
           게시된 모든 안내와 공지를 제목과 본문으로 한 번에 찾으세요.
         </p>
-        <form onSubmit={handleSearch} role="search" className="relative mt-6 flex w-full max-w-2xl items-center gap-2">
+        <form
+          onSubmit={handleSearch}
+          role="search"
+          className="mt-8 flex w-full max-w-2xl items-center gap-3"
+        >
           <div className="min-w-0 flex-1">
             <Input
               type="text"
               placeholder="예: 처음 시작하기, 템플릿, 발행 절차"
               value={query}
               onChange={(e) => handleQueryChange(e.target.value)}
-              className="h-12 w-full rounded-full border-amber-200/40 bg-white px-5 text-base text-slate-900"
+              className="border-input bg-card text-foreground h-12 w-full rounded-full px-5 text-base shadow-none"
               clearAriaLabel="검색어 지우기"
               aria-label="검색어"
             />
           </div>
-          <Button type="submit" disabled={loading} className="h-12 shrink-0 rounded-full px-6 text-[15px] font-bold">
+          <Button
+            type="submit"
+            disabled={loading}
+            className="bg-foreground text-background hover:bg-primary hover:text-primary-foreground h-12 shrink-0 rounded-full px-7 text-[15px] font-medium"
+          >
             {loading ? '검색 중' : '검색'}
           </Button>
         </form>
@@ -187,13 +214,15 @@ export function SearchPage() {
       {!result && !loading && (
         <section aria-label="검색 안내" className="space-y-4">
           <div>
-            <h2 className="text-sm font-semibold">추천 검색어</h2>
-            <ul className="mt-2 flex flex-wrap gap-2">
+            <h2 className="text-muted-foreground text-sm font-medium">
+              추천 검색어
+            </h2>
+            <ul className="mt-1 flex flex-wrap gap-x-5">
               {SUGGESTED_SEARCHES.map((term) => (
                 <li key={term}>
                   <button
                     type="button"
-                    className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-4 text-sm font-medium shadow-sm transition-colors hover:border-primary/50 hover:text-primary"
+                    className="text-foreground hover:text-primary inline-flex min-h-11 items-center text-[15px] font-medium underline-offset-4 transition-colors hover:underline"
                     onClick={() => void runSearch(term)}
                   >
                     {term}
@@ -202,28 +231,30 @@ export function SearchPage() {
               ))}
             </ul>
           </div>
-          <p className="text-sm text-muted-foreground">
-            찾으시는 안내의 핵심 단어를 입력해 보세요. 예를 들어 가이드 제목, 템플릿 이름,
-            공지 주제를 입력하면 관련 콘텐츠를 찾아드립니다.
+          <p className="text-muted-foreground text-sm">
+            찾으시는 안내의 핵심 단어를 입력해 보세요. 예를 들어 가이드 제목,
+            템플릿 이름, 공지 주제를 입력하면 관련 콘텐츠를 찾아드립니다.
           </p>
           {recentSearches.length > 0 && (
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-sm font-semibold">최근 검색어</h2>
+                <h2 className="text-muted-foreground text-sm font-medium">
+                  최근 검색어
+                </h2>
                 <button
                   type="button"
-                  className="inline-flex min-h-11 items-center text-xs text-muted-foreground hover:text-foreground"
+                  className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center text-xs"
                   onClick={clearRecentSearches}
                 >
                   전체 삭제
                 </button>
               </div>
-              <ul className="flex flex-wrap gap-2">
+              <ul className="flex flex-wrap gap-x-5">
                 {recentSearches.map((term) => (
                   <li key={term}>
                     <button
                       type="button"
-                      className="inline-flex min-h-11 items-center rounded-full border border-border bg-card px-4 text-sm shadow-sm transition-colors hover:border-primary/50 hover:text-primary"
+                      className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center text-[15px] underline-offset-4 transition-colors hover:underline"
                       onClick={() => void runSearch(term)}
                     >
                       {term}
@@ -233,9 +264,12 @@ export function SearchPage() {
               </ul>
             </div>
           )}
-          <p className="text-sm text-muted-foreground">
+          <p className="text-muted-foreground text-sm">
             무엇을 찾을지 정하지 못했다면{' '}
-            <Link href={withPublicPathSuffix('/contents')} className="text-primary hover:underline">
+            <Link
+              href={withPublicPathSuffix('/contents')}
+              className="text-primary hover:underline"
+            >
               전체 콘텐츠
             </Link>
             에서 최신 글을 먼저 살펴보세요.
@@ -244,48 +278,60 @@ export function SearchPage() {
       )}
 
       {error && (
-        <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p className="border-destructive bg-destructive/5 text-destructive border-l-2 px-4 py-3 text-sm">
           {error}
         </p>
       )}
 
       {result && (
         <>
-          <p className="text-sm text-muted-foreground">
-            <span className="font-bold text-foreground">&quot;{submitted}&quot;</span> 검색 결과{' '}
-            <span className="font-bold text-foreground">{total}건</span>
+          <p className="border-border text-muted-foreground border-b pb-4 text-sm">
+            <span className="text-foreground text-base font-semibold">
+              &quot;{submitted}&quot;
+            </span>{' '}
+            검색 결과{' '}
+            <span className="text-foreground text-base font-semibold">
+              {total}건
+            </span>
           </p>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
             {items.map((item: SearchItem, idx: number) => {
               const title = item.title ? String(item.title) : '(제목 없음)';
               const path = contentPathFromSearchItem(item);
               const body = item.body ? stripHtml(String(item.body)) : '';
               const card = (
                 <>
-                  <span className="inline-flex w-fit rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-foreground">
+                  <span className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">
                     검색 결과
                   </span>
-                  <h2 className="mt-3 line-clamp-2 break-keep text-lg font-bold leading-snug group-hover:text-primary" title={title}>
+                  <h2
+                    className="text-foreground mt-1.5 line-clamp-2 text-xl leading-snug font-semibold tracking-tight break-keep group-hover:underline group-hover:underline-offset-4 sm:text-2xl"
+                    title={title}
+                  >
                     {title}
                   </h2>
                   {body ? (
-                    <p className="mt-2 line-clamp-3 break-keep text-sm leading-relaxed text-muted-foreground" title={body}>
+                    <p
+                      className="text-muted-foreground mt-2 line-clamp-2 max-w-3xl text-sm leading-relaxed break-keep sm:text-base"
+                      title={body}
+                    >
                       {body}
                     </p>
                   ) : null}
-                  <span className="mt-auto flex items-center justify-end pt-4 text-xs font-semibold text-primary">
-                    자세히 보기 <span aria-hidden="true">&rarr;</span>
-                  </span>
                 </>
               );
               const cardClass =
-                'group flex h-full min-w-0 flex-col rounded-md border border-border bg-card p-6 text-card-foreground shadow-sm transition-all hover:border-primary/50 hover:shadow-md';
+                'group block min-w-0 border-b border-border py-6';
               return path === null ? (
                 <article key={String(item.id ?? idx)} className={cardClass}>
                   {card}
                 </article>
               ) : (
-                <Link key={String(item.id ?? idx)} href={path} className={cardClass}>
+                <Link
+                  key={String(item.id ?? idx)}
+                  href={path}
+                  className={cardClass}
+                >
                   {card}
                 </Link>
               );
@@ -293,7 +339,12 @@ export function SearchPage() {
           </div>
           {hasMore && (
             <div className="flex justify-center">
-              <Button variant="outline" onClick={loadMore} disabled={loading} className="h-11 rounded-full px-6">
+              <Button
+                variant="outline"
+                onClick={loadMore}
+                disabled={loading}
+                className="border-input hover:border-foreground h-12 rounded-full px-8 font-medium"
+              >
                 {loading ? '불러오는 중...' : '더 보기'}
               </Button>
             </div>
@@ -302,14 +353,16 @@ export function SearchPage() {
       )}
 
       {showEmpty && (
-        <div className="rounded-md border border-dashed border-border bg-card/60 px-6 py-14 text-center">
-          <p className="font-semibold">&quot;{submitted}&quot;에 대한 검색 결과가 없습니다.</p>
-          <p className="mt-2 text-sm text-muted-foreground">
+        <div className="border-border border-b px-6 py-16 text-center">
+          <p className="text-foreground font-medium">
+            &quot;{submitted}&quot;에 대한 검색 결과가 없습니다.
+          </p>
+          <p className="text-muted-foreground mt-2 text-sm">
             검색어를 줄이거나 다른 표현으로 다시 검색해 보세요.
           </p>
           <Link
             href={withPublicPathSuffix('/contents')}
-            className="mt-5 inline-flex h-11 items-center justify-center rounded-full border border-border bg-card px-5 text-sm font-semibold shadow-sm transition-colors hover:border-primary/50 hover:text-primary"
+            className="border-input text-foreground hover:border-foreground mt-5 inline-flex h-11 items-center justify-center rounded-full border px-5 text-sm font-medium transition-colors"
           >
             전체 콘텐츠 보기
           </Link>

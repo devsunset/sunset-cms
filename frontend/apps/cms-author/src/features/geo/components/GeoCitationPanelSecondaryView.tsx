@@ -88,7 +88,7 @@ export function GeoCitationPanelSecondaryView({ model }: GeoCitationPanelSeconda
                           href={r.citedUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="block max-w-[360px] truncate text-xs text-blue-600 hover:underline"
+                          className="block max-w-[360px] truncate text-xs text-foreground hover:underline"
                           title={r.citedUrl}
                         >
                           {r.citedUrl}
@@ -103,7 +103,7 @@ export function GeoCitationPanelSecondaryView({ model }: GeoCitationPanelSeconda
                         className={cn(
                           'inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold',
                           r.cited
-                            ? 'border-emerald-200 bg-emerald-100 text-emerald-800'
+                            ? 'border-border bg-muted text-emerald-800'
                             : 'border-slate-200 bg-slate-100 text-slate-500',
                         )}
                       >

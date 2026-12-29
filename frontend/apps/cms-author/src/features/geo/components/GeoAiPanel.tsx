@@ -46,23 +46,23 @@ function statusBadge(status: string): { label: string; className: string } {
   if (s === 'APPROVED')
     return {
       label: '승인됨',
-      className: 'border-emerald-200 bg-emerald-100 text-emerald-800',
+      className: 'border-border bg-muted text-emerald-800',
     };
   if (s === 'REJECTED')
     return {
       label: '거부됨',
-      className: 'border-rose-200 bg-rose-100 text-rose-800',
+      className: 'border-border bg-muted text-rose-800',
     };
   if (s === 'PENDING' || s === 'COMPLETED' || s === 'GENERATED') {
     return {
       label: '검토 대기',
-      className: 'border-amber-200 bg-amber-100 text-amber-800',
+      className: 'border-border bg-muted text-amber-800',
     };
   }
   if (s === 'FAILED' || s === 'ERROR')
     return {
       label: '실패',
-      className: 'border-rose-200 bg-rose-100 text-rose-800',
+      className: 'border-border bg-muted text-rose-800',
     };
   return {
     label: status || '-',
@@ -398,7 +398,7 @@ export function GeoAiPanel() {
                   <div
                     className={cn(
                       'h-full rounded-full',
-                      usagePercent >= 90 ? 'bg-rose-500' : 'bg-blue-500',
+                      usagePercent >= 90 ? 'bg-muted0' : 'bg-accent0',
                     )}
                     style={{ width: `${usagePercent}%` }}
                   />

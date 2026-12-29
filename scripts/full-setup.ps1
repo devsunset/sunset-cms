@@ -878,7 +878,7 @@ if ($DryRun) {
     } else {
         Warn 'podman 실행 파일 전체 경로를 확정하지 못했습니다. compose 서브프로세스가 podman을 찾지 못할 수 있습니다.'
     }
-    $code = Invoke-Compose @('up', '-d')
+    $code = Invoke-Compose @('up', '-d', '--force-recreate')
     if ($code -ne 0) {
         Die 6 "기동에 실패했습니다(종료 코드 $code). 오류 구분: FileNotFoundError 또는 [WinError 2]가 보이면 compose가 podman 실행 파일을 찾지 못한 것입니다. 새 PowerShell 창에서 'podman --version'과 'where.exe podman'으로 설치 경로를 확인하고, 그 폴더가 PATH에 있는지 보세요. 'failed to connect to the docker API' 또는 npipe가 보이면 Docker API 파이프(win-sshproxy) 문제입니다. 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs --tail 100 을 실행하세요. (포트 $FePublishPort/$FeAuthorPort/$ApiAuthorPort/$ApiPublishPort 사용 여부와 Podman 머신 메모리 8GB 이상인지 확인하세요)"
     }

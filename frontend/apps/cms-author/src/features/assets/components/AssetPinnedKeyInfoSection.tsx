@@ -98,17 +98,17 @@ export function AssetPinnedKeyInfoSection({
 
   const approvalBadgeClass = (() => {
     const st = (asset.approvalStatus ?? '').trim().toUpperCase();
-    if (st === 'APPROVED') return 'border-emerald-200 bg-emerald-50 text-emerald-800';
-    if (st === 'REJECTED') return 'border-rose-200 bg-rose-50 text-rose-800';
-    if (st === 'SUBMITTED') return 'border-amber-200 bg-amber-50 text-amber-900';
+    if (st === 'APPROVED') return 'border-border bg-muted text-emerald-800';
+    if (st === 'REJECTED') return 'border-border bg-muted text-rose-800';
+    if (st === 'SUBMITTED') return 'border-border bg-muted text-foreground';
     return 'border-slate-200 bg-slate-50 text-slate-700';
   })();
 
   const processingBadgeClass = (() => {
     const st = (asset.processingState ?? '').trim().toUpperCase();
-    if (st === 'PROCESSED') return 'border-emerald-200 bg-emerald-50 text-emerald-800';
-    if (st === 'FAILED') return 'border-rose-200 bg-rose-50 text-rose-800';
-    if (st === 'PROCESSING') return 'border-amber-200 bg-amber-50 text-amber-900';
+    if (st === 'PROCESSED') return 'border-border bg-muted text-emerald-800';
+    if (st === 'FAILED') return 'border-border bg-muted text-rose-800';
+    if (st === 'PROCESSING') return 'border-border bg-muted text-foreground';
     return 'border-slate-200 bg-slate-50 text-slate-700';
   })();
 

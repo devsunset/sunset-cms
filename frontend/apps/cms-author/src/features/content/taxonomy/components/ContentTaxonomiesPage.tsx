@@ -143,9 +143,9 @@ export function ContentTaxonomiesPage() {
             </div>
           </div>
 
-          <Card className="min-h-[28rem] min-w-0 flex-1 border-blue-200 bg-blue-50/60 shadow-sm">
+          <Card className="min-h-[28rem] min-w-0 flex-1 border-foreground/40 bg-accent shadow-sm">
             <CardContent className="p-4">
-              <div ref={treeHeaderRef} className="flex flex-wrap items-center gap-1.5 rounded-md bg-blue-100/70 px-3 py-2">
+              <div ref={treeHeaderRef} className="flex flex-wrap items-center gap-1.5 rounded-md bg-accent px-3 py-2">
                 <p className="order-1 shrink-0 text-sm font-semibold text-slate-800">
                   분류 트리
                 </p>
@@ -234,7 +234,7 @@ export function ContentTaxonomiesPage() {
                 </div>
               </div>
 
-              <div className="mt-3 rounded-lg border border-blue-200 bg-white p-2">
+              <div className="mt-3 rounded-lg border border-foreground/40 bg-white p-2">
                 {rootQuery.isLoading ? <div className="px-2 py-3 text-sm text-slate-500">불러오는 중…</div> : null}
                 {!rootQuery.isLoading && rootNodes.length === 0 ? (
                   <div className="px-2 py-3 text-sm text-slate-500">루트 노드가 없습니다.</div>

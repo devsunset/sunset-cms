@@ -6,14 +6,15 @@ import { usePathname, useRouter } from 'next/navigation';
 
 import { AdminHeaderUserMenu } from '@/features/admin-layout/components/AdminHeaderUserMenu';
 import { AdminRouteHeading } from '@/features/admin-layout/components/AdminRouteHeading';
-import { ShortcutHelpDialog } from '@/features/admin-layout/components/ShortcutHelpDialog';
 import { ThemeToggleButton } from '@/features/admin-layout/components/ThemeToggleButton';
 import { AdminHeadingOverrideProvider } from '@/features/admin-layout/context/AdminHeadingOverrideContext';
 import { SystemAdminHeaderActionsProvider } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
 import { useUnreadNotificationCount } from '@/features/notifications/hooks/useNotifications';
 import { useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { groupMenusForShell } from '@/features/system/rbac/services/rbac';
+import { SunsetLogo, SunsetMark } from '@/shared/components/SunsetLogo';
 import { IconChevronDown, IconX } from '@/shared/components/ui-icons';
+import { applySavedSkin } from '@/shared/lib/skin-preference';
 
 import { GroupNavIcon, NotificationBellButton, SidebarToggleIcon } from './AdminLayoutChrome';
 import { NavIcon } from './AdminNavIcon';
@@ -27,6 +28,10 @@ type AdminLayoutProps = Readonly<{
 
 const SIDEBAR_COLLAPSED_KEY = 'cms-admin-sidebar-collapsed';
 
+/**
+ * 관리자 셸: 아이콘 레일(그룹) + 메뉴 패널(선택 그룹 항목) + 작업 영역.
+ * 접으면 레일만 남는다. 앰버는 활성 인디케이터 한 곳만 쓴다.
+ */
 export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -45,10 +50,16 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
   }
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
-  /** 태블릿(768~1023)에서는 사이드바를 아이콘 모드로 접어 본문을 확보한다. */
+  /** 태블릿(768~1023)에서는 메뉴 패널을 접어 레일만 남기고 본문을 확보한다. */
   const [belowLg, setBelowLg] = useState(false);
   const effectiveCollapsed = sidebarCollapsed || belowLg;
+  /** 레일에서 선택한 그룹. null이면 현재 경로 그룹을 따른다. */
+  const [selectedGroupTitle, setSelectedGroupTitle] = useState<string | null>(null);
+
+  // 계정에 저장된 스킨을 다시 적용한다(재로그인·다른 브라우저에서도 유지).
+  useEffect(() => {
+    void applySavedSkin();
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 1023.5px)');
@@ -60,6 +71,7 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
 
   useEffect(() => {
     setDrawerOpen(false);
+    setSelectedGroupTitle(null);
   }, [pathname]);
 
   useEffect(() => {
@@ -74,44 +86,6 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [drawerOpen]);
-
-  // 전역 단축키: `?` 안내, `/` 현재 화면 검색 입력 포커스. 입력 중·모달 열림 중에는 동작하지 않는다.
-  useEffect(() => {
-    const isTypingTarget = (target: EventTarget | null): boolean => {
-      const el = target as HTMLElement | null;
-      if (el == null) return false;
-      const tag = el.tagName;
-      return (
-        tag === 'INPUT' ||
-        tag === 'TEXTAREA' ||
-        tag === 'SELECT' ||
-        el.isContentEditable
-      );
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) {
-        return;
-      }
-      if (e.key === '?') {
-        e.preventDefault();
-        setShortcutHelpOpen((v) => !v);
-        return;
-      }
-      if (e.key === '/' && document.querySelector('dialog[open]') == null) {
-        const main = document.getElementById('admin-main');
-        const searchInput = main?.querySelector<HTMLInputElement>(
-          'input[type="search"], input[placeholder*="검색"], input[aria-label*="검색"]',
-        );
-        if (searchInput != null) {
-          e.preventDefault();
-          searchInput.focus();
-          searchInput.select();
-        }
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
 
   useEffect(() => {
     const prevHtmlOverflow = document.documentElement.style.overflow;
@@ -153,7 +127,7 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
     return [];
   }, [session, loading]);
 
-  /** 현재 경로와 일치하는 메뉴가 속한 그룹 제목(아코디언: 이 그룹만 펼침). */
+  /** 현재 경로와 일치하는 메뉴가 속한 그룹 제목. */
   const activeGroupTitle = useMemo(() => {
     if (pathname == null || navGroups == null || navGroups.length === 0) {
       return null;
@@ -164,108 +138,144 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
     return g?.title ?? null;
   }, [pathname, navGroups]);
 
-  // 펼친 그룹이 길어 현재 메뉴가 사이드바 스크롤 영역 아래로 밀리면 보이게 당긴다.
+  const panelGroup = useMemo(() => {
+    if (navGroups == null || navGroups.length === 0) {
+      return null;
+    }
+    return (
+      navGroups.find((g) => g.title === selectedGroupTitle) ??
+      navGroups.find((g) => g.title === activeGroupTitle) ??
+      navGroups[0]
+    );
+  }, [navGroups, selectedGroupTitle, activeGroupTitle]);
+
+  // 펼친 그룹이 길어 현재 메뉴가 패널 스크롤 영역 아래로 밀리면 보이게 당긴다.
   useEffect(() => {
     document
       .querySelector('#admin-sidebar-nav [aria-current="page"]')
       ?.scrollIntoView({ block: 'nearest' });
-  }, [pathname, navGroups, effectiveCollapsed]);
+  }, [pathname, panelGroup, effectiveCollapsed]);
 
-  /** 사이드바/드로어 공용 메뉴 렌더. 권한 메뉴(session.menus)를 그대로 사용한다. */
-  const renderSidebarNav = (
-    collapsed: boolean,
-    idPrefix: string,
-    onNavigate?: () => void,
-  ): ReactNode => {
+  const menuStatus = (className: string): ReactNode => {
     if (navGroups === null) {
-      return (
-        <p
-          className={`text-sm text-slate-500 ${collapsed ? 'sr-only' : 'px-2'}`}
-        >
-          메뉴를 불러오는 중…
-        </p>
-      );
+      return <p className={className}>메뉴를 불러오는 중…</p>;
     }
     if (navGroups.length === 0) {
       return (
-        <p
-          className={`text-sm text-slate-500 ${collapsed ? 'sr-only' : 'px-2'}`}
-        >
+        <p className={className}>
           {error ? '메뉴를 불러오지 못했습니다.' : '표시할 메뉴가 없습니다.'}
         </p>
       );
     }
-    return navGroups.map((group, gi) => {
-      const panelId = `${idPrefix}-nav-group-${gi}`;
-      const firstItem = group.items[0];
-      const firstHref = firstItem?.href ?? '/admin';
-      const expanded =
-        collapsed ||
-        activeGroupTitle === group.title ||
-        (activeGroupTitle == null && gi === 0);
-      const linkItems = group.items.map((item) => {
-        const active = pathname != null && item.match(pathname);
-        return (
-          <li key={item.href}>
-            <Link
-              href={item.href}
-              onClick={onNavigate}
-              aria-current={active ? 'page' : undefined}
-              title={collapsed ? item.label : undefined}
-              className={`flex items-center rounded-lg text-sm font-medium transition-colors ${
-                collapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2.5'
-              } ${
-                active
-                  ? 'bg-blue-600/30 text-white shadow-md ring-1 ring-blue-400/50'
-                  : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
-              }`}
-            >
-              <NavIcon name={item.icon} />
-              {collapsed ? (
-                <span className="sr-only">{item.label}</span>
-              ) : (
-                <span className="min-w-0 truncate" title={item.label}>{item.label}</span>
-              )}
-            </Link>
-          </li>
-        );
-      });
-      return (
-        <div key={group.title} className="space-y-1">
-          {collapsed ? (
-            <ul className="space-y-0.5">{linkItems}</ul>
-          ) : (
-            <>
+    return null;
+  };
+
+  /** 메뉴 패널 항목 목록(선택 그룹). 권한 메뉴(session.menus)를 그대로 사용한다. */
+  const renderPanelItems = (onNavigate?: () => void): ReactNode => {
+    const status = menuStatus('px-3 py-2 text-[13px] text-muted-foreground');
+    if (status != null || panelGroup == null) {
+      return status;
+    }
+    return (
+      <ul className="space-y-0.5">
+        {panelGroup.items.map((item) => {
+          const active = pathname != null && item.match(pathname);
+          return (
+            <li key={item.href}>
               <Link
-                href={firstHref}
+                href={item.href}
                 onClick={onNavigate}
-                aria-controls={panelId}
-                title={`${group.title} — 첫 메뉴로 이동`}
+                aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[11px] font-semibold uppercase tracking-wide transition-colors',
-                  pathname != null && firstItem?.match(pathname)
-                    ? 'bg-blue-600/15 text-slate-100 ring-1 ring-blue-500/25'
-                    : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200',
+                  'relative flex items-center gap-2.5 rounded-md px-3 py-[7px] text-[13px] transition-colors',
+                  active
+                    ? 'bg-accent font-medium text-foreground'
+                    : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
                 )}
               >
-                <GroupNavIcon name={group.groupIcon} />
-                <span className="min-w-0 flex-1 truncate" title={group.title}>{group.title}</span>
-                <IconChevronDown
-                  className={cn(
-                    'h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200',
-                    expanded ? 'rotate-0' : '-rotate-90',
-                  )}
-                  aria-hidden
-                />
+                {active ? (
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-[7px] left-0 w-[3px] rounded-full bg-[hsl(var(--admin-indicator))]"
+                  />
+                ) : null}
+                <span className={active ? 'text-foreground' : 'text-muted-foreground'}>
+                  <NavIcon name={item.icon} />
+                </span>
+                <span className="min-w-0 truncate" title={item.label}>
+                  {item.label}
+                </span>
               </Link>
-              <ul
-                id={panelId}
-                className={cn('space-y-0.5', !expanded && 'hidden')}
-              >
-                {linkItems}
-              </ul>
-            </>
-          )}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  };
+
+  /** 모바일 드로어: 전 그룹 아코디언(현재 그룹만 펼침). */
+  const renderDrawerNav = (): ReactNode => {
+    const status = menuStatus('px-3 py-2 text-[13px] text-muted-foreground');
+    if (status != null || navGroups == null) {
+      return status;
+    }
+    return navGroups.map((group, gi) => {
+      const expanded =
+        activeGroupTitle === group.title || (activeGroupTitle == null && gi === 0);
+      const firstHref = group.items[0]?.href ?? '/admin';
+      return (
+        <div key={group.title} className="border-t border-border pt-1 first:border-t-0 first:pt-0">
+          <Link
+            href={firstHref}
+            onClick={() => setDrawerOpen(false)}
+            title={`${group.title} — 첫 메뉴로 이동`}
+            className="flex w-full items-center gap-2 rounded-md px-3 pb-1.5 pt-2 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground hover:text-foreground"
+          >
+            <GroupNavIcon name={group.groupIcon} />
+            <span className="min-w-0 flex-1 truncate" title={group.title}>
+              {group.title}
+            </span>
+            <IconChevronDown
+              className={cn(
+                'h-4 w-4 shrink-0 transition-transform duration-200',
+                expanded ? 'rotate-0' : '-rotate-90',
+              )}
+              aria-hidden
+            />
+          </Link>
+          {expanded ? (
+            <ul className="space-y-0.5">
+              {group.items.map((item) => {
+                const active = pathname != null && item.match(pathname);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setDrawerOpen(false)}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'relative flex items-center gap-2.5 rounded-md px-3 py-[7px] text-[13px] transition-colors',
+                        active
+                          ? 'bg-accent font-medium text-foreground'
+                          : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+                      )}
+                    >
+                      {active ? (
+                        <span
+                          aria-hidden
+                          className="absolute inset-y-[7px] left-0 w-[3px] rounded-full bg-[hsl(var(--admin-indicator))]"
+                        />
+                      ) : null}
+                      <NavIcon name={item.icon} />
+                      <span className="min-w-0 truncate" title={item.label}>
+                        {item.label}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
         </div>
       );
     });
@@ -273,98 +283,103 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
 
   const copyrightYear = new Date().getFullYear();
 
-  const sidebarFooter = (collapsed: boolean) => (
-    <footer
-      className={cn(
-        'shrink-0 border-t border-slate-700/80',
-        collapsed ? 'px-2 py-3' : 'px-3 pb-4 pt-3',
-      )}
-    >
-      {collapsed ? (
-        <p
-          className="text-center text-[10px] font-medium text-slate-400"
-          title={`© ${copyrightYear} SUNSET. All rights reserved.`}
-        >
-          ©
-        </p>
-      ) : (
-        <p className="text-[10px] leading-snug text-slate-400">
-          © {copyrightYear} SUNSET.
-          <span className="mt-0.5 block">All rights reserved.</span>
-        </p>
-      )}
-    </footer>
-  );
-
   return (
-    <div className="flex h-[100dvh] min-h-0 overflow-hidden bg-background dark:bg-slate-950">
+    <div className="flex h-[100dvh] min-h-0 overflow-hidden bg-background">
       <a
         href="#admin-main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[110] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:shadow-lg"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[110] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-[13px] focus:font-medium focus:text-primary-foreground"
       >
         본문으로 바로가기
       </a>
+
+      {/* 아이콘 레일: 그룹 전환. 접힌 상태에서도 레일은 남는다. */}
       <aside
-        id="admin-sidebar"
-        className={`hidden min-h-0 shrink-0 flex-col overflow-hidden border-r border-slate-800/80 bg-[hsl(var(--sunset-ink))] text-slate-200 shadow-[inset_-1px_0_0_hsl(var(--sunset-amber)/0.25)] transition-[width] duration-200 ease-in-out md:flex ${
-          effectiveCollapsed ? 'w-[4.5rem]' : 'w-64'
-        }`}
+        aria-label="관리자 그룹"
+        className="hidden w-14 shrink-0 flex-col items-center bg-[hsl(var(--admin-rail))] py-3 text-[hsl(var(--admin-rail-foreground))] md:flex"
       >
-        <div
-          className={`flex shrink-0 items-start gap-2 border-b border-slate-700/80 py-4 ${
-            effectiveCollapsed
-              ? 'flex-col items-center px-2'
-              : 'justify-between px-4'
-          }`}
-        >
-          {effectiveCollapsed ? null : (
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-semibold tracking-wider text-white">
-                SUNSET
-              </p>
-              <div className="mt-0.5 flex items-center gap-2">
-                <p className="text-lg font-semibold leading-tight text-white">
-                  CMS
-                </p>
-                <span className="inline-block rounded-md bg-slate-700/80 px-2 py-0.5 text-[10px] font-medium text-slate-300">
-                  v1.0
-                </span>
-              </div>
-            </div>
-          )}
-          <button
-            type="button"
-            className={`hidden shrink-0 rounded-lg border border-slate-500/55 bg-slate-800/95 p-2 text-slate-100 shadow-sm ring-1 ring-white/5 transition-colors hover:border-slate-400 hover:bg-slate-700 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 lg:block ${
-              effectiveCollapsed ? 'mx-auto' : ''
-            }`}
-            aria-expanded={!sidebarCollapsed}
-            aria-controls="admin-sidebar-nav"
-            title={sidebarCollapsed ? '사이드바 펼치기' : '사이드바 접기'}
-            onClick={() => setSidebarCollapsed((v) => !v)}
-          >
-            <span className="sr-only">
-              {sidebarCollapsed ? '사이드바 펼치기' : '사이드바 접기'}
-            </span>
-            <SidebarToggleIcon collapsed={sidebarCollapsed} />
-          </button>
-        </div>
-
-        <nav
-          id="admin-sidebar-nav"
-          aria-label="관리자 메뉴"
-          className={cn(
-            // 스크롤바를 숨기면 하단 메뉴가 잘린 것처럼 보이므로 얇은 스크롤바를 그대로 둔다.
-            'min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain py-4',
-            effectiveCollapsed ? 'px-2' : 'px-3',
-          )}
-        >
-          {renderSidebarNav(effectiveCollapsed, 'admin-sidebar')}
+        <Link href="/admin" title="SUNSET CMS 대시보드" aria-label="SUNSET CMS 대시보드">
+          <SunsetMark className="h-9 w-9 ring-1 ring-white/10" />
+        </Link>
+        <nav aria-label="관리자 메뉴 그룹" className="mt-4 flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto">
+          {(navGroups ?? []).map((group) => {
+            const isPanel = panelGroup?.title === group.title;
+            const isActive = activeGroupTitle === group.title;
+            return (
+              <button
+                key={group.title}
+                type="button"
+                title={group.title}
+                aria-label={`${group.title} 메뉴`}
+                aria-pressed={isPanel}
+                onClick={() => {
+                  setSelectedGroupTitle(group.title);
+                  if (effectiveCollapsed) {
+                    setSidebarCollapsed(false);
+                  }
+                }}
+                className={cn(
+                  'relative flex h-10 w-10 items-center justify-center rounded-md transition-colors [&_svg]:h-5 [&_svg]:w-5 [&_svg]:text-current',
+                  isPanel
+                    ? 'bg-white/10 text-white'
+                    : 'hover:bg-white/[0.06] hover:text-white',
+                )}
+              >
+                {isActive ? (
+                  <span
+                    aria-hidden
+                    className="absolute left-[-9px] top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[hsl(var(--admin-indicator))]"
+                  />
+                ) : null}
+                <GroupNavIcon name={group.groupIcon} />
+                <span className="sr-only">{group.title}</span>
+              </button>
+            );
+          })}
         </nav>
-
-        {sidebarFooter(effectiveCollapsed)}
+        <button
+          type="button"
+          className="mt-2 hidden h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60 lg:flex"
+          aria-expanded={!sidebarCollapsed}
+          aria-controls="admin-sidebar-nav"
+          title={sidebarCollapsed ? '메뉴 패널 펼치기' : '메뉴 패널 접기'}
+          onClick={() => setSidebarCollapsed((v) => !v)}
+        >
+          <span className="sr-only">
+            {sidebarCollapsed ? '메뉴 패널 펼치기' : '메뉴 패널 접기'}
+          </span>
+          <SidebarToggleIcon collapsed={sidebarCollapsed} />
+        </button>
       </aside>
 
-      {/* 모바일·태블릿 메뉴 드로어: 사이드바와 같은 권한 메뉴를 오버레이로 연다. */}
+      {/* 메뉴 패널: 선택 그룹의 항목. */}
+      {effectiveCollapsed ? null : (
+        <aside
+          id="admin-sidebar"
+          className="hidden w-52 shrink-0 flex-col border-r border-border bg-[hsl(var(--admin-panel))] md:flex"
+        >
+          <div className="flex h-12 shrink-0 items-center border-b border-border px-4">
+            <SunsetLogo subtitle="관리자 콘솔" />
+          </div>
+          <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+            {panelGroup?.title ?? '메뉴'}
+          </p>
+          <nav
+            id="admin-sidebar-nav"
+            aria-label="관리자 메뉴"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3"
+          >
+            {renderPanelItems()}
+          </nav>
+          <footer className="shrink-0 border-t border-border px-4 py-3">
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              © {copyrightYear} SUNSET.
+              <span className="block">All rights reserved.</span>
+            </p>
+          </footer>
+        </aside>
+      )}
+
+      {/* 모바일 메뉴 드로어: 같은 권한 메뉴를 오버레이로 연다. */}
       {drawerOpen ? (
         <div
           className="fixed inset-0 z-50 lg:hidden"
@@ -374,23 +389,16 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
         >
           <button
             type="button"
-            className="absolute inset-0 h-full w-full bg-slate-950/60"
+            className="absolute inset-0 h-full w-full bg-black/50"
             aria-label="메뉴 닫기"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-hidden bg-[hsl(var(--sunset-ink))] text-slate-200 shadow-2xl shadow-[inset_-1px_0_0_hsl(var(--sunset-amber)/0.25)]">
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-700/80 px-4 py-4">
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold tracking-wider text-white">
-                  SUNSET
-                </p>
-                <p className="text-lg font-semibold leading-tight text-white">
-                  CMS 메뉴
-                </p>
-              </div>
+          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-hidden border-r border-border bg-[hsl(var(--admin-panel))] shadow-xl">
+            <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
+              <SunsetLogo subtitle="관리자 콘솔" />
               <button
                 type="button"
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-500/55 bg-slate-800/95 px-2 py-1.5 text-sm font-medium text-slate-100 hover:bg-slate-700 hover:text-white"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
                 aria-label="메뉴 닫기"
                 onClick={() => setDrawerOpen(false)}
               >
@@ -400,22 +408,19 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
             </div>
             <nav
               aria-label="관리자 메뉴"
-              className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-3 py-4"
+              className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain px-2 py-3"
             >
-              {renderSidebarNav(false, 'admin-drawer', () =>
-                setDrawerOpen(false),
-              )}
+              {renderDrawerNav()}
             </nav>
-            {sidebarFooter(false)}
           </div>
         </div>
       ) : null}
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="sticky top-0 z-40 flex h-14 w-full shrink-0 items-center gap-1 border-b border-slate-200/80 bg-white px-2 shadow-sm dark:border-slate-800 dark:bg-slate-900/95 sm:px-4 md:px-6">
+        <header className="sticky top-0 z-40 flex h-12 w-full shrink-0 items-center gap-1 border-b border-border bg-card px-2 sm:px-4 md:px-5">
           <button
             type="button"
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white lg:hidden"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden"
             aria-label="메뉴 열기"
             aria-expanded={drawerOpen}
             onClick={() => setDrawerOpen(true)}
@@ -432,33 +437,10 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
             </svg>
             메뉴
           </button>
-          <p className="min-w-0 truncate text-sm font-semibold text-slate-800 dark:text-slate-100 lg:hidden">
+          <p className="min-w-0 truncate text-[13px] font-semibold tracking-[0.08em] text-foreground lg:hidden">
             SUNSET CMS
           </p>
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white sm:inline-flex"
-              aria-label="키보드 단축키 안내 열기"
-              title="키보드 단축키 (?)"
-              onClick={() => setShortcutHelpOpen(true)}
-            >
-              <svg
-                className="h-5 w-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="2"
-                aria-hidden
-              >
-                <rect x="2" y="6" width="20" height="12" rx="2" />
-                <path
-                  strokeLinecap="round"
-                  d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"
-                />
-              </svg>
-              <span className="hidden lg:inline">단축키</span>
-            </button>
             <ThemeToggleButton />
             <NotificationBellButton
               unreadCount={unreadCount}
@@ -471,7 +453,7 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
         <main
           id="admin-main"
           tabIndex={-1}
-          className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto px-4 pb-4 pt-2 outline-none md:px-8 md:pb-8 md:pt-3"
+          className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto px-4 pb-5 pt-4 outline-none md:px-6 md:pb-6 md:pt-5"
         >
           <SystemAdminHeaderActionsProvider>
             <AdminHeadingOverrideProvider>
@@ -487,10 +469,6 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
           </SystemAdminHeaderActionsProvider>
         </main>
       </div>
-      <ShortcutHelpDialog
-        open={shortcutHelpOpen}
-        onClose={() => setShortcutHelpOpen(false)}
-      />
     </div>
   );
 }

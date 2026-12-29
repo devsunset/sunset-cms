@@ -24,13 +24,21 @@ export function PopupModal() {
 
   useEffect(() => {
     let cancelled = false;
-    const channel = window.matchMedia('(max-width: 768px)').matches ? 'MOBILE' : 'WEB';
+    const channel = window.matchMedia('(max-width: 768px)').matches
+      ? 'MOBILE'
+      : 'WEB';
     // 공개 경로는 .html 접미사가 붙을 수 있어 target_path 접두 매칭 전에 제거한다.
-    const path = pathname.endsWith('.html') ? pathname.slice(0, -'.html'.length) || '/' : pathname;
+    const path = pathname.endsWith('.html')
+      ? pathname.slice(0, -'.html'.length) || '/'
+      : pathname;
     void fetchPublicPopups(channel, path).then((popups) => {
       if (cancelled) return;
       const now = new Date();
-      setQueue(popups.filter((popup) => !isPopupDismissed(popup.id, window.localStorage, now)));
+      setQueue(
+        popups.filter(
+          (popup) => !isPopupDismissed(popup.id, window.localStorage, now),
+        ),
+      );
     });
     return () => {
       cancelled = true;
@@ -77,10 +85,16 @@ export function PopupModal() {
       {current.imageUrl ? (
         // 팝업 이미지는 author가 등록한 임의 URL이라 next/image 도메인 제한을 받지 않는다.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={current.imageUrl} alt={current.title} className="h-auto w-full object-cover" />
+        <img
+          src={current.imageUrl}
+          alt={current.title}
+          className="h-auto w-full object-cover"
+        />
       ) : null}
       {current.bodyText ? (
-        <p className="whitespace-pre-line px-5 py-4 text-sm leading-relaxed">{current.bodyText}</p>
+        <p className="px-5 py-4 text-sm leading-relaxed whitespace-pre-line">
+          {current.bodyText}
+        </p>
       ) : null}
     </>
   );
@@ -97,15 +111,20 @@ export function PopupModal() {
         role="dialog"
         aria-modal="true"
         aria-label={current.title}
-        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-lg border border-border bg-card shadow-xl ring-1 ring-amber-500/20"
+        className="border-border bg-card relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border shadow-xl"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3">
-          <h2 className="min-w-0 truncate text-base font-extrabold tracking-tight" title={current.title}>{current.title}</h2>
+        <div className="border-border flex items-center justify-between gap-3 border-b px-5 py-3">
+          <h2
+            className="text-foreground min-w-0 truncate text-base font-semibold tracking-tight"
+            title={current.title}
+          >
+            {current.title}
+          </h2>
           <button
             ref={closeButtonRef}
             type="button"
             aria-label="닫기"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-lg leading-none text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground inline-flex h-11 w-11 shrink-0 items-center justify-center text-lg leading-none transition-colors"
             onClick={() => closeCurrent(false)}
           >
             &times;
@@ -123,16 +142,16 @@ export function PopupModal() {
         ) : (
           body
         )}
-        <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
+        <div className="border-border flex items-center justify-between gap-3 border-t px-5 py-3">
           {dismissLabel ? (
             <button
               type="button"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-medium text-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="border-border bg-background text-foreground hover:border-foreground inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors"
               onClick={() => closeCurrent(true)}
             >
               <span
                 aria-hidden="true"
-                className="h-4 w-4 shrink-0 rounded border border-muted-foreground/60 bg-card"
+                className="border-muted-foreground/60 bg-card h-4 w-4 shrink-0 rounded border"
               />
               {dismissLabel}
             </button>
@@ -141,7 +160,7 @@ export function PopupModal() {
           )}
           <button
             type="button"
-            className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground shadow-md hover:brightness-110"
+            className="bg-foreground text-background hover:bg-primary hover:text-primary-foreground inline-flex h-11 shrink-0 items-center justify-center rounded-full px-5 text-sm font-medium transition-colors"
             onClick={() => closeCurrent(false)}
           >
             닫기

@@ -75,7 +75,7 @@ export function ChangePasswordForm() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#0B1120] text-white">
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_27%_45%,rgba(245,158,11,0.30),rgba(11,17,32,0)_47%),radial-gradient(ellipse_at_62%_58%,rgba(228,87,46,0.22),rgba(11,17,32,0)_56%),linear-gradient(180deg,#141C30_0%,#0B1120_100%)]" />
+        <div className="absolute inset-0 bg-[hsl(var(--sunset-ink))]" />
       </div>
 
       <a
@@ -83,19 +83,19 @@ export function ChangePasswordForm() {
         className="absolute right-4 top-4 sm:right-10 sm:top-6 inline-flex items-center text-white/95 hover:text-white"
         title="SUNSET"
       >
-        <Image src="/sunset-logo.svg" alt="SUNSET" width={132} height={40} priority />
+        <Image src="/sunset-logo.svg" alt="SUNSET" width={168} height={40} priority />
       </a>
 
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[520px] items-center px-4 py-10">
-        <div className="w-full overflow-hidden rounded-3xl border border-white/15 bg-black/40 p-8 shadow-2xl ring-1 ring-amber-400/20 lg:p-10">
-          <h1 className="text-center text-xl font-bold text-slate-100">비밀번호 변경</h1>
-          <p className="mt-3 break-keep text-center text-sm leading-relaxed text-slate-300">
+        <div className="w-full overflow-hidden rounded-lg border border-white/10 bg-card p-8 text-foreground lg:p-10">
+          <h1 className="text-center text-xl font-semibold tracking-tight text-foreground">비밀번호 변경</h1>
+          <p className="mt-3 break-keep text-center text-sm leading-relaxed text-muted-foreground">
             임시 비밀번호로 로그인했습니다. 비밀번호 복잡도 규칙(10~20자, 대·소문자·숫자·특수문자 등)을 만족하는 새 비밀번호를
             설정하세요.
           </p>
           <form method="post" onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-3">
             <div>
-              <label htmlFor="currentPassword" className="mb-1 block text-left text-xs font-medium text-slate-200">
+              <label htmlFor="currentPassword" className="mb-1.5 block text-left text-[13px] font-medium text-foreground">
                 현재 비밀번호(임시)
               </label>
               <Input
@@ -103,15 +103,15 @@ export function ChangePasswordForm() {
                 type="password"
                 autoComplete="current-password"
                 placeholder="현재 비밀번호(임시)"
-                className="h-11 w-full rounded-lg border-white/25 bg-white/10 px-3 py-2 shadow-inner text-sm text-white placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-amber-400"
+                className="h-10 w-full text-sm"
                 aria-required="true" aria-invalid={!!errors.currentPassword} {...register('currentPassword')}
               />
               {errors.currentPassword && (
-                <p role="alert" className="mt-1 text-xs text-red-300">{errors.currentPassword.message}</p>
+                <p role="alert" className="mt-1 text-xs font-medium text-destructive">{errors.currentPassword.message}</p>
               )}
             </div>
             <div>
-              <label htmlFor="newPassword" className="mb-1 block text-left text-xs font-medium text-slate-200">
+              <label htmlFor="newPassword" className="mb-1.5 block text-left text-[13px] font-medium text-foreground">
                 새 비밀번호
               </label>
               <Input
@@ -119,13 +119,13 @@ export function ChangePasswordForm() {
                 type="password"
                 autoComplete="new-password"
                 placeholder="새 비밀번호"
-                className="h-11 w-full rounded-lg border-white/25 bg-white/10 px-3 py-2 shadow-inner text-sm text-white placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-amber-400"
+                className="h-10 w-full text-sm"
                 aria-required="true" aria-invalid={!!errors.newPassword} {...register('newPassword')}
               />
-              {errors.newPassword && <p role="alert" className="mt-1 text-xs text-red-300">{errors.newPassword.message}</p>}
+              {errors.newPassword && <p role="alert" className="mt-1 text-xs font-medium text-destructive">{errors.newPassword.message}</p>}
             </div>
             <div>
-              <label htmlFor="confirmPassword" className="mb-1 block text-left text-xs font-medium text-slate-200">
+              <label htmlFor="confirmPassword" className="mb-1.5 block text-left text-[13px] font-medium text-foreground">
                 새 비밀번호 확인
               </label>
               <Input
@@ -133,17 +133,17 @@ export function ChangePasswordForm() {
                 type="password"
                 autoComplete="new-password"
                 placeholder="새 비밀번호 확인"
-                className="h-11 w-full rounded-lg border-white/25 bg-white/10 px-3 py-2 shadow-inner text-sm text-white placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-amber-400"
+                className="h-10 w-full text-sm"
                 aria-required="true" aria-invalid={!!errors.confirmPassword} {...register('confirmPassword')}
               />
               {errors.confirmPassword && (
-                <p role="alert" className="mt-1 text-xs text-red-300">{errors.confirmPassword.message}</p>
+                <p role="alert" className="mt-1 text-xs font-medium text-destructive">{errors.confirmPassword.message}</p>
               )}
             </div>
             <div className="pt-1.5">
               <Button
                 type="submit"
-                className="h-11 w-full rounded-lg bg-primary px-5 text-sm font-bold text-primary-foreground shadow-md hover:brightness-110"
+                className="h-11 w-full rounded-md px-5 text-sm font-medium"
                 disabled={loading}
               >
                 {loading ? '처리 중…' : '비밀번호 저장'}

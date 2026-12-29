@@ -119,7 +119,10 @@
   padding-right: 0.35rem;
 }
 
-.rich-text-html ul.lexical-checklist > li.lexical-listitem[role='checkbox'] > * {
+.rich-text-html
+  ul.lexical-checklist
+  > li.lexical-listitem[role='checkbox']
+  > * {
   margin-left: 0.15em;
 }
 
@@ -138,7 +141,7 @@
 }
 
 .rich-text-html ul.lexical-checklist > li.lexical-listitem-unchecked:before {
-  border: 1px solid hsl(var(--border, 214 32% 91%));
+  border: 1px solid hsl(var(--border, 220 13% 88%));
   border-radius: 2px;
   background-color: hsl(var(--background, 0 0% 100%));
 }
@@ -148,14 +151,14 @@
 }
 
 .rich-text-html ul.lexical-checklist > li.lexical-listitem-checked:before {
-  border: 1px solid hsl(var(--primary, 221.2 83.2% 53.3%));
+  border: 1px solid hsl(var(--primary, 26 90% 37%));
   border-radius: 2px;
-  background-color: hsl(var(--primary, 221.2 83.2% 53.3%));
+  background-color: hsl(var(--primary, 26 90% 37%));
 }
 
 .rich-text-html ul.lexical-checklist > li.lexical-listitem-checked:after {
   content: '';
-  border-color: hsl(var(--primary-foreground, 210 40% 98%));
+  border-color: hsl(var(--primary-foreground, 0 0% 100%));
   border-style: solid;
   position: absolute;
   display: block;
@@ -177,13 +180,13 @@
 }
 
 .rich-text-html blockquote.lexical-quote {
-  border-left: 4px solid rgb(148 163 184 / 0.6);
+  border-left: 2px solid hsl(var(--sunset-amber, 36 96% 48%));
   padding-left: 1rem;
   margin: 0.75em 0;
 }
 
 .rich-text-html .lexical-text-highlight {
-  background: rgb(250 204 21 / 0.45);
+  background: hsl(var(--sunset-amber, 36 96% 48%) / 0.35);
 }
 
 /**
@@ -213,7 +216,7 @@
 .rich-text-html .lexical-table-cell {
   min-width: 2.5rem;
   max-width: 40rem;
-  border: 1px solid hsl(var(--border, 214 32% 91%));
+  border: 1px solid hsl(var(--border, 220 13% 88%));
   padding: 6px 8px;
   vertical-align: top;
   box-sizing: border-box;
@@ -224,7 +227,7 @@
 }
 
 .rich-text-html .lexical-table-cell-header {
-  background: hsl(var(--muted, 210 40% 96%));
+  background: hsl(var(--muted, 220 14% 96%));
   font-weight: 600;
 }
 
@@ -244,8 +247,7 @@
 }
 
 .rich-text-html table:not(.lexical-table) :is(td, th) {
-  border: 1px solid hsl(var(--border, 214 32% 91%));
+  border: 1px solid hsl(var(--border, 220 13% 88%));
   padding: 6px 8px;
   vertical-align: top;
 }
-

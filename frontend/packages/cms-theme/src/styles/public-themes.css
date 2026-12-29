@@ -7,3 +7,54 @@
 @import './themes/menu3.css';
 @import './themes/menu4.css';
 @import './themes/menu5.css';
+
+/*
+ * 공개 사이트 에디토리얼 공통 요소.
+ * 방향: 종이 배경 + 잉크 타이포 + 앰버 룰(선). 둥근 카드·그라데이션 대신
+ * 굵은 상단선, 헤어라인 그리드, 각진 칩으로 위계를 만든다.
+ * 퍼블리시와 관리자 미리보기가 같은 모습을 보도록 여기에 둔다.
+ */
+
+/* 섹션·페이지 머리말 위의 작은 영문 라벨. 앞에 앰버 바가 붙는다. */
+.public-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: hsl(var(--primary));
+}
+
+.public-eyebrow::before {
+  content: '';
+  width: 1.75rem;
+  height: 3px;
+  flex: none;
+  background: hsl(var(--sunset-amber));
+}
+
+/* 어두운 밴드 위에서는 앰버로 밝힌다. */
+.public-eyebrow-on-dark {
+  color: hsl(var(--sunset-amber));
+}
+
+/* 카테고리·태그 칩: 알약이 아니라 각진 라벨. */
+.public-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid hsl(var(--foreground) / 0.55);
+  padding: 0.1875rem 0.5625rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: hsl(var(--foreground));
+}
+
+.public-chip-solid {
+  border-color: hsl(var(--sunset-ink));
+  background: hsl(var(--sunset-ink));
+  color: hsl(var(--primary-foreground));
+}

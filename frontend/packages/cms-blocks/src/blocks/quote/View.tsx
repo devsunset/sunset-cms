@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react';
-
 import type { ContentBlockViewProps } from '../../manifest';
 import type { BlockViewProps, QuoteBlockData } from '../../types';
 
@@ -10,31 +8,24 @@ const ALIGN_CLASS: Record<QuoteBlockData['align'], string> = {
   center: 'text-center',
 };
 
-const VARIANT_STYLE: Record<QuoteBlockData['variant'], CSSProperties> = {
-  default: {
-    borderColor: 'var(--block-quote-border-color, #cbd5e1)',
-    backgroundColor: 'var(--block-quote-bg-color, #f8fafc)',
-    color: 'var(--block-quote-text-color, #334155)',
-  },
-  emphasis: {
-    borderColor: 'var(--block-point-color, #3b82f6)',
-    backgroundColor: 'var(--block-quote-emphasis-bg-color, #eff6ff)',
-    color: 'var(--block-quote-emphasis-text-color, #1e3a8a)',
-  },
-};
-
+/** 인용: 앰버 헤어라인 + 큰 본문 타이포. 배경 상자는 쓰지 않는다. */
 export function QuoteBlockView({ data }: BlockViewProps<QuoteBlockData>) {
+  const emphasis = data.variant === 'emphasis';
   return (
     <figure
       className={cn(
-        'rounded-lg border-l-4 px-4 py-3',
+        'border-l-2 py-1 pr-2 pl-6',
+        emphasis ? 'border-primary' : 'border-[hsl(var(--sunset-amber))]',
         ALIGN_CLASS[data.align],
       )}
-      style={VARIANT_STYLE[data.variant]}
     >
-      <blockquote className="text-sm leading-relaxed md:text-base">&ldquo;{data.quote}&rdquo;</blockquote>
+      <blockquote className="text-foreground text-xl leading-relaxed font-normal tracking-tight break-keep">
+        &ldquo;{data.quote}&rdquo;
+      </blockquote>
       {data.cite.trim().length > 0 ? (
-        <figcaption className="mt-2 text-xs font-medium opacity-80">- {data.cite}</figcaption>
+        <figcaption className="text-muted-foreground mt-2.5 text-sm">
+          — {data.cite}
+        </figcaption>
       ) : null}
     </figure>
   );
@@ -52,21 +43,20 @@ export function QuoteServerView({ block }: ContentBlockViewProps) {
   const cite = typeof data.cite === 'string' ? data.cite : '';
   if (text.trim().length === 0) return null;
   const align = data.align === 'center' ? 'text-center' : 'text-left';
-  // 미리보기(emphasis)와 공개 표시를 일치시킨다: 강조 인용은 포인트 톤으로 구분한다.
   const emphasis = data.variant === 'emphasis';
   return (
     <figure
-      className={`rounded-2xl border px-6 py-5 ${align} ${
-        emphasis
-          ? 'border-l-4 border-primary/50 bg-primary/10'
-          : 'border-border bg-muted/60'
+      className={`border-l-2 py-1 pr-2 pl-6 ${align} ${
+        emphasis ? 'border-primary' : 'border-[hsl(var(--sunset-amber))]'
       }`}
     >
-      <blockquote className="break-keep text-lg font-semibold leading-relaxed text-foreground">
+      <blockquote className="text-foreground text-xl leading-relaxed font-normal tracking-tight break-keep">
         &ldquo;{text}&rdquo;
       </blockquote>
       {cite.length > 0 ? (
-        <figcaption className="mt-2.5 text-sm font-medium text-muted-foreground">— {cite}</figcaption>
+        <figcaption className="text-muted-foreground mt-2.5 text-sm">
+          — {cite}
+        </figcaption>
       ) : null}
     </figure>
   );

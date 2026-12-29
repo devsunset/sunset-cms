@@ -80,18 +80,18 @@ export function gradeTone(grade: string, percent: number): GradeTone {
 }
 
 export const GRADE_TONE_CLASS: Readonly<Record<GradeTone, string>> = {
-  excellent: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  good: 'bg-blue-100 text-blue-800 border-blue-200',
-  fair: 'bg-amber-100 text-amber-800 border-amber-200',
-  poor: 'bg-rose-100 text-rose-800 border-rose-200',
+  excellent: 'bg-muted text-emerald-800 border-border',
+  good: 'bg-accent text-foreground border-foreground/40',
+  fair: 'bg-muted text-amber-800 border-border',
+  poor: 'bg-muted text-rose-800 border-border',
   unknown: 'bg-slate-100 text-slate-600 border-slate-200',
 };
 
 export const GRADE_BAR_CLASS: Readonly<Record<GradeTone, string>> = {
-  excellent: 'bg-emerald-500',
-  good: 'bg-blue-500',
-  fair: 'bg-amber-500',
-  poor: 'bg-rose-500',
+  excellent: 'bg-muted0',
+  good: 'bg-accent0',
+  fair: 'bg-muted0',
+  poor: 'bg-muted0',
   unknown: 'bg-slate-400',
 };
 

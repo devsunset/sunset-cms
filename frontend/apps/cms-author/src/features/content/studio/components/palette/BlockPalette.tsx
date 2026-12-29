@@ -179,12 +179,12 @@ function PaletteItem({
     id: `palette-item-${type}`,
   });
   let stateClass =
-    'border-slate-200 bg-white shadow-sm hover:border-slate-300 hover:shadow';
+    'border-border bg-card  hover:border-input hover:shadow';
   if (isDragging) {
     stateClass =
-      'scale-[0.99] border-blue-400 bg-blue-50/80 opacity-40 shadow-md ring-2 ring-blue-200/60';
+      'scale-[0.99] border-foreground bg-accent opacity-40 ring-1 ring-foreground';
   } else if (isOver) {
-    stateClass = 'border-blue-300 bg-blue-50/50 ring-2 ring-blue-100 shadow-sm';
+    stateClass = 'border-foreground bg-accent ring-1 ring-foreground ';
   }
   return (
     <div
@@ -195,22 +195,22 @@ function PaletteItem({
       className={cn(
         'w-full rounded-lg border px-3 py-2.5 text-left transition-[box-shadow,background-color,border-color]',
         'cursor-grab touch-none select-none active:cursor-grabbing',
-        'focus-visible:ring-2 focus-visible:ring-blue-500/35 focus-visible:ring-offset-2 focus-visible:outline-none',
+        'focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:outline-none',
         stateClass,
       )}
       {...{ ...attributes, role: undefined, tabIndex: undefined }}
       {...listeners}
     >
       <div className="flex items-start gap-2">
-        <span className="mt-0.5 rounded bg-slate-100 p-1 text-slate-600">
+        <span className="mt-0.5 rounded bg-muted p-1 text-muted-foreground">
           <BlockTypeIcon icon={icon} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-slate-900">
+          <span className="block text-sm font-semibold text-foreground">
             {label}
           </span>
           <span
-            className="mt-0.5 block truncate text-xs whitespace-nowrap text-slate-500"
+            className="mt-0.5 block truncate text-xs whitespace-nowrap text-muted-foreground"
             title={description}
           >
             {description}
@@ -218,7 +218,7 @@ function PaletteItem({
         </span>
         <button
           type="button"
-          className="relative z-10 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+          className="relative z-10 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:bg-muted"
           title="캔버스에 추가"
           aria-label={`${label} 블록을 캔버스에 추가`}
           onPointerDown={(e) => {
@@ -276,15 +276,15 @@ export function BlockPalette({
   const q = searchQuery.trim().toLowerCase();
   const visibleDefs = finalDefs.filter((def) => paletteDefMatchesQuery(def, q));
   return (
-    <aside className="min-h-full min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+    <aside className="min-h-full min-w-0 rounded-lg border border-border bg-card p-3 ">
       <div className="mb-2 flex items-start justify-between gap-2">
-        <h2 className="min-w-0 shrink-0 text-sm font-semibold [word-break:keep-all] whitespace-nowrap text-slate-900">
+        <h2 className="min-w-0 shrink-0 text-sm font-semibold [word-break:keep-all] whitespace-nowrap text-foreground">
           컴포넌트
         </h2>
         {onCollapse ? (
           <button
             type="button"
-            className="inline-flex shrink-0 rounded-md border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100"
+            className="inline-flex shrink-0 rounded-md border border-border bg-card p-1.5 text-muted-foreground hover:bg-muted"
             title="패널 접기"
             aria-label="컴포넌트 패널 접기"
             onClick={() => {
@@ -314,7 +314,7 @@ export function BlockPalette({
           }}
         />
         <span
-          className="pointer-events-none absolute inset-y-0 end-2 flex items-center text-slate-400"
+          className="pointer-events-none absolute inset-y-0 end-2 flex items-center text-muted-foreground"
           aria-hidden
         >
           <Search className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
@@ -322,7 +322,7 @@ export function BlockPalette({
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
         {visibleDefs.length === 0 ? (
-          <p className="col-span-full rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-3 py-4 text-center text-xs text-slate-500">
+          <p className="col-span-full rounded-lg border border-dashed border-border bg-muted/80 px-3 py-4 text-center text-xs text-muted-foreground">
             검색 결과가 없습니다.
           </p>
         ) : (

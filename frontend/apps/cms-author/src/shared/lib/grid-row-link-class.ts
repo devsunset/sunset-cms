@@ -3,4 +3,4 @@
  * 일반 텍스트와 구분되도록 기본 색을 파란색으로 둔다.
  */
 export const GRID_ROW_LINK_BUTTON_CLASS =
-  'text-left font-medium text-blue-600 hover:text-blue-800 hover:underline';
+  'text-left font-medium text-blue-500 hover:text-blue-400 hover:underline';

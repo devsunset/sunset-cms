@@ -68,10 +68,10 @@ export function ModalShell({
       <div className="relative flex min-h-[100dvh] min-h-screen w-full items-center justify-center p-4">
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[hsl(var(--sunset-ink)/0.62)] backdrop-blur-[2px]"
+          className="admin-modal-backdrop absolute inset-0 bg-black/50"
           onClick={onClose}
         />
-        <div className={cn('relative', innerClassName)}>{children}</div>
+        <div className={cn('admin-modal-panel relative', innerClassName)}>{children}</div>
       </div>
     </dialog>,
     document.body,

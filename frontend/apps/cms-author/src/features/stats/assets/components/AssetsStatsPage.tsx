@@ -42,7 +42,7 @@ function buildNoDataChartOption(message: string): EChartsOption {
         top: 'middle',
         style: {
           text: message,
-          fill: '#64748b',
+          fill: '#71717A',
           fontSize: 13,
           fontWeight: 500,
         },
@@ -83,16 +83,16 @@ export function AssetsStatsPage() {
           type: 'line',
           smooth: true,
           data: data?.uploadedDaily.map((row) => row.count) ?? [],
-          lineStyle: { color: '#2563eb', width: 2 },
-          itemStyle: { color: '#2563eb' },
+          lineStyle: { color: '#18181B', width: 2 },
+          itemStyle: { color: '#18181B' },
         },
         {
           name: '휴지통 이동',
           type: 'line',
           smooth: true,
           data: data?.trashedDaily.map((row) => row.count) ?? [],
-          lineStyle: { color: '#ef4444', width: 2 },
-          itemStyle: { color: '#ef4444' },
+          lineStyle: { color: '#B35547', width: 2 },
+          itemStyle: { color: '#B35547' },
         },
       ],
     };
@@ -147,7 +147,7 @@ export function AssetsStatsPage() {
           type: 'bar',
           data: rows.map((row) => row.value),
           barWidth: 16,
-          itemStyle: { color: '#2563eb', borderRadius: [0, 6, 6, 0] },
+          itemStyle: { color: '#18181B', borderRadius: [0, 6, 6, 0] },
           label: { show: true, position: 'right', formatter: '{c}뷰' },
         },
       ],
@@ -177,7 +177,7 @@ export function AssetsStatsPage() {
           type: 'bar',
           data: rows.map((row) => row.value),
           barWidth: 22,
-          itemStyle: { color: '#7c3aed', borderRadius: [6, 6, 0, 0] },
+          itemStyle: { color: '#3F3F46', borderRadius: [6, 6, 0, 0] },
           label: { show: true, position: 'top', formatter: '{c}뷰' },
         },
       ],
@@ -250,7 +250,7 @@ export function AssetsStatsPage() {
             </div>
           ))}
         </div>
-        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow">
+        <div className="overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow">
           <TableSkeleton rows={6} columns={5} />
         </div>
       </div>
@@ -259,7 +259,7 @@ export function AssetsStatsPage() {
 
   if (query.error && data == null) {
     return (
-      <div className="rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+      <div className="rounded-lg border border-slate-200/90 bg-white shadow-sm">
         <ErrorState
           title="자산 통계를 불러오지 못했습니다."
           description="기간 조건을 확인한 뒤 다시 시도해 주세요."

@@ -268,13 +268,6 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-[hsl(var(--sunset-ink))] text-white">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_27%_45%,rgba(245,158,11,0.30),rgba(11,17,32,0)_47%),radial-gradient(ellipse_at_62%_58%,rgba(228,87,46,0.22),rgba(11,17,32,0)_56%),linear-gradient(180deg,#141C30_0%,#0B1120_100%)]" />
-        <div className="absolute top-[54%] left-[43%] h-[76rem] w-[76rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-200/20" />
-        <div className="absolute top-[54%] left-[43%] h-[50rem] w-[50rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-200/25" />
-        <div className="absolute top-[54%] left-[43%] h-[30rem] w-[30rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-100/20 shadow-[0_0_125px_rgba(245,158,11,0.30)]" />
-        <div className="absolute top-[54%] left-[43%] h-[20rem] w-[20rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-100/20" />
-      </div>
 
       <a
         href="/"
@@ -284,29 +277,47 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
         <Image
           src="/sunset-logo.svg"
           alt="SUNSET"
-          width={132}
+          width={168}
           height={40}
           priority
         />
       </a>
 
       <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 items-center justify-center px-4 pt-20 pb-8 sm:py-10">
-        <div className="mx-auto grid w-full max-w-[980px] grid-cols-1 items-stretch overflow-hidden rounded-3xl border border-white/15 bg-black/40 shadow-2xl ring-1 ring-amber-400/20 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="mx-auto grid w-full max-w-[980px] grid-cols-1 items-stretch overflow-hidden rounded-lg border border-white/10 bg-white/[0.03] lg:grid-cols-[1.1fr_0.9fr]">
           <section className="p-8 lg:p-10">
-            <h1 className="max-w-[20ch] text-[32px] leading-[1.15] font-extrabold text-slate-100 sm:text-[40px]">
+            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/50">
+              SUNSET CMS · 관리자 콘솔
+            </p>
+            <h1 className="mt-4 max-w-[20ch] text-[28px] leading-[1.2] font-semibold tracking-tight text-white sm:text-[32px]">
               SUNSET에 오신 것을
               <br />
               환영합니다
             </h1>
-            <p className="mt-5 text-sm leading-relaxed text-slate-300">
+            <p className="mt-4 text-sm leading-relaxed text-white/60">
               생성형 엔진 최적화(GEO)에 맞춘 콘텐츠 관리 시스템입니다.
             </p>
+            <ul className="mt-8 space-y-2.5 text-[13px] text-white/80">
+              {['콘텐츠 작성·승인·발행 워크플로', '자산·템플릿·분류 통합 관리', '통계와 GEO 점검 대시보드'].map(
+                (item) => (
+                  <li key={item} className="flex items-center gap-2.5">
+                    <span aria-hidden className="h-1 w-1 shrink-0 rounded-full bg-white/50" />
+                    {item}
+                  </li>
+                ),
+              )}
+            </ul>
           </section>
 
-          <section className="flex h-full min-h-0 flex-col items-center border-t border-white/10 bg-black/20 p-8 lg:border-t-0 lg:border-l lg:p-10">
-            <p className="mb-4 w-full shrink-0 text-center text-xl font-bold text-slate-100">
-              로그인
-            </p>
+          <section className="flex h-full min-h-0 flex-col items-center bg-card p-8 text-foreground lg:p-10">
+            <div className="mb-5 w-full max-w-[18rem] shrink-0">
+              <p className="text-xl font-semibold tracking-tight text-foreground">
+                로그인
+              </p>
+              <p className="mt-1.5 text-[13px] text-muted-foreground">
+                관리자 계정으로 로그인하세요.
+              </p>
+            </div>
             <form
               method="post"
               onSubmit={handleSubmit(onSubmit)}
@@ -316,7 +327,7 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                 <div>
                   <label
                     htmlFor="username"
-                    className="mb-1 block text-left text-xs font-medium text-slate-200"
+                    className="mb-1.5 block text-left text-[13px] font-medium text-foreground"
                   >
                     아이디
                   </label>
@@ -324,13 +335,13 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                     id="username"
                     autoComplete="username"
                     placeholder="아이디를 입력하세요"
-                    className="h-11 w-full rounded-lg border-white/25 bg-white/10 px-3 py-2 text-sm text-white shadow-inner placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-amber-400"
+                    className="h-10 w-full text-sm"
                     aria-required="true"
                     aria-invalid={!!errors.userId}
                     {...register('userId')}
                   />
                   {errors.userId && (
-                    <p role="alert" className="mt-1 text-xs text-red-300">
+                    <p role="alert" className="mt-1 text-xs font-medium text-destructive">
                       {errors.userId.message}
                     </p>
                   )}
@@ -338,7 +349,7 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                 <div>
                   <label
                     htmlFor="password"
-                    className="mb-1 block text-left text-xs font-medium text-slate-200"
+                    className="mb-1.5 block text-left text-[13px] font-medium text-foreground"
                   >
                     비밀번호
                   </label>
@@ -347,13 +358,13 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                     type="password"
                     autoComplete="current-password"
                     placeholder="비밀번호를 입력하세요"
-                    className="h-11 w-full rounded-lg border-white/25 bg-white/10 px-3 py-2 text-sm text-white shadow-inner placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-amber-400"
+                    className="h-10 w-full text-sm"
                     aria-required="true"
                     aria-invalid={!!errors.password}
                     {...register('password')}
                   />
                   {errors.password && (
-                    <p role="alert" className="mt-1 text-xs text-red-300">
+                    <p role="alert" className="mt-1 text-xs font-medium text-destructive">
                       {errors.password.message}
                     </p>
                   )}
@@ -361,7 +372,7 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                 <div className="shrink-0 pt-1.5">
                   <Button
                     type="submit"
-                    className="bg-primary text-primary-foreground h-11 w-full rounded-lg px-5 text-sm font-bold shadow-md hover:brightness-110"
+                    className="h-10 w-full rounded-md px-5 text-sm font-medium"
                     disabled={loading}
                   >
                     {loading ? '로그인 중…' : '로그인'}
@@ -373,7 +384,7 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                   asChild
                   variant="outline"
                   size="sm"
-                  className="h-9 w-full rounded-lg border border-white/25 bg-white/[0.06] px-4 text-xs font-medium text-amber-100 shadow-sm transition-colors hover:border-amber-400/50 hover:bg-amber-500/10 hover:text-white"
+                  className="h-9 w-full rounded-md px-4 text-[13px] font-medium"
                 >
                   <Link
                     href="/request-account"
@@ -389,7 +400,7 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
         </div>
       </div>
 
-      <footer className="relative z-10 flex flex-col items-center gap-1.5 px-4 py-4 text-center text-[11px] text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:text-left">
+      <footer className="relative z-10 flex flex-col items-center gap-1.5 px-4 py-4 text-center text-[11px] text-white/40 sm:flex-row sm:items-center sm:justify-between sm:text-left">
         <span>© {new Date().getFullYear()} SUNSET. 모든 권리 보유.</span>
       </footer>
     </div>

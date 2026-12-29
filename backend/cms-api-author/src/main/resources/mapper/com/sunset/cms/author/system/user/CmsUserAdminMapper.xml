@@ -304,4 +304,15 @@
         WHERE role_id = 'SUPER_ADMIN' AND account_status = 'ACTIVE'
     </select>
 
+    <select id="selectAdminSkinByUserId" resultType="string">
+        SELECT admin_skin FROM cms_user WHERE userid = #{userId}
+    </select>
+
+    <update id="updateAdminSkin">
+        UPDATE cms_user
+        SET admin_skin = #{skin},
+            updated_at = NOW()
+        WHERE userid = #{userId}
+    </update>
+
 </mapper>

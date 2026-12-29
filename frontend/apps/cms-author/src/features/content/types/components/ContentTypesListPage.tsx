@@ -60,11 +60,11 @@ function toStatusLabel(status: string): string {
 
 function statusBadgeClassName(status: string): string {
   if (status === 'ACTIVE')
-    return 'bg-blue-50 text-blue-700 ring-1 ring-blue-200/70';
+    return 'bg-accent text-foreground ring-1 ring-foreground/30';
   if (status === 'INACTIVE')
     return 'bg-slate-100 text-slate-700 ring-1 ring-slate-200/70';
   if (status === 'DRAFT')
-    return 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/70';
+    return 'bg-muted text-amber-700 ring-1 ring-border';
   return 'bg-slate-100 text-slate-700 ring-1 ring-slate-200/70';
 }
 
@@ -199,9 +199,9 @@ function ContentTypeCard({
               className={cn(
                 'flex size-10 items-center justify-center rounded-xl',
                 row.status === 'DRAFT' &&
-                  'bg-amber-50 text-amber-700 ring-1 ring-amber-200/70',
+                  'bg-muted text-amber-700 ring-1 ring-border',
                 row.status === 'ACTIVE' &&
-                  'bg-blue-50 text-blue-700 ring-1 ring-blue-200/70',
+                  'bg-accent text-foreground ring-1 ring-foreground/30',
                 row.status === 'INACTIVE' &&
                   'bg-slate-50 text-slate-600 ring-1 ring-slate-200',
                 !['ACTIVE', 'INACTIVE', 'DRAFT'].includes(row.status) &&
@@ -423,7 +423,7 @@ export function ContentTypesListPage() {
 
   if (error instanceof Error) {
     return (
-      <div className="rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+      <div className="rounded-lg border border-slate-200/90 bg-white shadow-sm">
         <ErrorState
           title="콘텐츠 유형 목록을 불러오지 못했습니다."
           onRetry={() => void refetch()}
@@ -542,7 +542,7 @@ export function ContentTypesListPage() {
                       className={cn(
                         'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
                         active
-                          ? 'bg-white text-blue-700 shadow-sm ring-1 ring-slate-200/80'
+                          ? 'bg-white text-foreground shadow-sm ring-1 ring-slate-200/80'
                           : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900',
                       )}
                       onClick={() => setStatusTab(key)}

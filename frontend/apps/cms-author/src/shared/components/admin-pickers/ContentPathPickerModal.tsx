@@ -110,7 +110,7 @@ export function ContentPathPickerModal({ open, onClose, onPick }: ContentPathPic
               <button
                 type="button"
                 className={`flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-slate-50 ${
-                  isPicked ? 'bg-indigo-50 ring-1 ring-inset ring-indigo-200' : ''
+                  isPicked ? 'bg-accent ring-1 ring-inset ring-border' : ''
                 }`}
                 onClick={() =>
                   setPicked({
@@ -125,7 +125,7 @@ export function ContentPathPickerModal({ open, onClose, onPick }: ContentPathPic
                   <div className="truncate font-mono text-xs text-slate-600" title={pathPreview}>{pathPreview}</div>
                 </div>
                 {isPicked ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-800">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-accent px-2 py-0.5 text-xs font-medium text-foreground">
                     <IconCheck className="h-3.5 w-3.5" />
                     선택됨
                   </span>

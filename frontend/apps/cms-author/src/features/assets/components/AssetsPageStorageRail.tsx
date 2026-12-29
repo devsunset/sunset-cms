@@ -56,7 +56,7 @@ export function AssetsPageStorageRail(
   }>,
 ) {
   return (
-    <aside className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+    <aside className="rounded-lg border border-slate-200/80 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
           <h3 className="text-sm font-semibold tracking-tight text-slate-900">
@@ -90,7 +90,7 @@ export function AssetsPageStorageRail(
                 }}
                 className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-ring ${
                   props.rootAllAssetsRowActive
-                    ? 'bg-blue-50 text-blue-700'
+                    ? 'bg-accent text-foreground'
                     : 'text-slate-800 hover:bg-slate-50'
                 }`}
               >
@@ -140,7 +140,7 @@ export function AssetsPageStorageRail(
                       type="button"
                       className={`flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-ring ${
                         groupRowActive
-                          ? 'bg-blue-50 text-blue-700'
+                          ? 'bg-accent text-foreground'
                           : 'text-slate-800 hover:bg-slate-50'
                       }`}
                       onClick={() => {
@@ -187,7 +187,7 @@ export function AssetsPageStorageRail(
               onClick={props.onResetSelection}
               className={`flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-sm font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-ring ${
                 props.singleTreeRootRowActive
-                  ? 'bg-blue-50 text-blue-700'
+                  ? 'bg-accent text-foreground'
                   : 'text-slate-800 hover:bg-slate-50'
               }`}
             >

@@ -12,13 +12,13 @@ function metricToneClassNames(
 ): Readonly<{ ring: string; iconBg: string; iconText: string }> {
   switch (tone) {
     case 'blue':
-      return { ring: 'ring-blue-100', iconBg: 'bg-blue-500', iconText: 'text-white' };
+      return { ring: 'ring-foreground/30', iconBg: 'bg-accent0', iconText: 'text-white' };
     case 'green':
-      return { ring: 'ring-emerald-100', iconBg: 'bg-emerald-500', iconText: 'text-white' };
+      return { ring: 'ring-emerald-100', iconBg: 'bg-muted0', iconText: 'text-white' };
     case 'purple':
       return { ring: 'ring-amber-100', iconBg: 'bg-amber-600', iconText: 'text-white' };
     case 'orange':
-      return { ring: 'ring-orange-100', iconBg: 'bg-orange-500', iconText: 'text-white' };
+      return { ring: 'ring-orange-100', iconBg: 'bg-muted0', iconText: 'text-white' };
     case 'slate':
       return { ring: 'ring-slate-200', iconBg: 'bg-slate-800', iconText: 'text-white' };
     default: {

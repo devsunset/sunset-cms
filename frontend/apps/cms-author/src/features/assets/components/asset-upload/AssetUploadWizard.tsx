@@ -32,7 +32,7 @@ export function AssetUploadWizard(props: AssetUploadWizardProps) {
           <h2 className="text-lg font-semibold text-slate-900">자산 등록</h2>
           <Link
             href="/admin/assets/list"
-            className="text-sm font-medium text-blue-600 hover:underline"
+            className="text-sm font-medium text-foreground hover:underline"
           >
             목록으로
           </Link>

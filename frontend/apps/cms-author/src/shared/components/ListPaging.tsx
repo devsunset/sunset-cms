@@ -265,7 +265,7 @@ export function PaginationNumberBar({
           <button
             key={idx}
             type="button"
-            className={`${btnClass} ${active ? 'border-primary bg-blue-50 font-bold text-blue-900 ring-1 ring-inset ring-primary/30' : ''}`}
+            className={`${btnClass} ${active ? 'border-primary bg-accent font-bold text-foreground ring-1 ring-inset ring-primary/30' : ''}`}
             onClick={() => onPageChange(idx)}
             aria-label={`${idx + 1}페이지`}
             aria-current={active ? 'page' : undefined}

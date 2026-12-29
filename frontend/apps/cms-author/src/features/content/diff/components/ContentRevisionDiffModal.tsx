@@ -52,9 +52,9 @@ function liveWrapClass(status: LiveBlockDiffStatus): string {
     case 'unchanged':
       return 'rounded-lg border border-transparent';
     case 'modified':
-      return 'rounded-lg border-2 border-amber-400 bg-amber-50/40 p-2';
+      return 'rounded-lg border-2 border-amber-400 bg-muted p-2';
     case 'removed_in_revision':
-      return 'rounded-lg border-2 border-rose-400 bg-rose-50/40 p-2';
+      return 'rounded-lg border-2 border-rose-400 bg-muted p-2';
     default: {
       const _e: never = status;
       return _e;
@@ -67,9 +67,9 @@ function revisionWrapClass(status: RevisionBlockDiffStatus): string {
     case 'unchanged':
       return 'rounded-lg border border-transparent';
     case 'modified':
-      return 'rounded-lg border-2 border-amber-400 bg-amber-50/40 p-2';
+      return 'rounded-lg border-2 border-amber-400 bg-muted p-2';
     case 'added_in_revision':
-      return 'rounded-lg border-2 border-emerald-500 bg-emerald-50/40 p-2';
+      return 'rounded-lg border-2 border-emerald-500 bg-muted p-2';
     default: {
       const _e: never = status;
       return _e;
@@ -291,13 +291,13 @@ export function ContentRevisionDiffPanel({
       </div>
 
       {errorMessage != null && (
-        <p className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+        <p className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-rose-800">
           {errorMessage}
         </p>
       )}
 
       {noRevision && errorMessage == null && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground">
           활성 리비전이 없습니다. 라이브와 비교할 작업본이 없을 수 있습니다.
         </p>
       )}
@@ -336,7 +336,7 @@ export function ContentRevisionDiffPanel({
                 <dd
                   className={
                     titleChanged
-                      ? 'rounded bg-amber-100/80 px-1 font-medium text-slate-900'
+                      ? 'rounded bg-muted px-1 font-medium text-slate-900'
                       : 'text-slate-900'
                   }
                 >
@@ -348,7 +348,7 @@ export function ContentRevisionDiffPanel({
                 <dd
                   className={
                     slugChanged
-                      ? 'rounded bg-amber-100/80 px-1 font-medium text-slate-900'
+                      ? 'rounded bg-muted px-1 font-medium text-slate-900'
                       : 'text-slate-900'
                   }
                 >
@@ -391,7 +391,7 @@ export function ContentRevisionDiffPanel({
                 <dd
                   className={
                     titleChanged
-                      ? 'rounded bg-amber-100/80 px-1 font-medium text-slate-900'
+                      ? 'rounded bg-muted px-1 font-medium text-slate-900'
                       : 'text-slate-900'
                   }
                 >
@@ -403,7 +403,7 @@ export function ContentRevisionDiffPanel({
                 <dd
                   className={
                     slugChanged
-                      ? 'rounded bg-amber-100/80 px-1 font-medium text-slate-900'
+                      ? 'rounded bg-muted px-1 font-medium text-slate-900'
                       : 'text-slate-900'
                   }
                 >

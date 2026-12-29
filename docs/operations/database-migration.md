@@ -9,7 +9,7 @@ SUNSET CMS의 DB는 마이그레이션 누적이 아니라 **최초 등록 기�
 | 항목 | 내용 |
 |------|------|
 | 기준선 위치 | `backend/cms-infra/src/main/resources/db/migration/` |
-| V1 | `V1__initial_baseline.sql` — 도메인·GEO·그룹 권한·자산 분류·Quartz 스키마와 기본 시드(역할·권한·메뉴·공개 메뉴·기본 템플릿 5종·기본 페이지 8건)를 담은 단일 파일 |
+| V1 | `V1__initial_baseline.sql` — 도메인·GEO·그룹 권한·자산 분류·Quartz 스키마와 기본 시드(역할·권한·메뉴·공개 메뉴·기본 템플릿 5종·기본 페이지 10건)를 담은 단일 파일 |
 | 의존성 | `cms-infra`에 `org.flywaydb:flyway-core` + `flyway-database-postgresql`. 버전은 Spring Boot BOM이 관리한다 |
 | 이력 테이블 | `flyway_schema_history`(기본 스키마) |
 
@@ -69,7 +69,7 @@ Kubernetes에서는 Helm pre-install/pre-upgrade 훅 Job이 author 이미지로
 1. 빈 PostgreSQL 데이터베이스를 준비한다(스키마 수동 적용 금지).
 2. author를 기동한다. Flyway가 V1 기준선 하나를 적용한다.
    기본 템플릿 5종(tpl-article/tpl-page/tpl-notice/tpl-faq/tpl-guide)과
-   공개 메뉴(소개·공지사항·가이드·FAQ·자료실) 및 기본 페이지 8건이
+   공개 메뉴(소개·공지사항·가이드·FAQ·자료실) 및 기본 페이지 10건이
    PUBLISHED 상태로 함께 등록된다.
 3. `cms_user`가 비어 있으면 부트스트랩 관리자 생성이 필요하다.
    `CMS_BOOTSTRAP_ADMIN_PASSWORD`(12자 이상)를 주입해 author를 기동하고,

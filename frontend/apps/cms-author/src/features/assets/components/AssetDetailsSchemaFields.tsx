@@ -141,7 +141,7 @@ export function AssetSchemaQueryStatusBanner({
   }
   if (query.isError) {
     return (
-      <div className="mb-4 rounded-lg border border-red-200 bg-red-50/50 p-3 text-xs text-red-700">
+      <div className="mb-4 rounded-lg border border-border bg-muted p-3 text-xs text-red-700">
         메타데이터 스키마를 불러오지 못했습니다.
       </div>
     );

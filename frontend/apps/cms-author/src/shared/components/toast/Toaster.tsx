@@ -5,14 +5,14 @@ import { useToast } from './ToastProvider';
 function stylesByVariant(variant: string) {
   switch (variant) {
     case 'success':
-      return 'border-emerald-300/90 bg-emerald-50/95 text-emerald-900 ring-1 ring-emerald-200/80';
+      return 'border-border bg-muted text-foreground ring-1 ring-border';
     case 'warning':
-      return 'border-amber-300/90 bg-amber-50/95 text-amber-900 ring-1 ring-amber-200/80';
+      return 'border-border bg-muted text-foreground ring-1 ring-border';
     case 'destructive':
-      return 'border-rose-300/90 bg-rose-50/95 text-rose-900 ring-1 ring-rose-200/80';
+      return 'border-border bg-muted text-foreground ring-1 ring-border';
     default:
       // variant 누락/오용 시에도 "성공(연두)" 기본 스타일로 맞춘다.
-      return 'border-emerald-300/90 bg-emerald-50/95 text-emerald-900 ring-1 ring-emerald-200/80';
+      return 'border-border bg-muted text-foreground ring-1 ring-border';
   }
 }
 

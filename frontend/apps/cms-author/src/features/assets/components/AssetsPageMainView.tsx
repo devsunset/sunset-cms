@@ -220,7 +220,7 @@ export function AssetsPageMainListMain({
       <div ref={containerRef} className="relative min-h-0 flex-1">
         {overlayStyle ? (
           <div
-            className="pointer-events-none absolute z-[25] border border-blue-500/60 bg-blue-400/15"
+            className="pointer-events-none absolute z-[25] border border-foreground/40 bg-primary"
             style={{
               left: overlayStyle.left,
               top: overlayStyle.top,
@@ -428,12 +428,12 @@ export function AssetsPageMainView({
         <div className="min-h-0 min-w-0">{model.leftRailContent}</div>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto">
           {loading ? (
-            <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow">
+            <div className="overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow">
               <TableSkeleton rows={8} columns={5} />
             </div>
           ) : null}
           {!loading && err ? (
-            <div className="rounded-2xl border border-slate-200/90 bg-white shadow">
+            <div className="rounded-lg border border-slate-200/90 bg-white shadow">
               <ErrorState
                 title="자산 목록을 불러오지 못했습니다."
                 onRetry={() => void model.assetsQuery.refetch()}

@@ -42,7 +42,7 @@ export function PermissionDenied({
   return (
     <div
       role="alert"
-      className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"
+      className="rounded-lg border border-border bg-muted p-4 text-sm text-foreground"
     >
       {message ??
         // eslint-disable-next-line security/detect-object-injection -- 액션은 고정 유니온 타입이다.
@@ -79,7 +79,7 @@ export function PermissionGate({
     return (
       <div
         role="alert"
-        className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"
+        className="rounded-lg border border-border bg-muted p-4 text-sm text-foreground"
       >
         권한 정보를 불러오지 못했습니다. 잠시 후 다시 시도하세요.
       </div>

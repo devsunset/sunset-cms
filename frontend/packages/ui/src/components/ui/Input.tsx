@@ -96,7 +96,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           type={type}
           maxLength={maxLength ?? defaultMaxLength(type)}
           className={cn(
-            'border-input bg-card shadow-[inset_0_1px_2px_hsl(var(--sunset-shadow)/0.06)] ring-offset-background file:text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-ring flex h-10 w-full rounded-lg border px-3 py-2 text-base file:border-0 file:bg-transparent file:text-sm file:font-medium transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
+            'border-input bg-card placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-ring/25 flex h-8 w-full rounded-md border px-2.5 text-[13px] file:border-0 file:bg-transparent file:text-[13px] file:font-medium transition-[border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60',
             showClear ? 'pr-9' : null,
             className,
           )}

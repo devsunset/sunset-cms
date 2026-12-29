@@ -29,7 +29,7 @@ function PageTitle({
   const heading = (
     <Heading
       className={cn(
-        'min-w-0 truncate text-2xl font-extrabold tracking-tight text-slate-900',
+        'min-w-0 truncate text-xl font-semibold leading-tight tracking-tight text-foreground',
         titleClassName,
       )}
       title={typeof title === 'string' ? title : undefined}
@@ -38,7 +38,7 @@ function PageTitle({
     </Heading>
   );
   const descriptionNode = description ? (
-    <p className={cn('mt-1 text-sm text-slate-500', descriptionClassName)}>
+    <p className={cn('mt-1 text-[13px] leading-snug text-muted-foreground', descriptionClassName)}>
       {description}
     </p>
   ) : null;

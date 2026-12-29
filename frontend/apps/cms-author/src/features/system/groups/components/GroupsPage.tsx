@@ -75,7 +75,7 @@ function EnabledBadge({ enabled }: Readonly<{ enabled: boolean }>) {
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${
         enabled
-          ? 'bg-emerald-100 text-emerald-900 ring-1 ring-emerald-600/15'
+          ? 'bg-muted text-foreground ring-1 ring-emerald-600/15'
           : 'bg-slate-100 text-slate-700 ring-1 ring-slate-500/15'
       }`}
     >
@@ -356,7 +356,7 @@ export function GroupsPage() {
           return (
             <button
               type="button"
-              className="font-medium text-blue-700 underline decoration-blue-600 underline-offset-2 hover:text-blue-900"
+              className="font-medium text-foreground underline decoration-foreground/40 underline-offset-2 hover:text-foreground"
               onClick={() => setMembersGroup(row)}
               aria-label={`${row.name} 소속 사용자 보기`}
             >
@@ -387,7 +387,7 @@ export function GroupsPage() {
           return (
             <button
               type="button"
-              className="font-medium text-blue-700 underline decoration-blue-600 underline-offset-2 hover:text-blue-900"
+              className="font-medium text-foreground underline decoration-foreground/40 underline-offset-2 hover:text-foreground"
               onClick={() => setPermissionsGroup(row)}
               aria-label={`${row.name} 그룹 권한 ${canUpdate && canRbacUpdate ? '설정' : '보기'}`}
             >
@@ -448,7 +448,7 @@ export function GroupsPage() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="rounded-lg text-red-700 hover:bg-red-50 hover:text-red-800"
+                  className="rounded-lg text-red-700 hover:bg-muted hover:text-red-800"
                   disabled={deleteGroup.isPending}
                   onClick={() => void removeGroup(row)}
                 >
@@ -682,7 +682,7 @@ export function GroupsPage() {
             {formError ? (
               <p
                 role="alert"
-                className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"
+                className="rounded-lg bg-muted px-3 py-2 text-sm text-red-800"
               >
                 {formError}
               </p>

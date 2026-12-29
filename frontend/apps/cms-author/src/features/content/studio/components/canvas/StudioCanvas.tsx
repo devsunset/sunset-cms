@@ -96,15 +96,15 @@ function LayoutChildCard({ layoutId, slot, child, collapsed, onToggleCollapsed, 
       ref={setNodeRef}
       style={style}
       className={cn(
-        'rounded-md border bg-white',
-        isOver ? 'border-blue-400 ring-2 ring-blue-200/70' : 'border-slate-200',
+        'rounded-md border bg-card',
+        isOver ? 'border-foreground ring-1 ring-foreground' : 'border-border',
       )}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-2 py-1.5">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-2 py-1.5">
         <div className="flex min-w-0 flex-1 items-center gap-1">
           <button
             type="button"
-            className="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-muted-foreground"
             title="자식 순서 변경"
             aria-label="자식 순서 변경"
             {...attributes}
@@ -116,12 +116,12 @@ function LayoutChildCard({ layoutId, slot, child, collapsed, onToggleCollapsed, 
               <path d="M8 18h8" strokeLinecap="round" />
             </svg>
           </button>
-          <span className="min-w-0 truncate text-[11px] font-semibold text-slate-700" title={label}>{label}</span>
+          <span className="min-w-0 truncate text-[11px] font-semibold text-foreground" title={label}>{label}</span>
         </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
-            className="rounded px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
+            className="rounded px-2 py-1 text-[11px] font-medium text-muted-foreground hover:bg-muted"
             title={collapsed ? '펼치기' : '접기'}
             aria-label={collapsed ? '펼치기' : '접기'}
             onClick={() => onToggleCollapsed(child.id)}
@@ -130,7 +130,7 @@ function LayoutChildCard({ layoutId, slot, child, collapsed, onToggleCollapsed, 
           </button>
           <button
             type="button"
-            className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
             title="블록 설정"
             aria-label="블록 설정"
             onClick={() => onEditChild(child.id)}
@@ -143,7 +143,7 @@ function LayoutChildCard({ layoutId, slot, child, collapsed, onToggleCollapsed, 
           {onRemoveChild ? (
             <button
               type="button"
-              className="rounded p-1 text-rose-500 hover:bg-rose-50 hover:text-rose-600"
+              className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-destructive"
               title="레이아웃에서 제거"
               aria-label="레이아웃에서 제거"
               onClick={() => onRemoveChild(layoutId, slot, child.id)}
@@ -178,19 +178,19 @@ function LayoutSlotDropZone({ layoutId, slot, title, items, onEditChild, onRemov
       ref={setNodeRef}
       className={cn(
         'min-h-[4.5rem] rounded-lg border-2 border-dashed p-2 transition-colors',
-        isOver ? 'border-blue-400 bg-blue-50/60' : 'border-slate-200 bg-slate-50/60',
+        isOver ? 'border-[hsl(var(--admin-indicator))] bg-accent/60' : 'border-border bg-muted/50',
       )}
       aria-label={title}
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{title}</span>
-        <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-slate-600">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{title}</span>
+        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground">
           {items.length}
         </span>
       </div>
       <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
       {items.length === 0 ? (
-        <div className="rounded-md bg-white/70 px-2 py-2 text-xs text-slate-500">여기에 드래그해서 추가</div>
+        <div className="rounded-md bg-card/70 px-2 py-2 text-xs text-muted-foreground">여기에 드래그해서 추가</div>
       ) : (
         <div className="space-y-2">
           {items.map((child) => (
@@ -240,14 +240,14 @@ function SortableStudioBlockItem({ block, onEditBlock, onDeleteBlock, onDuplicat
       ref={setNodeRef}
       style={style}
       className={cn(
-        'scroll-mt-4 rounded-lg border bg-white shadow-sm',
-        isDragging ? 'border-blue-400 ring-2 ring-blue-200' : 'border-slate-200',
+        'scroll-mt-4 rounded-lg border bg-card ',
+        isDragging ? 'border-foreground ring-1 ring-foreground' : 'border-border',
       )}
     >
-      <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2">
+      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
         <button
           type="button"
-          className="shrink-0 rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+          className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           title="순서 변경"
           aria-label="순서 변경"
           {...attributes}
@@ -260,12 +260,12 @@ function SortableStudioBlockItem({ block, onEditBlock, onDeleteBlock, onDuplicat
           </svg>
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-500" title={label}>{label}</p>
+          <p className="truncate text-xs font-semibold uppercase tracking-wide text-muted-foreground" title={label}>{label}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
-            className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
             title={block.type === 'LAYOUT_ROW' ? '레이아웃 설정' : '블록 설정'}
             aria-label={block.type === 'LAYOUT_ROW' ? '레이아웃 설정' : '블록 설정'}
             onClick={() => {
@@ -279,7 +279,7 @@ function SortableStudioBlockItem({ block, onEditBlock, onDeleteBlock, onDuplicat
           </button>
           <button
             type="button"
-            className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
             title="블록 복제"
             aria-label="블록 복제"
             onClick={() => {
@@ -296,7 +296,7 @@ function SortableStudioBlockItem({ block, onEditBlock, onDeleteBlock, onDuplicat
           </button>
           <button
             type="button"
-            className="rounded p-1 text-rose-500 hover:bg-rose-50 hover:text-rose-600"
+            className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-destructive"
             title="블록 삭제"
             aria-label="블록 삭제"
             onClick={() => {
@@ -361,10 +361,10 @@ function StudioCanvasPublisherLayout({
   showPublisherPreviewToggle,
 }: StudioCanvasPublisherLayoutProps) {
   return (
-    <section className="flex h-full min-h-[34rem] min-w-0 flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
-      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-200 px-4 py-3">
+    <section className="flex h-full min-h-[34rem] min-w-0 flex-col rounded-lg border border-border bg-card ">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-3">
         <div className="min-w-0">
-          <h2 className="shrink-0 whitespace-nowrap text-sm font-semibold text-slate-900 [word-break:keep-all]">퍼블리셔 미리보기</h2>
+          <h2 className="shrink-0 whitespace-nowrap text-sm font-semibold text-foreground [word-break:keep-all]">퍼블리셔 미리보기</h2>
         </div>
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           {showPublisherPreviewToggle ? (
@@ -379,13 +379,13 @@ function StudioCanvasPublisherLayout({
               }}
               className={cn(
                 'relative inline-flex h-5 w-10 items-center rounded-full transition-colors',
-                'bg-blue-500',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40',
+                'bg-[hsl(var(--admin-indicator))]',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
               )}
             >
               <span
                 className={cn(
-                  'absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform',
+                  'absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-card shadow transition-transform',
                   'translate-x-5',
                 )}
               />
@@ -395,9 +395,9 @@ function StudioCanvasPublisherLayout({
             <button
               type="button"
               className={cn(
-                'rounded-md border border-transparent bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 transition-colors',
-                'hover:border-slate-200 hover:bg-slate-200/80',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40',
+                'rounded-md border border-transparent bg-muted px-2 py-1 text-xs font-medium text-muted-foreground transition-colors',
+                'hover:border-border hover:bg-muted',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
               )}
               title={fullscreen ? '전체화면 종료 (ESC)' : '전체화면'}
               aria-label={fullscreen ? '전체화면 종료' : '전체화면'}
@@ -428,7 +428,7 @@ function StudioCanvasPublisherLayout({
         </PreviewRulerLayout>
       </div>
       {footerActions == null ? null : (
-        <footer className="flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-4 py-3">
+        <footer className="flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3">
           {footerActions}
         </footer>
       )}
@@ -480,9 +480,9 @@ type StudioCanvasEditorHeaderToolbarProps = Readonly<{
 }>;
 
 const canvasHeaderIconBtnClass = cn(
-  'shrink-0 whitespace-nowrap rounded-md border border-transparent bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 transition-colors [word-break:keep-all]',
-  'hover:border-slate-200 hover:bg-slate-200/80',
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40',
+  'shrink-0 whitespace-nowrap rounded-md border border-transparent bg-muted px-2 py-1 text-xs font-medium text-muted-foreground transition-colors [word-break:keep-all]',
+  'hover:border-border hover:bg-muted',
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
 );
 
 function CanvasHeaderUndoRedoGroup(
@@ -505,7 +505,7 @@ function CanvasHeaderUndoRedoGroup(
         type="button"
         className={cn(
           canvasHeaderIconBtnClass,
-          disabledUndo && 'cursor-not-allowed opacity-40 hover:border-transparent hover:bg-slate-100',
+          disabledUndo && 'cursor-not-allowed opacity-40 hover:border-transparent hover:bg-muted',
         )}
         disabled={disabledUndo}
         title="되돌리기"
@@ -520,7 +520,7 @@ function CanvasHeaderUndoRedoGroup(
         type="button"
         className={cn(
           canvasHeaderIconBtnClass,
-          disabledRedo && 'cursor-not-allowed opacity-40 hover:border-transparent hover:bg-slate-100',
+          disabledRedo && 'cursor-not-allowed opacity-40 hover:border-transparent hover:bg-muted',
         )}
         disabled={disabledRedo}
         title="다시 실행"
@@ -557,13 +557,13 @@ function CanvasHeaderPublisherPreviewSwitch(
       }}
       className={cn(
         'relative inline-flex h-5 w-10 items-center rounded-full transition-colors',
-        'bg-slate-200',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40',
+        'bg-muted',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
       )}
     >
       <span
         className={cn(
-          'absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform',
+          'absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-card shadow transition-transform',
           'translate-x-0',
         )}
       />
@@ -650,8 +650,8 @@ function CanvasHeaderLocalDraftRestoreButton(
     <button
       type="button"
       className={cn(
-        'rounded-md border border-transparent bg-red-50 px-2 py-1 text-xs font-medium text-red-600 transition-colors',
-        'hover:border-red-200 hover:bg-red-100/90',
+        'rounded-md border border-transparent bg-muted px-2 py-1 text-xs font-medium text-red-600 transition-colors',
+        'hover:border-border hover:bg-muted',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40',
       )}
       title="이 브라우저에 저장된 로컬 편집본 불러오기"
@@ -678,7 +678,7 @@ function CanvasHeaderOutlineBlockCountButton(
       type="button"
       className={cn(
         canvasHeaderIconBtnClass,
-        empty && 'cursor-not-allowed opacity-50 hover:border-transparent hover:bg-slate-100',
+        empty && 'cursor-not-allowed opacity-50 hover:border-transparent hover:bg-muted',
       )}
       disabled={empty}
       title={empty ? '블록이 없습니다' : '캔버스 구조(아웃라인) 보기'}
@@ -755,10 +755,10 @@ function StudioCanvasEditorLayout({
   onOpenContentTemplateModal,
 }: StudioCanvasEditorLayoutProps) {
   return (
-    <section className="flex h-full min-h-[34rem] min-w-0 flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
-      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-200 px-4 py-3">
+    <section className="flex h-full min-h-[34rem] min-w-0 flex-col rounded-lg border border-border bg-card ">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-3">
         <div className="min-w-0">
-          <h2 className="shrink-0 whitespace-nowrap text-sm font-semibold text-slate-900 [word-break:keep-all]">캔버스</h2>
+          <h2 className="shrink-0 whitespace-nowrap text-sm font-semibold text-foreground [word-break:keep-all]">캔버스</h2>
         </div>
         <StudioCanvasEditorHeaderToolbar
           blockCount={blocks.length}
@@ -779,12 +779,12 @@ function StudioCanvasEditorLayout({
       </header>
       <div
         ref={setNodeRef}
-        className={cn('flex min-h-0 flex-1 flex-col overflow-auto p-4 transition-colors', isOver ? 'bg-blue-50/50' : 'bg-slate-50/50')}
+        className={cn('flex min-h-0 flex-1 flex-col overflow-auto p-4 transition-colors', isOver ? 'bg-accent/50' : 'bg-muted/50')}
       >
         {blocks.length === 0 ? (
-          <div className="flex min-h-[18rem] flex-1 items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white p-8 text-center">
+          <div className="flex min-h-[18rem] flex-1 items-center justify-center rounded-lg border-2 border-dashed border-input bg-card p-8 text-center">
             <div className="space-y-2">
-              <p className="text-sm font-medium text-slate-700 [word-break:keep-all]">컴포넌트 패널에서 블록을 드래그하거나 + 버튼으로 추가하세요.</p>
+              <p className="text-sm font-medium text-foreground [word-break:keep-all]">컴포넌트 패널에서 블록을 드래그하거나 + 버튼으로 추가하세요.</p>
             </div>
           </div>
         ) : (
@@ -805,7 +805,7 @@ function StudioCanvasEditorLayout({
         )}
       </div>
       {footerActions == null ? null : (
-        <footer className="flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-4 py-3">
+        <footer className="flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3">
           {footerActions}
         </footer>
       )}

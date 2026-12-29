@@ -8,7 +8,7 @@ function getPublishApiOrigin() {
   return url.replace(/\/$/, '');
 }
 
-type RawHomeContentItem = Omit<HomeContentItem, 'summary'> &
+type RawHomeContentItem = Omit<HomeContentItem, 'summary' | 'ogImage'> &
   Readonly<{ metadata?: Record<string, unknown> | null }>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -20,7 +20,9 @@ function trimmedString(value: unknown): string {
 }
 
 /** SEO 설명 → GEO AI 요약 → 본문 첫 블록 텍스트 순. URL 경로는 요약으로 쓰지 않는다. */
-function extractSummary(metadata: Record<string, unknown> | null | undefined): string {
+function extractSummary(
+  metadata: Record<string, unknown> | null | undefined,
+): string {
   if (!isRecord(metadata)) return '';
   const page = isRecord(metadata.page) ? metadata.page : undefined;
   const seo = page && isRecord(page.seo) ? page.seo : undefined;
@@ -44,6 +46,21 @@ function extractSummary(metadata: Record<string, unknown> | null | undefined): s
     .replaceAll(/\s+/g, ' ')
     .trim();
   return plain.length > 120 ? `${plain.slice(0, 120).trimEnd()}…` : plain;
+}
+
+/** og 소셜 이미지 → SEO ogImage 순. http(s)·루트 상대 경로만 허용한다. */
+function extractOgImage(
+  metadata: Record<string, unknown> | null | undefined,
+): string {
+  if (!isRecord(metadata)) return '';
+  const page = isRecord(metadata.page) ? metadata.page : undefined;
+  const seo = page && isRecord(page.seo) ? page.seo : undefined;
+  const social = page && isRecord(page.social) ? page.social : undefined;
+  const og =
+    social && isRecord(social.openGraph) ? social.openGraph : undefined;
+  const candidate =
+    trimmedString(og?.['og:image']) || trimmedString(seo?.ogImage);
+  return /^(https?:\/\/|\/)/.test(candidate) ? candidate : '';
 }
 
 export async function getLatestContents(
@@ -71,9 +88,15 @@ export async function getLatestContents(
     const items = Array.isArray(data) ? data : (data?.items ?? []);
     return {
       contents: json.success
-        ? items.map(({ metadata, ...item }) => ({ ...item, summary: extractSummary(metadata) }))
+        ? items.map(({ metadata, ...item }) => ({
+            ...item,
+            summary: extractSummary(metadata),
+            ogImage: extractOgImage(metadata),
+          }))
         : [],
-      error: json.success ? undefined : (json.message ?? '목록을 불러올 수 없습니다.'),
+      error: json.success
+        ? undefined
+        : (json.message ?? '목록을 불러올 수 없습니다.'),
     };
   } catch (e) {
     return {

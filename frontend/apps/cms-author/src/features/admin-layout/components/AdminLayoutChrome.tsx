@@ -18,7 +18,7 @@ export function NotificationBellButton({
   return (
     <button
       type="button"
-      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
       aria-label={unreadCount > 0 ? `알림, 미확인 ${unreadCount}개` : '알림'}
       title={unreadCount > 0 ? `미확인 알림 ${unreadCount}개` : '알림'}
       onClick={onClick}
@@ -39,7 +39,7 @@ export function NotificationBellButton({
         </svg>
         {unreadCount > 0 ? (
           <span
-            className="absolute -right-1 -top-1 inline-flex min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white"
+            className="absolute -right-1 -top-1 inline-flex min-w-[16px] items-center justify-center rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white"
             aria-label={`미확인 알림 ${unreadCount}개`}
           >
             {unreadCount > 99 ? '99+' : String(unreadCount)}
@@ -52,7 +52,7 @@ export function NotificationBellButton({
 }
 
 export function GroupNavIcon({ name }: Readonly<{ name: ShellGroupIconKey }>) {
-  const cls = 'h-4 w-4 shrink-0 text-slate-400';
+  const cls = 'h-4 w-4 shrink-0';
   switch (name) {
     case 'home':
       return (
@@ -233,7 +233,7 @@ export function GroupNavIcon({ name }: Readonly<{ name: ShellGroupIconKey }>) {
 
 /** 사이드바 토글 아이콘 (이중 꺾쇠 — 단일 chevron+막대보다 인지하기 쉬움) */
 export function SidebarToggleIcon({ collapsed }: Readonly<{ collapsed: boolean }>) {
-  const cls = 'h-6 w-6 stroke-[2.25]';
+  const cls = 'h-5 w-5';
   return collapsed ? (
     <IconChevronsRight className={cls} />
   ) : (

@@ -6,6 +6,11 @@ import { AppScreenPage } from '@/features/content/components/AppScreenPage';
 import { ArticleFooterNav } from '@/features/content/components/ArticleFooterNav';
 import { ContentHitRecorder } from '@/features/content/components/ContentHitRecorder';
 import { ContentJsonLd } from '@/features/content/components/ContentJsonLd';
+import {
+  contentCategory,
+  contentOgImage,
+  contentSummary,
+} from '@/features/content/lib/content-summary';
 import { buildContentMetadata } from '@/features/content/lib/page-meta';
 import {
   getPublishedContentsByPathPrefix,
@@ -35,9 +40,9 @@ export async function generateMetadata({
     return { title: resolved.nodeName?.trim() ? resolved.nodeName : '이동' };
   }
   if (
-    resolved.nodeRole === 'LEAF_MODULE'
-    && resolved.bindingType === 'APP_SCREEN'
-    && isPathPrefixAppScreenKey(resolved.bindingRef)
+    resolved.nodeRole === 'LEAF_MODULE' &&
+    resolved.bindingType === 'APP_SCREEN' &&
+    isPathPrefixAppScreenKey(resolved.bindingRef)
   ) {
     return { title: resolved.nodeName?.trim() ? resolved.nodeName : '목록' };
   }
@@ -62,9 +67,16 @@ export default async function ResolvedPathPage({
     // 백엔드 장애를 404로 위장하지 않는다 (기동 직후 원인 파악 가능하게).
     return (
       <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-        <h1 className="break-keep text-3xl font-extrabold tracking-tight">일시적인 오류가 발생했습니다</h1>
-        <p className="mt-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
-        <Link href="/" className="mt-6 inline-block text-primary hover:underline">
+        <h1 className="text-3xl font-semibold tracking-tight break-keep">
+          일시적인 오류가 발생했습니다
+        </h1>
+        <p className="border-destructive bg-destructive/5 text-destructive mt-3 border-l-2 px-3 py-2 text-sm">
+          {error}
+        </p>
+        <Link
+          href="/"
+          className="text-primary mt-6 inline-block hover:underline"
+        >
           홈으로 이동
         </Link>
       </section>
@@ -80,17 +92,30 @@ export default async function ResolvedPathPage({
 
   const pathPrefixScreenRef = resolved.bindingRef;
   if (
-    resolved.nodeRole === 'LEAF_MODULE'
-    && resolved.bindingType === 'APP_SCREEN'
-    && isPathPrefixAppScreenKey(pathPrefixScreenRef)
+    resolved.nodeRole === 'LEAF_MODULE' &&
+    resolved.bindingType === 'APP_SCREEN' &&
+    isPathPrefixAppScreenKey(pathPrefixScreenRef)
   ) {
-    const { contents, total, error: listError } = await getPublishedContentsByPathPrefix(path, 0, 30);
+    const {
+      contents,
+      total,
+      error: listError,
+    } = await getPublishedContentsByPathPrefix(path, 0, 30);
     return renderPathPrefixNodeScreen(pathPrefixScreenRef, {
       path,
       nodeName: resolved.nodeName,
       total,
       listError: listError ?? undefined,
-      contents: contents as DefaultContentItem[],
+      contents: contents.map((item): DefaultContentItem => ({
+        id: item.id,
+        title: item.title,
+        slug: item.slug,
+        createdAt: item.createdAt,
+        publishedAt: item.publishedAt,
+        summary: contentSummary(item.metadata),
+        category: contentCategory(item.metadata),
+        ogImage: contentOgImage(item.metadata),
+      })),
     });
   }
 
@@ -117,13 +142,22 @@ export default async function ResolvedPathPage({
   let prev: { title: string; href: string } | null = null;
   let next: { title: string; href: string } | null = null;
   if (slug.length > 1) {
-    const { contents: siblings } = await getPublishedContentsByPathPrefix(parentPath, 0, 30);
+    const { contents: siblings } = await getPublishedContentsByPathPrefix(
+      parentPath,
+      0,
+      30,
+    );
     const index = siblings.findIndex(
-      (item) => item.id === content.id || (item.slug != null && item.slug === content.slug),
+      (item) =>
+        item.id === content.id ||
+        (item.slug != null && item.slug === content.slug),
     );
     const toNeighbor = (item: (typeof siblings)[number] | undefined) =>
       item?.slug
-        ? { title: item.title, href: withPublicPathSuffix(`${parentPath}/${item.slug}`) }
+        ? {
+            title: item.title,
+            href: withPublicPathSuffix(`${parentPath}/${item.slug}`),
+          }
         : null;
     if (index >= 0) {
       next = toNeighbor(siblings[index - 1]);
@@ -147,26 +181,33 @@ export default async function ResolvedPathPage({
         afterCard={
           <ArticleFooterNav
             listHref={withPublicPathSuffix(parentPath)}
-            listLabel={slug.length > 1 ? '목록으로 돌아가기' : '홈으로 돌아가기'}
+            listLabel={
+              slug.length > 1 ? '목록으로 돌아가기' : '홈으로 돌아가기'
+            }
             prev={prev}
             next={next}
           />
         }
         beforeCard={
-          <nav aria-label="현재 위치" className="mb-4 flex items-center gap-1.5 text-sm">
+          <nav
+            aria-label="현재 위치"
+            className="mb-4 flex items-center gap-1.5 text-sm"
+          >
             <Link
               href={withPublicPathSuffix(parentPath)}
-              className="inline-flex min-h-11 shrink-0 items-center text-primary hover:underline"
+              className="text-primary inline-flex min-h-11 shrink-0 items-center font-medium underline-offset-4 hover:underline"
             >
-              &larr; {parentLabel}
+              {parentLabel}
             </Link>
             <span aria-hidden="true" className="text-muted-foreground">
               /
             </span>
             <span
               aria-current="page"
-              className="min-w-0 truncate font-medium"
-              title={resolved.nodeName?.trim() ? resolved.nodeName : content.title}
+              className="text-muted-foreground min-w-0 truncate"
+              title={
+                resolved.nodeName?.trim() ? resolved.nodeName : content.title
+              }
             >
               {resolved.nodeName?.trim() ? resolved.nodeName : content.title}
             </span>

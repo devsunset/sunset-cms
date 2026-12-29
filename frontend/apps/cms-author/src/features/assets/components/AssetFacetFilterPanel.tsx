@@ -70,7 +70,7 @@ export function FacetFilterInner(
     cn(
       'inline-flex max-w-full min-h-0 items-center gap-1 rounded-md border px-2 py-0.5 text-left text-xs transition-colors',
       active
-        ? 'border-blue-200 bg-blue-50 text-blue-800'
+        ? 'border-foreground/40 bg-accent text-foreground'
         : 'border-slate-200/90 bg-white text-slate-700 hover:bg-slate-50',
     );
 

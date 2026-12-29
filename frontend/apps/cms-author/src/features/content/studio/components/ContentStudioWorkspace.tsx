@@ -219,11 +219,11 @@ function replaceBlockByIdDeep(blocks: readonly StudioBlock[], id: string, next: 
 
 function StudioPaletteExpandRail({ onExpand }: Readonly<{ onExpand: () => void }>) {
   return (
-    <div className="flex min-h-0 flex-row items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm xl:h-full xl:min-h-[12rem] xl:flex-col xl:justify-start xl:px-0 xl:py-3">
-      <span className="text-sm font-semibold text-slate-900 [word-break:keep-all] xl:sr-only">컴포넌트</span>
+    <div className="flex min-h-0 flex-row items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2  xl:h-full xl:min-h-[12rem] xl:flex-col xl:justify-start xl:px-0 xl:py-3">
+      <span className="text-sm font-semibold text-foreground [word-break:keep-all] xl:sr-only">컴포넌트</span>
       <button
         type="button"
-        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100"
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-muted"
         title="컴포넌트 패널 펼치기"
         aria-label="컴포넌트 패널 펼치기"
         onClick={onExpand}
@@ -252,10 +252,10 @@ function StudioDragOverlayPreview({
       return null;
     }
     return (
-      <div className="pointer-events-none flex max-w-[18rem] cursor-grabbing select-none items-start gap-2 rounded-xl border-2 border-blue-500 bg-white px-3 py-2.5 shadow-2xl ring-2 ring-blue-300/50">
+      <div className="pointer-events-none flex max-w-[18rem] cursor-grabbing select-none items-start gap-2 rounded-lg border border-foreground bg-card px-3 py-2.5 shadow-lg">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-slate-900">{def.label}</p>
-          <p className="mt-0.5 truncate text-xs text-slate-500" title={def.description}>{def.description}</p>
+          <p className="text-sm font-semibold text-foreground">{def.label}</p>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground" title={def.description}>{def.description}</p>
         </div>
       </div>
     );
@@ -272,9 +272,9 @@ function StudioDragOverlayPreview({
       return null;
     }
     return (
-      <div className="pointer-events-none max-w-[min(20rem,90vw)] cursor-grabbing select-none rounded-lg border-2 border-blue-400 bg-white px-3 py-2 shadow-2xl ring-2 ring-blue-200/60">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{def.label}</p>
-        <p className="mt-1 text-xs text-slate-600">캔버스에서 순서 변경</p>
+      <div className="pointer-events-none max-w-[min(20rem,90vw)] cursor-grabbing select-none rounded-lg border border-foreground bg-card px-3 py-2 shadow-lg">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{def.label}</p>
+        <p className="mt-1 text-xs text-muted-foreground">캔버스에서 순서 변경</p>
       </div>
     );
   }
@@ -651,7 +651,7 @@ export function ContentStudioWorkspace({
         onDragEnd={handleDragEnd}
       >
         {canvasFullscreen ? (
-          <div className="fixed inset-0 z-50 flex flex-col bg-slate-50 p-4">
+          <div className="fixed inset-0 z-50 flex flex-col bg-muted p-4">
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div
                 className={cn(

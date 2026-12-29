@@ -42,7 +42,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                         title={c.file.name}
                         className={`flex shrink-0 items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition ${
                           active
-                            ? 'border-blue-200 bg-blue-50 text-blue-700'
+                            ? 'border-foreground/40 bg-accent text-foreground'
                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                         }`}
                         onClick={() => setActiveCandidateKey(key)}
@@ -50,7 +50,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                       >
                         <span className="max-w-[12rem] truncate" title={c.file.name}>{c.file.name}</span>
                         {hasAlt ? null : (
-                          <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
+                          <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
                             alt 필수
                           </span>
                         )}
@@ -179,7 +179,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                     </label>
 
                     {schemaLoadErrorForActive ? (
-                      <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
+                      <div className="mt-3 rounded-lg border border-border bg-muted px-3 py-2 text-xs text-foreground">
                         스키마 기반 메타데이터를 불러오지 못했습니다. ({schemaLoadErrorForActive})
                       </div>
                     ) : null}

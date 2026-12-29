@@ -75,7 +75,7 @@ export function GroupsSection(
                         type="button"
                         className={cn(
                           'block w-full truncate text-left',
-                          active ? 'text-blue-700' : 'text-slate-700',
+                          active ? 'text-foreground' : 'text-slate-700',
                         )}
                         onClick={() => props.onSelectGroup(g.id)}
                         title={g.groupKey}
@@ -167,14 +167,14 @@ export function GroupsSection(
           return (
             <tr
               key={g.id}
-              className={cn('border-t', active && 'bg-blue-50/50')}
+              className={cn('border-t', active && 'bg-accent')}
             >
               <td className="px-3 py-2 font-mono text-xs">
                 <button
                   type="button"
                   className={cn(
                     'block w-full truncate text-left',
-                    active ? 'text-blue-700' : 'text-slate-700',
+                    active ? 'text-foreground' : 'text-slate-700',
                   )}
                   onClick={() => props.onSelectGroup(g.id)}
                   title={g.groupKey}

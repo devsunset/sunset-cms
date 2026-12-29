@@ -38,7 +38,7 @@ function ReadBadgeCell(ctx: Readonly<SystemCellContext<NotificationInboxRow, unk
   return read ? (
     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{label}</span>
   ) : (
-    <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-700">{label}</span>
+    <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-foreground">{label}</span>
   );
 }
 

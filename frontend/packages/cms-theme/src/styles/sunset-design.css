@@ -4,53 +4,54 @@
  * 화면 코드는 이 변수와 Tailwind 팔레트 매핑(tailwind.config)만 사용하고 색상을 하드코딩하지 않는다.
  */
 :root {
-  --background: 38 38% 94%;
-  --foreground: 222 38% 13%;
-  --card: 40 55% 98.5%;
-  --card-foreground: 222 38% 13%;
-  --popover: 40 55% 98.5%;
-  --popover-foreground: 222 38% 13%;
-  --primary: 24 82% 44%;
-  --primary-foreground: 40 60% 97%;
-  --secondary: 36 30% 90%;
-  --secondary-foreground: 222 32% 20%;
-  --muted: 36 28% 91%;
-  --muted-foreground: 28 12% 40%;
-  --accent: 32 62% 90%;
-  --accent-foreground: 24 70% 30%;
-  --destructive: 4 68% 46%;
-  --destructive-foreground: 40 60% 97%;
-  --border: 34 24% 84%;
-  --input: 34 22% 78%;
-  --ring: 28 88% 50%;
+  --background: 0 0% 98%;
+  --foreground: 240 6% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 6% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 6% 10%;
+  /* primary는 잉크. 선셋 앰버(--sunset-amber)는 로고·활성 인디케이터·차트 강조 1곳만 쓴다. */
+  --primary: 240 6% 10%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 5% 94%;
+  --secondary-foreground: 240 6% 16%;
+  --muted: 240 5% 95%;
+  --muted-foreground: 240 4% 42%;
+  --accent: 240 5% 93%;
+  --accent-foreground: 240 6% 14%;
+  --destructive: 4 58% 44%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 240 6% 89%;
+  --input: 240 6% 83%;
+  --ring: 240 5% 46%;
   --radius: 0.5rem;
-  --sunset-ink: 222 42% 11%;
-  --sunset-ink-2: 220 36% 16%;
+  --sunset-ink: 240 6% 10%;
+  --sunset-ink-2: 240 5% 16%;
   --sunset-amber: 32 92% 50%;
-  --sunset-coral: 14 82% 55%;
-  --sunset-paper: 38 38% 94%;
-  --sunset-shadow: 28 30% 20%;
+  --sunset-coral: 16 62% 50%;
+  --sunset-paper: 36 24% 95%;
+  --sunset-shadow: 240 6% 12%;
 }
 .dark {
-  --background: 224 40% 7%;
-  --foreground: 38 32% 92%;
-  --card: 222 36% 11%;
-  --card-foreground: 38 32% 92%;
-  --popover: 222 36% 12%;
-  --popover-foreground: 38 32% 92%;
-  --primary: 28 90% 55%;
-  --primary-foreground: 224 42% 9%;
-  --secondary: 220 30% 17%;
-  --secondary-foreground: 38 28% 88%;
-  --muted: 220 28% 16%;
-  --muted-foreground: 34 16% 68%;
-  --accent: 26 42% 20%;
-  --accent-foreground: 34 80% 78%;
-  --destructive: 4 62% 52%;
-  --destructive-foreground: 40 60% 97%;
-  --border: 220 26% 22%;
-  --input: 220 24% 28%;
-  --ring: 32 92% 55%;
+  --background: 240 6% 7%;
+  --foreground: 240 5% 92%;
+  --card: 240 5% 11%;
+  --card-foreground: 240 5% 92%;
+  --popover: 240 5% 12%;
+  --popover-foreground: 240 5% 92%;
+  --primary: 240 5% 92%;
+  --primary-foreground: 240 6% 10%;
+  --secondary: 240 5% 17%;
+  --secondary-foreground: 240 5% 88%;
+  --muted: 240 5% 16%;
+  --muted-foreground: 240 4% 66%;
+  --accent: 240 5% 20%;
+  --accent-foreground: 240 5% 90%;
+  --destructive: 4 58% 54%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 240 5% 21%;
+  --input: 240 5% 27%;
+  --ring: 240 4% 62%;
   --radius: 0.5rem;
   --sunset-ink: 224 44% 6%;
   --sunset-ink-2: 222 36% 12%;
@@ -93,12 +94,81 @@ h3 {
   letter-spacing: -0.022em;
 }
 ::selection {
-  background: hsl(var(--sunset-amber) / 0.35);
+  background: hsl(var(--foreground) / 0.16);
 }
 /* 키보드 포커스가 어디에 있는지 항상 보이게 한다(마우스 클릭에는 표시하지 않음). */
 :focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
+}
+/**
+ * 관리자(cms-author) 전용 토큰.
+ * 공개 사이트(cms-publish)는 이 변수를 쓰지 않으므로 공개 화면에 영향이 없다.
+ * 구조: 아이콘 레일(잉크) + 메뉴 패널(표면) + 작업 영역(뉴트럴).
+ * 앰버는 활성 인디케이터 한 곳만 쓴다. 스킨은 data-skin 속성으로 바꾼다.
+ */
+:root {
+  --admin-rail: 220 13% 9%;
+  --admin-rail-foreground: 210 8% 72%;
+  --admin-panel: 0 0% 100%;
+  --admin-sidebar: 220 13% 9%;
+  --admin-sidebar-2: 220 12% 14%;
+  --admin-sidebar-foreground: 210 10% 86%;
+  --admin-sidebar-muted: 210 7% 60%;
+  --admin-indicator: 36 92% 50%;
+  --admin-workspace: 210 29% 97%;
+  --admin-surface: 0 0% 100%;
+  --admin-border: 210 14% 85%;
+  --admin-ink: 213 13% 14%;
+  --admin-link: 212 92% 45%;
+}
+.dark {
+  /* 기본 스킨: 절제된 다크 배경 + 얇은 보더 + 파란 링크/포커스 */
+  --admin-rail: 222 47% 3%;
+  --admin-rail-foreground: 212 9% 58%;
+  --admin-panel: 215 21% 11%;
+  --admin-sidebar: 222 47% 3%;
+  --admin-sidebar-2: 215 21% 11%;
+  --admin-sidebar-foreground: 210 17% 92%;
+  --admin-sidebar-muted: 212 9% 58%;
+  --admin-indicator: 36 92% 54%;
+  --admin-workspace: 212 29% 7%;
+  --admin-surface: 215 21% 11%;
+  --admin-border: 212 12% 21%;
+  --admin-ink: 210 17% 92%;
+  --admin-link: 212 92% 62%;
+}
+/* 선셋 스킨: 따뜻한 종이 뉴트럴 + 잉크 레일. primary는 여전히 잉크다. */
+[data-skin='sunset'] {
+  --background: 36 28% 95%;
+  --foreground: 28 14% 13%;
+  --card: 40 40% 99%;
+  --card-foreground: 28 14% 13%;
+  --popover: 40 40% 99%;
+  --popover-foreground: 28 14% 13%;
+  --primary: 28 16% 12%;
+  --primary-foreground: 40 40% 97%;
+  --secondary: 36 24% 90%;
+  --secondary-foreground: 28 14% 18%;
+  --muted: 36 22% 91%;
+  --muted-foreground: 30 10% 42%;
+  --accent: 36 30% 89%;
+  --accent-foreground: 28 16% 16%;
+  --border: 34 20% 85%;
+  --input: 34 18% 79%;
+  --ring: 30 12% 44%;
+  --admin-rail: 26 20% 11%;
+  --admin-rail-foreground: 36 22% 80%;
+  --admin-panel: 40 40% 98%;
+  --admin-sidebar: 26 20% 11%;
+  --admin-sidebar-2: 26 18% 15%;
+  --admin-sidebar-foreground: 36 24% 88%;
+  --admin-sidebar-muted: 34 14% 64%;
+  --admin-workspace: 36 28% 94%;
+  --admin-surface: 40 40% 99%;
+  --admin-border: 34 20% 85%;
+  --admin-ink: 28 14% 13%;
+  --admin-link: 212 92% 45%;
 }
 /* 움직임 감소를 선호하는 사용자에게는 전환·펄스를 사실상 끈다. */
 @media (prefers-reduced-motion: reduce) {

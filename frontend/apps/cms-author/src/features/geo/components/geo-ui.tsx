@@ -46,7 +46,7 @@ export function LoadingState({
   return (
     <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-sm text-slate-500">
       <span
-        className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600"
+        className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-foreground"
         aria-hidden
       />
       {label}
@@ -74,14 +74,14 @@ export function ErrorState({
 }: Readonly<{ message: string; onRetry?: () => void }>) {
   return (
     <div
-      className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-6 text-center"
+      className="rounded-lg border border-border bg-muted px-4 py-6 text-center"
       role="alert"
     >
       <p className="text-sm font-medium text-rose-800">{message}</p>
       {onRetry ? (
         <button
           type="button"
-          className="mt-3 inline-flex h-9 items-center justify-center rounded-lg border border-rose-300 bg-white px-4 text-sm font-semibold text-rose-700 hover:bg-rose-100"
+          className="mt-3 inline-flex h-9 items-center justify-center rounded-lg border border-border bg-white px-4 text-sm font-semibold text-rose-700 hover:bg-muted"
           onClick={onRetry}
         >
           다시 시도
@@ -96,13 +96,13 @@ function noticeToneClass(
 ): string {
   switch (tone) {
     case 'success':
-      return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+      return 'border-border bg-muted text-emerald-800';
     case 'warning':
-      return 'border-amber-200 bg-amber-50 text-amber-800';
+      return 'border-border bg-muted text-amber-800';
     case 'error':
-      return 'border-rose-200 bg-rose-50 text-rose-800';
+      return 'border-border bg-muted text-rose-800';
     default:
-      return 'border-blue-200 bg-blue-50 text-blue-800';
+      return 'border-foreground/40 bg-accent text-foreground';
   }
 }
 
@@ -111,9 +111,9 @@ function buttonVariantClass(
 ): string {
   switch (variant) {
     case 'primary':
-      return 'bg-blue-600 text-white hover:bg-blue-700 disabled:bg-blue-300';
+      return 'bg-primary text-white hover:bg-accent disabled:bg-border';
     case 'danger':
-      return 'border border-rose-300 bg-white text-rose-700 hover:bg-rose-50';
+      return 'border border-border bg-white text-rose-700 hover:bg-muted';
     case 'ghost':
       return 'text-slate-600 hover:bg-slate-100';
     default:
@@ -258,7 +258,7 @@ export function GeoDropdown({
                 className={cn(
                   'flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-slate-50',
                   option.value === value
-                    ? 'font-semibold text-blue-700'
+                    ? 'font-semibold text-foreground'
                     : 'text-slate-700',
                 )}
                 onClick={() => {
@@ -303,7 +303,7 @@ export function GeoToggle({
       <span
         className={cn(
           'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors',
-          checked ? 'bg-blue-600' : 'bg-slate-300',
+          checked ? 'bg-primary' : 'bg-slate-300',
         )}
         aria-hidden
       >

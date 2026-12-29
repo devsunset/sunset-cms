@@ -32,7 +32,7 @@ export function ContentTaxonomyOverviewCharts(
     const halfRows =
       visibleTotal > 0
         ? rows
-        : [{ name: '데이터 없음', value: 1, color: '#e2e8f0' }];
+        : [{ name: '데이터 없음', value: 1, color: '#E4E4E7' }];
     return {
       tooltip: {
         trigger: 'item',
@@ -49,7 +49,7 @@ export function ContentTaxonomyOverviewCharts(
       legend: {
         bottom: 2,
         left: 'center',
-        textStyle: { fontSize: 11, color: '#475569' },
+        textStyle: { fontSize: 11, color: '#71717A' },
         data: halfRows.map((r) => r.name),
       },
       graphic: [
@@ -57,7 +57,7 @@ export function ContentTaxonomyOverviewCharts(
           type: 'text',
           left: 'center',
           top: '54%',
-          style: { text: `${visibleTotal}건`, fill: '#0f172a', font: '700 16px sans-serif' },
+          style: { text: `${visibleTotal}건`, fill: '#18181B', font: '600 16px sans-serif' },
         },
       ],
       series: [

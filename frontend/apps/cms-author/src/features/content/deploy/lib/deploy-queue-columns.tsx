@@ -160,8 +160,8 @@ export function buildDeployQueueColumns(
             <button
               type="button"
               className={cn(
-                'max-w-full truncate text-left text-sm font-medium text-blue-700 underline-offset-2',
-                'hover:text-blue-900 hover:underline',
+                'max-w-full truncate text-left text-sm font-medium text-foreground underline-offset-2',
+                'hover:text-foreground hover:underline',
               )}
               onClick={() => onTitle(row.original)}
               title={label || undefined}

@@ -88,20 +88,20 @@ export function SystemFilterPanel({
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-md',
+        'overflow-hidden rounded-lg border border-border bg-card',
         className,
       )}
     >
       {hasTitle ? (
         <div
           className={cn(
-            'flex items-center justify-between gap-3 bg-slate-700 px-3 py-2.5 text-white',
-            panelOpen ? 'rounded-t-xl' : 'rounded-xl',
+            'flex items-center justify-between gap-3 border-b border-border bg-muted px-3.5 py-2 text-foreground',
+            panelOpen ? 'rounded-t-lg' : 'rounded-lg',
           )}
         >
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <IconSearch className="h-4 w-4 shrink-0 text-white/95" aria-hidden />
-            <span className="text-sm font-semibold tracking-tight">{title}</span>
+            <IconSearch className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="text-[13px] font-medium tracking-tight">{title}</span>
             {titleExtra}
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -109,8 +109,8 @@ export function SystemFilterPanel({
             <button
               type="button"
               className={cn(
-                'inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md border border-white/20 bg-white/10 px-2 text-xs font-medium text-white',
-                'transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50',
+                'inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md border border-input bg-card px-2 text-xs font-medium text-foreground',
+                'transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
               )}
               aria-expanded={panelOpen}
               aria-label={panelOpen ? '검색 조건 접기' : '검색 조건 펼치기'}
@@ -133,9 +133,9 @@ export function SystemFilterPanel({
           ref={formRef}
           role="search"
           className={cn(
-            'bg-white p-2.5 md:p-3',
-            !hasTitle && 'rounded-xl',
-            hasTitle && panelOpen && 'rounded-b-xl',
+            'bg-card p-3',
+            !hasTitle && 'rounded-lg',
+            hasTitle && panelOpen && 'rounded-b-lg',
           )}
           onSubmit={(e) => {
             e.preventDefault();

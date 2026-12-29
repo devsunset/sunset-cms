@@ -277,7 +277,7 @@ export function GroupPermissionsModal({
                       <span className="block font-medium text-slate-900">
                         {row.menuLabels ?? row.resourceCode}
                         {SENSITIVE_RESOURCES.has(row.resourceCode) ? (
-                          <span className="ml-1.5 inline-flex items-center rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-medium text-red-700 ring-1 ring-red-600/20">
+                          <span className="ml-1.5 inline-flex items-center rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-red-700 ring-1 ring-red-600/20">
                             민감
                           </span>
                         ) : null}

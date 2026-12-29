@@ -111,7 +111,7 @@ export function FolderTreeDayButton({
       type="button"
       className={`flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-xs ${
         selected
-          ? 'bg-blue-100 text-blue-700'
+          ? 'bg-accent text-foreground'
           : 'text-slate-600 hover:bg-slate-50'
       }`}
       onClick={() => onSelect(day)}

@@ -37,7 +37,7 @@ export function DocumentTypeIcon({
     if (m === 'application/pdf') {
       return (
         <svg className={iconClass} viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="8" y="6" width="28" height="36" rx="2" fill="#E11D48" />
+          <rect x="8" y="6" width="28" height="36" rx="2" fill="#B35547" />
           <path d="M14 16h20M14 22h20M14 28h14" stroke="white" strokeWidth="2" strokeLinecap="round" />
         </svg>
       );
@@ -45,7 +45,7 @@ export function DocumentTypeIcon({
     if (m === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
       return (
         <svg className={iconClass} viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="8" y="6" width="28" height="36" rx="2" fill="#2563EB" />
+          <rect x="8" y="6" width="28" height="36" rx="2" fill="#3F3F46" />
           <path d="M14 14h14M14 20h18M14 26h18M14 32h12" stroke="white" strokeWidth="2" strokeLinecap="round" />
         </svg>
       );
@@ -53,7 +53,7 @@ export function DocumentTypeIcon({
     if (m === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
       return (
         <svg className={iconClass} viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="8" y="6" width="28" height="36" rx="2" fill="#16A34A" />
+          <rect x="8" y="6" width="28" height="36" rx="2" fill="#5C7A61" />
           <rect x="14" y="14" width="18" height="18" rx="1" stroke="white" strokeWidth="2" fill="none" />
           <path d="M22 14v18M14 22h18" stroke="white" strokeWidth="2" />
         </svg>
@@ -62,7 +62,7 @@ export function DocumentTypeIcon({
     if (m === 'application/vnd.openxmlformats-officedocument.presentationml.presentation') {
       return (
         <svg className={iconClass} viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="8" y="6" width="28" height="36" rx="2" fill="#CA8A04" />
+          <rect x="8" y="6" width="28" height="36" rx="2" fill="#B96F0D" />
           <rect x="12" y="16" width="24" height="14" rx="1" stroke="white" strokeWidth="2" fill="none" />
           <circle cx="18" cy="36" r="2" fill="white" />
         </svg>
@@ -71,14 +71,14 @@ export function DocumentTypeIcon({
     if (m === 'text/plain' || m === 'text/csv') {
       return (
         <svg className={iconClass} viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="10" y="8" width="24" height="32" rx="2" fill="#64748B" />
+          <rect x="10" y="8" width="24" height="32" rx="2" fill="#71717A" />
           <path d="M16 16h12M16 22h12M16 28h8" stroke="white" strokeWidth="2" strokeLinecap="round" />
         </svg>
       );
     }
     return (
       <svg className={iconClass} viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <rect x="10" y="8" width="24" height="32" rx="2" fill="#94A3B8" />
+        <rect x="10" y="8" width="24" height="32" rx="2" fill="#A1A1AA" />
         <path d="M16 18h12M16 24h12M16 30h8" stroke="white" strokeWidth="2" strokeLinecap="round" />
       </svg>
     );

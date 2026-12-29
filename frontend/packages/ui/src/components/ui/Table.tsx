@@ -9,7 +9,7 @@ const Table = React.forwardRef<
   <div className="relative w-full overflow-auto">
     <table
       ref={ref}
-      className={cn('w-full min-w-[36rem] caption-bottom text-sm', className)}
+      className={cn('w-full min-w-[36rem] caption-bottom text-[13px] tabular-nums', className)}
       {...props}
     />
   </div>
@@ -43,7 +43,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      'border-border hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors',
+      'border-border hover:bg-muted/60 data-[state=selected]:bg-muted border-b transition-colors',
       className,
     )}
     {...props}
@@ -58,7 +58,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'bg-muted/70 text-foreground/80 h-11 whitespace-nowrap px-4 text-left align-middle text-xs font-bold uppercase tracking-wide [&:has([role=checkbox])]:pr-0',
+      'bg-muted text-muted-foreground h-8 whitespace-nowrap px-3 text-left align-middle text-xs font-medium [&:has([role=checkbox])]:pr-0',
       className,
     )}
     {...props}
@@ -73,7 +73,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      'p-4 align-middle [overflow-wrap:anywhere] [&:has([role=checkbox])]:pr-0 [&_button]:shrink-0 [&_button]:whitespace-nowrap',
+      'px-3 py-1.5 align-middle text-foreground [overflow-wrap:anywhere] [&:has([role=checkbox])]:pr-0 [&_button]:shrink-0 [&_button]:whitespace-nowrap',
       className,
     )}
     {...props}

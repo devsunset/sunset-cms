@@ -9,16 +9,16 @@ import { cn } from '../../lib/utils';
  * `dot`을 켜면 라벨 앞에 상태 색 점이 붙어 목록에서 빠르게 훑을 수 있다.
  */
 const badgeVariants = cva(
-  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold leading-5 shadow-sm',
+  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded border px-1.5 py-px text-[11px] font-medium leading-5',
   {
     variants: {
       variant: {
-        default: 'border-slate-200 bg-slate-100 text-slate-700',
-        primary: 'border-blue-200 bg-blue-50 text-blue-700',
-        success: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-        warning: 'border-amber-200 bg-amber-50 text-amber-800',
-        danger: 'border-red-200 bg-red-50 text-red-700',
-        muted: 'border-slate-200 bg-white text-slate-500',
+        default: 'border-border bg-muted text-foreground',
+        primary: 'border-border bg-muted text-foreground',
+        success: 'border-border bg-muted text-foreground',
+        warning: 'border-border bg-muted text-foreground',
+        danger: 'border-border bg-muted text-foreground',
+        muted: 'border-border bg-card text-muted-foreground',
       },
     },
     defaultVariants: { variant: 'default' },
@@ -29,7 +29,7 @@ const dotVariants = cva('h-1.5 w-1.5 shrink-0 rounded-full', {
   variants: {
     variant: {
       default: 'bg-slate-400',
-      primary: 'bg-blue-500',
+      primary: 'bg-foreground',
       success: 'bg-emerald-500',
       warning: 'bg-amber-500',
       danger: 'bg-red-500',

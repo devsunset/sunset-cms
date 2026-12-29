@@ -56,12 +56,16 @@ function headerFlexJustify(align: CellAlign): string {
 
 function SortGlyph({ sorted }: { readonly sorted: false | 'asc' | 'desc' }) {
   if (sorted === 'asc') {
-    return <span className="text-[10px] leading-none text-white">▲</span>;
+    return <span aria-hidden className="text-[9px] leading-none text-foreground">▲</span>;
   }
   if (sorted === 'desc') {
-    return <span className="text-[10px] leading-none text-white">▼</span>;
+    return <span aria-hidden className="text-[9px] leading-none text-foreground">▼</span>;
   }
-  return <span className="text-[10px] leading-none text-white/70">↕</span>;
+  return (
+    <span aria-hidden className="text-[9px] leading-none text-muted-foreground/50">
+      ↕
+    </span>
+  );
 }
 
 type SystemDataTableProps<TData extends RowData> = Readonly<{
@@ -183,10 +187,10 @@ export function SystemDataTable<TData extends RowData>({
   // 열 너비는 정의된 크기를 그대로 지킨다. 컨테이너보다 넓으면 열을 압축하지 않고
   // 표 최소 너비를 컬럼 합계로 잡아 내부 가로 스크롤로 넘긴다(헤더 겹침·말줄임 방지).
   const totalSize = table.getTotalSize();
-  // Grid header color is aligned with SystemFilterPanel header (bg-slate-700)
+  // 헤더는 회색(muted) 단일 표면. 다크 헤더·앰버 라인·지브라는 쓰지 않는다.
   /** 가로 정렬은 컬럼 `meta.align` · `resolveCellAlign`과 맞춤 */
   const thBase =
-    'overflow-hidden border-b-2 border-b-amber-500/70 bg-slate-800 px-2 py-2.5 text-[11px] font-bold uppercase tracking-wide text-white shadow-sm whitespace-nowrap';
+    'h-8 overflow-hidden border-b border-border bg-muted/70 px-3 text-xs font-medium text-muted-foreground whitespace-nowrap';
   const thPosition = fillHeight ? 'sticky top-0 z-[1]' : 'relative';
   /** max-w-0: 셀 내 truncate/ellipsis가 컬럼 너비를 따르도록 (table-layout 고정과 함께 사용) */
   const leafColumnCount = Math.max(table.getVisibleLeafColumns().length, 1);
@@ -202,7 +206,7 @@ export function SystemDataTable<TData extends RowData>({
     emptyCellState = <ErrorState compact title={error} onRetry={onRetry} />;
   }
   const tdBase =
-    'max-w-0 overflow-hidden border-b border-slate-100 px-2 py-1 align-middle text-xs text-slate-800 whitespace-nowrap [&>*]:max-w-full [&>*]:overflow-hidden [&>*]:text-ellipsis [&_button]:shrink-0 [&_button]:whitespace-nowrap';
+    'max-w-0 overflow-hidden border-b border-border px-3 py-1.5 align-middle text-[13px] leading-snug text-foreground whitespace-nowrap [&>*]:max-w-full [&>*]:overflow-hidden [&>*]:text-ellipsis [&_button]:shrink-0 [&_button]:whitespace-nowrap';
   const hasRows = table.getRowModel().rows.length > 0;
   let bodyState: 'rows' | 'loading' | 'empty' = 'empty';
   if (hasRows) bodyState = 'rows';
@@ -211,7 +215,7 @@ export function SystemDataTable<TData extends RowData>({
   return (
     <div
       className={cn(
-        'relative rounded-2xl border border-slate-200/90 bg-white shadow',
+        'relative rounded-lg border border-border bg-card',
         fillHeight
           ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
           : 'overflow-hidden',
@@ -220,13 +224,13 @@ export function SystemDataTable<TData extends RowData>({
     >
       {scrollHint.canLeft ? (
         <div
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-slate-900/15 to-transparent"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-foreground/10 to-transparent"
           aria-hidden
         />
       ) : null}
       {scrollHint.canRight ? (
         <div
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-slate-900/20 to-transparent"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-foreground/10 to-transparent"
           aria-hidden
         />
       ) : null}
@@ -295,7 +299,7 @@ export function SystemDataTable<TData extends RowData>({
                                 type="button"
                                 title={sortTitle}
                                 className={cn(
-                                  'inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-sm text-white transition-colors hover:text-white/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70',
+                                  'inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
                                   hText,
                                   hJustify,
                                 )}
@@ -310,7 +314,7 @@ export function SystemDataTable<TData extends RowData>({
                             ) : (
                               <span
                                 className={cn(
-                                  'inline-flex max-w-full whitespace-nowrap text-white',
+                                  'inline-flex max-w-full whitespace-nowrap',
                                   hText,
                                   hJustify,
                                 )}
@@ -331,8 +335,8 @@ export function SystemDataTable<TData extends RowData>({
                               onTouchStart={header.getResizeHandler()}
                               className={cn(
                                 'absolute right-0 top-0 z-10 h-full w-1 cursor-col-resize touch-none select-none',
-                                'border-0 bg-transparent p-0 hover:bg-white/35',
-                                header.column.getIsResizing() && 'bg-white/45',
+                                'border-0 bg-transparent p-0 hover:bg-foreground/20',
+                                header.column.getIsResizing() && 'bg-foreground/30',
                               )}
                             />
                           ) : null}
@@ -346,12 +350,11 @@ export function SystemDataTable<TData extends RowData>({
           </thead>
           <tbody>
             {bodyState === 'rows'
-              ? table.getRowModel().rows.map((row, i) => (
+              ? table.getRowModel().rows.map((row) => (
                   <tr
                     key={row.id}
                     className={cn(
-                      'transition-colors hover:bg-amber-50/60',
-                      i % 2 === 0 ? 'bg-white' : 'bg-slate-50/80',
+                      'bg-card transition-colors hover:bg-muted/50',
                     )}
                   >
                     {row.getVisibleCells().map((cell) => {
@@ -445,7 +448,7 @@ export function SystemDataTable<TData extends RowData>({
         >
           <span
             className={cn(
-              'max-w-full whitespace-nowrap rounded-full bg-slate-900/75 px-2 py-0.5 text-[10px] font-medium text-white',
+              'max-w-full whitespace-nowrap rounded-full bg-foreground/80 px-2 py-0.5 text-[10px] font-medium text-white',
               !scrollHint.canRight && 'invisible',
             )}
           >

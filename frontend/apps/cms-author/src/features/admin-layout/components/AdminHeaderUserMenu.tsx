@@ -62,25 +62,25 @@ export function AdminHeaderUserMenu({ userLabel }: AdminHeaderUserMenuProps) {
     <div className="relative" ref={wrapRef}>
       <button
         type="button"
-        className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-left transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 sm:px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+        className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2 py-1 text-left transition-colors hover:bg-accent sm:px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         aria-label={`${label} 계정 메뉴`}
         aria-expanded={open}
         aria-haspopup="menu"
         id="admin-header-user-trigger"
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[11px] font-semibold text-white">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-medium text-primary-foreground">
           {initials}
         </span>
-        <span className="hidden max-w-[160px] truncate text-sm font-medium text-slate-800 dark:text-slate-100 sm:inline" title={label}>{label}</span>
+        <span className="hidden max-w-[160px] truncate text-[13px] font-medium text-foreground sm:inline" title={label}>{label}</span>
         <IconChevronDown
-          className={cn('h-4 w-4 shrink-0 text-slate-500 transition-transform', open ? 'rotate-180' : 'rotate-0')}
+          className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', open ? 'rotate-180' : 'rotate-0')}
           aria-hidden
         />
       </button>
       {open ? (
         <div
-          className="absolute right-0 top-[calc(100%+0.25rem)] z-50 min-w-[11rem] rounded-lg border border-slate-200 bg-white py-1 shadow-lg ring-1 ring-black/5"
+          className="absolute right-0 top-[calc(100%+0.25rem)] z-50 min-w-[11rem] rounded-md border border-border bg-popover p-1 shadow-md"
           role="menu"
           aria-labelledby="admin-header-user-trigger"
         >
@@ -91,7 +91,7 @@ export function AdminHeaderUserMenu({ userLabel }: AdminHeaderUserMenuProps) {
             onClick={() => setOpen(false)}
           >
             <svg
-              className="h-4 w-4 shrink-0 text-slate-500"
+              className="h-4 w-4 shrink-0 text-muted-foreground"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -106,11 +106,11 @@ export function AdminHeaderUserMenu({ userLabel }: AdminHeaderUserMenuProps) {
           <button
             type="button"
             role="menuitem"
-            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-800 hover:bg-slate-50"
+            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[13px] text-foreground hover:bg-accent"
             onClick={handleLogout}
           >
             <svg
-              className="h-4 w-4 shrink-0 text-slate-500"
+              className="h-4 w-4 shrink-0 text-muted-foreground"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"

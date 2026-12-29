@@ -30,24 +30,24 @@ const INITIAL: ContentUsageStatsFilterState = {
 };
 
 const REFERRER_COLORS = [
-  '#2563eb',
-  '#7c3aed',
-  '#0ea5e9',
-  '#14b8a6',
-  '#22c55e',
-  '#f59e0b',
+  '#18181B',
+  '#3F3F46',
+  '#71717A',
+  '#A1A1AA',
+  '#5C7A61',
+  '#D97706',
   '#f97316',
 ];
 const DEVICE_COLORS = [
-  '#8b5cf6',
+  '#A1A1AA',
   '#ec4899',
   '#f97316',
-  '#14b8a6',
-  '#3b82f6',
+  '#A1A1AA',
+  '#18181B',
   '#84cc16',
-  '#ef4444',
+  '#B35547',
 ];
-const MOBILE_COLORS = ['#06b6d4', '#4f46e5', '#94a3b8'];
+const MOBILE_COLORS = ['#06b6d4', '#4f46e5', '#A1A1AA'];
 const CHART_LABEL_MAX = 18;
 
 function buildNoDataChartOption(message: string): EChartsOption {
@@ -62,7 +62,7 @@ function buildNoDataChartOption(message: string): EChartsOption {
         top: 'middle',
         style: {
           text: message,
-          fill: '#64748b',
+          fill: '#71717A',
           fontSize: 13,
           fontWeight: 500,
         },
@@ -98,8 +98,8 @@ export function ContentUsageStatsPage() {
           type: 'line',
           smooth: true,
           data: data?.viewsDaily.map((row) => row.count) ?? [],
-          lineStyle: { color: '#7c3aed', width: 2 },
-          itemStyle: { color: '#7c3aed' },
+          lineStyle: { color: '#3F3F46', width: 2 },
+          itemStyle: { color: '#3F3F46' },
         },
       ],
     };
@@ -244,7 +244,7 @@ export function ContentUsageStatsPage() {
           type: 'bar',
           data: rows.map((row) => row.value),
           barWidth: 16,
-          itemStyle: { color: '#2563eb', borderRadius: [0, 6, 6, 0] },
+          itemStyle: { color: '#18181B', borderRadius: [0, 6, 6, 0] },
           label: { show: true, position: 'right', formatter: '{c}건' },
         },
       ],
@@ -272,7 +272,7 @@ export function ContentUsageStatsPage() {
           type: 'bar',
           data: rows.map((row) => row.value),
           barWidth: 22,
-          itemStyle: { color: '#7c3aed', borderRadius: [6, 6, 0, 0] },
+          itemStyle: { color: '#3F3F46', borderRadius: [6, 6, 0, 0] },
           label: { show: true, position: 'top', formatter: '{c}건' },
         },
       ],
@@ -300,7 +300,7 @@ export function ContentUsageStatsPage() {
           type: 'bar',
           data: rows.map((row) => row.value),
           barWidth: 14,
-          itemStyle: { color: '#0ea5e9', borderRadius: [0, 6, 6, 0] },
+          itemStyle: { color: '#71717A', borderRadius: [0, 6, 6, 0] },
           label: { show: true, position: 'right', formatter: '{c}건' },
         },
       ],
@@ -369,7 +369,7 @@ export function ContentUsageStatsPage() {
             </div>
           ))}
         </div>
-        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow">
+        <div className="overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow">
           <TableSkeleton rows={6} columns={5} />
         </div>
       </div>
@@ -378,7 +378,7 @@ export function ContentUsageStatsPage() {
 
   if (query.error && data == null) {
     return (
-      <div className="rounded-2xl border border-slate-200/90 bg-white shadow-sm">
+      <div className="rounded-lg border border-slate-200/90 bg-white shadow-sm">
         <ErrorState
           title="콘텐츠 이용 통계를 불러오지 못했습니다."
           description="기간 조건을 확인한 뒤 다시 시도해 주세요."

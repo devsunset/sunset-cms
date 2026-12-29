@@ -125,6 +125,7 @@ Gradle Wrapper는 8.12 (`backend/gradle/wrapper/gradle-wrapper.properties`).
 | TanStack React Query / Table | ^5.109.0 / ^9.3.8 | MIT |
 | Zustand, react-hook-form, @hookform/resolvers, Zod | ^5.1.1, ^7.94.0, package.json 기준, ^4.6.7 | MIT |
 | ECharts (+zrender) | ^6.1.0 | Apache-2.0 (zrender BSD-3-Clause) |
+| 관리자 그리드·차트 라이브러리 결정 (2026-12-29) | 그리드 TanStack React Table 9.3.8(MIT), 차트 ECharts 6.1.0(Apache-2.0, zrender 6.1.0 BSD-3-Clause) | 새 라이브러리를 추가하지 않고 기존 MIT/Apache-2.0 라이브러리를 유지한다. 버전·라이선스는 `frontend/package-lock.json` 잠금 항목으로 확인했다. 재배포 시 두 라이브러리의 저작권·라이선스 고지 동봉이 필요하다 |
 | date-fns, react-day-picker | ^4.4.0, ^10.0.3 | MIT |
 | @dnd-kit/*, @atlaskit/pragmatic-drag-and-drop, @floating-ui/react | 6.3.1 등 | MIT / Apache-2.0(Atlassian) |
 | Radix UI, class-variance-authority, clsx, tailwind-merge | packages/ui | MIT / Apache-2.0(CVA) |

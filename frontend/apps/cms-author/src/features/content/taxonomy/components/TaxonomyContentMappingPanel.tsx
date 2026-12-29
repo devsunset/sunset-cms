@@ -387,7 +387,7 @@ function PickerResultsList(props: Readonly<{
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-slate-900" title={it.title}>{it.title}</p>
                 <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
-                  <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 ring-1 ring-blue-200">
+                  <span className="inline-flex items-center rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-foreground ring-1 ring-foreground/30">
                     발행상태: {serviceStatusLabelOf(it.serviceStatus)}
                   </span>
                   <span
@@ -469,7 +469,7 @@ function LinkedContentsSection(props: Readonly<{
 }>) {
   const p = props;
   return (
-    <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3">
+    <div className="rounded-lg border border-foreground/40 bg-accent p-3">
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-sm font-semibold text-slate-800">[연결된 콘텐츠]</p>
@@ -497,7 +497,7 @@ function LinkedContentsSection(props: Readonly<{
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-slate-900" title={it.title}>{it.title}</p>
                   <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500">
-                    <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 ring-1 ring-blue-200">
+                    <span className="inline-flex items-center rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-foreground ring-1 ring-foreground/30">
                       발행상태: {serviceStatusLabelOf(it.serviceStatus)}
                     </span>
                     <span
@@ -826,7 +826,7 @@ export function TaxonomyContentMappingPanel(props: TaxonomyContentMappingPanelPr
   };
 
   return (
-    <Card className="h-full min-h-[28rem] border-blue-200 bg-blue-50/60 shadow-sm">
+    <Card className="h-full min-h-[28rem] border-foreground/40 bg-accent shadow-sm">
       <CardContent className="space-y-4 p-4">
         <div>
           <p className="text-sm font-semibold text-slate-800">콘텐츠 맵핑</p>
@@ -871,7 +871,7 @@ export function TaxonomyContentMappingPanel(props: TaxonomyContentMappingPanelPr
         </div>
 
         {pickerPanelCollapsed ? null : (
-          <div className="rounded-lg border border-blue-200 bg-white p-3">
+          <div className="rounded-lg border border-foreground/40 bg-white p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">콘텐츠 검색 (맵핑 후보)</p>
               <Button

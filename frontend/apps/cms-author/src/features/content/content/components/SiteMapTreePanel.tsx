@@ -108,7 +108,7 @@ export function SiteMapTreeRow({
     <div
       className={[
         'flex min-h-9 flex-wrap items-center gap-1.5 px-2 py-0.5 text-xs transition',
-        isSelected ? 'bg-blue-50/60' : 'bg-white hover:bg-slate-50/80',
+        isSelected ? 'bg-accent' : 'bg-white hover:bg-slate-50/80',
       ].join(' ')}
     >
       <div
@@ -189,7 +189,7 @@ export function SiteMapTreeRow({
               className={[
                 'mt-0.5 inline-flex min-w-0 max-w-full items-center rounded-lg px-1.5 py-0.5 text-[10px] font-medium leading-snug ring-1',
                 isSelected
-                  ? 'bg-blue-100 text-blue-800 ring-blue-600/20'
+                  ? 'bg-accent text-foreground ring-foreground/30'
                   : 'bg-slate-100 text-slate-600 ring-slate-500/15',
               ].join(' ')}
               title={displayPath}

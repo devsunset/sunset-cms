@@ -28,15 +28,15 @@ function fmtIso(s: string | null | undefined): string {
 function statusClass(status: string): string {
   switch (status) {
     case 'ACTIVE':
-      return 'bg-emerald-100 text-emerald-900 ring-1 ring-emerald-600/15';
+      return 'bg-muted text-foreground ring-1 ring-emerald-600/15';
     case 'DORMANT':
       return 'bg-slate-100 text-slate-800 ring-1 ring-slate-500/15';
     case 'SUSPENDED':
-      return 'bg-amber-100 text-amber-900 ring-1 ring-amber-600/15';
+      return 'bg-muted text-foreground ring-1 ring-amber-600/15';
     case 'WITHDRAWN':
-      return 'bg-red-100 text-red-900 ring-1 ring-red-600/15';
+      return 'bg-muted text-foreground ring-1 ring-red-600/15';
     case 'LOCKED':
-      return 'bg-rose-200 text-rose-950 ring-1 ring-rose-700/25';
+      return 'bg-rose-200 text-foreground ring-1 ring-rose-700/25';
     default:
       return 'bg-slate-100 text-slate-700 ring-1 ring-slate-500/15';
   }
@@ -55,7 +55,7 @@ function UserCellUsername(
   return (
     <Link
       href={`/admin/system/users/${encodeURIComponent(row.userId)}`}
-      className="font-medium text-blue-700 underline decoration-blue-600 underline-offset-2 hover:text-blue-900"
+      className="font-medium text-blue-500 hover:text-blue-400 hover:underline hover:underline-offset-2"
     >
       {row.userId}
     </Link>

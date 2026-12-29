@@ -258,14 +258,14 @@ export function DatetimeLocalField({
                 caption_label: 'text-sm font-semibold text-slate-900',
                 dropdowns: 'flex items-center justify-center gap-1.5',
                 months_dropdown:
-                  'h-8 rounded-md border border-slate-200 bg-white px-2 text-[13px] text-slate-900 shadow-sm hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                  'h-8 rounded-md border border-slate-200 bg-white px-2 text-[13px] text-slate-900 shadow-sm hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-foreground/30',
                 years_dropdown:
-                  'h-8 rounded-md border border-slate-200 bg-white px-2 text-[13px] text-slate-900 shadow-sm hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                  'h-8 rounded-md border border-slate-200 bg-white px-2 text-[13px] text-slate-900 shadow-sm hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-foreground/30',
                 nav: 'absolute inset-x-0 top-0 flex items-center justify-between px-1',
                 button_previous:
-                  'inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                  'inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-foreground/30',
                 button_next:
-                  'inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                  'inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-foreground/30',
                 month_grid: 'w-full border-collapse',
                 weekdays: 'flex w-full',
                 weekday:
@@ -273,7 +273,7 @@ export function DatetimeLocalField({
                 week: 'mt-1 flex w-full',
                 day: 'relative w-9 p-0 text-center',
                 day_button:
-                  'h-9 w-9 rounded-md text-[13px] text-slate-900 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/30',
+                  'h-9 w-9 rounded-md text-[13px] text-slate-900 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-foreground/30',
                 selected:
                   'bg-primary text-primary-foreground hover:brightness-110',
                 today: 'font-semibold text-primary',
@@ -399,7 +399,7 @@ export function DatetimeLocalField({
           ) : null}
           <button
             type="button"
-            className="pointer-events-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/55"
+            className="pointer-events-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border"
             aria-label={`${label} 달력 열기`}
             onMouseDown={(e) => {
               e.preventDefault();

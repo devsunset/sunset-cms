@@ -58,7 +58,7 @@ function DotRingSpinner({ className }: Readonly<{ className?: string }>) {
           cx={d.x}
           cy={d.y}
           r={d.r}
-          fill="#0EA5E9"
+          fill="currentColor"
         />
       ))}
     </svg>
@@ -129,18 +129,18 @@ export function GlobalFetchLoading() {
     >
       {visible ? (
         <div
-          className="flex min-h-full w-full items-center justify-center bg-slate-900/25 p-4"
+          className="flex min-h-full w-full items-center justify-center bg-black/20 p-4"
           aria-label="로딩 중"
         >
           <div className="pointer-events-none flex flex-col items-center gap-3 bg-transparent">
             <DotRingSpinner
               className={cn(
-                'h-14 w-14 shrink-0',
+                'h-14 w-14 shrink-0 text-foreground',
                 'motion-reduce:animate-none',
                 'animate-[spin_0.9s_linear_infinite]',
               )}
             />
-            <p className="text-center text-sm font-medium text-sky-500 drop-shadow-md">처리 중…</p>
+            <p className="text-center text-sm font-medium text-foreground drop-shadow-md">처리 중…</p>
           </div>
         </div>
       ) : null}

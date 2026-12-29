@@ -160,6 +160,11 @@ export function useEditContentStudioState({
   const openPreview = useCallback(() => {
     layoutToolbarRef.current?.openPreview();
   }, []);
+  const onSaveFromHeader = useCallback(() => {
+    document
+      .querySelector<HTMLFormElement>('form[data-content-form]')
+      ?.requestSubmit();
+  }, []);
 
   useContentStudioHeaderActions({
     content,
@@ -173,6 +178,8 @@ export function useEditContentStudioState({
     openProperties,
     openPreview,
     setHeaderActions,
+    onSave: onSaveFromHeader,
+    saveBlocked: isSaveBlockedByDeployApproval,
     deployInProgress: deployApprovalPolicy.publishInProgress,
     cancelInProgress: deployApprovalPolicy.cancelInProgress,
     deployApprovalPills:
@@ -288,8 +295,8 @@ export function useEditContentStudioState({
       };
     }
     setHeadingOverride({
-      label: '콘텐츠 제작',
-      description: content.title?.trim() ? content.title : '제목 없음',
+      label: content.title?.trim() ? content.title : '제목 없음',
+      description: '콘텐츠 제작',
     });
     return () => {
       setHeadingOverride(null);

@@ -22,7 +22,6 @@ import { MetadataJsonDiff } from '@/features/content/diff/components/MetadataJso
 import { DatetimeLocalField } from '@/shared/components/DatetimeLocalPopoverField';
 
 import { AdminHeaderUserMenu } from './AdminHeaderUserMenu';
-import { ShortcutHelpDialog } from './ShortcutHelpDialog';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
 import { render, screen } from '@testing-library/react';
@@ -43,18 +42,6 @@ describe('layout & misc components', () => {
       screen.getByRole('button', { name: /라이트 모드로 전환/ }),
     );
     expect(document.documentElement.classList.contains('dark')).toBe(false);
-  });
-
-  it('단축키 안내 열기/닫기', async () => {
-    const onClose = vi.fn();
-    render(<ShortcutHelpDialog open onClose={onClose} />);
-    expect(await screen.findByText('키보드 단축키')).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole('button', { name: '단축키 안내 닫기' }),
-    );
-    expect(onClose).toHaveBeenCalledTimes(1);
-    await userEvent.keyboard('{Escape}');
-    expect(onClose).toHaveBeenCalledTimes(2);
   });
 
   it('사용자 메뉴 열기/닫기', async () => {

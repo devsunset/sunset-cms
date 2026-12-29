@@ -20,14 +20,17 @@ export async function ContentDetailPage({
     return (
       <div className="py-12 text-center">
         {error && (
-          <p className="mb-4 rounded-md bg-destructive/10 py-2 text-sm text-destructive">
+          <p className="border-destructive bg-destructive/5 text-destructive mb-4 border-l-2 px-3 py-2 text-left text-sm">
             {error}
           </p>
         )}
-        <p className="mb-4 text-lg text-muted-foreground">
+        <p className="text-muted-foreground mb-4 text-lg">
           {error ? undefined : '콘텐츠를 찾을 수 없습니다.'}
         </p>
-        <Link href={withPublicPathSuffix('/contents')} className="text-primary hover:underline">
+        <Link
+          href={withPublicPathSuffix('/contents')}
+          className="text-primary hover:underline"
+        >
           목록으로 돌아가기
         </Link>
       </div>
@@ -37,13 +40,17 @@ export async function ContentDetailPage({
   // 전체 목록 기준 이전(더 오래된)·다음(더 최근) 글.
   const { contents: siblings } = await getPublishedContents(0, 50);
   const index = siblings.findIndex(
-    (item) => item.id === content.id || (item.slug != null && item.slug === content.slug),
+    (item) =>
+      item.id === content.id ||
+      (item.slug != null && item.slug === content.slug),
   );
   const toNeighbor = (item: (typeof siblings)[number] | undefined) =>
     item?.slug
       ? {
           title: item.title,
-          href: withPublicPathSuffix(`/contents/${encodeURIComponent(item.slug)}`),
+          href: withPublicPathSuffix(
+            `/contents/${encodeURIComponent(item.slug)}`,
+          ),
         }
       : null;
   const next = index >= 0 ? toNeighbor(siblings[index - 1]) : null;
@@ -59,17 +66,24 @@ export async function ContentDetailPage({
         createdAt={content.publishedAt ?? content.createdAt}
         metadata={content.metadata}
         beforeCard={
-          <nav aria-label="현재 위치" className="mb-4 flex items-center gap-1.5 text-sm">
+          <nav
+            aria-label="현재 위치"
+            className="mb-4 flex items-center gap-1.5 text-sm"
+          >
             <Link
               href={withPublicPathSuffix('/contents')}
-              className="inline-flex min-h-11 shrink-0 items-center text-primary hover:underline"
+              className="text-primary inline-flex min-h-11 shrink-0 items-center font-medium underline-offset-4 hover:underline"
             >
-              &larr; 전체 콘텐츠
+              전체 콘텐츠
             </Link>
             <span aria-hidden="true" className="text-muted-foreground">
               /
             </span>
-            <span aria-current="page" className="min-w-0 truncate font-medium" title={content.title}>
+            <span
+              aria-current="page"
+              className="text-muted-foreground min-w-0 truncate"
+              title={content.title}
+            >
               {content.title}
             </span>
           </nav>

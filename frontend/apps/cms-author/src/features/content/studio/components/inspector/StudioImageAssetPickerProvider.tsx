@@ -56,12 +56,12 @@ function AssetPickCard({
   return (
     <button
       type="button"
-      className="w-full rounded-lg border border-slate-200 bg-white p-2 text-left shadow-sm transition hover:border-blue-300 hover:shadow-md"
+      className="w-full rounded-lg border border-border bg-card p-2 text-left  transition hover:border-muted-foreground/50 hover:"
       onClick={() => {
         onPick(asset.id);
       }}
     >
-      <div className="relative overflow-hidden rounded-md bg-slate-50">
+      <div className="relative overflow-hidden rounded-md bg-muted">
         {previewTier === 'rendition' || previewTier === 'original' ? (
           // eslint-disable-next-line @next/next/no-img-element -- 세션 프록시 URL, next/image 도메인 설정 불필요
           <img
@@ -82,14 +82,14 @@ function AssetPickCard({
             }}
           />
         ) : (
-          <div className="flex h-28 items-center justify-center text-xs text-slate-500">미리보기 없음</div>
+          <div className="flex h-28 items-center justify-center text-xs text-muted-foreground">미리보기 없음</div>
         )}
       </div>
-      <p className="mt-2 truncate text-xs font-medium text-slate-900" title={title}>
+      <p className="mt-2 truncate text-xs font-medium text-foreground" title={title}>
         {title}
       </p>
       <p
-        className="truncate text-[11px] text-slate-500"
+        className="truncate text-[11px] text-muted-foreground"
         title={`ID ${asset.id} · ${formatBytes(asset.fileSize)}`}
       >
         ID {asset.id} · {formatBytes(asset.fileSize)}
@@ -197,11 +197,11 @@ function StudioImageAssetPickerModal({
 
   let mainBody: ReactNode;
   if (loading) {
-    mainBody = <p className="py-12 text-center text-sm text-slate-500">불러오는 중…</p>;
+    mainBody = <p className="py-12 text-center text-sm text-muted-foreground">불러오는 중…</p>;
   } else if (loadError != null) {
     mainBody = <p className="py-12 text-center text-sm text-red-600">{loadError}</p>;
   } else if (items.length === 0) {
-    mainBody = <p className="py-12 text-center text-sm text-slate-500">{emptyHint}</p>;
+    mainBody = <p className="py-12 text-center text-sm text-muted-foreground">{emptyHint}</p>;
   } else {
     mainBody = (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
@@ -223,14 +223,14 @@ function StudioImageAssetPickerModal({
       open={open}
       onClose={onClose}
       ariaLabelledBy="studio-image-asset-picker-title"
-      innerClassName="flex max-h-[min(90dvh,720px)] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
+      innerClassName="flex max-h-[min(90dvh,720px)] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-border bg-card shadow-xl"
     >
-      <div className="flex shrink-0 flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex shrink-0 flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 id="studio-image-asset-picker-title" className="text-base font-semibold text-slate-900">
+          <h2 id="studio-image-asset-picker-title" className="text-base font-semibold text-foreground">
             이미지 자산 선택
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">자산 관리에 등록된 이미지 중에서 고릅니다.</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">자산 관리에 등록된 이미지 중에서 고릅니다.</p>
         </div>
         <div className="w-full min-w-0 sm:max-w-xs">
           <Input
@@ -246,8 +246,8 @@ function StudioImageAssetPickerModal({
 
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain scroll-pb-8 p-4 pb-8">{mainBody}</div>
 
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-white px-4 py-3">
-        <p className="text-xs text-slate-500">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-4 py-3">
+        <p className="text-xs text-muted-foreground">
           {total > 0 ? (
             <>
               총 {total}건 · {pageClamped + 1} / {totalPages}페이지

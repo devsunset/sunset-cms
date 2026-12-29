@@ -82,7 +82,7 @@ function AccountRequestDetailReadonlyCard({
       : (tenantGroups.find((g) => g.id === detail.defaultGroupId)?.code ?? String(detail.defaultGroupId));
 
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-gradient-to-b from-slate-50/95 to-slate-100/40 p-4 sm:p-5">
+    <div className="rounded-lg border border-dashed border-border bg-muted/40 p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
           읽기 전용
@@ -135,7 +135,7 @@ function AccountRequestDetailReadonlyCard({
           <FieldLabel required={false} className="text-sm font-medium text-slate-700">
             거절 사유
           </FieldLabel>
-          <p className="mt-1 whitespace-pre-wrap rounded-md border border-red-100 bg-red-50/50 p-2 text-sm text-slate-800">
+          <p className="mt-1 whitespace-pre-wrap rounded-md border border-red-100 bg-muted p-2 text-sm text-slate-800">
             {detail.rejectReason}
           </p>
         </div>
@@ -315,7 +315,7 @@ function AccountRequestDetailApproveCard({
         <Button
           type="button"
           variant="outline"
-          className="rounded-lg border-red-200 text-red-700 hover:bg-red-50"
+          className="rounded-lg border-border text-red-700 hover:bg-muted"
           onClick={() => void onReject()}
           disabled={rejectMutation.isPending}
         >

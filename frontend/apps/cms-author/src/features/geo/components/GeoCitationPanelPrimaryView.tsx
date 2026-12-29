@@ -102,7 +102,7 @@ export function GeoCitationPanelPrimaryView({ model }: GeoCitationPanelPrimaryVi
                           aria-hidden
                         >
                           <span
-                            className="block h-full rounded-full bg-blue-500"
+                            className="block h-full rounded-full bg-accent0"
                             style={{ width: `${ratePercent(row.rate)}%` }}
                           />
                         </span>
@@ -144,7 +144,7 @@ export function GeoCitationPanelPrimaryView({ model }: GeoCitationPanelPrimaryVi
                             }}
                           />
                           <span
-                            className="absolute inset-y-0 left-0 rounded-full bg-emerald-500"
+                            className="absolute inset-y-0 left-0 rounded-full bg-muted0"
                             style={{
                               width: `${(row.citations / maxDayChecks) * 100}%`,
                             }}
@@ -226,7 +226,7 @@ export function GeoCitationPanelPrimaryView({ model }: GeoCitationPanelPrimaryVi
                     key={q.id}
                     className={cn(
                       'border-b border-slate-100',
-                      editingQueryId === q.id && 'bg-blue-50',
+                      editingQueryId === q.id && 'bg-accent',
                     )}
                   >
                     <td className="px-2 py-2 font-medium text-slate-700">
@@ -241,7 +241,7 @@ export function GeoCitationPanelPrimaryView({ model }: GeoCitationPanelPrimaryVi
                         className={cn(
                           'inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold',
                           q.active
-                            ? 'border-emerald-200 bg-emerald-100 text-emerald-800'
+                            ? 'border-border bg-muted text-emerald-800'
                             : 'border-slate-200 bg-slate-100 text-slate-500',
                         )}
                       >

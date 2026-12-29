@@ -310,7 +310,7 @@ export function AssetCategoriesPage() {
         cell: ({ row }) => (
           <Link
             href={`/admin/assets/list?categoryId=${row.original.id}`}
-            className="text-blue-700 hover:underline"
+            className="text-foreground hover:underline"
             title="이 분류의 자산 목록 보기"
           >
             {row.original.assetCount}건

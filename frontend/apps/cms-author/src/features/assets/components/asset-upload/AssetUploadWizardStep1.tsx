@@ -87,7 +87,7 @@ export function AssetUploadWizardStep1({ model }: AssetUploadWizardStep1Props) {
               <button
                 type="button"
                 className={`mt-2 w-full rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm transition ${
-                  dragActive ? 'border-blue-400 bg-blue-50/40 text-blue-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  dragActive ? 'border-foreground/40 bg-accent text-foreground' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                 } ${!canCreate || busy ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                 onClick={() => {
                   if (!canCreate || busy) return;

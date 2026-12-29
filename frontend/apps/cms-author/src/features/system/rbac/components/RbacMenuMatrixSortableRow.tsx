@@ -32,7 +32,7 @@ function menuAccessCellContent(
   return (
     <input
       type="checkbox"
-      className="h-4 w-4 accent-blue-600"
+      className="h-4 w-4 accent-foreground"
       checked={allowed}
       disabled={matrixBusy}
       onChange={(e) => {

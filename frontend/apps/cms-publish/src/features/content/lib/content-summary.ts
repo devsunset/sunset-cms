@@ -53,13 +53,13 @@ export function contentSummary(
   ];
   const picked = candidates.find((c) => c.length > 0) ?? '';
   const plain = stripHtml(picked);
-  return plain.length > maxLength ? `${plain.slice(0, maxLength).trimEnd()}…` : plain;
+  return plain.length > maxLength
+    ? `${plain.slice(0, maxLength).trimEnd()}…`
+    : plain;
 }
 
 /** 공개 화면 날짜: `YYYY.MM.DD` (초·ISO 원문 노출 금지). 파싱 실패 시 빈 문자열. */
-export function formatPublicDate(
-  input: string | null | undefined,
-): string {
+export function formatPublicDate(input: string | null | undefined): string {
   if (!input || input.trim() === '') return '';
   const d = new Date(input);
   if (Number.isNaN(d.getTime())) return '';
@@ -75,4 +75,22 @@ export function contentCategory(
   const page = isRecord(metadata.page) ? metadata.page : undefined;
   const meta = page && isRecord(page.meta) ? page.meta : undefined;
   return trimmedString(meta?.category);
+}
+
+/**
+ * metadata.page.seo.ogImage(없으면 og 소셜 이미지) — 목록 썸네일용.
+ * http(s) 절대 주소와 루트 상대 경로만 허용하고, 없으면 빈 문자열.
+ */
+export function contentOgImage(
+  metadata: Record<string, unknown> | null | undefined,
+): string {
+  if (!isRecord(metadata)) return '';
+  const page = isRecord(metadata.page) ? metadata.page : undefined;
+  const seo = page && isRecord(page.seo) ? page.seo : undefined;
+  const social = page && isRecord(page.social) ? page.social : undefined;
+  const og =
+    social && isRecord(social.openGraph) ? social.openGraph : undefined;
+  const candidate =
+    trimmedString(og?.['og:image']) || trimmedString(seo?.ogImage);
+  return /^(https?:\/\/|\/)/.test(candidate) ? candidate : '';
 }

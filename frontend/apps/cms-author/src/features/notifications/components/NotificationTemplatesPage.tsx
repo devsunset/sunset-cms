@@ -102,7 +102,7 @@ function TemplateNameCell({
   return (
     <button
       type="button"
-      className="block max-w-full truncate text-left font-medium text-blue-700 underline decoration-blue-600 underline-offset-2 hover:text-blue-900"
+      className="block max-w-full truncate text-left font-medium text-foreground underline decoration-foreground/40 underline-offset-2 hover:text-foreground"
       title={displayName === '—' ? undefined : displayName}
       onClick={() => onSelect(row)}
     >

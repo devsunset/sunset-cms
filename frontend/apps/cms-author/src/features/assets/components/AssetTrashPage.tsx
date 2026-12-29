@@ -327,7 +327,7 @@ export function AssetTrashPage() {
                 {items.map((asset) => (
                   <tr
                     key={asset.id}
-                    className="border-t border-slate-100 transition-colors hover:bg-amber-50/60"
+                    className="border-t border-slate-100 transition-colors hover:bg-muted"
                   >
                     <td className="px-3 py-2">
                       <input

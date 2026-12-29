@@ -67,7 +67,7 @@ export function ExportReasonDialog({
           </FormFieldLabel>
           <textarea
             id="export-reason-input"
-            className="mt-1 w-full min-h-[5rem] rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 outline-none ring-blue-500/30 focus:ring-2"
+            className="mt-1 w-full min-h-[5rem] rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 outline-none ring-foreground/30 focus:ring-2"
             placeholder="사유를 입력하세요."
             value={reason}
             maxLength={2000}
@@ -77,7 +77,7 @@ export function ExportReasonDialog({
         </label>
         <p className="mt-1 text-right text-[11px] text-slate-500">{reason.trim().length} / 2000</p>
         {error ? (
-          <p role="alert" className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          <p role="alert" className="mt-2 rounded-lg border border-border bg-muted px-3 py-2 text-sm text-rose-700">
             {error}
           </p>
         ) : null}

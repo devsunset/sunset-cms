@@ -101,7 +101,7 @@ export function RoleIcon({ role }: Readonly<{ role: string }>) {
   if (role === 'LEAF_MODULE') {
     return (
       <span
-        className={`${wrap} bg-amber-100 text-amber-900 ring-1 ring-amber-400/50`}
+        className={`${wrap} bg-muted text-foreground ring-1 ring-border`}
         title="개발 콘텐츠"
         aria-hidden
       >
@@ -122,7 +122,7 @@ export function RoleIcon({ role }: Readonly<{ role: string }>) {
   }
   return (
     <span
-      className={`${wrap} bg-emerald-50 text-emerald-800 ring-1 ring-emerald-300/60`}
+      className={`${wrap} bg-muted text-emerald-800 ring-1 ring-border`}
       aria-hidden
     >
       <svg

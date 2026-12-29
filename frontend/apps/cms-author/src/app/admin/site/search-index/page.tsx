@@ -150,7 +150,7 @@ export default function SearchIndexPage() {
           </button>
           <button
             type="button"
-            className="inline-flex h-10 min-w-[200px] items-center justify-center whitespace-nowrap rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white disabled:opacity-60"
+            className="inline-flex h-10 min-w-[200px] items-center justify-center whitespace-nowrap rounded-lg bg-primary px-5 text-sm font-semibold text-white disabled:opacity-60"
             disabled={running || !canUpdate}
             onClick={() => void runReindex(true)}
           >

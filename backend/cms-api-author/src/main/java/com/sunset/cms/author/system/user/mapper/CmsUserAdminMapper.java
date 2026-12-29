@@ -75,4 +75,8 @@ public interface CmsUserAdminMapper {
     List<CmsUserEmailRow> selectEmailsByUserIds(@Param("ids") List<String> ids);
 
     long countActiveSuperAdmins();
+
+    String selectAdminSkinByUserId(@Param("userId") String userId);
+
+    int updateAdminSkin(@Param("userId") String userId, @Param("skin") String skin);
 }

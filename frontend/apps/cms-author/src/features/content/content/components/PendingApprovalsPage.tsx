@@ -388,7 +388,7 @@ export function PendingApprovalsPage() {
                 {canUpdate ? (
                   <Link
                     href={`/admin/content/contents/studio/${item.id}`}
-                    className="text-sm text-blue-700 hover:underline"
+                    className="text-sm text-foreground hover:underline"
                   >
                     #{item.id} {item.title}
                   </Link>

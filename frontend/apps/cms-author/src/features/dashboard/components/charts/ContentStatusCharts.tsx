@@ -64,20 +64,20 @@ export function ContentStatusCharts(
       xAxis: {
         type: 'category',
         data: rows.map((r) => r.name),
-        axisLabel: { fontSize: 10, color: '#475569' },
+        axisLabel: { fontSize: 10, color: '#71717A' },
         axisTick: { show: false },
       },
       yAxis: {
         type: 'value',
-        splitLine: { lineStyle: { type: 'dashed', color: '#e2e8f0' } },
-        axisLabel: { fontSize: 10, color: '#64748b' },
+        splitLine: { lineStyle: { type: 'dashed', color: '#E4E4E7' } },
+        axisLabel: { fontSize: 10, color: '#71717A' },
       },
       series: [
         {
         type: 'bar',
           barMaxWidth: 36,
           data: rows.map((r) => ({ value: r.value, itemStyle: { color: r.color, borderRadius: [6, 6, 0, 0] } })),
-          label: { show: true, position: 'top', fontSize: 10, color: '#334155', formatter: '{c}건' },
+          label: { show: true, position: 'top', fontSize: 10, color: '#3F3F46', formatter: '{c}건' },
         },
       ],
     };
@@ -100,20 +100,20 @@ export function ContentStatusCharts(
       xAxis: {
         type: 'category',
         data: rows.map((r) => r.name),
-        axisLabel: { fontSize: 10, color: '#475569' },
+        axisLabel: { fontSize: 10, color: '#71717A' },
         axisTick: { show: false },
       },
       yAxis: {
         type: 'value',
-        splitLine: { lineStyle: { type: 'dashed', color: '#e2e8f0' } },
-        axisLabel: { fontSize: 10, color: '#64748b' },
+        splitLine: { lineStyle: { type: 'dashed', color: '#E4E4E7' } },
+        axisLabel: { fontSize: 10, color: '#71717A' },
       },
       series: [
         {
           type: 'bar',
           barMaxWidth: 36,
           data: rows.map((r) => ({ value: r.value, itemStyle: { color: r.color, borderRadius: [6, 6, 0, 0] } })),
-          label: { show: true, position: 'top', fontSize: 10, color: '#334155', formatter: '{c}건' },
+          label: { show: true, position: 'top', fontSize: 10, color: '#3F3F46', formatter: '{c}건' },
         },
       ],
     };

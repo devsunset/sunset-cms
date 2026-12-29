@@ -23,12 +23,12 @@ export function deployStatusLabel(code: string): string {
 
 export function deployRequestTypePillClassName(code: string): string {
   const klassByType: Record<string, string> = {
-    DEPLOY: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
+    DEPLOY: 'bg-accent text-foreground ring-border',
     // status(PROCESSING=violet)와 겹치지 않게 blue 계열 사용
-    SCHEDULE_DEPLOY: 'bg-blue-50 text-blue-700 ring-blue-200',
-    CANCEL: 'bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200',
+    SCHEDULE_DEPLOY: 'bg-accent text-foreground ring-foreground/30',
+    CANCEL: 'bg-accent text-foreground ring-border',
     // status 톤과 겹치지 않게 pink 계열 사용
-    SCHEDULE_CANCEL: 'bg-pink-50 text-pink-700 ring-pink-200',
+    SCHEDULE_CANCEL: 'bg-accent text-foreground ring-border',
   };
   // eslint-disable-next-line security/detect-object-injection -- key is server enum code
   return klassByType[code] ?? 'bg-slate-50 text-slate-700 ring-slate-200';
@@ -37,14 +37,14 @@ export function deployRequestTypePillClassName(code: string): string {
 export function deployStatusPillClassName(code: string): string {
   // DeployQueueSummaryCards 톤(amber/sky/emerald/rose/stone/violet/green/orange)과 동일하게 맞춤.
   const klassByStatus: Record<string, string> = {
-    SUBMITTED: 'bg-amber-50 text-amber-800 ring-amber-200',
-    IN_REVIEW: 'bg-sky-50 text-sky-800 ring-sky-200',
-    APPROVED: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
-    REJECTED: 'bg-rose-50 text-rose-800 ring-rose-200',
+    SUBMITTED: 'bg-muted text-amber-800 ring-border',
+    IN_REVIEW: 'bg-accent text-foreground ring-border',
+    APPROVED: 'bg-muted text-emerald-800 ring-border',
+    REJECTED: 'bg-muted text-rose-800 ring-border',
     CANCELLED: 'bg-stone-50 text-stone-800 ring-stone-200',
-    PROCESSING: 'bg-violet-50 text-violet-800 ring-violet-200',
-    DONE: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
-    FAILED: 'bg-orange-50 text-orange-800 ring-orange-200',
+    PROCESSING: 'bg-accent text-foreground ring-border',
+    DONE: 'bg-muted text-emerald-800 ring-border',
+    FAILED: 'bg-muted text-orange-800 ring-orange-200',
   };
   // eslint-disable-next-line security/detect-object-injection -- key is server enum code
   return klassByStatus[code] ?? 'bg-slate-50 text-slate-700 ring-slate-200';

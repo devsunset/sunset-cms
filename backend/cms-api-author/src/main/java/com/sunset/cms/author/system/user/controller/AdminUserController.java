@@ -4,6 +4,8 @@ import com.sunset.cms.author.system.user.dto.params.AdminUserListParams;
 import com.sunset.cms.author.system.user.dto.request.AdminUserCreateRequest;
 import com.sunset.cms.author.system.user.dto.response.AdminUserDetailResponse;
 import com.sunset.cms.author.system.user.dto.request.AdminUserPatchRequest;
+import com.sunset.cms.author.system.user.dto.request.AdminUserPreferenceRequest;
+import com.sunset.cms.author.system.user.dto.response.AdminUserPreferenceResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminUserListItemResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionResponse;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -65,6 +68,24 @@ public class AdminUserController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<List<AdminDepartmentOptionResponse>>> departmentOptions() {
         return ResponseEntity.ok(ApiResponse.ok(adminUserService.listDepartmentOptions()));
+    }
+
+    @Operation(summary = "본인 개인 설정 조회", description = "관리자 스킨(light/dark/sunset). 인증 사용자 본인만")
+    @GetMapping("/me/preferences")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<AdminUserPreferenceResponse>> myPreferences(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.ok(adminUserService.getMyPreferences(principal)));
+    }
+
+    @Operation(summary = "본인 개인 설정 저장", description = "관리자 스킨을 본인 계정에 저장. 재로그인해도 유지")
+    @PutMapping("/me/preferences")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<AdminUserPreferenceResponse>> updateMyPreferences(
+            @Valid @RequestBody AdminUserPreferenceRequest body,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(
+                ApiResponse.ok(adminUserService.updateMyPreferences(body, principal)));
     }
 
     @Operation(

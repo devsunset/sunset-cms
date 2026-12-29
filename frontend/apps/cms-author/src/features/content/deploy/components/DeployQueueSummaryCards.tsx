@@ -42,23 +42,23 @@ const TONE: Record<
     icon: 'text-slate-600',
   },
   amber: {
-    border: 'border-amber-200',
-    iconWrap: 'bg-amber-100',
+    border: 'border-border',
+    iconWrap: 'bg-muted',
     icon: 'text-amber-700',
   },
   sky: {
-    border: 'border-sky-200',
-    iconWrap: 'bg-sky-100',
-    icon: 'text-sky-700',
+    border: 'border-border',
+    iconWrap: 'bg-accent',
+    icon: 'text-foreground',
   },
   emerald: {
-    border: 'border-emerald-200',
-    iconWrap: 'bg-emerald-100',
+    border: 'border-border',
+    iconWrap: 'bg-muted',
     icon: 'text-emerald-700',
   },
   rose: {
-    border: 'border-rose-200',
-    iconWrap: 'bg-rose-100',
+    border: 'border-border',
+    iconWrap: 'bg-muted',
     icon: 'text-rose-700',
   },
   stone: {
@@ -67,13 +67,13 @@ const TONE: Record<
     icon: 'text-stone-600',
   },
   green: {
-    border: 'border-emerald-200',
-    iconWrap: 'bg-emerald-50',
+    border: 'border-border',
+    iconWrap: 'bg-muted',
     icon: 'text-emerald-700',
   },
   orange: {
-    border: 'border-orange-200',
-    iconWrap: 'bg-orange-100',
+    border: 'border-border',
+    iconWrap: 'bg-muted',
     icon: 'text-orange-700',
   },
 };
@@ -113,9 +113,8 @@ function SummaryPanel({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <div
       className={cn(
-        'rounded-xl border border-slate-200/75',
-        'bg-gradient-to-br from-white via-slate-50/90 to-slate-100/40',
-        'p-2.5 shadow-md',
+        'rounded-lg border border-border bg-card',
+        'p-2.5',
       )}
     >
       {children}

@@ -4,7 +4,7 @@
 import { CONTENT_PREVIEW_DRAFT_KEY_PREFIX, ContentForm } from '@/features/content/content/components/ContentForm';
 import { DeployWizardModal } from '@/features/content/deploy/components/DeployWizardModal';
 import { ContentStudioWorkspace } from '@/features/content/studio/components/ContentStudioWorkspace';
-import { IconSave, IconTrash } from '@/shared/components/ui-icons';
+import { IconTrash } from '@/shared/components/ui-icons';
 
 import { buildEditContentStudioSubmitActions } from './edit-content-studio-submit-actions';
 import { useEditContentStudioActions } from './useEditContentStudioActions';
@@ -27,7 +27,7 @@ export function EditContentStudioPage({ params }: EditContentStudioPageProps) {
     return <p className="p-8 text-muted-foreground">콘텐츠를 찾을 수 없습니다.</p>;
   }
   const submit = buildEditContentStudioSubmitActions(model, content);
-  const { isPending, studioBlocks, setContentTypeIdFromTemplate, formRemountKey, deployModalOpen, setDeployModalOpen, cancelModalOpen, setCancelModalOpen, id, queryClient, canContentUpdate, canContentDelete, layoutToolbarRef, draftValuesRef, isSaveBlockedByDeployApproval, saveBlockedReason, isDeleteBlockedByDeployApproval, scheduleDraftSaveFromUser, setStudioBlocksFromUser, handleLocalDraftRestore, getSubmitBlocks, getPreviewBlocks, localDraftRestoreAvailable } = model;
+  const { isPending, studioBlocks, setContentTypeIdFromTemplate, formRemountKey, deployModalOpen, setDeployModalOpen, cancelModalOpen, setCancelModalOpen, id, queryClient, canContentDelete, layoutToolbarRef, draftValuesRef, isSaveBlockedByDeployApproval, isDeleteBlockedByDeployApproval, scheduleDraftSaveFromUser, setStudioBlocksFromUser, handleLocalDraftRestore, getSubmitBlocks, getPreviewBlocks, localDraftRestoreAvailable } = model;
   const { onSubmit, onDelete, isDeleteBlockedByPublished, deleteDisabledReason, flat, slugSegmentDefault, siteNodeIdForForm } = submit;
   return (
     <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
@@ -65,15 +65,15 @@ export function EditContentStudioPage({ params }: EditContentStudioPageProps) {
             canvasFooterActions={
               <>
                 {isSaveBlockedByDeployApproval ? (
-                  <p className="mr-auto text-xs font-semibold text-amber-700">
-                    발행 신청 상태인 경우 저장/삭제가 불가합니다.
+                  <p className="mr-auto text-xs font-medium text-foreground">
+                    <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted0" />발행 신청 상태인 경우 저장/삭제가 불가합니다.
                   </p>
                 ) : null}
                 {canContentDelete ? (
                   <Button
                     type="button"
                     variant="destructive"
-                    className="h-9 shrink-0 whitespace-nowrap"
+                    className="h-8 shrink-0 whitespace-nowrap"
                     disabled={isPending || isDeleteBlockedByPublished || isDeleteBlockedByDeployApproval}
                     title={(() => {
                       if (isDeleteBlockedByDeployApproval) {
@@ -90,24 +90,6 @@ export function EditContentStudioPage({ params }: EditContentStudioPageProps) {
                   >
                     <IconTrash className="mr-1" />
                     삭제
-                  </Button>
-                ) : null}
-                {canContentUpdate ? (
-                  <Button
-                    type="submit"
-                    className="h-9 shrink-0 whitespace-nowrap"
-                    disabled={isPending || isSaveBlockedByDeployApproval}
-                    data-testid="content-form-submit"
-                    title={isSaveBlockedByDeployApproval ? (saveBlockedReason ?? '저장할 수 없습니다') : '저장하기'}
-                  >
-                    {isPending ? (
-                      '처리 중...'
-                    ) : (
-                      <>
-                        <IconSave className="mr-1" />
-                        저장
-                      </>
-                    )}
                   </Button>
                 ) : null}
               </>

@@ -30,7 +30,7 @@ function statusLabel(status: string): string {
 }
 
 const detailLinkClass =
-  'font-medium text-blue-700 underline decoration-blue-600 underline-offset-2 hover:text-blue-900';
+  'font-medium text-foreground underline decoration-foreground/40 underline-offset-2 hover:text-foreground';
 
 type AccountRequestColumnsOptions = Readonly<{
   canOpenDetail: boolean;

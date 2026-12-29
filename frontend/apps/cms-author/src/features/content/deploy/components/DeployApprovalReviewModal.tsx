@@ -151,10 +151,10 @@ function DetailBody({
   const requestSubtitle = deployApprovalRequestSubtitle(d.id, d.requestType);
 
   return (
-    <div className="flex max-h-[min(78vh,720px)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+    <div className="flex max-h-[min(78vh,720px)] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
       <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-foreground">
             <ShieldCheck className="h-5 w-5" aria-hidden />
           </span>
           <div className="min-w-0">
@@ -170,15 +170,15 @@ function DetailBody({
       </div>
 
       <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto overscroll-contain scroll-pb-8 px-5 pb-8 pt-4">
-        <div className="rounded-xl border border-sky-100 bg-sky-50/80 p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-800/80">
+        <div className="rounded-xl border border-border bg-accent p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground">
             신청 내용
           </p>
           <p className="mt-1 text-sm font-semibold text-slate-900">
             {headline}
           </p>
 
-          <div className="mt-3 overflow-hidden rounded-lg border border-sky-200/80 bg-white/80 shadow-sm">
+          <div className="mt-3 overflow-hidden rounded-lg border border-border bg-white/80 shadow-sm">
             <table className="w-full table-fixed border-collapse text-left text-xs">
               <colgroup>
                 <col className="w-[5.5rem]" />
@@ -187,10 +187,10 @@ function DetailBody({
                 <col />
               </colgroup>
               <tbody>
-                <tr className="border-b border-sky-100/90">
+                <tr className="border-b border-border">
                   <th
                     scope="row"
-                    className="whitespace-nowrap bg-sky-50/90 px-3 py-2.5 align-middle font-medium text-slate-600"
+                    className="whitespace-nowrap bg-accent px-3 py-2.5 align-middle font-medium text-slate-600"
                   >
                     요청자
                   </th>
@@ -199,7 +199,7 @@ function DetailBody({
                   </td>
                   <th
                     scope="row"
-                    className="whitespace-nowrap bg-sky-50/90 px-3 py-2.5 align-middle font-medium text-slate-600"
+                    className="whitespace-nowrap bg-accent px-3 py-2.5 align-middle font-medium text-slate-600"
                   >
                     우선순위
                   </th>
@@ -209,14 +209,14 @@ function DetailBody({
                 </tr>
                 <tr
                   className={cn(
-                    'border-b border-sky-100/90',
+                    'border-b border-border',
                     !(d.message != null && d.message.trim().length > 0) &&
                       'border-b-0',
                   )}
                 >
                   <th
                     scope="row"
-                    className="whitespace-nowrap bg-sky-50/90 px-3 py-2.5 align-middle font-medium text-slate-600"
+                    className="whitespace-nowrap bg-accent px-3 py-2.5 align-middle font-medium text-slate-600"
                   >
                     요청 유형
                   </th>
@@ -225,7 +225,7 @@ function DetailBody({
                   </td>
                   <th
                     scope="row"
-                    className="whitespace-nowrap bg-sky-50/90 px-3 py-2.5 align-middle font-medium text-slate-600"
+                    className="whitespace-nowrap bg-accent px-3 py-2.5 align-middle font-medium text-slate-600"
                   >
                     상태
                   </th>
@@ -237,7 +237,7 @@ function DetailBody({
                   <tr>
                     <th
                       scope="row"
-                      className="whitespace-nowrap bg-sky-50/90 px-3 py-2.5 align-top font-medium text-slate-600"
+                      className="whitespace-nowrap bg-accent px-3 py-2.5 align-top font-medium text-slate-600"
                     >
                       요청 사유
                     </th>
@@ -385,10 +385,10 @@ function DetailBody({
                         </span>
                       )}
                       {a.comment != null && a.comment.trim().length > 0 ? (
-                        <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-950 shadow-sm">
+                        <div className="mt-2 rounded-md border border-border bg-muted px-3 py-2 text-[12px] text-foreground shadow-sm">
                           <div className="flex items-start gap-2">
                             <span
-                              className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800 ring-1 ring-amber-200"
+                              className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-amber-800 ring-1 ring-border"
                               aria-hidden
                             >
                               <svg
@@ -608,7 +608,7 @@ export function DeployApprovalReviewModal({
   const modalBody = (() => {
     if (isLoading) {
       return (
-        <div className="rounded-2xl border border-slate-200 bg-white px-8 py-16 text-center text-sm text-slate-500">
+        <div className="rounded-lg border border-slate-200 bg-white px-8 py-16 text-center text-sm text-slate-500">
           불러오는 중...
         </div>
       );
@@ -619,7 +619,7 @@ export function DeployApprovalReviewModal({
           ? error.message
           : '요청 처리 중 오류가 발생했습니다.';
       return (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-6 py-8 text-sm text-rose-900">
+        <div className="rounded-lg border border-border bg-muted px-6 py-8 text-sm text-foreground">
           {errorMessage}
           <div className="mt-3">
             <Button
@@ -640,7 +640,7 @@ export function DeployApprovalReviewModal({
     }
     if (data == null) {
       return (
-        <div className="rounded-2xl border border-slate-200 bg-white px-8 py-12 text-center text-sm text-slate-500">
+        <div className="rounded-lg border border-slate-200 bg-white px-8 py-12 text-center text-sm text-slate-500">
           표시할 요청이 없습니다.
         </div>
       );
@@ -656,7 +656,7 @@ export function DeployApprovalReviewModal({
               <Button
                 type="button"
                 variant="outline"
-                className="inline-flex items-center gap-1.5 rounded-lg border-amber-300 bg-amber-50/90 font-medium text-amber-950 shadow-sm hover:bg-amber-100 focus-visible:ring-amber-400/40"
+                className="inline-flex items-center gap-1.5 rounded-lg border-border bg-muted font-medium text-foreground shadow-sm hover:bg-muted focus-visible:ring-border"
                 disabled={busy || !hasApprovalComment}
                 onClick={async () => {
                   const ok = await confirmAction(
@@ -674,7 +674,7 @@ export function DeployApprovalReviewModal({
               <Button
                 type="button"
                 variant="outline"
-                className="inline-flex items-center gap-1.5 rounded-lg border-rose-400 bg-rose-50 font-medium text-rose-900 shadow-sm hover:bg-rose-100 focus-visible:ring-rose-400/40"
+                className="inline-flex items-center gap-1.5 rounded-lg border-rose-400 bg-muted font-medium text-foreground shadow-sm hover:bg-muted focus-visible:ring-border"
                 disabled={busy || !hasApprovalComment}
                 onClick={() => void rejectMut.mutateAsync()}
               >
@@ -723,7 +723,7 @@ export function DeployApprovalReviewModal({
       ariaLabelledBy="deploy-approval-modal-title"
       innerClassName="w-full max-w-2xl"
     >
-      <div className="relative w-full max-w-2xl rounded-2xl">
+      <div className="relative w-full max-w-2xl rounded-lg">
         <button
           type="button"
           aria-label="닫기"

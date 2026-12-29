@@ -9,13 +9,93 @@
 @source '../../../../packages/cms-blocks/src';
 @source '../../../../packages/cms-pages/src';
 
+/**
+ * 관리자 전용 토큰 오버라이드 (sunset-design.css의 --admin-* 사용).
+ * 공개 사이트는 이 파일을 읽지 않으므로 영향이 없다.
+ * primary는 잉크, 앰버는 활성 인디케이터만. 스킨(light/dark/sunset)은
+ * html[data-skin] + .dark 클래스로 전환되며 토큰이 전체 화면에 즉시 반영된다.
+ */
+:root {
+  --background: var(--admin-workspace);
+  --foreground: var(--admin-ink);
+  --card: var(--admin-surface);
+  --card-foreground: var(--admin-ink);
+  --popover: var(--admin-surface);
+  --popover-foreground: var(--admin-ink);
+  --primary: 240 6% 10%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 5% 94%;
+  --secondary-foreground: 240 6% 16%;
+  --muted: 240 5% 95%;
+  --muted-foreground: 240 4% 42%;
+  --accent: 240 5% 93%;
+  --accent-foreground: 240 6% 14%;
+  --border: var(--admin-border);
+  --input: 240 6% 83%;
+  --ring: 212 92% 45%;
+  --sunset-shadow: 240 6% 12%;
+}
+.dark {
+  --background: var(--admin-workspace);
+  --foreground: var(--admin-ink);
+  --card: var(--admin-surface);
+  --card-foreground: var(--admin-ink);
+  --popover: 240 5% 12%;
+  --popover-foreground: var(--admin-ink);
+  --primary: 210 17% 92%;
+  --primary-foreground: 212 29% 7%;
+  --secondary: 215 15% 16%;
+  --secondary-foreground: 210 17% 92%;
+  --muted: 215 15% 15%;
+  --muted-foreground: 212 9% 58%;
+  --accent: 215 14% 18%;
+  --accent-foreground: 210 17% 92%;
+  --border: var(--admin-border);
+  --input: 212 12% 28%;
+  --ring: 212 92% 62%;
+  --sunset-shadow: 0 0% 0%;
+}
+[data-skin='sunset'] {
+  --background: var(--admin-workspace);
+  --foreground: var(--admin-ink);
+  --card: var(--admin-surface);
+  --card-foreground: var(--admin-ink);
+  --popover: var(--admin-surface);
+  --popover-foreground: var(--admin-ink);
+  --primary: 28 16% 12%;
+  --primary-foreground: 40 40% 97%;
+  --secondary: 36 24% 90%;
+  --secondary-foreground: 28 14% 18%;
+  --muted: 36 22% 91%;
+  --muted-foreground: 30 10% 42%;
+  --accent: 36 30% 89%;
+  --accent-foreground: 28 16% 16%;
+  --border: var(--admin-border);
+  --input: 34 18% 79%;
+  --ring: 30 12% 44%;
+}
 
 @layer base {
+  /* 파란 링크: 버튼처럼 생긴 링크는 제외한다. */
+  a:not([class*='bg-']):not([class*='rounded']) {
+    color: hsl(var(--admin-link, 212 92% 45%));
+  }
+  a:not([class*='bg-']):not([class*='rounded']):hover {
+    text-decoration: underline;
+  }
   * {
     @apply border-border;
   }
   body {
     @apply bg-background text-foreground;
+    /* 관리자 밀도: 13px/400 기본, 강조 500, 제목 600. Pretendard 통일. */
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  /* 숫자 열이 흔들리지 않게 표 전체에 tabular 숫자를 적용한다. */
+  table {
+    font-variant-numeric: tabular-nums;
   }
 
   /* Lexical editor base style (horizontal LTR; flex 컬럼 안에서도 폭·줄바꿈 정상화) */
@@ -23,6 +103,9 @@
     outline: none;
     min-width: 0;
     width: 100%;
+    /* 편집 본문은 공개 화면과 비슷하게 보이도록 관리자 밀도(14px) 예외로 둔다. */
+    font-size: 1rem;
+    line-height: 1.6;
     writing-mode: horizontal-tb;
     direction: ltr;
     text-align: start;
@@ -483,48 +566,48 @@
 .dark .bg-slate-100,
 .dark .bg-slate-100\/80,
 .dark .bg-slate-100\/40 {
-  background-color: hsl(222 34% 14%);
+  background-color: hsl(215 15% 15%);
 }
 .dark .bg-slate-200,
 .dark .bg-slate-200\/80 {
-  background-color: hsl(220 30% 20%);
+  background-color: hsl(215 14% 20%);
 }
 .dark .text-slate-950,
 .dark .text-slate-900 {
-  color: hsl(38 32% 94%);
+  color: hsl(210 17% 92%);
 }
 .dark .text-slate-800 {
-  color: hsl(38 26% 88%);
+  color: hsl(210 12% 84%);
 }
 .dark .text-slate-700 {
-  color: hsl(36 20% 80%);
+  color: hsl(212 10% 72%);
 }
 .dark .text-slate-600 {
-  color: hsl(34 16% 72%);
+  color: hsl(212 9% 62%);
 }
 .dark .text-slate-500 {
-  color: hsl(34 14% 64%);
+  color: hsl(212 9% 56%);
 }
 .dark .border-slate-100,
 .dark .border-slate-200,
 .dark .border-slate-200\/80,
 .dark .border-slate-200\/90,
 .dark .border-slate-300 {
-  border-color: hsl(220 26% 24%);
+  border-color: hsl(212 12% 21%);
 }
 .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
 .dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: hsl(220 26% 24%);
+  border-color: hsl(212 12% 21%);
 }
 .dark .hover\:bg-slate-50:hover,
 .dark .hover\:bg-slate-50\/90:hover,
 .dark .hover\:bg-slate-100:hover,
 .dark .hover\:bg-white:hover {
-  background-color: hsl(222 32% 18%);
+  background-color: hsl(215 14% 18%);
 }
 .dark .hover\:text-slate-900:hover,
 .dark .hover\:text-slate-800:hover {
-  color: hsl(38 32% 94%);
+  color: hsl(210 17% 92%);
 }
 /* 상태 배지 등 연한 틴트 배경은 글자색 기반 반투명 틴트로 바꿔 다크에서도 읽히게 한다. */
 .dark .bg-blue-50,
@@ -566,5 +649,17 @@
 }
 .dark input::placeholder,
 .dark textarea::placeholder {
-  color: hsl(34 12% 56%);
+  color: hsl(240 4% 58%);
 }
+
+/* 모달 규격: 짧은 페이드+스케일 모션 하나로 통일한다. */
+@keyframes admin-modal-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes admin-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.admin-modal-panel { animation: admin-modal-in 150ms ease-out; }
+.admin-modal-backdrop { animation: admin-backdrop-in 150ms ease-out; }

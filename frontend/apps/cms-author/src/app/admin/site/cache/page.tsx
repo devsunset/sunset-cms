@@ -212,7 +212,7 @@ export default function PublishCachePage() {
         <ErrorState compact title={statusError} onRetry={() => void loadStatus()} />
       )}
       {!statusLoading && statusError == null && !redisEnabled ? (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+        <div className="rounded-lg border border-border bg-muted px-3 py-2 text-xs text-amber-800">
           Redis 비활성 상태입니다. 캐시 무효화 기능은 사용할 수 없습니다.
         </div>
       ) : null}

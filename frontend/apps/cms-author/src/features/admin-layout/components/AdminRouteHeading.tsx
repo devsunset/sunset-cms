@@ -57,7 +57,7 @@ export function AdminRouteHeading({ session, loading, error }: AdminRouteHeading
 
   if (systemCompact) {
     return (
-      <div className="mb-4 w-full max-w-full shrink-0 border-b border-slate-200/80 pb-3">
+      <div className="mb-4 w-full max-w-full shrink-0 border-b border-slate-200 pb-3.5">
         <PageTitle
           title={meta.label}
           description={meta.description}
@@ -70,11 +70,11 @@ export function AdminRouteHeading({ session, loading, error }: AdminRouteHeading
 
   if (headerActionsSlot) {
     return (
-      <div className="mb-6 w-full shrink-0">
+      <div className="mb-5 w-full shrink-0">
         <div
           className={cn(
             wideToolbar &&
-              'rounded-md border border-slate-200 bg-white px-4 py-4 sm:px-5',
+              'rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-[0_1px_2px_hsl(var(--sunset-shadow)/0.06)] sm:px-5',
           )}
         >
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
@@ -89,7 +89,7 @@ export function AdminRouteHeading({ session, loading, error }: AdminRouteHeading
   }
 
   return (
-    <div className="mb-6 max-w-5xl shrink-0">
+    <div className="mb-5 max-w-5xl shrink-0">
       <PageTitle title={meta.label} description={meta.description} />
     </div>
   );

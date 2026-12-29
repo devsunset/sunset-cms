@@ -16,9 +16,11 @@ function BannerBody({ banner }: Readonly<{ banner: PublicBanner }>) {
       ) : null}
       {banner.bodyText || !banner.imageUrl ? (
         <span className="block px-4 py-3">
-          <span className="block text-sm font-semibold">{banner.title}</span>
+          <span className="text-foreground block text-base font-semibold tracking-tight">
+            {banner.title}
+          </span>
           {banner.bodyText ? (
-            <span className="mt-1 block whitespace-pre-line text-sm text-muted-foreground">
+            <span className="text-muted-foreground mt-1 block text-sm whitespace-pre-line">
               {banner.bodyText}
             </span>
           ) : null}
@@ -32,7 +34,9 @@ function BannerBody({ banner }: Readonly<{ banner: PublicBanner }>) {
  * placement 슬롯 배너 영역. 등록된 배너가 없거나 API가 실패하면 아무것도 렌더하지 않는다.
  * author 배너 관리에서 같은 placementCode(COMMON_TOP/HOME_TOP)로 등록해야 노출된다.
  */
-export async function BannerSlot({ placement }: Readonly<{ placement: string }>) {
+export async function BannerSlot({
+  placement,
+}: Readonly<{ placement: string }>) {
   const banners = await getPublicBanners(placement);
   if (banners.length === 0) {
     return null;
@@ -41,15 +45,19 @@ export async function BannerSlot({ placement }: Readonly<{ placement: string }>)
     <section aria-label="배너" className="mb-6 space-y-3">
       {banners.map((banner) => {
         const className =
-          'block overflow-hidden rounded-lg border border-border bg-card text-card-foreground';
+          'block overflow-hidden rounded-xl border border-border bg-card text-card-foreground';
         return banner.linkUrl ? (
           <a
             key={banner.id}
             href={banner.linkUrl}
             target={banner.targetWindow === 'BLANK' ? '_blank' : undefined}
-            rel={banner.targetWindow === 'BLANK' ? 'noopener noreferrer' : undefined}
+            rel={
+              banner.targetWindow === 'BLANK'
+                ? 'noopener noreferrer'
+                : undefined
+            }
             aria-label={banner.title || '배너 링크'}
-            className={`${className} transition-shadow hover:shadow-md`}
+            className={`${className} hover:border-foreground/40 transition-colors`}
           >
             <BannerBody banner={banner} />
           </a>

@@ -105,10 +105,10 @@ function Modal({ open, title, onClose, children, maxWidthClass = 'max-w-4xl' }: 
       <div className="max-h-[min(92dvh,56rem)] min-w-0 overflow-y-auto overscroll-contain scroll-pb-8 rounded-lg border border-border bg-background p-4 pb-8 shadow-lg sm:p-6 sm:pb-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 id="content-form-modal-title" className="text-lg font-semibold text-slate-900">
+            <h2 id="content-form-modal-title" className="text-base font-semibold text-foreground">
               {title}
             </h2>
-            <p className="mt-1 text-xs text-slate-500">기본 속성과 SEO/GEO 설정을 한 곳에서 관리합니다.</p>
+            <p className="mt-1 text-xs text-muted-foreground">기본 속성과 SEO/GEO 설정을 한 곳에서 관리합니다.</p>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             <IconX className="mr-1" />
@@ -246,27 +246,27 @@ function ContentFormCardToolbar({
   if (hidden) {
     return null;
   }
-  const headerClassName = isEditExistingContent
-    ? 'flex flex-row flex-wrap items-center justify-end gap-2 pb-3 pt-1'
-    : 'flex flex-col gap-4 pb-3 sm:flex-row sm:items-center sm:justify-between';
-  const actionsClassName = isEditExistingContent
-    ? 'flex w-full min-w-0 flex-wrap items-center justify-end gap-2'
-    : 'flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:max-w-[min(100%,42rem)]';
+  const headerClassName =
+    'flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between';
+  const actionsClassName =
+    'flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:max-w-[min(100%,42rem)]';
 
   return (
     <CardHeader className={headerClassName}>
-      {isEditExistingContent ? null : (
-        <div className="min-w-0">
-          <CardTitle>{newContentCardTitle}</CardTitle>
-          <p className="mt-1 text-sm text-muted-foreground [word-break:keep-all]">{contentTitleLine}</p>
-        </div>
-      )}
+      <div className="min-w-0">
+        <CardTitle className="truncate" title={contentTitleLine}>
+          {isEditExistingContent ? contentTitleLine : newContentCardTitle}
+        </CardTitle>
+        {isEditExistingContent ? null : (
+          <p className="mt-1 text-[13px] text-muted-foreground [word-break:keep-all]">{contentTitleLine}</p>
+        )}
+      </div>
       <div className={actionsClassName}>
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 shrink-0"
+          className="h-8 shrink-0"
           onClick={onOpenProperties}
           aria-label="페이지 속성 및 메타정보"
         >
@@ -280,7 +280,7 @@ function ContentFormCardToolbar({
           type="button"
           variant="outline"
           size="sm"
-          className="h-9 shrink-0"
+          className="h-8 shrink-0"
           data-testid="content-form-preview"
           onClick={onOpenPreview}
         >
@@ -541,17 +541,22 @@ export function ContentForm({
   /** 편집 + 레이아웃 헤더 툴바: 카드 상단 버튼 줄 생략 */
   const hideEditCardToolbarRow = isEditExistingContent && layoutHeaderToolbarRef != null;
   const replacementContentClassName = hideEditCardToolbarRow
-    ? 'min-w-0 space-y-4 px-6 pt-6 pb-4'
+    ? 'min-w-0 space-y-4 px-0 pt-0 pb-4'
     : 'min-w-0 space-y-4';
   const replacementFooterClassName = hideEditCardToolbarRow
-    ? 'flex flex-wrap items-center justify-end gap-3 border-t border-slate-200/80 bg-slate-50/50 pt-3'
-    : 'flex flex-wrap items-center justify-end gap-3 border-t border-slate-200/80 bg-slate-50/50 pt-4';
+    ? 'flex flex-wrap items-center justify-end gap-3 border-t border-border/80 bg-muted/50 pt-3'
+    : 'flex flex-wrap items-center justify-end gap-3 border-t border-border/80 bg-muted/50 pt-4';
 
   return (
     <Card
-      className={cn('w-full min-w-0', hideReplacementFooter && 'flex min-h-0 flex-1 flex-col')}
+      className={cn(
+        'w-full min-w-0',
+        hideReplacementFooter &&
+          'flex min-h-0 flex-1 flex-col border-0 bg-transparent',
+      )}
     >
       <form
+        data-content-form
         className={hideReplacementFooter ? 'flex min-h-0 flex-1 flex-col' : undefined}
         onSubmit={submitHandler}
       >
@@ -582,11 +587,11 @@ export function ContentForm({
         onClose={() => setPropertiesOpen(false)}
         title={
           <span className="inline-flex min-w-0 flex-wrap items-center gap-2">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#2c3e50] text-white">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <SettingsIcon />
             </span>
             <span className="truncate">페이지 속성</span>
-            <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-500/15">
+            <span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground border border-border">
               메타 · SEO · SNS · GEO
             </span>
           </span>

@@ -24,13 +24,12 @@ export function AssetFacetCharts(
         ? fileTypeRows
         : [{ value: 'OTHER', label: '기타', count: totalAssets }];
     return {
-      title: { text: '파일 유형별 등록 현황', left: 'center', top: 8, textStyle: { fontSize: 13, fontWeight: 600, color: '#0f172a' } },
+      title: { text: '파일 유형별 등록 현황', left: 'center', top: 8, textStyle: { fontSize: 13, fontWeight: 600, color: '#18181B' } },
       tooltip: { trigger: 'item', formatter: '{b}<br/>{c}건 ({d}%)' },
       series: [
         {
           type: 'pie',
           radius: ['36%', '64%'],
-          roseType: 'radius',
           center: ['50%', '54%'],
           itemStyle: { borderRadius: 4, borderColor: '#fff', borderWidth: 2 },
           label: { formatter: '{b}\n{c}', fontSize: 10 },
@@ -47,13 +46,12 @@ export function AssetFacetCharts(
         ? extensionRows
         : [{ value: 'OTHER', label: '기타', count: totalAssets }];
     return {
-      title: { text: '파일 확장자별 등록 현황', left: 'center', top: 8, textStyle: { fontSize: 13, fontWeight: 600, color: '#0f172a' } },
+      title: { text: '파일 확장자별 등록 현황', left: 'center', top: 8, textStyle: { fontSize: 13, fontWeight: 600, color: '#18181B' } },
       tooltip: { trigger: 'item', formatter: '{b}<br/>{c}건 ({d}%)' },
       series: [
         {
           type: 'pie',
           radius: ['36%', '64%'],
-          roseType: 'radius',
           center: ['50%', '54%'],
           itemStyle: { borderRadius: 4, borderColor: '#fff', borderWidth: 2 },
           label: { formatter: '{b}\n{c}', fontSize: 10 },

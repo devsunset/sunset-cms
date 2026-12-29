@@ -251,7 +251,7 @@ export function ContentDeployApprovalPage() {
 
   if (!canRead) {
     return (
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+      <div className="rounded-lg border border-border bg-muted p-4 text-sm text-foreground">
         이 화면을 보려면 메뉴에 해당하는 CONTENT_DEPLOY 조회 권한이 필요합니다.
       </div>
     );
@@ -338,7 +338,7 @@ export function ContentDeployApprovalPage() {
                   className={cn(
                     'rounded-lg border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
                     quickScope === 'MY_REQUESTS' &&
-                      'border-primary bg-blue-50 text-blue-900',
+                      'border-primary bg-accent text-foreground',
                   )}
                   onClick={() => applyQuickScope('MY_REQUESTS')}
                   title="요청자 조건은 초기화되고(요청자=본인), 나머지 검색 조건은 유지됩니다."
@@ -352,7 +352,7 @@ export function ContentDeployApprovalPage() {
                   className={cn(
                     'rounded-lg border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
                     quickScope === 'MY_APPROVALS' &&
-                      'border-primary bg-blue-50 text-blue-900',
+                      'border-primary bg-accent text-foreground',
                   )}
                   onClick={() => applyQuickScope('MY_APPROVALS')}
                   title="승인자명 조건은 초기화되고(현재 결재 승인자=본인), 나머지 검색 조건은 유지됩니다."

@@ -105,11 +105,11 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
 
   const isConfirm = kind === 'confirm';
 
-  let iconTone = 'border-slate-200 bg-slate-50 text-slate-700';
+  let iconTone = 'border-border bg-muted text-muted-foreground';
   if (isConfirm) {
     iconTone = isDestructive
-      ? 'border-red-200 bg-red-50 text-red-700'
-      : 'border-orange-200 bg-orange-50 text-orange-700';
+      ? 'border-border bg-muted text-destructive'
+      : 'border-border bg-muted text-foreground';
   }
 
   let Icon = Info;
@@ -119,8 +119,8 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
 
   const confirmButtonClassName =
     isConfirm && isDestructive
-      ? 'h-11 w-[10.5rem] rounded-xl bg-red-600 text-sm font-medium text-white hover:bg-red-700'
-      : 'h-11 w-[10.5rem] rounded-xl bg-primary text-sm font-medium text-primary-foreground hover:brightness-110';
+      ? 'h-9 min-w-24 rounded-md bg-destructive px-4 text-[13px] font-medium text-white hover:bg-destructive/90'
+      : 'h-9 min-w-24 rounded-md bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:bg-primary/90';
 
   return (
     <>
@@ -131,27 +131,27 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
         ariaLabelledBy="confirm-action-title"
         innerClassName="w-full max-w-[min(92vw,30rem)]"
       >
-        <div className="relative overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_22px_70px_rgba(15,23,42,0.22)]">
+        <div className="relative overflow-hidden rounded-lg border border-border bg-card shadow-lg">
           {kind === 'confirm' ? (
             <button
               type="button"
               aria-label="닫기"
               onClick={close}
-              className="absolute right-5 top-5 inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <X className="h-5 w-5" />
             </button>
           ) : null}
 
-          <div className="px-6 pb-6 pt-8">
+          <div className="px-6 pb-6 pt-6">
             <div className="mx-auto flex w-full max-w-[28rem] flex-col items-center text-center">
-              <div className={`inline-flex h-11 w-11 items-center justify-center rounded-full border ${iconTone}`}>
+              <div className={`inline-flex h-10 w-10 items-center justify-center rounded-full border ${iconTone}`}>
                 <Icon className="h-5 w-5" aria-hidden />
               </div>
               <h3
                 id="confirm-action-title"
                 className={cn(
-                  'mt-4 text-[22px] font-semibold leading-snug text-slate-900 break-keep',
+                  'mt-4 text-base font-semibold leading-snug text-foreground break-keep',
                   // 닫기(X) 버튼이 오른쪽 상단에 떠 있으므로, 제목/본문에 동일한 여백을 줘서 시각적 기준선을 맞춘다.
                   kind === 'confirm' ? 'px-10' : 'px-6',
                 )}
@@ -160,20 +160,20 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
               </h3>
               <p
                 className={cn(
-                  'mt-3 whitespace-pre-wrap break-keep text-sm leading-relaxed text-slate-600',
+                  'mt-2 whitespace-pre-wrap break-keep text-[13px] leading-relaxed text-muted-foreground',
                   kind === 'confirm' ? 'px-10' : 'px-6',
                 )}
               >
                 {descriptionText}
               </p>
 
-              <div className="mt-7 flex w-full items-center justify-center gap-3">
+              <div className="mt-6 flex w-full items-center justify-center gap-2">
                 {kind === 'confirm' ? (
                   <>
                     <Button
                       variant="outline"
                       onClick={close}
-                      className="h-11 w-[10.5rem] rounded-xl border-slate-200 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50"
+                      className="h-9 min-w-24 rounded-md px-4 text-[13px] font-medium"
                     >
                       <IconX />
                       취소
@@ -189,7 +189,7 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
                 ) : (
                   <Button
                     onClick={confirm}
-                    className="h-11 min-w-[10.5rem] rounded-xl bg-primary px-8 text-sm font-medium text-primary-foreground hover:brightness-110"
+                    className="h-9 min-w-24 rounded-md bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:bg-primary/90"
                   >
                     <IconCheck />
                     확인

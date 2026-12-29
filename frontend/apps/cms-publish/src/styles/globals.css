@@ -10,13 +10,46 @@
 @source '../../../../packages/cms-blocks/src';
 @source '../../../../packages/cms-pages/src';
 
+/*
+ * 공개 사이트 디자인 토큰 (확정 개편안).
+ * 흰 배경 + 잉크 + 앰버 1색. 카테고리별 테마(data-theme=menu1~5)의 색 교체,
+ * 크림 배경, 코랄, 글로우는 공개 사이트에서 쓰지 않으므로 여기서 단일 팔레트로
+ * 덮어쓴다. 위계는 색이 아니라 크기·여백·헤어라인으로 만든다.
+ */
+:root,
+[data-theme] {
+  --background: 0 0% 100%;
+  --foreground: 222 38% 13%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 38% 13%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 38% 13%;
+  --primary: 26 90% 37%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 14% 96%;
+  --secondary-foreground: 222 32% 20%;
+  --muted: 220 14% 96%;
+  --muted-foreground: 220 10% 42%;
+  --accent: 220 14% 96%;
+  --accent-foreground: 222 32% 20%;
+  --border: 220 13% 88%;
+  --input: 220 13% 82%;
+  --ring: 32 92% 45%;
+  --radius: 0.5rem;
+  --sunset-ink: 222 42% 11%;
+  --sunset-ink-2: 220 36% 16%;
+  --sunset-amber: 36 96% 48%;
+  --sunset-coral: 36 96% 48%;
+  --sunset-paper: 0 0% 100%;
+  --sunset-shadow: 222 30% 15%;
+}
 
 @layer base {
   * {
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-normal;
   }
 }
 
@@ -46,28 +79,43 @@
 }
 
 /*
- * 공개 사이트 히어로 배경: 딥 잉크 위에 선셋 글로우와 얇은 그리드를 겹친다.
- * 색은 Dusk Ledger 토큰만 사용한다(브랜드 색 하드코딩 금지).
+ * 구 에디토리얼 장치(앰버 바 아이브로·각진 칩)는 공개 사이트에서 쓰지 않는다.
+ * 다른 패키지가 같은 클래스를 렌더해도 텍스트 라벨로만 보이게 중화한다.
  */
-.sunset-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(560px 320px at 88% -10%, hsl(var(--sunset-amber) / 0.32), transparent 65%),
-    radial-gradient(480px 300px at 6% 115%, hsl(var(--sunset-coral) / 0.26), transparent 65%),
-    linear-gradient(hsl(var(--sunset-amber) / 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, hsl(var(--sunset-amber) / 0.05) 1px, transparent 1px);
-  background-size: auto, auto, 44px 44px, 44px 44px;
+.public-eyebrow {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: hsl(var(--primary));
+}
+.public-eyebrow::before {
+  content: none;
+}
+.public-eyebrow-on-dark {
+  color: hsl(var(--sunset-amber));
+}
+.public-chip,
+.public-chip-solid {
+  display: inline;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: hsl(var(--primary));
 }
 
 /*
- * 템플릿 본문 타이포그래피: typography 플러그인 없이도 기본 템플릿 5종
- * (기본 글·일반 페이지·공지·FAQ·가이드)이 대형 서비스 본문 수준으로 읽히게 한다.
+ * 템플릿 본문 타이포그래피: 단일 타이포 위계.
+ * 디스플레이 600, 본문 400. 제목은 크기·여백으로만 구분하고
+ * 굵은 룰·장식 배경을 얹지 않는다.
  */
 .sunset-article-body {
-  font-size: 1rem;
+  font-size: 1.0625rem;
+  font-weight: 400;
   line-height: 1.85;
   color: hsl(var(--foreground));
 }
@@ -78,11 +126,10 @@
   margin: 0 0 1.1em;
 }
 .sunset-article-body .rich-text-html strong {
-  font-weight: 700;
+  font-weight: 600;
 }
 .sunset-article-body .rich-text-html a {
   color: hsl(var(--primary));
-  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -115,12 +162,13 @@
 }
 .sunset-article-body .rich-text-html th {
   background: hsl(var(--muted));
-  font-weight: 700;
+  color: hsl(var(--foreground));
+  font-weight: 600;
 }
 .sunset-article-body .rich-text-html img {
   max-width: 100%;
   height: auto;
-  border-radius: 0.75rem;
+  border-radius: 0.5rem;
 }
 
 /* 소제목 위계: 블록 간격(space-y-6) 위에 레벨별 추가 여백을 얹는다. */
@@ -135,9 +183,9 @@
 }
 /* 리치텍스트 내부 제목·인용·코드·구분선 */
 .sunset-article-body .rich-text-html h2 {
-  margin: 1.7em 0 0.6em;
-  font-size: 1.45rem;
-  font-weight: 800;
+  margin: 1.9em 0 0.65em;
+  font-size: 1.5rem;
+  font-weight: 600;
   line-height: 1.35;
   letter-spacing: -0.02em;
   word-break: keep-all;
@@ -145,7 +193,7 @@
 .sunset-article-body .rich-text-html h3 {
   margin: 1.4em 0 0.5em;
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.02em;
   word-break: keep-all;
@@ -153,36 +201,35 @@
 .sunset-article-body .rich-text-html h4 {
   margin: 1.2em 0 0.45em;
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.45;
   word-break: keep-all;
 }
 .sunset-article-body .rich-text-html blockquote {
-  margin: 1.4em 0;
-  border-left: 4px solid hsl(var(--primary) / 0.55);
-  border-radius: 0 0.75rem 0.75rem 0;
-  background: hsl(var(--muted) / 0.6);
-  padding: 0.9em 1.2em;
-  font-weight: 600;
+  margin: 1.6em 0;
+  border-left: 2px solid hsl(var(--sunset-amber));
+  padding: 0.1em 0 0.1em 1.1em;
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.7;
 }
 .sunset-article-body .rich-text-html blockquote > *:last-child {
   margin-bottom: 0;
 }
 .sunset-article-body .rich-text-html code {
-  border-radius: 0.375rem;
+  border-radius: 0.25rem;
   background: hsl(var(--muted));
   padding: 0.15em 0.4em;
   font-size: 0.88em;
-  font-weight: 600;
   overflow-wrap: anywhere;
 }
 .sunset-article-body .rich-text-html pre {
   margin: 1.3em 0;
   overflow-x: auto;
-  border-radius: 0.9rem;
+  border-radius: 0.5rem;
   background: hsl(var(--sunset-ink));
   padding: 1.1em 1.25em;
-  color: hsl(var(--primary-foreground));
+  color: hsl(0 0% 100%);
   font-size: 0.875rem;
   line-height: 1.7;
 }
@@ -190,7 +237,6 @@
   background: transparent;
   padding: 0;
   color: inherit;
-  font-weight: 500;
 }
 .sunset-article-body .rich-text-html hr {
   margin: 2.2em 0;

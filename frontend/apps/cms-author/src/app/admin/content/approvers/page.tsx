@@ -118,7 +118,7 @@ function StageRuleBadge({ rule }: { readonly rule: ApprovalRule }) {
   const label = rule === 'ANY' ? '1명 승인' : '전원 승인';
   const klass =
     rule === 'ANY'
-      ? 'bg-amber-50 text-amber-700 ring-amber-200'
+      ? 'bg-muted text-amber-700 ring-border'
       : 'bg-primary/10 text-primary ring-primary/20';
   return (
     <span

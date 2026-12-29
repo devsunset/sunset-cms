@@ -23,7 +23,7 @@ export type ToastVariant = 'success' | 'warning' | 'destructive';
 export const COUNT_BADGE_BASE =
   'inline-flex min-w-7 items-center justify-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600';
 
-export const COUNT_BADGE_ACTIVE = 'bg-blue-100 text-blue-700';
+export const COUNT_BADGE_ACTIVE = 'bg-accent text-foreground';
 
 export type ApprovalBadgeSpec = Readonly<{
   label: string;
@@ -38,21 +38,21 @@ export function approvalBadgeSpec(
   if (s === 'APPROVED') {
     return {
       label: '승인',
-      className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+      className: 'border-border bg-muted text-emerald-700',
       Icon: (p) => <IconCheck className={p.className} />,
     };
   }
   if (s === 'SUBMITTED') {
     return {
       label: '상신',
-      className: 'border-indigo-200 bg-indigo-50 text-indigo-700',
+      className: 'border-border bg-accent text-foreground',
       Icon: (p) => <IconChevronUp className={p.className} />,
     };
   }
   if (s === 'REJECTED') {
     return {
       label: '반려',
-      className: 'border-rose-200 bg-rose-50 text-rose-700',
+      className: 'border-border bg-muted text-rose-700',
       Icon: (p) => <IconX className={p.className} />,
     };
   }

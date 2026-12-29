@@ -34,7 +34,7 @@ const requestAccountTextareaClass =
   'border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring min-h-[72px] w-full resize-y rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 const inputCompactClass =
-  'h-10 rounded-lg border-slate-200/90 shadow-sm transition-shadow focus-visible:border-sky-300/80';
+  'h-10 rounded-lg border-slate-200/90 shadow-sm transition-shadow focus-visible:border-border';
 
 const selectClass = cn(FILTER_CONTROL_CLASS, 'mt-1');
 
@@ -194,27 +194,19 @@ export function RequestAccountPage() {
   const defaultGroupId = form.watch('defaultGroupId');
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-slate-100">
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_85%_55%_at_50%_-8%,rgba(245,158,11,0.16),transparent_52%),radial-gradient(ellipse_70%_45%_at_100%_15%,rgba(228,87,46,0.10),transparent_48%),linear-gradient(180deg,#F7F2E9_0%,#EFE7D8_100%)]"
-        aria-hidden
-      />
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-background">
       <div className="relative mx-auto flex min-h-[100dvh] max-w-3xl flex-col justify-center px-4 py-6 sm:px-6 sm:py-8">
-        <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_22px_50px_-12px_rgba(15,23,42,0.18)]">
-          <div
-            className="h-1.5 bg-gradient-to-r from-amber-600 to-amber-400"
-            aria-hidden
-          />
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
           <div className="px-5 py-5 sm:px-7 sm:py-6">
-            <div className="border-b border-slate-100 pb-3 sm:pb-4">
-              <p className="text-[11px] font-semibold tracking-wide text-sky-700/90">
+            <div className="border-b border-border pb-3 sm:pb-4">
+              <p className="text-[11px] font-semibold tracking-wide text-foreground">
                 SUNSET CMS
               </p>
               <PageTitle
                 title="계정 신청"
                 description="관리자 검토 후 이메일로 안내됩니다. 이미 등록된 ID·이메일은 사용할 수 없습니다."
                 className="mt-1"
-                descriptionClassName="mt-1.5 leading-snug text-slate-600"
+                descriptionClassName="mt-1.5 leading-snug"
               />
             </div>
 
@@ -503,7 +495,7 @@ export function RequestAccountPage() {
                   id="ra-reason"
                   className={cn(
                     requestAccountTextareaClass,
-                    'rounded-lg border-slate-200/90 shadow-sm transition-shadow focus-visible:border-sky-300/80',
+                    'rounded-lg border-slate-200/90 shadow-sm transition-shadow focus-visible:border-border',
                   )}
                   placeholder="업무 목적·소속 등 신청 사유를 간단히 적어 주세요."
                   spellCheck
@@ -529,7 +521,7 @@ export function RequestAccountPage() {
               <div className="pt-0.5 sm:col-span-2">
                 <Button
                   type="submit"
-                  className="h-10 w-full rounded-lg bg-gradient-to-r from-sky-600 to-indigo-600 text-sm font-semibold text-white shadow-md shadow-sky-900/15 transition hover:from-sky-500 hover:to-indigo-500"
+                  className="h-10 w-full rounded-md bg-primary text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
                   disabled={submitPhase !== 'idle'}
                 >
                   {submitPhase === 'sending' ? '전송 중…' : '신청하기'}

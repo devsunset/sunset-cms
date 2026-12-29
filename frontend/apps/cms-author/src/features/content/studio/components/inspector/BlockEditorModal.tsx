@@ -83,21 +83,21 @@ export function BlockEditorModal({
         modalSize === 'lg' ? 'w-full max-w-6xl' : 'w-full max-w-xl'
       }
     >
-      <div className="flex max-h-[min(92dvh,56rem)] min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+      <div className="flex max-h-[min(92dvh,56rem)] min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-card shadow-xl">
         <StudioImageAssetPickerProvider>
-          <header className="flex shrink-0 items-start justify-between gap-2 border-b border-slate-100 px-4 py-4 sm:px-6">
+          <header className="flex shrink-0 items-start justify-between gap-2 border-b border-border px-4 py-4 sm:px-6">
             <div>
               <h2
                 id="studio-block-editor-title"
-                className="text-base font-semibold text-slate-900"
+                className="text-base font-semibold text-foreground"
               >
                 {label} 설정
               </h2>
-              <p className="mt-1 text-xs text-slate-500">{description}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{description}</p>
             </div>
             <button
               type="button"
-              className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
               onClick={requestClose}
               title="닫기"
               aria-label="닫기"
@@ -125,19 +125,19 @@ export function BlockEditorModal({
                 setDraftData(next);
               }}
               loadingFallback={
-                <div className="py-10 text-center text-sm text-slate-500">
+                <div className="py-10 text-center text-sm text-muted-foreground">
                   에디터를 불러오는 중…
                 </div>
               }
               missingFallback={
-                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                <div className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-red-700">
                   에디터를 불러오지 못했습니다. 개발자 콘솔 로그를 확인해
                   주세요.
                 </div>
               }
             />
           </div>
-          <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:px-6">
+          <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border bg-card px-4 py-3 sm:px-6">
             <Button
               type="button"
               variant="outline"

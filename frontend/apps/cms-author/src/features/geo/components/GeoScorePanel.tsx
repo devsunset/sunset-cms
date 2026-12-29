@@ -323,7 +323,7 @@ export function GeoScorePanel() {
                       key={s.contentId}
                       className={cn(
                         'cursor-pointer border-b border-slate-100 hover:bg-slate-50',
-                        selected && 'bg-blue-50 hover:bg-blue-50',
+                        selected && 'bg-accent hover:bg-accent',
                       )}
                       onClick={() => selectContent(s.contentId)}
                     >
@@ -482,7 +482,7 @@ export function GeoScorePanel() {
                               ) : null}
                               {item.guidance ? (
                                 <p className="text-slate-600">
-                                  <span className="mr-1 font-semibold text-blue-600">
+                                  <span className="mr-1 font-semibold text-foreground">
                                     개선 가이드
                                   </span>
                                   {item.guidance}
@@ -556,8 +556,8 @@ export function GeoScorePanel() {
                           className={cn(
                             'inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-bold',
                             detail.readiness.ready
-                              ? 'border-emerald-200 bg-emerald-100 text-emerald-800'
-                              : 'border-rose-200 bg-rose-100 text-rose-800',
+                              ? 'border-border bg-muted text-emerald-800'
+                              : 'border-border bg-muted text-rose-800',
                           )}
                         >
                           {detail.readiness.ready ? '배포 가능' : '배포 불가'}
@@ -577,9 +577,9 @@ export function GeoScorePanel() {
                                 className={cn(
                                   'rounded-md border px-2 py-1.5 text-sm',
                                   tone === 'error' &&
-                                    'border-rose-200 bg-rose-50 text-rose-800',
+                                    'border-border bg-muted text-rose-800',
                                   tone === 'warning' &&
-                                    'border-amber-200 bg-amber-50 text-amber-800',
+                                    'border-border bg-muted text-amber-800',
                                   tone === 'info' &&
                                     'border-slate-200 bg-slate-50 text-slate-700',
                                 )}

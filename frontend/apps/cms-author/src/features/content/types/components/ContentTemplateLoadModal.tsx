@@ -139,7 +139,7 @@ function SortableTemplateRow({
         onClick={onApply}
       >
         <div
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-200/70"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-foreground ring-1 ring-foreground/30"
           aria-hidden
         >
           <IconGrid className="h-5 w-5" />
@@ -388,7 +388,7 @@ export function ContentTemplateLoadModal({
                 setSearchInput(e.target.value);
               }}
               placeholder="템플릿 명 또는 설명"
-              className="w-full rounded-md border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-blue-500/30"
+              className="w-full rounded-md border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-foreground/40 focus:ring-foreground/30"
               autoComplete="off"
             />
           </label>

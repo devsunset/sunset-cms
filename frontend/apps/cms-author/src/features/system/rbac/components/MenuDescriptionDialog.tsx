@@ -91,7 +91,7 @@ export function MenuDescriptionDialog({
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <input
               type="checkbox"
-              className="h-4 w-4 accent-blue-600"
+              className="h-4 w-4 accent-foreground"
               checked={sidebarVisible}
               onChange={(e) => setSidebarVisible(e.target.checked)}
               disabled={saving}

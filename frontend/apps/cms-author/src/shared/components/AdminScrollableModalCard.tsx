@@ -27,13 +27,13 @@ export function AdminScrollableModalCard({
 }: AdminScrollableModalCardProps) {
   return (
     <div
-      className={`flex w-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xl ring-1 ring-amber-500/15 ${maxHeightClassName}`}
+      className={`flex w-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-lg ${maxHeightClassName}`}
     >
-      <div className="flex shrink-0 items-center justify-between border-b border-slate-200/80 bg-slate-50/80 px-5 py-3.5">
-        <h3 className="text-base font-extrabold tracking-tight text-slate-900">{title}</h3>
+      <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
+        <h3 className="text-sm font-semibold tracking-tight text-foreground">{title}</h3>
         <button
           type="button"
-          className="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+          className="inline-flex items-center justify-center rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
           onClick={onClose}
           aria-label="닫기"
         >
@@ -44,7 +44,7 @@ export function AdminScrollableModalCard({
         {children}
       </div>
       {footer == null ? null : (
-        <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-100 bg-white px-4 py-3">
+        <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border bg-card px-4 py-3">
           {footer}
         </div>
       )}

@@ -269,7 +269,7 @@ export function AssetListRow({
       <button
         type="button"
         className={`relative w-full cursor-pointer overflow-hidden rounded-lg border border-slate-200/80 bg-white py-2 pl-3 text-left shadow-sm outline-none transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-ring ${
-          selected ? 'ring-2 ring-blue-200' : ''
+          selected ? 'ring-2 ring-foreground/30' : ''
         } ${showSingleOverlay ? 'pr-[11rem]' : 'pr-3'}`}
         data-asset-id={asset.id}
         aria-label={`자산 선택: ${title}`}
