@@ -1,14 +1,17 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { EChartsOption } from 'echarts';
 import { Loader2 } from 'lucide-react';
 
-import { SERVICE_STATUS_LABELS, WORKFLOW_STATUS_LABELS } from '@/features/content/content/lib/content-status';
+import {
+  SERVICE_STATUS_LABELS,
+  WORKFLOW_STATUS_LABELS,
+} from '@/features/content/content/lib/content-status';
 import { chartColorAt } from '@/features/dashboard/lib/chart-palette';
+import type { ChartSpec } from '@/features/dashboard/lib/chart-spec';
 import type { DashboardContentBundle } from '@/features/dashboard/services/dashboard';
 
-import { EchartsPane } from './EchartsPane';
+import { ChartPane } from './ChartPane';
 
 const SERVICE_KEYS = ['UNPUBLISHED', 'PUBLISHED', 'ARCHIVED'] as const;
 const WORKFLOW_KEYS = ['DRAFT', 'EDITING_IN_PROGRESS', 'APPLIED'] as const;
@@ -39,131 +42,113 @@ function workflowLabel(key: (typeof WORKFLOW_KEYS)[number]): string {
   }
 }
 
+type ServiceCounts = DashboardContentBundle['serviceStatusCounts'];
+type WorkflowCounts = DashboardContentBundle['workflowStatusCounts'];
+
+function serviceValue(
+  counts: ServiceCounts | undefined,
+  key: (typeof SERVICE_KEYS)[number],
+): number {
+  if (counts == null) return 0;
+  switch (key) {
+    case 'UNPUBLISHED':
+      return counts.UNPUBLISHED;
+    case 'PUBLISHED':
+      return counts.PUBLISHED;
+    case 'ARCHIVED':
+      return counts.ARCHIVED;
+    default:
+      return 0;
+  }
+}
+
+function workflowValue(
+  counts: WorkflowCounts | undefined,
+  key: (typeof WORKFLOW_KEYS)[number],
+): number {
+  if (counts == null) return 0;
+  switch (key) {
+    case 'DRAFT':
+      return counts.DRAFT;
+    case 'EDITING_IN_PROGRESS':
+      return counts.EDITING_IN_PROGRESS;
+    case 'APPLIED':
+      return counts.APPLIED;
+    default:
+      return 0;
+  }
+}
+
+function barSpec(
+  rows: readonly { name: string; value: number; color: string }[],
+): ChartSpec {
+  return {
+    kind: 'bar',
+    labels: rows.map((r) => r.name),
+    valueSuffix: '건',
+    showValues: true,
+    maxBarThickness: 36,
+    series: [
+      {
+        values: rows.map((r) => r.value),
+        pointColors: rows.map((r) => r.color),
+      },
+    ],
+  };
+}
+
 export function ContentStatusCharts(
   props: Readonly<{
     data: DashboardContentBundle | undefined;
     isLoading: boolean;
   }>,
 ) {
-  const serviceOption = useMemo((): EChartsOption => {
+  const serviceSpec = useMemo((): ChartSpec => {
     const counts = props.data?.serviceStatusCounts;
-    const rows = SERVICE_KEYS.map((k, i) => {
-      let value = 0;
-      if (counts !== undefined && k === 'UNPUBLISHED') {
-        value = counts.UNPUBLISHED;
-      } else if (counts !== undefined && k === 'PUBLISHED') {
-        value = counts.PUBLISHED;
-      } else if (counts !== undefined) {
-        value = counts.ARCHIVED;
-      }
-      return { name: serviceLabel(k), value, color: chartColorAt(i) };
-    });
-    return {
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: '{b}<br/>{c}건' },
-      grid: { left: 24, right: 12, top: 18, bottom: 28, containLabel: true },
-      xAxis: {
-        type: 'category',
-        data: rows.map((r) => r.name),
-        axisLabel: { fontSize: 10, color: '#71717A' },
-        axisTick: { show: false },
-      },
-      yAxis: {
-        type: 'value',
-        splitLine: { lineStyle: { type: 'dashed', color: '#E4E4E7' } },
-        axisLabel: { fontSize: 10, color: '#71717A' },
-      },
-      series: [
-        {
-        type: 'bar',
-          barMaxWidth: 36,
-          data: rows.map((r) => ({ value: r.value, itemStyle: { color: r.color, borderRadius: [6, 6, 0, 0] } })),
-          label: { show: true, position: 'top', fontSize: 10, color: '#3F3F46', formatter: '{c}건' },
-        },
-      ],
-    };
+    return barSpec(
+      SERVICE_KEYS.map((k, i) => ({
+        name: serviceLabel(k),
+        value: serviceValue(counts, k),
+        color: chartColorAt(i),
+      })),
+    );
   }, [props.data?.serviceStatusCounts]);
 
-  const workflowOption = useMemo((): EChartsOption => {
+  const workflowSpec = useMemo((): ChartSpec => {
     const counts = props.data?.workflowStatusCounts;
-    const rows = WORKFLOW_KEYS.map((k, i) => {
-      let value = 0;
-      if (counts !== undefined) {
-        if (k === 'DRAFT') value = counts.DRAFT;
-        else if (k === 'EDITING_IN_PROGRESS') value = counts.EDITING_IN_PROGRESS;
-        else value = counts.APPLIED;
-      }
-      return { name: workflowLabel(k), value, color: chartColorAt(i + 3) };
-    });
-    return {
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: '{b}<br/>{c}건' },
-      grid: { left: 24, right: 12, top: 18, bottom: 28, containLabel: true },
-      xAxis: {
-        type: 'category',
-        data: rows.map((r) => r.name),
-        axisLabel: { fontSize: 10, color: '#71717A' },
-        axisTick: { show: false },
-      },
-      yAxis: {
-        type: 'value',
-        splitLine: { lineStyle: { type: 'dashed', color: '#E4E4E7' } },
-        axisLabel: { fontSize: 10, color: '#71717A' },
-      },
-      series: [
-        {
-          type: 'bar',
-          barMaxWidth: 36,
-          data: rows.map((r) => ({ value: r.value, itemStyle: { color: r.color, borderRadius: [6, 6, 0, 0] } })),
-          label: { show: true, position: 'top', fontSize: 10, color: '#3F3F46', formatter: '{c}건' },
-        },
-      ],
-    };
+    return barSpec(
+      WORKFLOW_KEYS.map((k, i) => ({
+        name: workflowLabel(k),
+        value: workflowValue(counts, k),
+        color: chartColorAt(i + 3),
+      })),
+    );
   }, [props.data?.workflowStatusCounts]);
 
   if (props.isLoading && props.data == null) {
     return (
-      <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-400" aria-hidden />
+      <div className="border-border bg-card flex min-h-[220px] items-center justify-center rounded-lg border p-6">
+        <Loader2
+          className="text-muted-foreground h-6 w-6 animate-spin"
+          aria-hidden
+        />
       </div>
     );
   }
 
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      <div className="rounded-lg border border-slate-200 bg-white p-2 shadow-sm">
-        <p className="pb-1 pt-1 text-center text-sm font-semibold text-slate-800">발행 현황</p>
-        <EchartsPane option={serviceOption} heightPx={180} />
-        <div className="mt-1.5 flex items-center justify-center gap-4 text-xs font-medium text-slate-600">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-4 rounded-sm" style={{ backgroundColor: chartColorAt(0) }} />
-            <span>미발행</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-4 rounded-sm" style={{ backgroundColor: chartColorAt(1) }} />
-            <span>발행</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-4 rounded-sm" style={{ backgroundColor: chartColorAt(2) }} />
-            <span>보관</span>
-          </span>
-        </div>
+      <div className="border-border bg-card rounded-lg border p-3">
+        <p className="text-foreground px-1 text-[13px] font-semibold">
+          발행 현황
+        </p>
+        <ChartPane spec={serviceSpec} heightPx={180} />
       </div>
-      <div className="rounded-lg border border-slate-200 bg-white p-2 shadow-sm">
-        <p className="pb-1 pt-1 text-center text-sm font-semibold text-slate-800">워크플로우 현황</p>
-        <EchartsPane option={workflowOption} heightPx={180} />
-        <div className="mt-1.5 flex items-center justify-center gap-4 text-xs font-medium text-slate-600">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-4 rounded-sm" style={{ backgroundColor: chartColorAt(3) }} />
-            <span>초안</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-4 rounded-sm" style={{ backgroundColor: chartColorAt(4) }} />
-            <span>수정중</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-4 rounded-sm" style={{ backgroundColor: chartColorAt(5) }} />
-            <span>반영완료</span>
-          </span>
-        </div>
+      <div className="border-border bg-card rounded-lg border p-3">
+        <p className="text-foreground px-1 text-[13px] font-semibold">
+          워크플로우 현황
+        </p>
+        <ChartPane spec={workflowSpec} heightPx={180} />
       </div>
     </div>
   );

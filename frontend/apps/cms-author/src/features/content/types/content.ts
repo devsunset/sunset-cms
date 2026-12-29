@@ -93,6 +93,8 @@ export const contentSchema = z.object({
       }),
     )
     .optional(),
+  /** 작성자 프로필 표시 이름 — meta.author·geo.authorName·source.name에 함께 저장 */
+  pageAuthorName: z.string().max(200).optional(),
   /** metadata.page.meta */
   pageMetaSlug: z.string().max(1024).optional(),
   pageMetaLanguage: z.string().max(32).optional(),

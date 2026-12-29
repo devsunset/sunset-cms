@@ -1,3 +1,4 @@
+import { isBlankRichTextHtml } from '../../shared/validation';
 import type { BlockDefinition, RichTextBlockData } from '../../types';
 
 const DEFAULT_RICH: RichTextBlockData = { html: '' };
@@ -14,7 +15,7 @@ function parseRichTextData(input: unknown): RichTextBlockData {
 export const richTextBlockDefinition: BlockDefinition<'RICH_TEXT', RichTextBlockData> = {
   type: 'RICH_TEXT',
   label: '본문',
-  description: '',
+  description: '서식 있는 본문 텍스트',
   icon: 'richText',
   editorModalSize: 'lg',
   defaultData: () => ({ ...DEFAULT_RICH }),
@@ -29,6 +30,8 @@ export const richTextBlockDefinition: BlockDefinition<'RICH_TEXT', RichTextBlock
     }
     return plain.length > 56 ? `${plain.slice(0, 56)}…` : plain;
   },
+  validateData: (data) =>
+    isBlankRichTextHtml(data.html) ? '본문을 입력하세요.' : null,
   loadView: async () => {
     const mod = await import('./View');
     return mod.RichTextBlockView;

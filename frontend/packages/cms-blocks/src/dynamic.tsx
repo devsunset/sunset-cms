@@ -119,7 +119,7 @@ export function CmsBlockView({
     }
     return <>{loadingFallback}</>;
   }
-  return <View blockId={block.id} data={block.data} />;
+  return <View blockId={block.id} data={definition.parseData(block.data)} />;
 }
 
 type CmsBlockEditorProps = Readonly<{

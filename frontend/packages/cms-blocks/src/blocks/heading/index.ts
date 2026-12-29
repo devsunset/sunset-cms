@@ -26,7 +26,7 @@ function parseHeadingData(input: unknown): HeadingBlockData {
 
 export const headingBlockDefinition: BlockDefinition<'HEADING', HeadingBlockData> = {
   type: 'HEADING',
-  label: 'Heading',
+  label: '제목',
   description: '제목·소제목 표시',
   icon: 'heading',
   defaultData: () => ({ ...DEFAULT_HEADING }),
@@ -35,6 +35,8 @@ export const headingBlockDefinition: BlockDefinition<'HEADING', HeadingBlockData
     const t = block.data.text.trim();
     return t.length > 0 ? t : '(제목 없음)';
   },
+  validateData: (data) =>
+    data.text.trim().length === 0 ? '제목 텍스트를 입력하세요.' : null,
   loadView: async () => {
     const mod = await import('./View');
     return mod.HeadingBlockView;

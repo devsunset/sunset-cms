@@ -8,6 +8,7 @@ import type { AnyContentBlock, SanitizeHtmlFn } from '../manifest';
 import {
   classNameForLayoutGap,
   classNameForLayoutRatio,
+  layoutChildren,
   normalizeLayoutGap,
   normalizeLayoutRatio,
 } from './layout-grid-classes';
@@ -45,7 +46,7 @@ function LayoutRowClient({ block, sanitizeHtml, wrapBlock }: { readonly block: A
   const data: any = block.data ?? {};
   const ratio = normalizeLayoutRatio(data.ratio);
   const gap = normalizeLayoutGap(data.gap);
-  const children: AnyContentBlock[] = Array.isArray(data.children) ? data.children : [];
+  const children: AnyContentBlock[] = layoutChildren<AnyContentBlock>(data);
 
   const node = (
     <div className={`grid min-w-0 ${classNameForLayoutGap(gap)} ${classNameForLayoutRatio(ratio)}`}>

@@ -118,6 +118,7 @@ function normalizeMetaRecord(raw: unknown): Record<string, unknown> {
   const m = raw != null && isRecord(raw) ? raw : {};
   const tags = m.tags;
   return {
+    author: typeof m.author === 'string' ? m.author : '',
     slug: typeof m.slug === 'string' ? m.slug : '',
     language: typeof m.language === 'string' ? m.language : '',
     region: typeof m.region === 'string' ? m.region : '',
@@ -278,7 +279,7 @@ function normalizeDiscoveryRecord(raw: unknown): Record<string, unknown> {
 
 function normalizeGeoRecord(
   raw: unknown,
-): { aiSummary: string; faqSchema: GeoFaqItem[]; llm: Record<string, unknown> } {
+): { authorName: string; aiSummary: string; faqSchema: GeoFaqItem[]; llm: Record<string, unknown> } {
   const g = raw != null && isRecord(raw) ? raw : {};
   const faqRaw = g.faqSchema;
   let faqSchema: GeoFaqItem[] = [];
@@ -295,6 +296,7 @@ function normalizeGeoRecord(
       .filter((item) => item.question.length > 0 || item.answer.length > 0);
   }
   return {
+    authorName: typeof g.authorName === 'string' ? g.authorName : '',
     aiSummary: typeof g.aiSummary === 'string' ? g.aiSummary : '',
     faqSchema,
     llm: normalizeGeoLlmRecord(g.llm),
@@ -342,6 +344,7 @@ function emptyMetadataFormBase(): MetadataFormFields {
     seoRobots: '',
     geoAiSummary: '',
     geoFaqItems: [{ ...EMPTY_FAQ_ROW }],
+    pageAuthorName: '',
     pageMetaSlug: '',
     pageMetaLanguage: 'ko-KR',
     pageMetaRegion: 'KR',
@@ -531,8 +534,18 @@ function mapRecordToMetadataForm(metadata: Record<string, unknown>): MetadataFor
   const i18nNorm = normalizeI18nRecord(page?.i18n);
   const geoNorm = normalizeGeoRecord(page?.geo);
   const discNorm = normalizeDiscoveryRecord(page?.discovery);
+  const sourceRaw = page != null && isRecord(page.source) ? page.source : null;
+  const sourceName = typeof sourceRaw?.name === 'string' ? sourceRaw.name : '';
+  // 공개 바이라인 우선순위(meta.author → geo.authorName → source.name)와 동일하게 읽는다.
+  const metaAuthor = typeof metaNorm.author === 'string' ? metaNorm.author : '';
+  const pageAuthorName = [metaAuthor, geoNorm.authorName, sourceName]
+    .map((v) => v.trim())
+    .find((v) => v.length > 0) ?? '';
 
-  return buildMetadataFormFieldsFromNormalized(seoNorm, metaNorm, ogNormMerged, twNorm, i18nNorm, geoNorm, discNorm);
+  return {
+    ...buildMetadataFormFieldsFromNormalized(seoNorm, metaNorm, ogNormMerged, twNorm, i18nNorm, geoNorm, discNorm),
+    pageAuthorName,
+  };
 }
 
 /** metadata → 폼 필드 */
@@ -559,9 +572,14 @@ function mergePageControlled(
   delete rest.geo;
   delete rest.discovery;
   delete rest.structuredData;
+  // source는 작성자 이름만 폼이 관리한다. 기존 url 등 나머지 키는 보존한다.
+  const prevSource = isRecord(prevPageRaw.source) ? prevPageRaw.source : {};
+  const nextSource = isRecord(nextPage.source) ? nextPage.source : {};
+  delete rest.source;
   return {
     ...rest,
     ...nextPage,
+    source: { ...prevSource, ...nextSource },
   };
 }
 
@@ -620,7 +638,9 @@ function buildPageFromValues(values: ContentFormValues, faqSchema: GeoFaqItem[])
     }))
     .filter((r) => r.hreflang.length > 0 || r.href.length > 0);
 
+  const authorName = (values.pageAuthorName ?? '').trim();
   const geoPayload: Record<string, unknown> = {
+    authorName,
     aiSummary: values.geoAiSummary?.trim() ?? '',
     faqSchema,
     llm: {
@@ -637,6 +657,7 @@ function buildPageFromValues(values: ContentFormValues, faqSchema: GeoFaqItem[])
 
   const metaPayload: Record<string, unknown> = {
     ...emptyPageMeta(),
+    author: authorName,
     slug: (values.pageMetaSlug ?? '').trim(),
     language: (values.pageMetaLanguage ?? '').trim(),
     region: (values.pageMetaRegion ?? '').trim(),
@@ -673,6 +694,7 @@ function buildPageFromValues(values: ContentFormValues, faqSchema: GeoFaqItem[])
     },
     discovery: discoveryPayload,
     structuredData: emptyStructuredDataShell(),
+    source: { name: authorName },
   };
 }
 

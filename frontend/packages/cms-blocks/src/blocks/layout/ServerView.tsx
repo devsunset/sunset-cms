@@ -2,6 +2,7 @@ import type { ContentBlockViewProps } from '../../manifest';
 import {
   classNameForLayoutGap,
   classNameForLayoutRatio,
+  layoutChildren,
   normalizeLayoutGap,
   normalizeLayoutRatio,
 } from '../../publish/layout-grid-classes';
@@ -10,7 +11,7 @@ export function LayoutRowServerView({ block, renderChild, sanitizeHtml: _sanitiz
   const data: any = block.data ?? {};
   const ratio = normalizeLayoutRatio(data.ratio);
   const gap = normalizeLayoutGap(data.gap);
-  const children: any[] = Array.isArray(data.children) ? data.children : [];
+  const children: any[] = layoutChildren<any>(data);
 
   return (
     <div className={`grid min-w-0 ${classNameForLayoutGap(gap)} ${classNameForLayoutRatio(ratio)}`}>

@@ -5,6 +5,7 @@ import type { AnyContentBlock, ContentBlockViewProps, SanitizeHtmlFn } from '../
 import {
   classNameForLayoutGap,
   classNameForLayoutRatio,
+  layoutChildren,
   normalizeLayoutGap,
   normalizeLayoutRatio,
 } from './layout-grid-classes';
@@ -44,7 +45,7 @@ async function renderBlockNode(args: {
     const data: any = block.data ?? {};
     const ratio = normalizeLayoutRatio(data.ratio);
     const gap = normalizeLayoutGap(data.gap);
-    const children: AnyContentBlock[] = Array.isArray(data.children) ? data.children : [];
+    const children: AnyContentBlock[] = layoutChildren<AnyContentBlock>(data);
 
     const renderedChildren = await Promise.all(
       children.map((child) => renderBlockNode({ block: child, sanitizeHtml, wrapBlock })),

@@ -56,6 +56,7 @@ export function HeadingServerView({ block }: ContentBlockViewProps) {
   if (data.align === 'right') align = 'text-right';
   const levelClass = SERVER_LEVEL_CLASS[Tag as keyof typeof SERVER_LEVEL_CLASS];
   const accent = data.variant === 'accent';
+  if (typeof data.text !== 'string' || data.text.trim().length === 0) return null;
   return (
     <Tag
       className={`font-semibold tracking-tight break-keep ${levelClass} ${align} ${

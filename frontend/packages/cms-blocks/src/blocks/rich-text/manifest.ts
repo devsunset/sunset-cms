@@ -29,6 +29,7 @@ export const manifest: BlockManifest = {
     defaultData: richTextBlockDefinition.defaultData,
     parseData: richTextBlockDefinition.parseData,
     summarize: richTextBlockDefinition.summarize as any,
+    validateData: richTextBlockDefinition.validateData as any,
     editorModalSize: richTextBlockDefinition.editorModalSize,
     loadView: richTextBlockDefinition.loadView,
     loadEditor: richTextBlockDefinition.loadEditor,

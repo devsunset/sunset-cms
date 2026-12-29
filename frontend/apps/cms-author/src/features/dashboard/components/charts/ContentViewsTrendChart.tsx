@@ -2,13 +2,13 @@
 
 import { useMemo } from 'react';
 import { format, subDays } from 'date-fns';
-import type { EChartsOption } from 'echarts';
 import { Loader2 } from 'lucide-react';
 
 import { chartColorAt } from '@/features/dashboard/lib/chart-palette';
+import type { ChartSpec } from '@/features/dashboard/lib/chart-spec';
 import type { DashboardDailyCountRow } from '@/features/dashboard/services/dashboard';
 
-import { EchartsPane } from './EchartsPane';
+import { ChartPane } from './ChartPane';
 
 export function ContentViewsTrendChart(
   props: Readonly<{
@@ -32,60 +32,33 @@ export function ContentViewsTrendChart(
     return fallback;
   }, [props.daily]);
 
-  const option = useMemo((): EChartsOption => {
-    return {
-      tooltip: {
-        trigger: 'axis',
-        confine: true,
-        formatter: (params) => {
-          const list = Array.isArray(params) ? params : [params];
-          const axisValue = (list[0] as { axisValue?: string | number } | undefined)?.axisValue;
-          const dateLabel = axisValue == null ? '' : String(axisValue);
-          const value = Number(list[0]?.data ?? 0).toLocaleString();
-          return `${dateLabel}<br/>조회건수: ${value}`;
-        },
-      },
-      legend: { top: 0, right: 8, data: ['조회건수'], textStyle: { fontSize: 11 } },
-      grid: { left: 48, right: 20, top: 28, bottom: 32 },
-      xAxis: {
-        type: 'category',
-        boundaryGap: false,
-        data: rows.map((r) => r.statDate),
-        axisLabel: { rotate: 0, hideOverlap: true, interval: 'auto', margin: 10, fontSize: 10, color: '#71717A' },
-        axisLine: { lineStyle: { color: '#D4D4D8' } },
-      },
-      yAxis: {
-        type: 'value',
-        axisPointer: { label: { show: false } },
-        splitLine: { lineStyle: { type: 'dashed', color: '#E4E4E7' } },
-        axisLabel: { fontSize: 10, color: '#71717A' },
-      },
+  const spec = useMemo(
+    (): ChartSpec => ({
+      kind: 'line',
+      labels: rows.map((r) => r.statDate),
+      legend: 'top',
       series: [
         {
           name: '조회건수',
-          type: 'line',
-          smooth: 0.35,
-          showSymbol: true,
-          areaStyle: { opacity: 0.12 },
-          lineStyle: { width: 3, color: chartColorAt(4) },
-          itemStyle: { color: chartColorAt(4) },
-          data: rows.map((r) => r.count),
+          values: rows.map((r) => r.count),
+          color: chartColorAt(1),
+          area: true,
         },
       ],
-    };
-  }, [rows]);
+    }),
+    [rows],
+  );
 
   if (props.isLoading && props.daily == null) {
     return (
-      <div className="flex min-h-[220px] items-center justify-center rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-400" aria-hidden />
+      <div className="border-border bg-card flex min-h-[220px] items-center justify-center rounded-lg border p-6">
+        <Loader2
+          className="text-muted-foreground h-6 w-6 animate-spin"
+          aria-hidden
+        />
       </div>
     );
   }
 
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-2 shadow-sm">
-      <EchartsPane option={option} heightPx={240} />
-    </div>
-  );
+  return <ChartPane spec={spec} heightPx={240} />;
 }

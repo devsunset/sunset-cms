@@ -137,7 +137,12 @@ export function BlockEditorModal({
               }
             />
           </div>
-          <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border bg-card px-4 py-3 sm:px-6">
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-card px-4 py-3 sm:px-6">
+            {validationError == null ? null : (
+              <p role="alert" className="mr-auto text-xs font-medium text-red-600">
+                {validationError}
+              </p>
+            )}
             <Button
               type="button"
               variant="outline"

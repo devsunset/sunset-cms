@@ -17,14 +17,14 @@ import { DEPLOY_QUEUE_STATUS_OPTIONS, type DeployQueueSummaryResponse } from '@/
 
 type StatusTone = Readonly<{ dot: string; icon: ComponentType<{ className?: string }> }>;
 const STATUS_TONES: Readonly<Record<string, StatusTone>> = {
-  SUBMITTED: { dot: 'bg-muted0', icon: CircleDot },
-  IN_REVIEW: { dot: 'bg-slate-400', icon: ShieldCheck },
-  APPROVED: { dot: 'bg-muted0', icon: CheckCircle2 },
-  REJECTED: { dot: 'bg-muted0', icon: ShieldX },
-  CANCELLED: { dot: 'bg-slate-300', icon: XCircle },
-  PROCESSING: { dot: 'bg-muted0', icon: PlayCircle },
-  DONE: { dot: 'bg-muted0', icon: ShieldCheck },
-  FAILED: { dot: 'bg-muted0', icon: AlertTriangle },
+  SUBMITTED: { dot: 'bg-zinc-400', icon: CircleDot },
+  IN_REVIEW: { dot: 'bg-zinc-500', icon: ShieldCheck },
+  APPROVED: { dot: 'bg-zinc-900 dark:bg-zinc-100', icon: CheckCircle2 },
+  REJECTED: { dot: 'bg-amber-600', icon: ShieldX },
+  CANCELLED: { dot: 'bg-zinc-300 dark:bg-zinc-600', icon: XCircle },
+  PROCESSING: { dot: 'bg-amber-600', icon: PlayCircle },
+  DONE: { dot: 'bg-zinc-900 dark:bg-zinc-100', icon: ShieldCheck },
+  FAILED: { dot: 'bg-amber-600', icon: AlertTriangle },
 };
 
 export function DeployQueueChart(
@@ -36,7 +36,7 @@ export function DeployQueueChart(
   if (props.isLoading && props.data == null) {
     return (
       <div className="flex min-h-[96px] items-center justify-center rounded-lg border border-border bg-card p-4">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-400" aria-hidden />
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden />
       </div>
     );
   }
@@ -48,7 +48,7 @@ export function DeployQueueChart(
     <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {statuses.map((s) => {
         const tone = STATUS_TONES[s.value] ?? {
-          dot: 'bg-slate-300',
+          dot: 'bg-zinc-300 dark:bg-zinc-600',
           icon: ShieldAlert,
         };
         const Icon = tone.icon;

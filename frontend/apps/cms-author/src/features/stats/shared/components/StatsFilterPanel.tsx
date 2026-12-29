@@ -77,7 +77,7 @@ export function StatsFilterPanel({
             <Button
               type="button"
               variant="outline"
-              className="rounded-lg border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+              className="rounded-md"
               onClick={onReset}
             >
               <IconRotateCcw className="mr-1" />
@@ -85,7 +85,7 @@ export function StatsFilterPanel({
             </Button>
             <Button
               type="submit"
-              className="rounded-lg !border-0 !bg-primary !text-primary-foreground shadow-sm hover:brightness-110 focus-visible:ring-ring/50"
+              className="!bg-primary !text-primary-foreground focus-visible:ring-ring/50 rounded-md !border-0 hover:brightness-110"
             >
               <IconSearch className="mr-1 !text-white" />
               조회

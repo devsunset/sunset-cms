@@ -34,6 +34,7 @@ export const manifest: BlockManifest = {
     defaultData: headingBlockDefinition.defaultData,
     parseData: headingBlockDefinition.parseData,
     summarize: headingBlockDefinition.summarize as any,
+    validateData: headingBlockDefinition.validateData as any,
     editorModalSize: headingBlockDefinition.editorModalSize,
     loadView: headingBlockDefinition.loadView,
     loadEditor: headingBlockDefinition.loadEditor,
@@ -41,7 +42,7 @@ export const manifest: BlockManifest = {
     toContentBlockForPreview: ({ block }) => ({
       id: block.id,
       type: 'HEADING',
-      data: { level: block.data.level, text: block.data.text },
+      data: { level: block.data.level, text: block.data.text, align: block.data.align, variant: block.data.variant },
     }),
     placeholderData: () => ({ text: '제목', level: 2, align: 'left', variant: 'default' }),
   },

@@ -54,8 +54,8 @@ describe('HeadingServerView', () => {
     expect(screen.getByRole('heading', { level: 3, name: '서버 제목' })).toBeInTheDocument();
   });
 
-  it('데이터가 비어 있으면 빈 h4로 렌더링한다', () => {
+  it('데이터가 비어 있으면 빈 제목을 렌더링하지 않는다', () => {
     const { container } = render(<HeadingServerView block={{ id: 's2', type: 'HEADING', data: {} }} />);
-    expect(container.querySelector('h4')?.textContent).toBe('');
+    expect(container.querySelector('h2,h3,h4')).toBeNull();
   });
 });

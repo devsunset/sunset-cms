@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createDefaultBlock, listBlockDefinitions, parseSerializedBlock } from '../../registry';
+import { StudioImageAssetPickerContext } from '../../StudioImageAssetPickerContext';
 import { parseSimpleBlockData, safeHref, SIMPLE_BLOCK_DEFINITIONS } from './definitions';
-import { createSimpleBlockEditor } from './Editor';
+import { applyPickedAsset, createSimpleBlockEditor } from './Editor';
 import { SimpleBlockContent } from './View';
 
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 describe('단순 블록 컴포넌트', () => {
   it('12종이 팔레트 정의에 등록된다', () => {
@@ -49,6 +50,75 @@ describe('단순 블록 컴포넌트', () => {
     render(<Editor data={parseSimpleBlockData('CTA', {})} onChange={onChange} />);
     fireEvent.change(screen.getByPlaceholderText('제목을 입력하세요'), { target: { value: '새 제목' } });
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ title: '새 제목' }));
+  });
+
+  it('갤러리·동영상·파일 필드에 DAM 자산 선택 설정이 있다', () => {
+    const pickOf = (type: string, key: string) =>
+      SIMPLE_BLOCK_DEFINITIONS.find((d) => d.type === type)?.fields.find((f) => f.key === key)
+        ?.assetPick;
+    expect(pickOf('GALLERY', 'items')).toEqual({ kind: 'image', mode: 'append-line' });
+    expect(pickOf('VIDEO', 'url')).toEqual({ kind: 'video', mode: 'replace' });
+    expect(pickOf('FILE_DOWNLOAD', 'href')).toEqual({
+      kind: 'file',
+      mode: 'replace',
+      fillLabelKey: 'label',
+    });
+  });
+
+  it('선택한 자산을 갤러리 줄 추가·동영상 주소 교체·파일 이름 채움으로 반영한다', () => {
+    const galleryField = SIMPLE_BLOCK_DEFINITIONS.find((d) => d.type === 'GALLERY')!.fields[1];
+    expect(
+      applyPickedAsset(
+        { title: '', items: '/a.jpg | 첫 사진' },
+        galleryField,
+        { id: 1, publishUrl: '/assets/abc/b.jpg', name: '둘째', altText: '둘째 사진' },
+        '',
+      ).items,
+    ).toBe('/a.jpg | 첫 사진\n/assets/abc/b.jpg | 둘째 사진');
+
+    const fileField = SIMPLE_BLOCK_DEFINITIONS.find((d) => d.type === 'FILE_DOWNLOAD')!.fields[1];
+    expect(
+      applyPickedAsset(
+        { label: '파일 다운로드', href: '', description: '' },
+        fileField,
+        { id: 2, publishUrl: '/assets/abc/guide.pdf', name: '안내문.pdf', altText: '' },
+        '파일 다운로드',
+      ),
+    ).toEqual({ label: '안내문.pdf', href: '/assets/abc/guide.pdf', description: '' });
+    // 사용자가 직접 쓴 파일 이름은 덮어쓰지 않는다.
+    expect(
+      applyPickedAsset(
+        { label: '내 안내문', href: '', description: '' },
+        fileField,
+        { id: 2, publishUrl: '/assets/abc/guide.pdf', name: '안내문.pdf', altText: '' },
+        '파일 다운로드',
+      ).label,
+    ).toBe('내 안내문');
+  });
+
+  it('자산 선택 버튼을 누르면 선택한 동영상 자산 주소가 채워진다', async () => {
+    const onChange = vi.fn();
+    const pickAsset = vi.fn(async () => ({
+      id: 3,
+      publishUrl: '/assets/abc/intro.mp4',
+      name: '소개 영상',
+      altText: '',
+    }));
+    const Editor = createSimpleBlockEditor('VIDEO');
+    render(
+      <StudioImageAssetPickerContext.Provider
+        value={{ pickImageAsset: async () => null, pickAsset }}
+      >
+        <Editor data={parseSimpleBlockData('VIDEO', {})} onChange={onChange} />
+      </StudioImageAssetPickerContext.Provider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '동영상 자산에서 선택' }));
+    await waitFor(() => {
+      expect(onChange).toHaveBeenCalledWith(
+        expect.objectContaining({ url: '/assets/abc/intro.mp4' }),
+      );
+    });
+    expect(pickAsset).toHaveBeenCalledWith('video');
   });
 
   it('위험한 링크 스킴을 차단한다', () => {

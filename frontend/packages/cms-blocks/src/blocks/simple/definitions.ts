@@ -8,6 +8,13 @@ export type SimpleBlockField = Readonly<{
   placeholder?: string;
   help?: string;
   options?: readonly Readonly<{ value: string; label: string }>[];
+  /** DAM 자산 선택 버튼. append-line은 "주소 | 대체 텍스트" 줄을 추가하고, replace는 값을 교체한다. */
+  assetPick?: Readonly<{
+    kind: 'image' | 'video' | 'file';
+    mode: 'append-line' | 'replace';
+    /** 비어 있거나 기본값일 때 자산 이름으로 함께 채울 필드 키(파일 다운로드 이름 등) */
+    fillLabelKey?: string;
+  }>;
 }>;
 export type SimpleBlockDefinition = Readonly<{
   type: string;
@@ -25,10 +32,10 @@ const labelField: SimpleBlockField = { key: 'label', label: '버튼 문구', kin
 
 export const SIMPLE_BLOCK_DEFINITIONS: readonly SimpleBlockDefinition[] = [
   { type: 'GALLERY', label: '갤러리', description: '이미지 여러 장을 격자로 표시', icon: 'gallery',
-    fields: [titleField, { key: 'items', label: '이미지 목록', kind: 'lines', help: '한 줄에 하나씩 "이미지 주소 | 대체 텍스트" 형식으로 입력하세요.', placeholder: '/images/a.jpg | 설명' }],
+    fields: [titleField, { key: 'items', label: '이미지 목록', kind: 'lines', help: '한 줄에 하나씩 "이미지 주소 | 대체 텍스트" 형식으로 입력하세요. 자산에서 선택하면 한 줄이 추가됩니다.', placeholder: '/images/a.jpg | 설명', assetPick: { kind: 'image', mode: 'append-line' } }],
     defaults: { title: '', items: '' } },
   { type: 'VIDEO', label: '동영상', description: 'YouTube·Vimeo·MP4 동영상 삽입', icon: 'video',
-    fields: [titleField, { key: 'url', label: '동영상 주소', kind: 'text', placeholder: 'https://www.youtube.com/watch?v=…' }, { key: 'caption', label: '설명(선택)', kind: 'text' }],
+    fields: [titleField, { key: 'url', label: '동영상 주소', kind: 'text', placeholder: 'https://www.youtube.com/watch?v=…', help: 'YouTube·Vimeo 주소를 직접 입력하거나, 자산 관리에 등록된 동영상 파일을 선택하세요.', assetPick: { kind: 'video', mode: 'replace' } }, { key: 'caption', label: '설명(선택)', kind: 'text' }],
     defaults: { title: '', url: '', caption: '' } },
   { type: 'TABLE', label: '표', description: '행·열 데이터 표', icon: 'table',
     fields: [titleField, { key: 'rows', label: '표 내용', kind: 'lines', help: '한 줄이 한 행입니다. 셀은 | 로 구분하고 첫 줄이 머리글입니다.', placeholder: '구분 | 내용' }],
@@ -56,7 +63,7 @@ export const SIMPLE_BLOCK_DEFINITIONS: readonly SimpleBlockDefinition[] = [
     fields: [{ key: 'language', label: '언어', kind: 'text', placeholder: 'bash' }, { key: 'code', label: '코드', kind: 'textarea', placeholder: '코드를 입력하세요' }],
     defaults: { language: '', code: '' } },
   { type: 'FILE_DOWNLOAD', label: '파일 다운로드', description: '첨부 파일 다운로드 링크', icon: 'file',
-    fields: [{ key: 'label', label: '파일 이름', kind: 'text', placeholder: '안내문.pdf' }, hrefField, { key: 'description', label: '설명(선택)', kind: 'text' }],
+    fields: [{ key: 'label', label: '파일 이름', kind: 'text', placeholder: '안내문.pdf' }, { key: 'href', label: '파일 주소', kind: 'text', placeholder: '/files/guide.pdf 또는 https://…', help: '주소를 직접 입력하거나, 자산 관리에 등록된 파일을 선택하세요.', assetPick: { kind: 'file', mode: 'replace', fillLabelKey: 'label' } }, { key: 'description', label: '설명(선택)', kind: 'text' }],
     defaults: { label: '파일 다운로드', href: '', description: '' } },
   { type: 'BANNER', label: '배너', description: '공지·안내 배너', icon: 'banner',
     fields: [titleField, textField, labelField, hrefField,
@@ -76,7 +83,12 @@ export function parseSimpleBlockData(type: string, input: unknown): SimpleBlockD
     ? (input as Record<string, unknown>) : {};
   const out: Record<string, string> = {};
   for (const field of def.fields) {
-    out[field.key] = typeof raw[field.key] === 'string' ? (raw[field.key] as string) : (def.defaults[field.key] ?? '');
+    const value = typeof raw[field.key] === 'string' ? (raw[field.key] as string) : (def.defaults[field.key] ?? '');
+    // 선택 필드는 허용된 값만 유지한다(편집기 셀렉트 빈 표시·공개 뷰 폴백 방지).
+    out[field.key] =
+      field.kind === 'select' && !(field.options ?? []).some((opt) => opt.value === value)
+        ? (def.defaults[field.key] ?? field.options?.[0]?.value ?? '')
+        : value;
   }
   return out;
 }
@@ -95,7 +107,137 @@ export function splitPair(line: string): readonly [string, string] {
 export function safeHref(href: string): string | null {
   const v = href.trim();
   if (v.length === 0) return null;
+  // 프로토콜 상대 주소(//evil.example, /\evil.example)는 내부 경로로 위장한 외부 이동이라 차단한다.
+  if (v.startsWith('//') || v.startsWith('/\\')) return null;
   if (v.startsWith('/') || v.startsWith('#')) return v;
   if (/^https?:\/\//i.test(v) || /^mailto:/i.test(v) || /^tel:/i.test(v)) return v;
   return null;
+}
+
+/** 이미지·동영상 파일 주소: 내부 경로 또는 http(s)만 허용한다(mailto·data·javascript 등 차단). */
+export function safeMediaUrl(url: string): string | null {
+  const v = url.trim();
+  if (v.length === 0) return null;
+  if (v.startsWith('//') || v.startsWith('/\\')) return null;
+  if (v.startsWith('/')) return v;
+  if (/^https?:\/\//i.test(v)) return v;
+  return null;
+}
+
+/** YouTube·Vimeo 주소만 임베드 주소로 바꾼다. 호스트를 확인해 경로에 낀 문자열로는 속지 않는다. */
+export function videoEmbedUrl(url: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url.trim());
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+  if (host === 'youtu.be') {
+    const id = parsed.pathname.split('/').filter(Boolean)[0] ?? '';
+    return /^[\w-]{6,}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+  }
+  if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+    const fromQuery = parsed.searchParams.get('v') ?? '';
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    const id =
+      fromQuery ||
+      (segments[0] === 'shorts' || segments[0] === 'embed' || segments[0] === 'live'
+        ? (segments[1] ?? '')
+        : '');
+    return /^[\w-]{6,}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+  }
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    const id = parsed.pathname.split('/').filter(Boolean).find((s) => /^\d+$/.test(s)) ?? '';
+    return id.length > 0 ? `https://player.vimeo.com/video/${id}` : null;
+  }
+  return null;
+}
+
+function linkPairError(data: SimpleBlockData, required: boolean): string | null {
+  const label = (data.label ?? '').trim();
+  const href = (data.href ?? '').trim();
+  if (label.length === 0 && href.length === 0) {
+    return required ? '버튼 문구와 링크 주소를 입력하세요.' : null;
+  }
+  if (label.length === 0) return '버튼 문구를 입력하세요.';
+  if (href.length === 0) return '링크 주소를 입력하세요.';
+  if (safeHref(href) == null) return '링크 주소는 / 로 시작하는 내부 경로 또는 https:// 주소여야 합니다.';
+  return null;
+}
+
+/**
+ * 편집 모달 확인 가능 여부. 공개 화면에서 보이지 않거나 링크가 사라지는
+ * 반쪽 상태로는 저장할 수 없게 한다(오류 문구는 모달 하단에 표시).
+ */
+export function validateSimpleBlockData(type: string, input: unknown): string | null {
+  const data = parseSimpleBlockData(type, input);
+  switch (type) {
+    case 'GALLERY': {
+      const items = splitLines(data.items ?? '').map(splitPair);
+      if (items.length === 0) return '이미지 목록에 이미지 주소를 한 줄에 하나씩 입력하세요.';
+      if (items.some(([src]) => safeMediaUrl(src) == null)) {
+        return '이미지 주소는 / 로 시작하는 내부 경로 또는 https:// 주소여야 합니다.';
+      }
+      return null;
+    }
+    case 'VIDEO': {
+      const url = (data.url ?? '').trim();
+      if (url.length === 0) return '동영상 주소를 입력하세요.';
+      if (videoEmbedUrl(url) == null && safeMediaUrl(url) == null) {
+        return 'YouTube·Vimeo 주소 또는 https:// 동영상 파일 주소를 입력하세요.';
+      }
+      return null;
+    }
+    case 'TABLE': {
+      const rows = splitLines(data.rows ?? '');
+      if (rows.length === 0) return '표 내용을 한 줄 이상 입력하세요.';
+      return null;
+    }
+    case 'LIST':
+      return splitLines(data.items ?? '').length === 0 ? '목록 항목을 한 줄 이상 입력하세요.' : null;
+    case 'CTA': {
+      if ((data.title ?? '').trim().length === 0 && (data.text ?? '').trim().length === 0) {
+        return '제목이나 본문을 입력하세요.';
+      }
+      return linkPairError(data, true);
+    }
+    case 'CARD':
+    case 'BANNER': {
+      if ((data.title ?? '').trim().length === 0 && (data.text ?? '').trim().length === 0) {
+        return '제목이나 본문을 입력하세요.';
+      }
+      return linkPairError(data, false);
+    }
+    case 'ACCORDION': {
+      const items = splitLines(data.items ?? '').map(splitPair);
+      if (items.length === 0) return '질문·답변을 "질문 | 답변" 형식으로 한 줄 이상 입력하세요.';
+      if (items.some(([q, a]) => q.length === 0 || a.length === 0)) {
+        return '각 줄은 "질문 | 답변" 형식으로 질문과 답변을 모두 입력하세요.';
+      }
+      return null;
+    }
+    case 'TABS': {
+      const items = splitLines(data.items ?? '').map(splitPair);
+      if (items.length === 0) return '탭 내용을 "탭 이름 | 내용" 형식으로 한 줄 이상 입력하세요.';
+      if (items.some(([t, body]) => t.length === 0 || body.length === 0)) {
+        return '각 줄은 "탭 이름 | 내용" 형식으로 이름과 내용을 모두 입력하세요.';
+      }
+      return null;
+    }
+    case 'CODE':
+      return (data.code ?? '').trim().length === 0 ? '코드를 입력하세요.' : null;
+    case 'FILE_DOWNLOAD': {
+      if ((data.label ?? '').trim().length === 0) return '파일 이름을 입력하세요.';
+      const href = (data.href ?? '').trim();
+      if (href.length === 0) return '파일 링크 주소를 입력하세요.';
+      if (safeHref(href) == null) return '파일 링크 주소는 / 로 시작하는 내부 경로 또는 https:// 주소여야 합니다.';
+      return null;
+    }
+    case 'DIVIDER':
+      return null;
+    default:
+      return null;
+  }
 }

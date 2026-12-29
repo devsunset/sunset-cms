@@ -15,10 +15,63 @@ import type { AssetResponse } from '@/features/assets/types/asset';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { IconChevronLeft, IconChevronRight, IconX } from '@/shared/components/ui-icons';
 
-import { StudioImageAssetPickerContext } from '@sunset/cms-blocks';
+import {
+  type StudioAssetKind,
+  StudioImageAssetPickerContext,
+  type StudioPickedAsset,
+} from '@sunset/cms-blocks';
 import { Button, Input } from '@sunset/ui';
 
 const PAGE_SIZE = 12;
+
+const KIND_CONFIG: Readonly<
+  Record<
+    StudioAssetKind,
+    Readonly<{ title: string; description: string; emptyHint: string; fileType?: 'IMAGES' | 'VIDEOS' }>
+  >
+> = {
+  image: {
+    title: '이미지 자산 선택',
+    description: '자산 관리에 등록된 이미지 중에서 고릅니다.',
+    emptyHint: '등록된 이미지 자산이 없습니다.',
+    fileType: 'IMAGES',
+  },
+  video: {
+    title: '동영상 자산 선택',
+    description: '자산 관리에 등록된 동영상 파일 중에서 고릅니다.',
+    emptyHint: '등록된 동영상 자산이 없습니다.',
+    fileType: 'VIDEOS',
+  },
+  // 파일 다운로드는 문서·압축 파일 등 종류가 다양해 파일 유형으로 거르지 않는다.
+  file: {
+    title: '파일 자산 선택',
+    description: '자산 관리에 등록된 파일 중에서 고릅니다. 검색으로 좁혀 보세요.',
+    emptyHint: '등록된 파일 자산이 없습니다.',
+  },
+};
+
+/**
+ * 자산 fileKey(`{group}/{storageUuid}/v1/{파일명}`)에서 공개 경로를 만든다.
+ * 공개 앱 `/assets/[storageUuid]/[resource]`와 시드 데이터가 쓰는 규칙과 동일하다.
+ */
+export function assetPublishUrl(fileKey: string): string | null {
+  const segments = fileKey.replaceAll('\\', '/').split('/').filter((seg) => seg.length > 0);
+  const uuid = segments.find((seg) => /^[a-f0-9]{32}$/i.test(seg))?.toLowerCase();
+  const fileName = segments.at(-1);
+  if (uuid == null || fileName == null || fileName === uuid) return null;
+  return `/assets/${uuid}/${encodeURIComponent(fileName)}`;
+}
+
+function toPickedAsset(asset: AssetResponse): StudioPickedAsset | null {
+  const publishUrl = assetPublishUrl(asset.fileKey);
+  if (publishUrl == null) return null;
+  return {
+    id: asset.id,
+    publishUrl,
+    name: asset.title?.trim() ? asset.title.trim() : asset.originalName,
+    altText: asset.altText ?? '',
+  };
+}
 
 function uploadWebpVariantFromTechnical(asset: AssetResponse): string | null {
   const raw = asset.technicalMetadata?.derivatives;
@@ -39,7 +92,7 @@ function AssetPickCard({
   onPick,
 }: Readonly<{
   asset: AssetResponse;
-  onPick: (id: number) => void;
+  onPick: (asset: AssetResponse) => void;
 }>) {
   const title = asset.title?.trim() ? asset.title : asset.originalName;
   const [previewTier, setPreviewTier] = useState<'rendition' | 'original' | 'failed'>('rendition');
@@ -58,11 +111,12 @@ function AssetPickCard({
       type="button"
       className="w-full rounded-lg border border-border bg-card p-2 text-left  transition hover:border-muted-foreground/50 hover:"
       onClick={() => {
-        onPick(asset.id);
+        onPick(asset);
       }}
     >
       <div className="relative overflow-hidden rounded-md bg-muted">
-        {previewTier === 'rendition' || previewTier === 'original' ? (
+        {asset.mimeType.startsWith('image/') &&
+        (previewTier === 'rendition' || previewTier === 'original') ? (
           // eslint-disable-next-line @next/next/no-img-element -- 세션 프록시 URL, next/image 도메인 설정 불필요
           <img
             src={
@@ -82,7 +136,9 @@ function AssetPickCard({
             }}
           />
         ) : (
-          <div className="flex h-28 items-center justify-center text-xs text-muted-foreground">미리보기 없음</div>
+          <div className="flex h-28 items-center justify-center px-2 text-center text-xs text-muted-foreground">
+            {asset.mimeType.startsWith('image/') ? '미리보기 없음' : asset.mimeType}
+          </div>
         )}
       </div>
       <p className="mt-2 truncate text-xs font-medium text-foreground" title={title}>
@@ -100,13 +156,17 @@ function AssetPickCard({
 
 function StudioImageAssetPickerModal({
   open,
+  kind,
   onClose,
   onSelect,
 }: Readonly<{
   open: boolean;
+  kind: StudioAssetKind;
   onClose: () => void;
-  onSelect: (id: number) => void;
+  onSelect: (picked: StudioPickedAsset) => void;
 }>) {
+  // eslint-disable-next-line security/detect-object-injection -- kind는 고정 유니온 타입이다.
+  const kindConfig = KIND_CONFIG[kind];
   const [q, setQ] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
   const [page, setPage] = useState(0);
@@ -150,7 +210,7 @@ function StudioImageAssetPickerModal({
         const result = await getAssetsList({
           page,
           size: PAGE_SIZE,
-          fileType: 'IMAGES',
+          fileType: kindConfig.fileType,
           q: debouncedQ.trim().length > 0 ? debouncedQ.trim() : undefined,
           sortBy: 'UPLOADED_DATE',
           sortDir: 'DESC',
@@ -178,7 +238,7 @@ function StudioImageAssetPickerModal({
     return () => {
       cancelled = true;
     };
-  }, [open, page, debouncedQ]);
+  }, [open, page, debouncedQ, kindConfig.fileType]);
 
   useEffect(() => {
     if (!open) {
@@ -192,8 +252,7 @@ function StudioImageAssetPickerModal({
   }, [open]);
 
   const pageClamped = Math.min(page, totalPages - 1);
-  const emptyHint =
-    debouncedQ.trim().length > 0 ? '검색 결과가 없습니다.' : '등록된 이미지 자산이 없습니다.';
+  const emptyHint = debouncedQ.trim().length > 0 ? '검색 결과가 없습니다.' : kindConfig.emptyHint;
 
   let mainBody: ReactNode;
   if (loading) {
@@ -209,8 +268,13 @@ function StudioImageAssetPickerModal({
           <AssetPickCard
             key={a.id}
             asset={a}
-            onPick={(id) => {
-              onSelect(id);
+            onPick={(asset) => {
+              const picked = toPickedAsset(asset);
+              if (picked == null) {
+                setLoadError('선택한 자산의 공개 경로를 만들 수 없습니다. 자산 관리에서 파일 상태를 확인하세요.');
+                return;
+              }
+              onSelect(picked);
             }}
           />
         ))}
@@ -228,9 +292,9 @@ function StudioImageAssetPickerModal({
       <div className="flex shrink-0 flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 id="studio-image-asset-picker-title" className="text-base font-semibold text-foreground">
-            이미지 자산 선택
+            {kindConfig.title}
           </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">자산 관리에 등록된 이미지 중에서 고릅니다.</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{kindConfig.description}</p>
         </div>
         <div className="w-full min-w-0 sm:max-w-xs">
           <Input
@@ -292,40 +356,47 @@ function StudioImageAssetPickerModal({
 }
 
 export function StudioImageAssetPickerProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const resolveRef = useRef<((id: number | null) => void) | null>(null);
+  const [pickerKind, setPickerKind] = useState<StudioAssetKind | null>(null);
+  const resolveRef = useRef<((picked: StudioPickedAsset | null) => void) | null>(null);
 
-  const pickImageAsset = useCallback(() => {
-    return new Promise<number | null>((resolve) => {
+  const pickAsset = useCallback((kind: StudioAssetKind) => {
+    return new Promise<StudioPickedAsset | null>((resolve) => {
       resolveRef.current = resolve;
-      setPickerOpen(true);
+      setPickerKind(kind);
     });
   }, []);
 
-  const finish = useCallback((id: number | null) => {
+  const pickImageAsset = useCallback(async () => {
+    const picked = await pickAsset('image');
+    return picked?.id ?? null;
+  }, [pickAsset]);
+
+  const finish = useCallback((picked: StudioPickedAsset | null) => {
     const fn = resolveRef.current;
     resolveRef.current = null;
-    setPickerOpen(false);
-    fn?.(id);
+    setPickerKind(null);
+    fn?.(picked);
   }, []);
 
   const contextValue = useMemo(
     () => ({
       pickImageAsset,
+      pickAsset,
     }),
-    [pickImageAsset],
+    [pickImageAsset, pickAsset],
   );
 
   return (
     <StudioImageAssetPickerContext.Provider value={contextValue}>
       {children}
       <StudioImageAssetPickerModal
-        open={pickerOpen}
+        open={pickerKind != null}
+        kind={pickerKind ?? 'image'}
         onClose={() => {
           finish(null);
         }}
-        onSelect={(id) => {
-          finish(id);
+        onSelect={(picked) => {
+          finish(picked);
         }}
       />
     </StudioImageAssetPickerContext.Provider>

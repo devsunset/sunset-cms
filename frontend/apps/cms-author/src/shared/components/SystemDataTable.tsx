@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 
 import {
   type SystemColumnDef,
@@ -56,15 +57,26 @@ function headerFlexJustify(align: CellAlign): string {
 
 function SortGlyph({ sorted }: { readonly sorted: false | 'asc' | 'desc' }) {
   if (sorted === 'asc') {
-    return <span aria-hidden className="text-[9px] leading-none text-foreground">▲</span>;
+    return (
+      <ArrowUp
+        aria-hidden
+        className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-500"
+      />
+    );
   }
   if (sorted === 'desc') {
-    return <span aria-hidden className="text-[9px] leading-none text-foreground">▼</span>;
+    return (
+      <ArrowDown
+        aria-hidden
+        className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-500"
+      />
+    );
   }
   return (
-    <span aria-hidden className="text-[9px] leading-none text-muted-foreground/50">
-      ↕
-    </span>
+    <ChevronsUpDown
+      aria-hidden
+      className="text-muted-foreground/40 group-hover:text-muted-foreground h-3.5 w-3.5 shrink-0 transition-colors"
+    />
   );
 }
 
@@ -190,7 +202,7 @@ export function SystemDataTable<TData extends RowData>({
   // 헤더는 회색(muted) 단일 표면. 다크 헤더·앰버 라인·지브라는 쓰지 않는다.
   /** 가로 정렬은 컬럼 `meta.align` · `resolveCellAlign`과 맞춤 */
   const thBase =
-    'h-8 overflow-hidden border-b border-border bg-muted/70 px-3 text-xs font-medium text-muted-foreground whitespace-nowrap';
+    'h-9 overflow-hidden border-b border-border bg-muted/50 px-3 text-[13px] font-medium text-muted-foreground whitespace-nowrap';
   const thPosition = fillHeight ? 'sticky top-0 z-[1]' : 'relative';
   /** max-w-0: 셀 내 truncate/ellipsis가 컬럼 너비를 따르도록 (table-layout 고정과 함께 사용) */
   const leafColumnCount = Math.max(table.getVisibleLeafColumns().length, 1);
@@ -206,7 +218,7 @@ export function SystemDataTable<TData extends RowData>({
     emptyCellState = <ErrorState compact title={error} onRetry={onRetry} />;
   }
   const tdBase =
-    'max-w-0 overflow-hidden border-b border-border px-3 py-1.5 align-middle text-[13px] leading-snug text-foreground whitespace-nowrap [&>*]:max-w-full [&>*]:overflow-hidden [&>*]:text-ellipsis [&_button]:shrink-0 [&_button]:whitespace-nowrap';
+    'max-w-0 overflow-hidden border-b border-border px-3 py-2 align-middle text-[13px] leading-snug tabular-nums text-foreground whitespace-nowrap [&>*]:max-w-full [&>*]:overflow-hidden [&>*]:text-ellipsis [&_button]:shrink-0 [&_button]:whitespace-nowrap';
   const hasRows = table.getRowModel().rows.length > 0;
   let bodyState: 'rows' | 'loading' | 'empty' = 'empty';
   if (hasRows) bodyState = 'rows';
@@ -215,7 +227,7 @@ export function SystemDataTable<TData extends RowData>({
   return (
     <div
       className={cn(
-        'relative rounded-lg border border-border bg-card',
+        'border-border bg-card relative rounded-lg border',
         fillHeight
           ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
           : 'overflow-hidden',
@@ -224,13 +236,13 @@ export function SystemDataTable<TData extends RowData>({
     >
       {scrollHint.canLeft ? (
         <div
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-foreground/10 to-transparent"
+          className="from-foreground/10 pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r to-transparent"
           aria-hidden
         />
       ) : null}
       {scrollHint.canRight ? (
         <div
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-foreground/10 to-transparent"
+          className="from-foreground/10 pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l to-transparent"
           aria-hidden
         />
       ) : null}
@@ -281,6 +293,7 @@ export function SystemDataTable<TData extends RowData>({
                         thBase,
                         thPosition,
                         hText,
+                        sorted ? 'text-foreground font-semibold' : null,
                         isSelectCol ? 'px-1' : null,
                       )}
                       style={{ width: header.getSize() }}
@@ -299,7 +312,7 @@ export function SystemDataTable<TData extends RowData>({
                                 type="button"
                                 title={sortTitle}
                                 className={cn(
-                                  'inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+                                  'group hover:text-foreground focus-visible:ring-ring/40 inline-flex max-w-full items-center gap-1 rounded-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none',
                                   hText,
                                   hJustify,
                                 )}
@@ -334,9 +347,10 @@ export function SystemDataTable<TData extends RowData>({
                               onMouseDown={header.getResizeHandler()}
                               onTouchStart={header.getResizeHandler()}
                               className={cn(
-                                'absolute right-0 top-0 z-10 h-full w-1 cursor-col-resize touch-none select-none',
-                                'border-0 bg-transparent p-0 hover:bg-foreground/20',
-                                header.column.getIsResizing() && 'bg-foreground/30',
+                                'absolute top-0 right-0 z-10 h-full w-1 cursor-col-resize touch-none select-none',
+                                'border-0 bg-transparent p-0 hover:bg-amber-600/40',
+                                header.column.getIsResizing() &&
+                                  'bg-amber-600/60',
                               )}
                             />
                           ) : null}
@@ -354,7 +368,7 @@ export function SystemDataTable<TData extends RowData>({
                   <tr
                     key={row.id}
                     className={cn(
-                      'bg-card transition-colors hover:bg-muted/50',
+                      'bg-card hover:bg-muted/40 [&>td]:border-border transition-colors [&>td]:border-b last:[&>td]:border-b-0',
                     )}
                   >
                     {row.getVisibleCells().map((cell) => {
@@ -386,7 +400,7 @@ export function SystemDataTable<TData extends RowData>({
                         >
                           <div
                             className={cn(
-                              'min-w-0 max-w-full',
+                              'max-w-full min-w-0',
                               contentAlignClass,
                             )}
                           >
@@ -403,7 +417,7 @@ export function SystemDataTable<TData extends RowData>({
               : null}
             {bodyState === 'loading'
               ? Array.from({ length: 6 }, (_, r) => (
-                  <tr key={`skeleton-${r}`} className="bg-white" aria-hidden>
+                  <tr key={`skeleton-${r}`} className="bg-card" aria-hidden>
                     {table.getVisibleLeafColumns().map((column, c) => (
                       <td key={column.id} className={cn(tdBase, 'py-2.5')}>
                         <Skeleton
@@ -418,13 +432,13 @@ export function SystemDataTable<TData extends RowData>({
                 ))
               : null}
             {bodyState === 'empty' ? (
-              <tr className="bg-white">
+              <tr className="bg-card">
                 <td
                   colSpan={leafColumnCount}
                   className={cn(
                     tdBase,
                     // sticky 래퍼가 가로 스크롤을 따라오려면 셀 overflow가 visible이어야 한다
-                    'overflow-visible whitespace-normal align-middle [&>*]:overflow-visible [&>*]:text-clip',
+                    'overflow-visible align-middle whitespace-normal [&>*]:overflow-visible [&>*]:text-clip',
                     fillHeight && 'min-h-[min(50vh,24rem)]',
                   )}
                 >
@@ -443,12 +457,12 @@ export function SystemDataTable<TData extends RowData>({
         // 안내 알약은 마지막 행을 덮지 않도록 표 아래 전용 띠에 둔다.
         // 끝까지 스크롤해도 띠 높이는 유지해 레이아웃이 튀지 않게 한다.
         <div
-          className="flex shrink-0 items-center justify-end border-t border-slate-100 px-2 py-1.5"
+          className="border-border flex shrink-0 items-center justify-end border-t px-2 py-1.5"
           aria-hidden={!scrollHint.canRight}
         >
           <span
             className={cn(
-              'max-w-full whitespace-nowrap rounded-full bg-foreground/80 px-2 py-0.5 text-[10px] font-medium text-white',
+              'bg-foreground text-background max-w-full rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
               !scrollHint.canRight && 'invisible',
             )}
           >

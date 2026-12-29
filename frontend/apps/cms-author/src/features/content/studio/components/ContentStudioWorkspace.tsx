@@ -31,12 +31,13 @@ import {
   type DragEndEvent,
   DragOverlay,
   type DragStartEvent,
+  KeyboardSensor,
   PointerSensor,
   pointerWithin,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import { arrayMove } from '@dnd-kit/sortable';
+import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import {
   type AnyStudioBlock as StudioBlock,
   createDefaultBlock,
@@ -195,6 +196,17 @@ function findBlockByIdDeep(blocks: readonly StudioBlock[], id: string): StudioBl
 }
 
 /** 편집 저장 시 LAYOUT_ROW 자식·중첩 레이아웃까지 동일 id 를 치환 */
+/** 블록 트리(자신 포함) 안에 해당 id가 있는지 — 자기 자손 슬롯으로 드롭해 블록이 사라지는 것 방지 */
+function blockTreeContainsId(block: StudioBlock, id: string): boolean {
+  if (block.id === id) return true;
+  if (!isLayoutRowBlock(block)) return false;
+  const data: any = block.data as any;
+  return (
+    data.columns.left.some((c: StudioBlock) => blockTreeContainsId(c, id)) ||
+    data.columns.right.some((c: StudioBlock) => blockTreeContainsId(c, id))
+  );
+}
+
 function replaceBlockByIdDeep(blocks: readonly StudioBlock[], id: string, next: StudioBlock): StudioBlock[] {
   return blocks.map((b) => {
     if (b.id === id) {
@@ -319,7 +331,11 @@ export function ContentStudioWorkspace({
   const [canvasFullscreen, setCanvasFullscreen] = useState(false);
   const [publisherPreviewMode, setPublisherPreviewMode] = useState(false);
   const [contentTemplateModalOpen, setContentTemplateModalOpen] = useState(false);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    // 순서 변경 핸들에 포커스한 뒤 Space로 집고 방향키로 옮길 수 있게 한다.
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   const resetHistory = useStudioBlocksHistoryStore((s) => s.reset);
   const canUndo = useStudioBlocksHistoryCanUndo();
@@ -486,6 +502,7 @@ export function ContentStudioWorkspace({
       if (activeId === layoutId) return true;
       const moving = blocks.find((b) => b.id === activeId);
       if (moving == null) return true;
+      if (blockTreeContainsId(moving, layoutId)) return true;
       setBlocksWithHistory((prev) => appendLayoutChild(prev.filter((b) => b.id !== activeId), layoutId, slot, moving));
       return true;
     }
@@ -495,6 +512,8 @@ export function ContentStudioWorkspace({
         active.data.current?.slot === 'left' || active.data.current?.slot === 'right' ? active.data.current.slot : null;
       const childId = String(active.data.current?.childId ?? '');
       if (!fromLayoutId || fromSlot == null || !childId) return true;
+      const movingChild = findBlockByIdDeep(blocks, childId);
+      if (movingChild != null && blockTreeContainsId(movingChild, layoutId)) return true;
 
       setBlocksWithHistory((prev) => {
         const taken = takeLayoutChildFromBlocks(prev, fromLayoutId, fromSlot, childId);
@@ -540,6 +559,8 @@ export function ContentStudioWorkspace({
       const toSlot = over.data.current?.slot === 'left' || over.data.current?.slot === 'right' ? over.data.current.slot : null;
       const overChildId = String(over.data.current?.childId ?? '');
       if (!toLayoutId || toSlot == null || !overChildId) return;
+      const movingChild = findBlockByIdDeep(blocks, childId);
+      if (movingChild != null && blockTreeContainsId(movingChild, toLayoutId)) return;
 
       setBlocksWithHistory((prev) => {
         const taken = takeLayoutChildFromBlocks(prev, fromLayoutId, fromSlot, childId);

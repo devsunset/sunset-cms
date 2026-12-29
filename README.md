@@ -124,11 +124,11 @@
 | **인증** | **NextAuth 5.0.0-beta.32** (Credentials, JWT + Spring Session Cookie 전달) |
 | **폼** | **react-hook-form 7.94** + **Zod 4.6** |
 | **에디터** | **Lexical 0.54** |
-| **테이블** | **TanStack React Table 9.3** |
+| **테이블** | **TanStack React Table 9.3** (MIT) |
 | **UI 컴포넌트** | Radix UI + CVA (class-variance-authority), Lucide React 아이콘 |
 | **스타일** | **Tailwind CSS 4.3** + CSS Variables |
 | **드래그앤드롭** | @atlaskit/pragmatic-drag-and-drop, @dnd-kit |
-| **차트** | ECharts 6.1 |
+| **차트** | Chart.js 4.6 (MIT) |
 | **날짜** | date-fns 4.4, react-day-picker 10.0 |
 | **품질** | ESLint 10 (Flat Config), Prettier 3.10 + Tailwind 정렬, Husky / lint-staged |
 | **E2E 테스트** | Playwright 1.66.1 |

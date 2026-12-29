@@ -30,7 +30,11 @@ export {
   replaceBlockData,
 } from './registry';
 export { CmsBlocksRenderer } from './renderer';
-export type { StudioImageAssetPickerContextValue } from './StudioImageAssetPickerContext';
+export type {
+  StudioAssetKind,
+  StudioImageAssetPickerContextValue,
+  StudioPickedAsset,
+} from './StudioImageAssetPickerContext';
 export {
   StudioImageAssetPickerContext,
   useStudioImageAssetPicker,

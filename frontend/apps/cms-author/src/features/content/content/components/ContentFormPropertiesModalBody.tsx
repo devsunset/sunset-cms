@@ -1,12 +1,14 @@
 'use client';
 
-import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useState } from 'react';
 import { type Control, Controller, type FieldErrors, type UseFieldArrayReturn, type UseFormRegister } from 'react-hook-form';
 
 import { normalizeSlugSegmentInput } from '@/features/content/content/model/contents-page-shared';
 import { ContentTaxonomyMappingSection } from '@/features/content/taxonomy/components/ContentTaxonomyMappingSection';
 import { type ContentFormValues } from '@/features/content/types/content';
 import type { SiteNode } from '@/features/content/types/site-node';
+import { fetchAuthors } from '@/features/site/authors/services/authors';
+import type { AuthorItem } from '@/features/site/authors/types';
 import { FieldLabel } from '@/shared/components/field-label';
 import { IconPlus, IconTrash } from '@/shared/components/ui-icons';
 
@@ -92,6 +94,86 @@ function GeoHintSelect({
                 </option>
               ))}
             </Select>
+          </div>
+        );
+      }}
+    />
+  );
+}
+
+/**
+ * 작성자 프로필 선택 — 작성자 관리(cms_author_profile)의 사용 중 프로필을 고른다.
+ * 선택한 표시 이름은 저장 시 meta.author·geo.authorName·source.name에 함께 기록된다.
+ * 목록 조회에 실패해도 기존 값은 그대로 유지·표시한다.
+ */
+function AuthorProfileSelectField({ control }: Readonly<{ control: Control<ContentFormValues> }>) {
+  const [authors, setAuthors] = useState<readonly AuthorItem[]>([]);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetchAuthors({ active: 'true' });
+        if (cancelled) return;
+        if (res.success && res.data != null) {
+          setAuthors(res.data.filter((a) => a.displayName.trim().length > 0));
+          setLoadState('ready');
+        } else {
+          setLoadState('error');
+        }
+      } catch {
+        if (!cancelled) setLoadState('error');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <Controller
+      name="pageAuthorName"
+      control={control}
+      render={({ field }) => {
+        const v = typeof field.value === 'string' ? field.value : '';
+        const inList = authors.some((a) => a.displayName === v);
+        let hint = '공개 페이지 바이라인과 구조화 데이터(JSON-LD) 작성자로 표시됩니다.';
+        if (loadState === 'error') {
+          hint = '작성자 목록을 불러오지 못했습니다. 기존 값은 그대로 유지됩니다.';
+        } else if (loadState === 'ready' && authors.length === 0) {
+          hint = '등록된 작성자 프로필이 없습니다. 작성자 관리 메뉴에서 먼저 등록하세요.';
+        }
+        return (
+          <div className="space-y-2">
+            <FieldLabel htmlFor="pageAuthorName" className="text-xs font-semibold text-slate-700">
+              작성자
+            </FieldLabel>
+            <Select
+              id="pageAuthorName"
+              className={GEO_HINT_SELECT_CLASS}
+              value={v}
+              disabled={loadState === 'loading'}
+              onChange={(e) => {
+                field.onChange(e.target.value);
+              }}
+              onBlur={field.onBlur}
+            >
+              <option value="">{loadState === 'loading' ? '작성자 목록 불러오는 중…' : '선택 안 함'}</option>
+              {!inList && v.length > 0 ? <option value={v}>{`(기존 값) ${v}`}</option> : null}
+              {authors.map((a) => {
+                const detail = [a.organization, a.positionName]
+                  .map((x) => (typeof x === 'string' ? x.trim() : ''))
+                  .filter((x) => x.length > 0)
+                  .join(' · ');
+                return (
+                  <option key={a.id} value={a.displayName}>
+                    {detail.length > 0 ? `${a.displayName} (${detail})` : a.displayName}
+                  </option>
+                );
+              })}
+            </Select>
+            <p className="text-xs text-slate-500">{hint}</p>
           </div>
         );
       }}
@@ -275,6 +357,10 @@ export function ContentFormPropertiesModalBody({
                 ))}
               </Select>
             </div>
+          </FieldBlock>
+
+          <FieldBlock>
+            <AuthorProfileSelectField control={control} />
           </FieldBlock>
         </div>
       </AccordionSection>

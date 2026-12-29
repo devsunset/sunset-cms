@@ -1,9 +1,13 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { EChartsOption } from 'echarts';
 
-import { EchartsPane } from '@/features/dashboard/components/charts/EchartsPane';
+import { ChartPane } from '@/features/dashboard/components/charts/ChartPane';
+import { chartColorAt } from '@/features/dashboard/lib/chart-palette';
+import {
+  type ChartSpec,
+  emptyChart,
+} from '@/features/dashboard/lib/chart-spec';
 import { useContentStatsData } from '@/features/stats/content/hooks/use-content-stats-data';
 import { useStatsFilters } from '@/features/stats/content/hooks/useStatsFilters';
 import type {
@@ -21,42 +25,15 @@ import { type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { ErrorState, Skeleton, TableSkeleton } from '@sunset/ui';
 
-
 const INITIAL: ContentStatsFilterState = {
   preset: 'last7d',
   from: '',
   to: '',
   status: 'ALL',
 };
-const CHART_LABEL_MAX = 18;
-// 좌측(발행 상태) 도넛은 블루/퍼플 계열 중심으로 구성해 워크플로우(그린 계열)와 시각적으로 분리한다.
-const SERVICE_STATUS_COLORS = ['#18181B', '#71717A', '#D97706', '#A1A1AA'];
-const WORKFLOW_STATUS_COLORS = ['#5C7A61', '#D97706', '#B35547', '#A1A1AA'];
-
-function buildNoDataChartOption(message: string): EChartsOption {
-  return {
-    xAxis: { show: false, type: 'value' },
-    yAxis: { show: false, type: 'value' },
-    series: [],
-    graphic: [
-      {
-        type: 'text',
-        left: 'center',
-        top: 'middle',
-        style: {
-          text: message,
-          fill: '#71717A',
-          fontSize: 13,
-          fontWeight: 500,
-        },
-      },
-    ],
-  };
-}
-
-function ellipsisLabel(value: string, max = CHART_LABEL_MAX): string {
-  return value.length > max ? `${value.slice(0, max)}...` : value;
-}
+// 상태 도넛은 뉴트럴 스케일 + 앰버 1색으로 통일한다(파스텔·다색 금지).
+const SERVICE_STATUS_COLORS = ['#18181B', '#D97706', '#A1A1AA', '#52525B'];
+const WORKFLOW_STATUS_COLORS = ['#52525B', '#D97706', '#18181B', '#A1A1AA'];
 
 export function ContentStatsPage() {
   const filter = useStatsFilters<ContentStatsFilterState>({ initial: INITIAL });
@@ -123,236 +100,148 @@ export function ContentStatsPage() {
     [data?.taxonomyHierarchyRows],
   );
 
-  const lineOption = useMemo<EChartsOption>(() => {
-    const labels = data?.createdDaily.map((row) => row.statDate) ?? [];
-    return {
-      tooltip: { trigger: 'axis' },
-      grid: { left: 28, right: 14, top: 22, bottom: 26, containLabel: true },
-      legend: { type: 'scroll', top: 0, right: 0, left: 24 },
-      xAxis: { type: 'category', data: labels },
-      yAxis: { type: 'value' },
+  const lineSpec = useMemo<ChartSpec>(
+    () => ({
+      kind: 'line',
+      labels: data?.createdDaily.map((row) => row.statDate) ?? [],
+      legend: 'top',
+      valueSuffix: '건',
       series: [
         {
           name: '생성',
-          type: 'line',
-          smooth: true,
-          data: data?.createdDaily.map((row) => row.count) ?? [],
-          lineStyle: { color: '#18181B', width: 2 },
-          itemStyle: { color: '#18181B' },
+          values: data?.createdDaily.map((row) => row.count) ?? [],
+          color: chartColorAt(0),
+          area: true,
         },
         {
           name: '발행',
-          type: 'line',
-          smooth: true,
-          data: data?.publishedDaily.map((row) => row.count) ?? [],
-          lineStyle: { color: '#52525B', width: 2 },
-          itemStyle: { color: '#52525B' },
+          values: data?.publishedDaily.map((row) => row.count) ?? [],
+          color: chartColorAt(1),
         },
       ],
-    };
-  }, [data]);
+    }),
+    [data],
+  );
 
-  const donutOption = useMemo<EChartsOption>(() => {
-    return {
-      tooltip: { trigger: 'item' },
-      legend: {
-        type: 'scroll',
-        orient: 'vertical',
-        right: 8,
-        top: 'middle',
-        bottom: 8,
-        formatter: (name) => ellipsisLabel(String(name), 16),
-      },
-      series: [
-        {
-          name: '발행 상태',
-          type: 'pie',
-          radius: ['44%', '62%'],
-          center: ['40%', '52%'],
-          color: SERVICE_STATUS_COLORS,
-          data: (data?.statusDistribution ?? []).map((row) => ({
-            name: row.label,
-            value: row.value,
-          })),
-          label: {
-            show: true,
-            formatter: ({ name, value }) => {
-              let parsed = Number(value);
-              if (typeof value === 'number') {
-                parsed = value;
-              } else if (
-                Array.isArray(value) &&
-                value.length > 0 &&
-                typeof value[0] === 'number'
-              ) {
-                parsed = value[0];
-              }
-              const safeValue = Number.isFinite(parsed) ? parsed : 0;
-              return `${name}\n${safeValue.toLocaleString('ko-KR')}건`;
-            },
-            fontSize: 11,
-          },
-        },
-      ],
-    };
-  }, [data]);
+  const donutSpec = useMemo<ChartSpec>(
+    () => ({
+      kind: 'donut',
+      legend: 'right',
+      legendValues: true,
+      valueSuffix: '건',
+      slices: (data?.statusDistribution ?? []).map((row, i) => ({
+        name: row.label,
+        value: row.value,
+        color: SERVICE_STATUS_COLORS[i % SERVICE_STATUS_COLORS.length],
+      })),
+    }),
+    [data],
+  );
 
-  const workflowDonutOption = useMemo<EChartsOption>(() => {
-    return {
-      tooltip: { trigger: 'item' },
-      legend: {
-        type: 'scroll',
-        orient: 'vertical',
-        right: 8,
-        top: 'middle',
-        bottom: 8,
-        formatter: (name) => ellipsisLabel(String(name), 16),
-      },
-      series: [
-        {
-          name: '워크플로우 상태',
-          type: 'pie',
-          radius: ['44%', '62%'],
-          center: ['40%', '52%'],
-          color: WORKFLOW_STATUS_COLORS,
-          data: (data?.workflowStatusDistribution ?? []).map((row) => ({
-            name: row.label,
-            value: row.value,
-          })),
-          label: {
-            show: true,
-            formatter: ({ name, value }) => {
-              const safeValue =
-                typeof value === 'number' && Number.isFinite(value)
-                  ? value
-                  : Number(value ?? 0);
-              return `${name}\n${safeValue.toLocaleString('ko-KR')}건`;
-            },
-            fontSize: 11,
-          },
-        },
-      ],
-    };
-  }, [data?.workflowStatusDistribution]);
+  const workflowDonutSpec = useMemo<ChartSpec>(
+    () => ({
+      kind: 'donut',
+      legend: 'right',
+      legendValues: true,
+      valueSuffix: '건',
+      slices: (data?.workflowStatusDistribution ?? []).map((row, i) => ({
+        name: row.label,
+        value: row.value,
+        color: WORKFLOW_STATUS_COLORS[i % WORKFLOW_STATUS_COLORS.length],
+      })),
+    }),
+    [data?.workflowStatusDistribution],
+  );
 
-  const dailyGapOption = useMemo<EChartsOption>(() => {
-    return {
-      tooltip: { trigger: 'axis' },
-      grid: { left: 28, right: 14, top: 22, bottom: 26, containLabel: true },
-      xAxis: {
-        type: 'category',
-        data: dailyGapRows.map((row) => row.statDate),
-      },
-      yAxis: { type: 'value' },
+  const dailyGapSpec = useMemo<ChartSpec>(
+    () => ({
+      kind: 'bar',
+      labels: dailyGapRows.map((row) => row.statDate),
+      valueSuffix: '건',
       series: [
         {
           name: '미발행 잔량(생성-발행)',
-          type: 'bar',
-          data: dailyGapRows.map((row) => row.gap),
-          itemStyle: { color: '#71717A' },
+          values: dailyGapRows.map((row) => row.gap),
+          // 양수(잔량 누적)는 앰버, 음수는 뉴트럴로 구분한다.
+          pointColors: dailyGapRows.map((row) =>
+            row.gap > 0 ? chartColorAt(1) : chartColorAt(3),
+          ),
         },
       ],
-    };
-  }, [dailyGapRows]);
+    }),
+    [dailyGapRows],
+  );
 
-  const typeStackOption = useMemo<EChartsOption>(() => {
-    return {
-      tooltip: { trigger: 'axis' },
-      grid: { left: 28, right: 14, top: 22, bottom: 36, containLabel: true },
-      legend: { type: 'scroll', top: 0, right: 0, left: 24 },
-      xAxis: {
-        type: 'category',
-        data: typeRowsTop.map((row) => row.templateLabel),
-        axisLabel: {
-          formatter: (value: string) => ellipsisLabel(String(value), 10),
-        },
-      },
-      yAxis: { type: 'value' },
+  const typeStackSpec = useMemo<ChartSpec>(
+    () => ({
+      kind: 'bar',
+      labels: typeRowsTop.map((row) => row.templateLabel),
+      categoryLabelMax: 10,
+      legend: 'top',
+      valueSuffix: '건',
       series: [
         {
           name: '생성',
-          type: 'bar',
-          data: typeRowsTop.map((row) => row.createdCount),
-          itemStyle: { color: '#18181B' },
+          values: typeRowsTop.map((row) => row.createdCount),
+          color: chartColorAt(0),
         },
         {
           name: '발행',
-          type: 'bar',
-          data: typeRowsTop.map((row) => row.publishedCount),
-          itemStyle: { color: '#5C7A61' },
+          values: typeRowsTop.map((row) => row.publishedCount),
+          color: chartColorAt(2),
         },
         {
           name: '승인 대기',
-          type: 'bar',
-          data: typeRowsTop.map((row) => row.pendingCount),
-          itemStyle: { color: '#D97706' },
+          values: typeRowsTop.map((row) => row.pendingCount),
+          color: chartColorAt(1),
         },
       ],
-    };
-  }, [typeRowsTop]);
+    }),
+    [typeRowsTop],
+  );
 
-  const taxonomyGroupOption = useMemo<EChartsOption>(() => {
+  const taxonomyGroupSpec = useMemo<ChartSpec>(() => {
     if (taxonomyGroupRows.length === 0) {
-      return buildNoDataChartOption(
+      return emptyChart(
         '분류 매핑 데이터가 없어 그룹 비중을 표시할 수 없습니다.',
       );
     }
     return {
-      tooltip: { trigger: 'item' },
-      legend: {
-        type: 'scroll',
-        orient: 'vertical',
-        right: 8,
-        top: 'middle',
-        bottom: 8,
-        formatter: (name) => ellipsisLabel(String(name), 16),
-      },
-      series: [
-        {
-          name: '그룹별 비중',
-          type: 'pie',
-          radius: ['50%', '72%'],
-          center: ['33%', '52%'],
-          data: taxonomyGroupRows.map((row) => ({
-            name: row.groupName,
-            value: row.createdCount,
-          })),
-          label: { show: false },
-        },
-      ],
+      kind: 'donut',
+      legend: 'right',
+      legendValues: true,
+      valueSuffix: '건',
+      slices: taxonomyGroupRows.map((row, i) => ({
+        name: row.groupName,
+        value: row.createdCount,
+        color: chartColorAt(i),
+      })),
     };
   }, [taxonomyGroupRows]);
 
-  const taxonomyPathOption = useMemo<EChartsOption>(() => {
+  const taxonomyPathSpec = useMemo<ChartSpec>(() => {
     if (taxonomyTopRows.length === 0) {
-      return buildNoDataChartOption(
+      return emptyChart(
         '분류 매핑 데이터가 없어 경로별 차트를 표시할 수 없습니다.',
       );
     }
     return {
-      tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-      grid: { left: 110, right: 14, top: 22, bottom: 26, containLabel: true },
-      legend: { type: 'scroll', top: 0, right: 0, left: 24 },
-      xAxis: { type: 'value' },
-      yAxis: {
-        type: 'category',
-        data: taxonomyTopRows.map((row) => row.taxonomyPath),
-        axisLabel: {
-          formatter: (value: string) => ellipsisLabel(String(value), 14),
-        },
-      },
+      kind: 'bar',
+      horizontal: true,
+      labels: taxonomyTopRows.map((row) => row.taxonomyPath),
+      categoryLabelMax: 14,
+      legend: 'top',
+      valueSuffix: '건',
       series: [
         {
           name: '생성',
-          type: 'bar',
-          data: taxonomyTopRows.map((row) => row.createdCount),
-          itemStyle: { color: '#3F3F46' },
+          values: taxonomyTopRows.map((row) => row.createdCount),
+          color: chartColorAt(4),
         },
         {
           name: '발행',
-          type: 'bar',
-          data: taxonomyTopRows.map((row) => row.publishedCount),
-          itemStyle: { color: '#5C7A61' },
+          values: taxonomyTopRows.map((row) => row.publishedCount),
+          color: chartColorAt(1),
         },
       ],
     };
@@ -475,14 +364,14 @@ export function ContentStatsPage() {
           {Array.from({ length: 6 }, (_, i) => (
             <div
               key={i}
-              className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm"
+              className="border-border bg-card rounded-lg border p-4"
             >
               <Skeleton className="h-3 w-16" />
               <Skeleton className="mt-2 h-6 w-20" />
             </div>
           ))}
         </div>
-        <div className="overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow">
+        <div className="border-border bg-card overflow-hidden rounded-lg border">
           <TableSkeleton rows={6} columns={5} />
         </div>
       </div>
@@ -491,7 +380,7 @@ export function ContentStatsPage() {
 
   if (query.error && data == null) {
     return (
-      <div className="rounded-lg border border-slate-200/90 bg-white shadow-sm">
+      <div className="border-border bg-card rounded-lg border">
         <ErrorState
           title="콘텐츠 통계를 불러오지 못했습니다."
           description="기간 조건을 확인한 뒤 다시 시도해 주세요."
@@ -523,96 +412,88 @@ export function ContentStatsPage() {
         ))}
       </section>
 
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">
+      <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+        <div className="border-border bg-card rounded-lg border p-4">
+          <h2 className="text-foreground text-[13px] font-semibold">
             콘텐츠 추이
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">일자별 생성/발행 건수</p>
-          <EchartsPane option={lineOption} className="mt-3" heightPx={260} />
+          <p className="text-muted-foreground mt-0.5 text-xs">
+            일자별 생성/발행 건수
+          </p>
+          <ChartPane spec={lineSpec} className="mt-3" heightPx={260} />
         </div>
-        <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">상태 분포</h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+        <div className="border-border bg-card rounded-lg border p-4">
+          <h2 className="text-foreground text-[13px] font-semibold">
+            상태 분포
+          </h2>
+          <p className="text-muted-foreground mt-0.5 text-xs">
             발행 상태와 워크플로우 상태를 함께 비교합니다.
           </p>
           <div className="mt-3 grid grid-cols-1 gap-4 xl:grid-cols-2">
             <div>
-              <p className="mb-1 text-xs text-slate-500">발행 상태</p>
-              <EchartsPane option={donutOption} heightPx={240} />
+              <p className="text-muted-foreground mb-1 text-xs font-medium">
+                발행 상태
+              </p>
+              <ChartPane spec={donutSpec} heightPx={240} />
             </div>
             <div>
-              <p className="mb-1 text-xs text-slate-500">워크플로우 상태</p>
-              <EchartsPane option={workflowDonutOption} heightPx={240} />
+              <p className="text-muted-foreground mb-1 text-xs font-medium">
+                워크플로우 상태
+              </p>
+              <ChartPane spec={workflowDonutSpec} heightPx={240} />
             </div>
           </div>
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">
+      <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+        <div className="border-border bg-card rounded-lg border p-4">
+          <h2 className="text-foreground text-[13px] font-semibold">
             미발행 잔량 추이
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="text-muted-foreground mt-0.5 text-xs">
             일자별 생성 - 발행 차이
           </p>
-          <EchartsPane
-            option={dailyGapOption}
-            className="mt-3"
-            heightPx={260}
-          />
+          <ChartPane spec={dailyGapSpec} className="mt-3" heightPx={260} />
         </div>
-        <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">
+        <div className="border-border bg-card rounded-lg border p-4">
+          <h2 className="text-foreground text-[13px] font-semibold">
             템플릿별 생성/발행/승인대기
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="text-muted-foreground mt-0.5 text-xs">
             콘텐츠 템플릿별 운영 상태 비교
           </p>
-          <EchartsPane
-            option={typeStackOption}
-            className="mt-3"
-            heightPx={260}
-          />
+          <ChartPane spec={typeStackSpec} className="mt-3" heightPx={260} />
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">
+      <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+        <div className="border-border bg-card rounded-lg border p-4">
+          <h2 className="text-foreground text-[13px] font-semibold">
             분류 그룹별 콘텐츠 비중
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="text-muted-foreground mt-0.5 text-xs">
             택소노미 그룹 단위 생성 건수 비중
           </p>
-          <EchartsPane
-            option={taxonomyGroupOption}
-            className="mt-3"
-            heightPx={260}
-          />
+          <ChartPane spec={taxonomyGroupSpec} className="mt-3" heightPx={260} />
         </div>
-        <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900">
+        <div className="border-border bg-card rounded-lg border p-4">
+          <h2 className="text-foreground text-[13px] font-semibold">
             분류 경로 상위 건수 비교
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="text-muted-foreground mt-0.5 text-xs">
             분류 경로별 생성/발행 Top 8
           </p>
-          <EchartsPane
-            option={taxonomyPathOption}
-            className="mt-3"
-            heightPx={260}
-          />
+          <ChartPane spec={taxonomyPathSpec} className="mt-3" heightPx={260} />
         </div>
       </section>
 
       <section className="flex flex-col gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-foreground text-[13px] font-semibold">
             콘텐츠 템플릿별 현황
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="text-muted-foreground mt-0.5 text-xs">
             생성, 발행, 승인 대기 건수
           </p>
         </div>
@@ -625,10 +506,10 @@ export function ContentStatsPage() {
 
       <section className="flex flex-col gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-foreground text-[13px] font-semibold">
             분류 계층별 현황
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="text-muted-foreground mt-0.5 text-xs">
             그룹 &gt; 하위 경로 기준 생성/발행/승인대기 건수 및 비율
           </p>
         </div>
@@ -638,7 +519,6 @@ export function ContentStatsPage() {
           emptyLabel="조건에 맞는 분류 계층 데이터가 없습니다."
         />
       </section>
-
     </div>
   );
 }

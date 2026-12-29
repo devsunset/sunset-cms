@@ -6,6 +6,7 @@
 export type GeoFaqPair = Readonly<{ question: string; answer: string }>;
 
 export type PageMetaSkeleton = Readonly<{
+  author: string;
   slug: string;
   language: string;
   region: string;
@@ -33,6 +34,7 @@ export type PageSeoExtendedSkeleton = Readonly<{
 
 export function emptyPageMeta(): PageMetaSkeleton {
   return {
+    author: '',
     slug: '',
     language: 'ko-KR',
     region: 'KR',
@@ -148,10 +150,12 @@ export function buildEmptyPageBranch(faqSchema: readonly GeoFaqPair[]): Record<s
       twitter: { ...emptyTwitterCard() },
     },
     geo: {
+      authorName: '',
       aiSummary: '',
       faqSchema: [...faqSchema],
       llm: { ...emptyGeoLlm(), aiKeyPoints: [], aiTopics: [], aiEntities: [] },
     },
+    source: { name: '', url: '' },
     i18n: {
       alternate: [] as { hreflang: string; href: string }[],
     },

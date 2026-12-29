@@ -1,32 +1,18 @@
 'use client';
 
 import type { LucideIcon } from 'lucide-react';
-import { Activity, Clock, FileText, HardDrive, TriangleAlert, Users } from 'lucide-react';
+import {
+  Activity,
+  Clock,
+  FileText,
+  HardDrive,
+  TriangleAlert,
+  Users,
+} from 'lucide-react';
 
 import type { StatsKpiCard } from '@/features/stats/shared/types/stats-kpi-card';
 
 import { cn } from '@sunset/ui';
-
-function metricToneClassNames(
-  tone: StatsKpiCard['tone'],
-): Readonly<{ ring: string; iconBg: string; iconText: string }> {
-  switch (tone) {
-    case 'blue':
-      return { ring: 'ring-foreground/30', iconBg: 'bg-accent0', iconText: 'text-white' };
-    case 'green':
-      return { ring: 'ring-emerald-100', iconBg: 'bg-muted0', iconText: 'text-white' };
-    case 'purple':
-      return { ring: 'ring-amber-100', iconBg: 'bg-amber-600', iconText: 'text-white' };
-    case 'orange':
-      return { ring: 'ring-orange-100', iconBg: 'bg-muted0', iconText: 'text-white' };
-    case 'slate':
-      return { ring: 'ring-slate-200', iconBg: 'bg-slate-800', iconText: 'text-white' };
-    default: {
-      const exhaustive: never = tone;
-      return exhaustive;
-    }
-  }
-}
 
 function iconFromKey(key: StatsKpiCard['iconKey']): LucideIcon {
   if (key === 'file') return FileText;
@@ -37,27 +23,30 @@ function iconFromKey(key: StatsKpiCard['iconKey']): LucideIcon {
   return Activity;
 }
 
+/**
+ * 통계 KPI 카드: 뉴트럴 표면 + 헤어라인 보더.
+ * 경고(warning)만 앰버 액센트로 구분하고 나머지 톤은 뉴트럴로 통일한다.
+ */
 export function StatsMetricCard({ card }: Readonly<{ card: StatsKpiCard }>) {
   const Icon = iconFromKey(card.iconKey);
-  const tone = metricToneClassNames(card.tone);
+  const warning = card.iconKey === 'warning';
 
   return (
-    <div
-      className={cn(
-        'flex items-center justify-between gap-3 rounded-md border border-slate-200 bg-white p-3',
-        'ring-1',
-        tone.ring,
-      )}
-    >
+    <div className="border-border bg-card flex items-center justify-between gap-3 rounded-lg border p-3">
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="break-keep text-xs font-medium leading-snug text-slate-500">{card.title}</p>
-        <p className="whitespace-nowrap text-[clamp(1.25rem,3.5vw,1.875rem)] font-bold leading-none tabular-nums tracking-tight text-slate-900">{card.value}</p>
+        <p className="text-muted-foreground text-xs leading-snug font-medium break-keep">
+          {card.title}
+        </p>
+        <p className="text-foreground text-xl leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums">
+          {card.value}
+        </p>
       </div>
       <div
         className={cn(
-          'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg shadow-inner',
-          tone.iconBg,
-          tone.iconText,
+          'flex h-8 w-8 shrink-0 items-center justify-center rounded-md',
+          warning
+            ? 'bg-amber-600/10 text-amber-700 dark:text-amber-500'
+            : 'bg-muted text-muted-foreground',
         )}
         aria-hidden
       >
@@ -66,4 +55,3 @@ export function StatsMetricCard({ card }: Readonly<{ card: StatsKpiCard }>) {
     </div>
   );
 }
-

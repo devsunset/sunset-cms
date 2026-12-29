@@ -38,6 +38,7 @@ export const manifest: BlockManifest = {
     defaultData: quoteBlockDefinition.defaultData,
     parseData: quoteBlockDefinition.parseData,
     summarize: quoteBlockDefinition.summarize as any,
+    validateData: quoteBlockDefinition.validateData as any,
     editorModalSize: quoteBlockDefinition.editorModalSize,
     loadView: quoteBlockDefinition.loadView,
     loadEditor: quoteBlockDefinition.loadEditor,
@@ -47,7 +48,13 @@ export const manifest: BlockManifest = {
       return {
         id: block.id,
         type: 'QUOTE',
-        data: { text: block.data.quote, ...(cite.length > 0 ? { cite } : {}) },
+        data: {
+          text: block.data.quote,
+          quote: block.data.quote,
+          align: block.data.align,
+          variant: block.data.variant,
+          ...(cite.length > 0 ? { cite } : {}),
+        },
       };
     },
     placeholderData: () => ({ quote: '인용문', cite: '출처', align: 'left', variant: 'default' }),

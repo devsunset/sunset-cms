@@ -301,21 +301,33 @@ function StudioImageAssetColumn({
                           이미지 찾기
                         </Button>
                       ) : (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          className={cn(
-                            'gap-2 text-xs font-semibold',
-                            isWeb
-                              ? '!border-red-300 !text-red-800 hover:!bg-red-50'
-                              : '!border-amber-400 !text-amber-950 hover:!bg-amber-50/90',
-                          )}
-                          onClick={onRemoveImage}
-                        >
-                          <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
-                          이미지 삭제
-                        </Button>
+                        <>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="gap-2 text-xs font-semibold"
+                            onClick={onPick}
+                          >
+                            <FolderSearch className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
+                            이미지 변경
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className={cn(
+                              'gap-2 text-xs font-semibold',
+                              isWeb
+                                ? '!border-red-300 !text-red-800 hover:!bg-red-50'
+                                : '!border-amber-400 !text-amber-950 hover:!bg-amber-50/90',
+                            )}
+                            onClick={onRemoveImage}
+                          >
+                            <Trash2 className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
+                            이미지 삭제
+                          </Button>
+                        </>
                       )}
                     </>
                   ) : (

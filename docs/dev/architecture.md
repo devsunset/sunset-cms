@@ -139,12 +139,12 @@ frontend/packages/
 | **인증** | NextAuth 5.0.0-beta.32 (Credentials, 정확히 고정) |
 | **폼** | React Hook Form 7.94 + Zod 4.6 |
 | **에디터** | Lexical 0.54 |
-| **테이블** | TanStack React Table 9.3 |
+| **테이블** | TanStack React Table 9.3 (MIT) |
 | **UI 컴포넌트** | Radix UI + CVA (class-variance-authority) |
 | **아이콘** | Lucide React 1.96 |
 | **스타일링** | Tailwind CSS 4.3 + CSS Variables |
 | **드래그앤드롭** | @atlaskit/pragmatic-drag-and-drop, @dnd-kit |
-| **차트** | ECharts 6.1 |
+| **차트** | Chart.js 4.6 (MIT) |
 | **E2E 테스트** | Playwright 1.66.1 |
 | **린트** | ESLint 10.17 + Prettier 3.10 |
 

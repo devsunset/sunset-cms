@@ -4,10 +4,13 @@ import {
   getSimpleBlockDefinition,
   parseSimpleBlockData,
   safeHref,
+  safeMediaUrl,
   type SimpleBlockData,
   splitLines,
   splitPair,
+  videoEmbedUrl,
 } from './definitions';
+import { CodeCopyButton, TabsBlockView } from './InteractiveViews';
 
 /*
  * 단순 블록 12종 공개 뷰.
@@ -57,16 +60,6 @@ function LinkButton({
   );
 }
 
-function videoEmbedUrl(url: string): string | null {
-  const yt = url.match(
-    /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/,
-  );
-  if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}`;
-  const vm = url.match(/vimeo\.com\/(\d+)/);
-  if (vm) return `https://player.vimeo.com/video/${vm[1]}`;
-  return null;
-}
-
 export function SimpleBlockContent({
   type,
   data,
@@ -75,14 +68,15 @@ export function SimpleBlockContent({
     case 'GALLERY': {
       const items = splitLines(data.items ?? '')
         .map(splitPair)
-        .filter(([src]) => safeHref(src) != null || src.startsWith('/'));
+        .map(([src, alt]) => [safeMediaUrl(src), alt] as const)
+        .filter((item): item is readonly [string, string] => item[0] != null);
       if (items.length === 0) return null;
       return (
         <figure className="space-y-3">
           <Title text={data.title ?? ''} />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {items.map(([src, alt]) => (
-              <figure key={src} className="min-w-0">
+            {items.map(([src, alt], i) => (
+              <figure key={`${src}-${i}`} className="min-w-0">
                 {/* eslint-disable-next-line @next/next/no-img-element -- 공개 갤러리는 운영자 지정 주소를 그대로 표시 */}
                 <img
                   src={src}
@@ -100,13 +94,15 @@ export function SimpleBlockContent({
       const url = (data.url ?? '').trim();
       if (url.length === 0) return null;
       const embed = videoEmbedUrl(url);
+      const fileUrl = embed == null ? safeMediaUrl(url) : null;
+      if (embed == null && fileUrl == null) return null;
       return (
         <figure className="space-y-3">
           <Title text={data.title ?? ''} />
           <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
             {embed == null ? (
               <video
-                src={url}
+                src={fileUrl ?? ''}
                 controls
                 preload="metadata"
                 className="h-full w-full"
@@ -116,6 +112,7 @@ export function SimpleBlockContent({
                 src={embed}
                 title={data.title || '동영상'}
                 className="h-full w-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
                 loading="lazy"
                 referrerPolicy="strict-origin-when-cross-origin"
@@ -135,7 +132,10 @@ export function SimpleBlockContent({
         l.split('|').map((c) => c.trim()),
       );
       if (rows.length === 0) return null;
-      const [head, ...body] = rows;
+      // 행마다 셀 수가 달라도 열이 어긋나지 않게 가장 긴 행 기준으로 맞춘다.
+      const colCount = Math.max(...rows.map((r) => r.length));
+      const normalized = rows.map((r) => [...r, ...Array<string>(colCount - r.length).fill('')]);
+      const [head, ...body] = normalized;
       return (
         <figure className="space-y-3">
           <Title text={data.title ?? ''} />
@@ -182,8 +182,8 @@ export function SimpleBlockContent({
       if (data.style === 'number') {
         return (
           <ol className="text-foreground/90 marker:text-muted-foreground list-decimal space-y-2 pl-5 text-[15px] leading-relaxed marker:font-medium">
-            {items.map((it) => (
-              <li key={it} className="pl-1">
+            {items.map((it, i) => (
+              <li key={`${it}-${i}`} className="pl-1">
                 {it}
               </li>
             ))}
@@ -193,8 +193,8 @@ export function SimpleBlockContent({
       if (data.style === 'check') {
         return (
           <ul className="text-foreground/90 space-y-2 text-[15px] leading-relaxed">
-            {items.map((it) => (
-              <li key={it} className="flex gap-2.5">
+            {items.map((it, i) => (
+              <li key={`${it}-${i}`} className="flex gap-2.5">
                 <span
                   aria-hidden
                   className="text-primary mt-0.5 shrink-0 font-semibold"
@@ -209,8 +209,8 @@ export function SimpleBlockContent({
       }
       return (
         <ul className="text-foreground/90 marker:text-muted-foreground list-disc space-y-2 pl-5 text-[15px] leading-relaxed">
-          {items.map((it) => (
-            <li key={it} className="pl-1">
+          {items.map((it, i) => (
+            <li key={`${it}-${i}`} className="pl-1">
               {it}
             </li>
           ))}
@@ -233,13 +233,15 @@ export function SimpleBlockContent({
               {data.text}
             </p>
           ) : null}
-          <div className="mt-6">
-            <LinkButton
-              href={data.href ?? ''}
-              label={data.label ?? ''}
-              variant="onDark"
-            />
-          </div>
+          {safeHref(data.href ?? '') != null && (data.label ?? '').trim().length > 0 ? (
+            <div className="mt-6">
+              <LinkButton
+                href={data.href ?? ''}
+                label={data.label ?? ''}
+                variant="onDark"
+              />
+            </div>
+          ) : null}
         </section>
       );
     }
@@ -256,13 +258,15 @@ export function SimpleBlockContent({
               {data.text}
             </p>
           ) : null}
-          <div className="mt-4">
-            <LinkButton
-              href={data.href ?? ''}
-              label={data.label ?? ''}
-              variant="text"
-            />
-          </div>
+          {safeHref(data.href ?? '') != null && (data.label ?? '').trim().length > 0 ? (
+            <div className="mt-4">
+              <LinkButton
+                href={data.href ?? ''}
+                label={data.label ?? ''}
+                variant="text"
+              />
+            </div>
+          ) : null}
         </article>
       );
     }
@@ -273,8 +277,8 @@ export function SimpleBlockContent({
       if (items.length === 0) return null;
       return (
         <div className="border-border border-t">
-          {items.map(([q, a]) => (
-            <details key={q} className="group border-border border-b">
+          {items.map(([q, a], i) => (
+            <details key={`${q}-${i}`} className="group border-border border-b">
               <summary className="text-foreground hover:text-primary flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-4 text-base font-medium tracking-tight transition-colors [&::-webkit-details-marker]:hidden">
                 {q}
                 <span
@@ -297,43 +301,7 @@ export function SimpleBlockContent({
         .map(splitPair)
         .filter(([t]) => t.length > 0);
       if (items.length === 0) return null;
-      return (
-        <div>
-          <div
-            role="tablist"
-            aria-label="탭"
-            className="border-border flex flex-wrap gap-x-6 border-b"
-          >
-            {items.map(([t], i) => (
-              <a
-                key={t}
-                role="tab"
-                aria-selected={i === 0}
-                href={`#tab-${encodeURIComponent(t)}`}
-                className={
-                  i === 0
-                    ? 'text-foreground -mb-px inline-flex min-h-11 items-center border-b-2 border-[hsl(var(--sunset-amber))] text-[15px] font-semibold'
-                    : 'text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center text-[15px] transition-colors'
-                }
-              >
-                {t}
-              </a>
-            ))}
-          </div>
-          <div className="space-y-6 py-6">
-            {items.map(([t, body]) => (
-              <section key={t} id={`tab-${encodeURIComponent(t)}`}>
-                <h4 className="text-foreground text-base font-semibold tracking-tight">
-                  {t}
-                </h4>
-                <p className="text-muted-foreground mt-1.5 text-[15px] leading-relaxed">
-                  {body}
-                </p>
-              </section>
-            ))}
-          </div>
-        </div>
-      );
+      return <TabsBlockView items={items} />;
     }
     case 'DIVIDER':
       return (
@@ -355,11 +323,12 @@ export function SimpleBlockContent({
       if ((data.code ?? '').trim().length === 0) return null;
       return (
         <figure className="overflow-hidden rounded-xl bg-[hsl(var(--sunset-ink))]">
-          {(data.language ?? '').trim().length > 0 ? (
-            <figcaption className="border-b border-white/10 px-4 py-2 font-mono text-xs tracking-wide text-white/50 uppercase">
-              {data.language}
-            </figcaption>
-          ) : null}
+          <figcaption className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2">
+            <span className="font-mono text-xs tracking-wide text-white/50 uppercase">
+              {(data.language ?? '').trim().length > 0 ? data.language : 'code'}
+            </span>
+            <CodeCopyButton code={data.code ?? ''} />
+          </figcaption>
           <pre className="overflow-x-auto px-4 py-4 text-[13px] leading-relaxed text-white/90">
             <code>{data.code}</code>
           </pre>
@@ -411,10 +380,13 @@ export function SimpleBlockContent({
         (data.title ?? '').trim().length > 0 ||
         (data.text ?? '').trim().length > 0;
       if (!hasText && (data.label ?? '').trim().length === 0) return null;
-      const tone =
-        data.tone === 'warning'
-          ? 'border-l-[hsl(var(--sunset-amber))] bg-[hsl(var(--sunset-amber)/0.08)]'
-          : 'border-l-[hsl(var(--sunset-amber))] bg-muted/50';
+      // 안내/공지/주의가 서로 다르게 보여야 한다(선택값이 화면에 반영).
+      let tone = 'border-l-foreground/30 bg-muted/50';
+      if (data.tone === 'notice') {
+        tone = 'border-l-[hsl(var(--sunset-amber))] bg-[hsl(var(--sunset-amber)/0.08)]';
+      } else if (data.tone === 'warning') {
+        tone = 'border-l-4 border-l-[hsl(var(--sunset-amber))] bg-[hsl(var(--sunset-amber)/0.16)]';
+      }
       return (
         <section className={`rounded-r-xl border-l-2 px-5 py-5 ${tone}`}>
           <Title
@@ -426,13 +398,15 @@ export function SimpleBlockContent({
               {data.text}
             </p>
           ) : null}
-          <div className="mt-2">
-            <LinkButton
-              href={data.href ?? ''}
-              label={data.label ?? ''}
-              variant="text"
-            />
-          </div>
+          {safeHref(data.href ?? '') != null && (data.label ?? '').trim().length > 0 ? (
+            <div className="mt-2">
+              <LinkButton
+                href={data.href ?? ''}
+                label={data.label ?? ''}
+                variant="text"
+              />
+            </div>
+          ) : null}
         </section>
       );
     }

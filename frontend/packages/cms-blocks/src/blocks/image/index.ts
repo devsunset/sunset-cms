@@ -127,7 +127,7 @@ function parseImageData(input: unknown): ImageBlockData {
 
 export const imageBlockDefinition: BlockDefinition<'IMAGE', ImageBlockData> = {
   type: 'IMAGE',
-  label: 'Image',
+  label: '이미지',
   description: '웹·모바일 자산 이미지',
   icon: 'image',
   defaultData: () => ({ ...DEFAULT_IMAGE }),
@@ -146,10 +146,26 @@ export const imageBlockDefinition: BlockDefinition<'IMAGE', ImageBlockData> = {
     return parts.join(' · ');
   },
   editorModalSize: 'lg',
-  validateData: (data) =>
-    data.webAssetId == null && data.mobileAssetId == null
-      ? '웹/모바일 이미지 중 최소 1개는 선택해야 합니다.'
-      : null,
+  validateData: (data) => {
+    if (data.webAssetId == null && data.mobileAssetId == null) {
+      return '웹/모바일 이미지 중 최소 1개는 선택해야 합니다.';
+    }
+    // 자산 메타(스토리지 UUID·발행 리소스)가 아직 확인되지 않으면 공개 화면에
+    // 이미지가 나오지 않으므로, 확인이 끝날 때까지 저장을 막는다.
+    if (
+      data.webAssetId != null &&
+      (data.webStorageUuid == null || (data.webPublishResource ?? '').trim().length === 0)
+    ) {
+      return '웹 이미지 정보를 확인 중입니다. 잠시 후 다시 시도하거나 이미지를 다시 선택하세요.';
+    }
+    if (
+      data.mobileAssetId != null &&
+      (data.mobileStorageUuid == null || (data.mobilePublishResource ?? '').trim().length === 0)
+    ) {
+      return '모바일 이미지 정보를 확인 중입니다. 잠시 후 다시 시도하거나 이미지를 다시 선택하세요.';
+    }
+    return null;
+  },
   loadView: async () => {
     const mod = await import('./View');
     return mod.ImageBlockView;

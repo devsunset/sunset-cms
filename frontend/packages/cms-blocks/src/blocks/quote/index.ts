@@ -29,7 +29,7 @@ function parseQuoteData(input: unknown): QuoteBlockData {
 
 export const quoteBlockDefinition: BlockDefinition<'QUOTE', QuoteBlockData> = {
   type: 'QUOTE',
-  label: 'Quote',
+  label: '인용문',
   description: '인용문·출처 표시',
   icon: 'quote',
   defaultData: () => ({ ...DEFAULT_QUOTE }),
@@ -41,6 +41,8 @@ export const quoteBlockDefinition: BlockDefinition<'QUOTE', QuoteBlockData> = {
     }
     return q.length > 56 ? `${q.slice(0, 56)}…` : q;
   },
+  validateData: (data) =>
+    data.quote.trim().length === 0 ? '인용문을 입력하세요.' : null,
   loadView: async () => {
     const mod = await import('./View');
     return mod.QuoteBlockView;
