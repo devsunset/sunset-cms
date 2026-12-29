@@ -61,7 +61,6 @@ public final class GeoMetadataReader {
     /** geo.howToSteps 단계(name은 선택, text 필수). 공개 프론트 parseHowToSteps와 동일 규칙. */
     public record HowToStep(String name, String text) {
     }
-    }
 
     public static View read(Map<String, Object> metadata) {
         Map<String, Object> root = metadata == null ? Map.of() : metadata;
