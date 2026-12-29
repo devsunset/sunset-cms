@@ -14,6 +14,8 @@
 #   4) 파이프 없음 + 재시작 실패 + podman-compose 있음 -> 우회해 성공.
 #   5) 파이프 없음 + 기존 컨테이너 실행 중 -> Sunset 컨테이너 종료 ->
 #      머신 재시작 -> 파이프 복구 -> 성공. 다른 프로젝트 컨테이너는 미종료.
+#   6) 파이프 복구 실패 -> podman-compose 자동 설치(pip) -> 우회 성공.
+#      시나리오 3은 자동 설치까지 실패해 안내 후 중단되는 경우다.
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -43,13 +45,15 @@ cleanup() {
   rm -rf "$WORK"
 }
 trap cleanup EXIT
-mkdir -p "$WORK/repo/scripts" "$WORK/repo/deploy/compose" "$WORK/bin" "$WORK/bin-compose" "$WORK/state"
+mkdir -p "$WORK/repo/scripts" "$WORK/repo/deploy/compose" "$WORK/bin" "$WORK/bin-compose" "$WORK/state" "$WORK/userbase/Scripts"
 cp "$ROOT/scripts/full-setup.ps1" "$WORK/repo/scripts/full-setup.ps1"
 echo "# stub compose" > "$WORK/repo/deploy/compose/compose.yaml"
 export QA_STUB_STATE="$WORK/state"
 export FULL_SETUP_DOCKER_API_PIPE="$WORK/state/docker-pipe"
 export FULL_SETUP_TIMEOUT=30
 export FULL_SETUP_DOCKER_API_WAIT_SEC=3
+export QA_STUB_USER_BASE="$WORK/userbase"
+export QA_STUB_PC_TEMPLATE="$WORK/bin-compose/podman-compose"
 
 # --- 스텁: wsl / podman(상태형) / podman-compose ---
 printf '#!/usr/bin/env bash\nexit 0\n' > "$WORK/bin/wsl"
@@ -165,6 +169,42 @@ case "$sub" in
   *) exit 0 ;;
 esac
 STUB
+cat > "$WORK/bin/py" <<'STUB'
+#!/usr/bin/env bash
+STATE="${QA_STUB_STATE:?}"
+echo "py $*" >> "$STATE/log"
+case " $* " in
+  *" -m site --user-base "*) echo "${QA_STUB_USER_BASE:?}"; exit 0 ;;
+  *" -m pip install "*)
+    if [ "${QA_STUB_PIP_INSTALL:-0}" = "1" ]; then
+      mkdir -p "$QA_STUB_USER_BASE/Scripts"
+      cp "${QA_STUB_PC_TEMPLATE:?}" "$QA_STUB_USER_BASE/Scripts/podman-compose"
+      chmod +x "$QA_STUB_USER_BASE/Scripts/podman-compose"
+      echo "Successfully installed podman-compose (stub)"
+      exit 0
+    fi
+    echo "pip install failed (stub)" >&2
+    exit 1 ;;
+  *" -m ensurepip "*) exit 0 ;;
+  *" -m podman_compose "*)
+    shift 2
+    exec "$QA_STUB_USER_BASE/Scripts/podman-compose" "$@" ;;
+  *) exit 0 ;;
+esac
+STUB
+cp "$WORK/bin/py" "$WORK/bin/python"
+cat > "$WORK/bin/pip" <<'STUB'
+#!/usr/bin/env bash
+STATE="${QA_STUB_STATE:?}"
+echo "pip $*" >> "$STATE/log"
+if [ "${QA_STUB_PIP_INSTALL:-0}" = "1" ]; then
+  mkdir -p "$QA_STUB_USER_BASE/Scripts"
+  cp "${QA_STUB_PC_TEMPLATE:?}" "$QA_STUB_USER_BASE/Scripts/podman-compose"
+  chmod +x "$QA_STUB_USER_BASE/Scripts/podman-compose"
+  exit 0
+fi
+exit 1
+STUB
 chmod +x "$WORK/bin/"* "$WORK/bin-compose/"*
 
 # --- 헬스체크 스텁 서버 (모든 경로 200) ---
@@ -227,6 +267,7 @@ API_PUBLISH_PORT=18082
 ENV
   echo "stub" > "$WORK/repo/deploy/compose/initial-admin.txt"
   cp "$WORK/repo/deploy/compose/.env" "$WORK/env.before"
+  rm -f "$WORK/userbase/Scripts/podman-compose"
   if [ "$1" = "present" ]; then
     : > "$FULL_SETUP_DOCKER_API_PIPE"
   else
@@ -236,10 +277,11 @@ ENV
 
 OUT=""
 CODE=0
-run_ps1() { # <recover 0|1> <extra PATH dir or empty>
+run_ps1() { # <recover 0|1|stopped> <extra PATH dir or empty> [pip install 0|1]
   local extra_path="$WORK/bin"
   [ -n "$2" ] && extra_path="$2:$WORK/bin"
-  OUT="$(cd "$WORK/repo" && QA_STUB_PIPE_RECOVER="$1" PATH="$extra_path:$PATH" \
+  OUT="$(cd "$WORK/repo" && QA_STUB_PIPE_RECOVER="$1" QA_STUB_PIP_INSTALL="${3:-0}" \
+    PATH="$extra_path:$PATH" \
     pwsh -NoProfile -File ./scripts/full-setup.ps1 -Yes </dev/null 2>&1)"
   CODE=$?
 }
@@ -269,10 +311,15 @@ fi
 # --- 3) 재시작해도 복구 안 됨: 안내 후 중단, 기존 데이터 유지 ---
 reset_state absent
 run_ps1 0 ""
-check_code 3 "파이프 복구 실패 시 중단"
+check_code 3 "파이프 복구와 자동 설치 모두 실패 시 중단"
 check_contains "원인 안내(win-sshproxy)" "win-sshproxy"
-check_contains "수동 조치 안내(rootful)" "podman machine set --rootful"
-check_contains "수동 조치 안내(podman-compose 설치)" "pip install podman-compose"
+check_contains "자동 설치 실패 안내" "podman-compose 자동 설치도 실패했습니다"
+check_contains "수동 조치 안내(podman-compose 설치)" "py -m pip install --user podman-compose"
+if log_has "py -m pip install --user podman-compose"; then
+  pass "중단 전에 자동 설치를 실제로 시도함"
+else
+  fail "자동 설치 시도 없이 중단함"
+fi
 check_contains "기존 데이터 유지 안내" "기존 데이터(볼륨·비밀값)는 삭제하지 않았습니다"
 if log_has "compose -f .* build"; then fail "복구 실패인데 빌드 실행됨"; else pass "복구 실패 시 빌드 미실행"; fi
 if [ -s "$WORK/state/volumes" ]; then pass "복구 실패 후 볼륨 유지"; else fail "복구 실패 후 볼륨이 사라짐"; fi
@@ -320,6 +367,26 @@ if log_has "volume rm"; then
   fi
 else
   pass "복구 단계에서 볼륨 삭제 없음"
+fi
+
+# --- 6) 파이프 복구 실패 -> podman-compose 자동 설치 -> 우회 성공 ---
+reset_state absent
+run_ps1 0 "" 1
+check_code 0 "자동 설치 우회 후 전체 성공"
+check_contains "자동 설치 안내" "podman-compose를 자동 설치해 우회합니다"
+check_contains "자동 설치 완료 안내" "podman-compose 자동 설치 완료"
+check_contains "우회 안내" "podman-compose 제공자로 우회합니다"
+install_at="$(log_line 'py -m pip install --user podman-compose')"
+build_at="$(log_line 'podman-compose -f .* build')"
+if [ -n "$install_at" ] && [ -n "$build_at" ] && [ "$install_at" -lt "$build_at" ]; then
+  pass "순서: 자동 설치 -> 우회 제공자 빌드"
+else
+  fail "자동 설치 순서 이상 (install=$install_at build=$build_at)"
+fi
+if log_has "^podman compose -f .* build"; then
+  fail "우회 후에도 docker-compose 제공자로 빌드함"
+else
+  pass "우회 후 docker-compose 제공자 미사용"
 fi
 
 echo "qa-full-setup-ps1 checks=$CHECKS failures=$FAILURES"

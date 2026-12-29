@@ -234,11 +234,9 @@ function Invoke-Compose {
     param([string[]]$ComposeArgs, [string]$EnvFileOverride)
     if (-not $EnvFileOverride) { $EnvFileOverride = $EnvFile }
     # Out-Host로 흘려보내지 않으면 명령 출력이 반환값에 섞인다.
-    if ($Compose.Count -gt 1) {
-        & $Compose[0] $Compose[1] -f $ComposeFile --env-file $EnvFileOverride @ComposeArgs | Out-Host
-    } else {
-        & $Compose[0] -f $ComposeFile --env-file $EnvFileOverride @ComposeArgs | Out-Host
-    }
+    $prefix = @()
+    if ($Compose.Count -gt 1) { $prefix = @($Compose[1..($Compose.Count - 1)]) }
+    & $Compose[0] @prefix -f $ComposeFile --env-file $EnvFileOverride @ComposeArgs | Out-Host
     return $LASTEXITCODE
 }
 
@@ -300,8 +298,99 @@ function Invoke-DockerApiRecovery([int]$WaitSec) {
     & podman machine start | Out-Host
     return (Wait-DockerApiPipe $WaitSec)
 }
+function Get-PythonScriptsDirs {
+    # pip --user 설치 시 실행 파일이 들어가는 사용자 Scripts 폴더 후보.
+    $dirs = @()
+    foreach ($py in @('py', 'python')) {
+        if (-not (Test-Cmd $py)) { continue }
+        $base = (& $py -m site --user-base 2>$null | Out-String).Trim()
+        if ($base) { $dirs += (Join-Path $base 'Scripts') }
+    }
+    if ($env:APPDATA) {
+        foreach ($dir in @(Get-ChildItem (Join-Path $env:APPDATA 'Python') -Directory -ErrorAction SilentlyContinue)) {
+            $dirs += (Join-Path $dir.FullName 'Scripts')
+        }
+    }
+    return @($dirs | Select-Object -Unique)
+}
+function Add-PythonScriptsPaths {
+    # Scripts 폴더가 PATH에 없을 수 있어 알려진 위치를 PATH에 보완한다.
+    foreach ($scripts in (Get-PythonScriptsDirs)) {
+        if ((Test-Path $scripts) -and (($env:Path -split ';') -notcontains $scripts)) {
+            $env:Path = "$scripts;$env:Path"
+        }
+    }
+}
+function Find-PodmanCompose {
+    Refresh-Path
+    Add-PythonScriptsPaths
+    if (Test-Cmd 'podman-compose') { return @('podman-compose') }
+    foreach ($scripts in (Get-PythonScriptsDirs)) {
+        foreach ($exe in @('podman-compose.exe', 'podman-compose')) {
+            $candidate = Join-Path $scripts $exe
+            if (Test-Path $candidate) { return @($candidate) }
+        }
+    }
+    # 실행 파일이 PATH에 없어도 모듈로 실행할 수 있으면 그 경로를 쓴다.
+    foreach ($py in @('py', 'python')) {
+        if (-not (Test-Cmd $py)) { continue }
+        & $py -m podman_compose version *> $null
+        if ($LASTEXITCODE -eq 0) { return @($py, '-m', 'podman_compose') }
+    }
+    return $null
+}
+function Install-PodmanCompose {
+    # Docker API 파이프 복구가 실패했을 때의 자동 우회 설치.
+    # 수동 조치를 반복시키지 않기 위해 스크립트가 직접 설치한다.
+    # rootful 자동 전환은 하지 않는다: rootless/rootful은 볼륨 저장소가
+    # 분리돼 기존 데이터에 접근할 수 없게 되고 보안 모델도 바뀐다.
+    $found = Find-PodmanCompose
+    if ($found) { return $found }
+    $attempts = @()
+    foreach ($py in @('py', 'python')) {
+        if (Test-Cmd $py) {
+            $attempts += , @($py, '-m', 'pip', 'install', '--user', 'podman-compose')
+        }
+    }
+    foreach ($pip in @('pip', 'pip3')) {
+        if (Test-Cmd $pip) {
+            $attempts += , @($pip, 'install', '--user', 'podman-compose')
+        }
+    }
+    if ($attempts.Count -eq 0 -and (Test-Cmd 'winget')) {
+        # Python 자체가 없으면 winget으로 설치한 뒤 pip 경로를 다시 시도한다.
+        Info 'podman-compose 자동 설치를 위해 winget으로 Python을 설치합니다(Python.Python.3.12).'
+        & winget install --id Python.Python.3.12 -e --accept-source-agreements --accept-package-agreements | Out-Host
+        Refresh-Path
+        foreach ($py in @('py', 'python')) {
+            if (Test-Cmd $py) {
+                $attempts += , @($py, '-m', 'pip', 'install', '--user', 'podman-compose')
+            }
+        }
+    }
+    foreach ($attempt in $attempts) {
+        Info "podman-compose 자동 설치 시도: $($attempt -join ' ')"
+        & $attempt[0] @($attempt[1..($attempt.Count - 1)]) | Out-Host
+        if ($LASTEXITCODE -ne 0) {
+            # pip 모듈이 없는 Python이면 ensurepip 후 한 번 더 시도한다.
+            if ($attempt[1] -eq '-m') {
+                & $attempt[0] -m ensurepip --upgrade *> $null
+                & $attempt[0] @($attempt[1..($attempt.Count - 1)]) | Out-Host
+            }
+        }
+        if ($LASTEXITCODE -eq 0) {
+            $found = Find-PodmanCompose
+            if ($found) {
+                Info 'podman-compose 자동 설치 완료'
+                return $found
+            }
+            Warn 'podman-compose 설치는 됐지만 실행 경로를 찾지 못했습니다.'
+        }
+    }
+    return $null
+}
 if ($DryRun) {
-    Info '[dry-run] docker-compose 제공자면 Docker API 파이프 연결을 검사하고, 안 되면 기존 Sunset CMS 컨테이너를 종료(데이터 유지)한 뒤 Podman 머신을 자동 재시작(stop/start)해 재검사합니다. 그래도 안 되면 한 번 더 시도하고, 최후에만 podman-compose로 우회하거나 수동 조치 안내 후 중단합니다.'
+    Info '[dry-run] docker-compose 제공자면 Docker API 파이프 연결을 검사하고, 안 되면 기존 Sunset CMS 컨테이너를 종료(데이터 유지)한 뒤 Podman 머신을 자동 재시작(stop/start)해 재검사합니다. 그래도 안 되면 한 번 더 시도하고, 최후에는 podman-compose를 자동 설치해 우회하고, 자동 설치까지 실패했을 때만 수동 조치 안내 후 중단합니다.'
 } elseif ($script:ComposeUsesDockerApi) {
     $apiWaitSec = 60
     if ($env:FULL_SETUP_DOCKER_API_WAIT_SEC) { $apiWaitSec = [int]$env:FULL_SETUP_DOCKER_API_WAIT_SEC }
@@ -317,12 +406,20 @@ if ($DryRun) {
         if ($recovered) {
             Info '자동 복구 후 Docker API 파이프 연결 확인'
             & podman machine ssh 'sudo sysctl -w vm.max_map_count=262144' *> $null
-        } elseif (Test-Cmd 'podman-compose') {
-            Warn '자동 복구 후에도 Docker API 파이프가 없습니다. 최후 수단으로 Docker API가 필요 없는 podman-compose 제공자로 우회합니다.'
-            $Compose = @('podman-compose')
-            $script:ComposeUsesDockerApi = $false
         } else {
-            Die 3 '기존 Sunset CMS 컨테이너를 종료하고 Podman 머신을 두 번 재시작해도 Docker API 파이프(npipe:////./pipe/podman-machine-default)가 뜨지 않아 docker-compose 제공자가 연결하지 못합니다. 기존 데이터(볼륨·비밀값)는 삭제하지 않았습니다. 수동 조치: (1) 새 PowerShell에서 "podman machine stop" 후 "podman machine start" 를 실행하고 시작 출력에 win-sshproxy 실패가 없는지 확인, (2) 그래도 안 되면 "podman machine set --rootful" 후 다시 시작, (3) Podman을 최신 버전으로 업데이트하거나 재설치, (4) 또는 podman-compose를 설치(pip install podman-compose)한 뒤 full-setup.bat 를 다시 실행하세요.'
+            # 파이프 복구 실패 시 수동 안내로 끝내지 않는다.
+            # Docker API가 필요 없는 podman-compose를 자동 설치해 진행한다.
+            Warn '자동 복구 후에도 Docker API 파이프가 없습니다. Docker API가 필요 없는 podman-compose를 자동 설치해 우회합니다.'
+            $fallback = Install-PodmanCompose
+            if ($fallback) {
+                $Compose = $fallback
+                $script:ComposeUsesDockerApi = $false
+                # podman compose 경유 시에도 같은 제공자를 쓰게 지정한다.
+                $env:PODMAN_COMPOSE_PROVIDER = $fallback[0]
+                Info "podman-compose 제공자로 우회합니다: $($fallback -join ' ')"
+            } else {
+                Die 3 '기존 Sunset CMS 컨테이너를 종료하고 Podman 머신을 두 번 재시작해도 Docker API 파이프(npipe:////./pipe/podman-machine-default)가 뜨지 않았고, podman-compose 자동 설치도 실패했습니다. 기존 데이터(볼륨·비밀값)는 삭제하지 않았습니다. 수동 조치: (1) Python 설치 후 "py -m pip install --user podman-compose" 실행, (2) 또는 Podman을 최신 버전으로 업데이트/재설치한 뒤 "podman machine stop" 후 "podman machine start" 출력에 win-sshproxy 실패가 없는지 확인, (3) 그 뒤 full-setup.bat 를 다시 실행하세요.'
+            }
         }
     }
 }
@@ -634,11 +731,9 @@ if ($DryRun) {
     $pgUser = Get-EnvValue $envText 'POSTGRES_USER'
     if ($pgUser -eq '') { $pgUser = 'cms_user' }
     function Invoke-Psql($Query) {
-        if ($Compose.Count -gt 1) {
-            $out = & $Compose[0] $Compose[1] -f $ComposeFile --env-file $EnvFile exec -T postgres psql -U $pgUser -d sunset-cms -tAc $Query 2>$null
-        } else {
-            $out = & $Compose[0] -f $ComposeFile --env-file $EnvFile exec -T postgres psql -U $pgUser -d sunset-cms -tAc $Query 2>$null
-        }
+        $prefix = @()
+        if ($Compose.Count -gt 1) { $prefix = @($Compose[1..($Compose.Count - 1)]) }
+        $out = & $Compose[0] @prefix -f $ComposeFile --env-file $EnvFile exec -T postgres psql -U $pgUser -d sunset-cms -tAc $Query 2>$null
         if ($LASTEXITCODE -ne 0) { return '' }
         return ("$out").Trim()
     }
