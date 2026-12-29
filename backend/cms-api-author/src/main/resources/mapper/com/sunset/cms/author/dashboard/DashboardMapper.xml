@@ -4,14 +4,14 @@
 <mapper namespace="com.sunset.cms.author.dashboard.mapper.DashboardMapper">
 
     <resultMap id="DashboardDailyCountResponseMap"
-               type="com.sunset.cms.author.dashboard.dto.response.DashboardDailyCountResponse">
+               type="com.sunset.cms.author.dashboard.dto.row.DashboardDailyCountRow">
         <constructor>
             <arg column="stat_date" javaType="java.time.LocalDate"/>
             <arg column="cnt" javaType="long"/>
         </constructor>
     </resultMap>
 
-    <resultMap id="assetFacetItemResult" type="com.sunset.cms.author.assets.dto.response.AssetFacetItemResponse">
+    <resultMap id="assetFacetItemResult" type="com.sunset.cms.author.asset.dto.row.AssetFacetItemRow">
         <constructor>
             <arg column="value" javaType="java.lang.String"/>
             <arg column="label" javaType="java.lang.String"/>
@@ -20,7 +20,7 @@
     </resultMap>
 
     <!-- 일 단위는 Asia/Seoul 기준(Author 히트 통계 등과 동일 타임존). -->
-    <select id="listContentCreatedDailyCounts" resultMap="DashboardDailyCountResponseMap">
+    <select id="selectContentCreatedDailyCounts" resultMap="DashboardDailyCountResponseMap">
         SELECT (created_at AT TIME ZONE 'Asia/Seoul')::date AS stat_date,
                COUNT(*)::bigint AS cnt
         FROM cms_content
@@ -30,7 +30,7 @@
         ORDER BY stat_date ASC
     </select>
 
-    <select id="listAssetRegisteredDailyCounts" resultMap="DashboardDailyCountResponseMap">
+    <select id="selectAssetRegisteredDailyCounts" resultMap="DashboardDailyCountResponseMap">
         SELECT a.uploaded_date::date AS stat_date,
                COUNT(*)::bigint AS cnt
         <include refid="dashboardAssetFrom"/>
@@ -43,7 +43,7 @@
         ORDER BY stat_date ASC
     </select>
     
-    <select id="listContentViewedDailyCounts" resultMap="DashboardDailyCountResponseMap">
+    <select id="selectContentViewedDailyCounts" resultMap="DashboardDailyCountResponseMap">
         SELECT stat_date::date AS stat_date,
                COALESCE(SUM(view_count), 0)::bigint AS cnt
         FROM cms_content_hit_day_summary

@@ -3,64 +3,73 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sunset.cms.author.notification.mapper.NotificationMapper">
 
-    <resultMap id="templateResult" type="com.sunset.cms.author.system.templates.dto.entity.NotificationTemplateEntity">
-        <id property="id" column="id"/>
-        <result property="templateCode" column="template_code"/>
-        <result property="templateName" column="template_name"/>
-        <result property="titleTpl" column="title_tpl"/>
-        <result property="bodyTpl" column="body_tpl"/>
-        <result property="emailTitleTpl" column="email_title_tpl"/>
-        <result property="emailBodyTpl" column="email_body_tpl"/>
-        <result property="createdBy" column="created_by"/>
-        <result property="updatedBy" column="updated_by"/>
-        <result property="createdAt" column="created_at"/>
-        <result property="updatedAt" column="updated_at"/>
-        <result property="listNo" column="list_no"/>
+    <resultMap id="templateResult" type="com.sunset.cms.author.system.template.dto.row.NotificationTemplateRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long" />
+            <arg column="template_code" javaType="java.lang.String" />
+            <arg column="template_name" javaType="java.lang.String" />
+            <arg column="title_tpl" javaType="java.lang.String" />
+            <arg column="body_tpl" javaType="java.lang.String" />
+            <arg column="email_title_tpl" javaType="java.lang.String" />
+            <arg column="email_body_tpl" javaType="java.lang.String" />
+            <arg column="created_by" javaType="java.lang.String" />
+            <arg column="updated_by" javaType="java.lang.String" />
+            <arg column="created_at" javaType="java.time.OffsetDateTime" />
+            <arg column="updated_at" javaType="java.time.OffsetDateTime" />
+            <arg column="list_no" javaType="java.lang.Long" />
+        </constructor>
     </resultMap>
 
-    <resultMap id="notificationResult" type="com.sunset.cms.author.notification.dto.entity.NotificationEntity">
-        <id property="id" column="id"/>
-        <result property="type" column="type"/>
-        <result property="senderUserId" column="sender_user_id"/>
-        <result property="senderUsername" column="sender_username"/>
-        <result property="templateCode" column="template_code"/>
-        <result property="title" column="title"/>
-        <result property="body" column="body"/>
-        <result property="routeKey" column="route_key"/>
-        <result property="routeParams" column="route_params" jdbcType="OTHER"
-                typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
-        <result property="createdAt" column="created_at"/>
-        <result property="createdBy" column="created_by"/>
+    <resultMap id="notificationResult" type="com.sunset.cms.author.notification.dto.row.NotificationRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long" />
+            <arg column="type" javaType="java.lang.String" />
+            <arg column="sender_user_id" javaType="java.lang.String" />
+            <arg column="sender_username" javaType="java.lang.String" />
+            <arg column="template_code" javaType="java.lang.String" />
+            <arg column="title" javaType="java.lang.String" />
+            <arg column="body" javaType="java.lang.String" />
+            <arg column="route_key" javaType="java.lang.String" />
+            <arg column="route_params" javaType="java.util.Map" jdbcType="OTHER"
+                typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime" />
+            <arg column="created_by" javaType="java.lang.String" />
+        </constructor>
     </resultMap>
 
     <resultMap id="inboxRowResult" type="com.sunset.cms.author.notification.dto.row.NotificationInboxRow">
-        <id property="id" column="id"/>
-        <result property="box" column="box"/>
-        <result property="type" column="type"/>
-        <result property="senderUserId" column="sender_user_id"/>
-        <result property="senderUsername" column="sender_username"/>
-        <result property="receiverSummary" column="receiver_summary"/>
-        <result property="title" column="title"/>
-        <result property="body" column="body"/>
-        <result property="routeKey" column="route_key"/>
-        <result property="routeParams" column="route_params" jdbcType="OTHER"
-                typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
-        <result property="createdAt" column="created_at"/>
-        <result property="deliveredAt" column="delivered_at"/>
-        <result property="readAt" column="read_at"/>
-        <result property="listNo" column="list_no"/>
-        <result property="boxDisplayLabel" column="box_display_label"/>
-        <result property="statusDisplayLabel" column="status_display_label"/>
+        <constructor>
+            <arg column="box" javaType="java.lang.String" />
+            <arg column="box_display_label" javaType="java.lang.String" />
+            <arg column="status_display_label" javaType="java.lang.String" />
+            <arg column="id" javaType="java.lang.Long" />
+            <arg column="type" javaType="java.lang.String" />
+            <arg column="sender_user_id" javaType="java.lang.String" />
+            <arg column="sender_username" javaType="java.lang.String" />
+            <arg column="receiver_summary" javaType="java.lang.String" />
+            <arg column="title" javaType="java.lang.String" />
+            <arg column="body" javaType="java.lang.String" />
+            <arg column="route_key" javaType="java.lang.String" />
+            <arg column="route_params" javaType="java.util.Map" jdbcType="OTHER"
+                typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime" />
+            <arg column="delivered_at" javaType="java.time.OffsetDateTime" />
+            <arg column="read_at" javaType="java.time.OffsetDateTime" />
+            <arg column="list_no" javaType="java.lang.Long" />
+        </constructor>
     </resultMap>
 
     <resultMap id="recipientStatusResult" type="com.sunset.cms.author.notification.dto.row.NotificationRecipientStatusRow">
-        <result property="receiverUserId" column="receiver_user_id"/>
-        <result property="readAt" column="read_at"/>
+        <constructor>
+            <arg column="receiver_user_id" javaType="java.lang.String" />
+            <arg column="read_at" javaType="java.time.OffsetDateTime" />
+        </constructor>
     </resultMap>
 
-    <select id="findTemplateByCode" resultMap="templateResult">
+    <select id="selectTemplateByCode" resultMap="templateResult">
         SELECT id, template_code, template_name, title_tpl, body_tpl, email_title_tpl, email_body_tpl,
-               created_by, updated_by, created_at, updated_at
+               created_by, updated_by, created_at, updated_at,
+               NULL::bigint AS list_no
         FROM cms_notification_template
         WHERE template_code = #{templateCode}
           AND deleted_at IS NULL
@@ -113,7 +122,7 @@
           AND deleted_at IS NULL
     </update>
 
-    <insert id="insertNotification" useGeneratedKeys="true" keyProperty="id">
+    <select id="insertNotificationAndReturnId" resultType="long">
         INSERT INTO cms_notification (
             type, sender_user_id, sender_username,
             template_code, title, body,
@@ -124,10 +133,11 @@
             #{type}, #{senderUserId}, #{senderUsername},
             #{templateCode}, #{title}, #{body},
             #{routeKey},
-            #{routeParams, jdbcType=OTHER, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+            #{routeParams, jdbcType=OTHER, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             NOW(), #{createdBy}
         )
-    </insert>
+        RETURNING id
+    </select>
 
     <insert id="insertRecipients">
         INSERT INTO cms_notification_recipient (notification_id, receiver_user_id)
@@ -138,7 +148,7 @@
         ON CONFLICT (notification_id, receiver_user_id) DO NOTHING
     </insert>
 
-    <select id="findNotificationById" resultMap="notificationResult">
+    <select id="selectNotificationById" resultMap="notificationResult">
         SELECT id, type, sender_user_id, sender_username, template_code, title, body,
                route_key, route_params, created_at, created_by
         FROM cms_notification
@@ -193,6 +203,7 @@
             n.title, n.body, n.route_key, n.route_params, n.created_at,
             r.delivered_at, r.read_at,
             COALESCE(ru.username, ru.userid) AS receiver_summary,
+            NULL::bigint AS list_no,
             NULL::bigint AS list_no
         FROM cms_notification_recipient r
         JOIN cms_notification n ON n.id = r.notification_id
@@ -209,7 +220,7 @@
         <include refid="inboxWhere"/>
     </select>
 
-    <select id="findInboxById" resultMap="inboxRowResult">
+    <select id="selectInboxById" resultMap="inboxRowResult">
         SELECT
             'RECEIVED' AS box,
             '수신' AS box_display_label,
@@ -217,7 +228,8 @@
             n.id, n.type, n.sender_user_id, n.sender_username,
             n.title, n.body, n.route_key, n.route_params, n.created_at,
             r.delivered_at, r.read_at,
-            COALESCE(ru.username, ru.userid) AS receiver_summary
+            COALESCE(ru.username, ru.userid) AS receiver_summary,
+            NULL::bigint AS list_no
         FROM cms_notification_recipient r
         JOIN cms_notification n ON n.id = r.notification_id
         JOIN cms_user ru ON ru.userid = r.receiver_user_id

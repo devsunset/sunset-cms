@@ -245,5 +245,23 @@ public final class CommonUtil {
         }
         applyDescendingListNo(items, total, offset, (row, n) -> setter.accept(row, n));
     }
+
+    /**
+     * 불변 레코드 목록에 내림차순 표시 번호(listNo)를 채운 새 목록을 반환한다.
+     * 각 행의 {@code withListNo} 복사 메서드를 넘긴다.
+     */
+    public static <T> List<T> withDescendingListNo(
+            List<T> items, long total, int offset, java.util.function.BiFunction<T, Long, T> withListNo) {
+        if (items == null || items.isEmpty()) {
+            return items == null ? List.of() : items;
+        }
+        long start = Math.max(0L, total - offset);
+        List<T> result = new java.util.ArrayList<>(items.size());
+        for (int i = 0; i < items.size(); i++) {
+            T row = items.get(i);
+            result.add(row == null ? null : withListNo.apply(row, Math.max(1L, start - i)));
+        }
+        return result;
+    }
 }
 

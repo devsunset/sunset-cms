@@ -1,9 +1,9 @@
 package com.sunset.cms.author.geo.controller;
 
-import com.sunset.cms.author.geo.dto.response.GeoResponses.JsonLdResponse;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.PublishReadinessResponse;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.ScoreResponse;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.ScoreSummary;
+import com.sunset.cms.author.geo.dto.response.JsonLdResponse;
+import com.sunset.cms.author.geo.dto.response.PublishReadinessResponse;
+import com.sunset.cms.author.geo.dto.response.ScoreResponse;
+import com.sunset.cms.author.geo.dto.response.GeoScoreSummaryResponse;
 import com.sunset.cms.author.geo.service.GeoContentService;
 import com.sunset.cms.author.geo.service.GeoPublishReadinessService;
 import com.sunset.cms.common.dto.response.ApiResponse;
@@ -70,7 +70,7 @@ public class GeoContentController {
     @Operation(summary = "GEO 점수 목록", description = "콘텐츠별 최신 평가 점수 목록")
     @GetMapping("/scores")
     @PreAuthorize("@perm.has('GEO_SCORE','READ')")
-    public ResponseEntity<ApiResponse<List<ScoreSummary>>> scores(
+    public ResponseEntity<ApiResponse<List<GeoScoreSummaryResponse>>> scores(
             @RequestParam(defaultValue = "50") int limit) {
         return ResponseEntity.ok(ApiResponse.ok(geoContentService.latestScores(limit)));
     }

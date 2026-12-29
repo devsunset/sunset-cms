@@ -3,7 +3,7 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sunset.cms.author.system.request.mapper.AccountRequestMapper">
 
-    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    <select id="insertAndReturnId" resultType="long">
         INSERT INTO cms_account_request (
             status, requested_userid, username, email, phone, reason,
             requested_role_id, department_id, valid_from, valid_until, requested_group_membership_json
@@ -11,7 +11,8 @@
             #{status}, #{requestedUserid}, #{username}, #{email}, #{phone}, #{reason},
             #{requestedRoleId}, #{departmentId}, #{validFrom}, #{validUntil}, #{requestedGroupMembershipJson}
         )
-    </insert>
+        RETURNING id
+    </select>
 
     <select id="countPendingByRequestedUserid" resultType="int">
         SELECT COUNT(*)::int
@@ -71,7 +72,7 @@
         <include refid="listWhere"/>
     </select>
 
-    <select id="selectList" resultType="com.sunset.cms.author.system.request.dto.response.AccountRequestListItemResponse">
+    <select id="selectList" resultType="com.sunset.cms.author.system.request.dto.row.AccountRequestListItemRow">
         SELECT
             r.id,
             r.status,
@@ -97,7 +98,7 @@
     </select>
 
     <select id="selectEnabledTenantGroupItems"
-            resultType="com.sunset.cms.author.system.request.dto.response.PublicTenantGroupOptionResponse">
+            resultType="com.sunset.cms.author.system.request.dto.row.PublicTenantGroupOptionRow">
         SELECT i.id, i.code, i.name
         FROM cms_common_code_item i
         INNER JOIN cms_common_code_group g ON g.id = i.group_id AND g.group_key = 'TENANT_GROUP'
@@ -106,7 +107,7 @@
         ORDER BY i.sort_order ASC, i.id ASC
     </select>
 
-    <select id="selectDetailById" resultType="com.sunset.cms.author.system.request.dto.response.AccountRequestDetailResponse">
+    <select id="selectDetailById" resultType="com.sunset.cms.author.system.request.dto.row.AccountRequestDetailRow">
         SELECT
             r.id,
             r.status,

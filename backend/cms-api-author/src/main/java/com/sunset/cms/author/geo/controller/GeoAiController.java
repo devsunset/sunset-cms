@@ -1,9 +1,9 @@
 package com.sunset.cms.author.geo.controller;
 
-import com.sunset.cms.author.geo.dto.request.GeoRequests.AiGenerateRequest;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.AiGenerateResponse;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.AiGenerationResponse;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.AiStatusResponse;
+import com.sunset.cms.author.geo.dto.request.AiGenerateRequest;
+import com.sunset.cms.author.geo.dto.response.AiGenerateResponse;
+import com.sunset.cms.author.geo.dto.response.AiGenerationResponse;
+import com.sunset.cms.author.geo.dto.response.AiStatusResponse;
 import com.sunset.cms.author.geo.service.GeoAiService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.infra.security.UserPrincipal;

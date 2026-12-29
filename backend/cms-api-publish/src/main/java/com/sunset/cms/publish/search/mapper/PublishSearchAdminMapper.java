@@ -17,5 +17,5 @@ public interface PublishSearchAdminMapper {
 
     int insertReindexHistory(PublishSearchReindexHistoryCreateRequest request);
 
-    List<PublishSearchReindexHistoryRow> findRecentReindexHistories(@Param("limit") int limit);
+    List<PublishSearchReindexHistoryRow> selectRecentReindexHistories(@Param("limit") int limit);
 }

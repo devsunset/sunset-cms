@@ -16,13 +16,13 @@ import java.util.List;
 @Mapper
 public interface SiteNodeMapper {
 
-    SiteNodeRow findById(@Param("id") Long id);
+    SiteNodeRow selectById(@Param("id") Long id);
 
-    SiteNodeRow findByPath(@Param("path") String path);
+    SiteNodeRow selectByPath(@Param("path") String path);
 
     long countByPathExcludingId(@Param("path") String path, @Param("excludeId") Long excludeId);
 
-    List<SiteNodeRow> findAllOrdered();
+    List<SiteNodeRow> selectAllOrdered();
 
     SiteNodeRow insertAndReturn(@Param("req") SiteNodeWriteRequest req);
 

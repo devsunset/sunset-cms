@@ -5,9 +5,9 @@ import com.sunset.cms.author.system.code.dto.request.CommonCodeGroupPatchRequest
 import com.sunset.cms.author.system.code.dto.request.CommonCodeIdReorderRequest;
 import com.sunset.cms.author.system.code.dto.request.CommonCodeItemCreateRequest;
 import com.sunset.cms.author.system.code.dto.request.CommonCodeItemPatchRequest;
-import com.sunset.cms.author.system.code.dto.row.CommonCodeGroupRow;
-import com.sunset.cms.author.system.code.dto.row.CommonCodeItemRow;
-import com.sunset.cms.author.system.code.dto.row.CommonCodeTreeRow;
+import com.sunset.cms.author.system.code.dto.response.CommonCodeGroupResponse;
+import com.sunset.cms.author.system.code.dto.response.CommonCodeItemResponse;
+import com.sunset.cms.author.system.code.dto.response.CommonCodeTreeResponse;
 import com.sunset.cms.author.system.code.service.CommonCodeService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.common.dto.response.SearchResult;
@@ -44,7 +44,7 @@ public class CommonCodeController {
     @Operation(summary = "공통코드 그룹 목록")
     @GetMapping("/groups")
     @PreAuthorize("@perm.has('COMMON_CODE','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<CommonCodeGroupRow>>> listGroups(
+    public ResponseEntity<ApiResponse<SearchResult<CommonCodeGroupResponse>>> listGroups(
             @RequestParam(required = false) Boolean enabled,
             @RequestParam(required = false) String searchText,
             @RequestParam(defaultValue = "0") int page,
@@ -56,7 +56,7 @@ public class CommonCodeController {
     @Operation(summary = "공통코드 그룹 단건")
     @GetMapping("/groups/{id}")
     @PreAuthorize("@perm.has('COMMON_CODE','READ')")
-    public ResponseEntity<ApiResponse<CommonCodeGroupRow>> getGroup(@PathVariable long id) {
+    public ResponseEntity<ApiResponse<CommonCodeGroupResponse>> getGroup(@PathVariable long id) {
         return ResponseEntity.ok(ApiResponse.ok(service.getGroup(id)));
     }
 
@@ -65,21 +65,21 @@ public class CommonCodeController {
     @Operation(summary = "공통코드 그룹 단건(groupKey)")
     @GetMapping("/groups/by-key/{groupKey}")
     @PreAuthorize("@perm.has('COMMON_CODE','READ') or @perm.has('USER_ADMIN','READ')")
-    public ResponseEntity<ApiResponse<CommonCodeGroupRow>> getGroupByKey(@PathVariable String groupKey) {
+    public ResponseEntity<ApiResponse<CommonCodeGroupResponse>> getGroupByKey(@PathVariable String groupKey) {
         return ResponseEntity.ok(ApiResponse.ok(service.getGroupByKey(groupKey)));
     }
 
     @Operation(summary = "공통코드 그룹 생성")
     @PostMapping("/groups")
     @PreAuthorize("@perm.has('COMMON_CODE','CREATE')")
-    public ResponseEntity<ApiResponse<CommonCodeGroupRow>> createGroup(@Valid @RequestBody CommonCodeGroupCreateRequest body) {
+    public ResponseEntity<ApiResponse<CommonCodeGroupResponse>> createGroup(@Valid @RequestBody CommonCodeGroupCreateRequest body) {
         return ResponseEntity.ok(ApiResponse.ok(service.createGroup(body)));
     }
 
     @Operation(summary = "공통코드 그룹 수정")
     @PatchMapping("/groups/{id}")
     @PreAuthorize("@perm.has('COMMON_CODE','UPDATE')")
-    public ResponseEntity<ApiResponse<CommonCodeGroupRow>> patchGroup(@PathVariable long id, @Valid @RequestBody CommonCodeGroupPatchRequest body) {
+    public ResponseEntity<ApiResponse<CommonCodeGroupResponse>> updateGroup(@PathVariable long id, @Valid @RequestBody CommonCodeGroupPatchRequest body) {
         return ResponseEntity.ok(ApiResponse.ok(service.patchGroup(id, body)));
     }
 
@@ -94,7 +94,7 @@ public class CommonCodeController {
     @Operation(summary = "공통코드 children 조회(parentId 기준)")
     @GetMapping("/groups/{groupId}/items")
     @PreAuthorize("@perm.has('COMMON_CODE','READ') or @perm.has('USER_ADMIN','READ')")
-    public ResponseEntity<ApiResponse<List<CommonCodeItemRow>>> listChildren(
+    public ResponseEntity<ApiResponse<List<CommonCodeItemResponse>>> listChildren(
             @PathVariable long groupId,
             @RequestParam(required = false) Long parentId,
             @RequestParam(required = false) Boolean enabled
@@ -105,21 +105,21 @@ public class CommonCodeController {
     @Operation(summary = "공통코드 단건")
     @GetMapping("/items/{id}")
     @PreAuthorize("@perm.has('COMMON_CODE','READ')")
-    public ResponseEntity<ApiResponse<CommonCodeItemRow>> getItem(@PathVariable long id) {
+    public ResponseEntity<ApiResponse<CommonCodeItemResponse>> getItem(@PathVariable long id) {
         return ResponseEntity.ok(ApiResponse.ok(service.getItem(id)));
     }
 
     @Operation(summary = "공통코드 생성")
     @PostMapping("/items")
     @PreAuthorize("@perm.has('COMMON_CODE','CREATE')")
-    public ResponseEntity<ApiResponse<CommonCodeItemRow>> createItem(@Valid @RequestBody CommonCodeItemCreateRequest body) {
+    public ResponseEntity<ApiResponse<CommonCodeItemResponse>> createItem(@Valid @RequestBody CommonCodeItemCreateRequest body) {
         return ResponseEntity.ok(ApiResponse.ok(service.createItem(body)));
     }
 
     @Operation(summary = "공통코드 수정")
     @PatchMapping("/items/{id}")
     @PreAuthorize("@perm.has('COMMON_CODE','UPDATE')")
-    public ResponseEntity<ApiResponse<CommonCodeItemRow>> patchItem(@PathVariable long id, @Valid @RequestBody CommonCodeItemPatchRequest body) {
+    public ResponseEntity<ApiResponse<CommonCodeItemResponse>> updateItem(@PathVariable long id, @Valid @RequestBody CommonCodeItemPatchRequest body) {
         return ResponseEntity.ok(ApiResponse.ok(service.patchItem(id, body)));
     }
 
@@ -138,7 +138,7 @@ public class CommonCodeController {
     @Operation(summary = "공통코드 트리 조회(관리 UI용)")
     @GetMapping("/groups/{groupId}/tree")
     @PreAuthorize("@perm.has('COMMON_CODE','READ')")
-    public ResponseEntity<ApiResponse<List<CommonCodeTreeRow>>> tree(@PathVariable long groupId) {
+    public ResponseEntity<ApiResponse<List<CommonCodeTreeResponse>>> tree(@PathVariable long groupId) {
         return ResponseEntity.ok(ApiResponse.ok(service.tree(groupId)));
     }
 }

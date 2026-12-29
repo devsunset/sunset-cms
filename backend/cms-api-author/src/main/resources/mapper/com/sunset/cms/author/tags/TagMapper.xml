@@ -2,8 +2,8 @@
 <!DOCTYPE mapper
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.sunset.cms.author.site.tags.mapper.TagMapper">
-    <select id="selectTags" resultType="com.sunset.cms.author.site.tags.dto.row.TagRow">
+<mapper namespace="com.sunset.cms.author.site.tag.mapper.TagMapper">
+    <select id="selectTags" resultType="com.sunset.cms.author.site.tag.dto.row.TagRow">
         SELECT id, keyword, display_label AS displayLabel, normalized_keyword AS normalizedKeyword, active, excluded, updated_at AS updatedAt
         FROM cms_tag
         <where>
@@ -37,12 +37,12 @@
             <otherwise>ORDER BY active DESC, excluded ASC, normalized_keyword ASC, id ASC</otherwise>
         </choose>
     </select>
-    <select id="findTag" resultType="com.sunset.cms.author.site.tags.dto.row.TagRow">
+    <select id="selectTag" resultType="com.sunset.cms.author.site.tag.dto.row.TagRow">
         SELECT id, keyword, display_label AS displayLabel, normalized_keyword AS normalizedKeyword, active, excluded, updated_at AS updatedAt
         FROM cms_tag
         WHERE id = #{id}
     </select>
-    <select id="findTagByNormalizedKeyword" resultType="com.sunset.cms.author.site.tags.dto.row.TagRow">
+    <select id="selectTagByNormalizedKeyword" resultType="com.sunset.cms.author.site.tag.dto.row.TagRow">
         SELECT id, keyword, display_label AS displayLabel, normalized_keyword AS normalizedKeyword, active, excluded, updated_at AS updatedAt
         FROM cms_tag
         WHERE normalized_keyword = #{normalizedKeyword}

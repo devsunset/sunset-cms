@@ -1,5 +1,7 @@
 package com.sunset.cms.publish.search.service;
 
+import com.sunset.cms.publish.search.dto.response.PublishSearchReindexHistoryResponse;
+
 import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.infra.elasticsearch.ElasticsearchIndexService;
 import com.sunset.cms.publish.content.mapper.PublishMapper;
@@ -51,7 +53,7 @@ public class PublishSearchReindexService {
             int offset = 0;
             boolean hasNext = true;
             while (hasNext) {
-                List<ContentResponse> batch = publishMapper.findAllPublished(offset, batchSize);
+                List<ContentResponse> batch = ContentResponse.fromList(publishMapper.selectAllPublished(offset, batchSize));
                 int batchCount = batch == null ? 0 : batch.size();
                 hasNext = batchCount >= batchSize && batchCount > 0;
                 offset += batchCount;
@@ -84,9 +86,9 @@ public class PublishSearchReindexService {
     }
 
     @Transactional(readOnly = true)
-    public List<PublishSearchReindexHistoryRow> listHistory(int limit) {
+    public List<PublishSearchReindexHistoryResponse> listHistory(int limit) {
         int normalizedLimit = normalizeHistoryLimit(limit);
-        return publishSearchAdminMapper.findRecentReindexHistories(normalizedLimit);
+        return PublishSearchReindexHistoryResponse.fromList(publishSearchAdminMapper.selectRecentReindexHistories(normalizedLimit));
     }
 
     private void indexBatch(List<ContentResponse> batch, ReindexCounter counter) {

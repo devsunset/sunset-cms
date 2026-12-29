@@ -360,6 +360,7 @@ sunset-cms/
 │   ├── commercial/                        # 라이선스·상용 준비 문서
 │   ├── dev/                               # 개발 문서
 │   │   ├── architecture.md                # 시스템 아키텍처
+│   │   ├── code-guide.md                  # 코드 가이드 (전면 통일 규칙)
 │   │   ├── backend-guide.md               # 백엔드 개발 가이드
 │   │   └── frontend-guide.md              # 프론트엔드 개발 가이드
 │   └── infra/                             # 인프라 문서
@@ -377,6 +378,7 @@ sunset-cms/
   - Publish: http://localhost:8082/swagger-ui.html
   - 운영(prod) 프로필에서는 Swagger UI가 비활성화됨
 - **아키텍처 상세**: [docs/dev/architecture.md](docs/dev/architecture.md)
+- **코드 가이드 (전면 통일 규칙)**: [docs/dev/code-guide.md](docs/dev/code-guide.md)
 - **백엔드 개발 가이드**: [docs/dev/backend-guide.md](docs/dev/backend-guide.md)
 - **프론트엔드 개발 가이드**: [docs/dev/frontend-guide.md](docs/dev/frontend-guide.md)
 

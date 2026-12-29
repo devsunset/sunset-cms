@@ -45,7 +45,7 @@
             #{deployRequestId},
             #{contentId},
             #{revisionId},
-            #{contentSnapshot, jdbcType=OTHER, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+            #{contentSnapshot, jdbcType=OTHER, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             NOW()
         )
     </insert>
@@ -368,7 +368,7 @@
         <include refid="requestedWhere"/>
     </select>
 
-    <select id="findStatusForUpdate" resultType="com.sunset.cms.author.content.deploy.dto.row.DeployStatusRow">
+    <select id="selectStatusForUpdate" resultType="com.sunset.cms.author.content.deploy.dto.row.DeployStatusRow">
         SELECT
             id,
             status,

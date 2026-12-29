@@ -1,7 +1,9 @@
 package com.sunset.cms.author.content.content.controller;
 
+import com.sunset.cms.author.content.content.dto.response.ContentDiffResponse;
+
 import com.sunset.cms.author.content.content.dto.request.ContentCreateRequest;
-import com.sunset.cms.author.content.content.dto.request.ContentListQueryRequest;
+import com.sunset.cms.author.content.content.dto.request.ContentListRequest;
 import com.sunset.cms.author.content.content.dto.request.ContentUpdateRequest;
 import com.sunset.cms.author.content.content.service.ContentService;
 import com.sunset.cms.common.dto.response.ApiResponse;
@@ -68,28 +70,28 @@ public class ContentController {
     @Operation(summary = "콘텐츠 조회")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<ContentResponse>> findById(@PathVariable @Positive Long id) {
+    public ResponseEntity<ApiResponse<ContentResponse>> getById(@PathVariable @Positive Long id) {
         return ResponseEntity.ok(ApiResponse.ok(contentService.findById(id)));
     }
 
     @Operation(summary = "라이브 콘텐츠 조회(ID)", description = "cms_content 마스터만 id로 조회합니다. 서비스 상태와 무관합니다.")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping("/{id}/live")
-    public ResponseEntity<ApiResponse<ContentResponse>> findLiveById(@PathVariable @Positive Long id) {
+    public ResponseEntity<ApiResponse<ContentResponse>> getLiveById(@PathVariable @Positive Long id) {
         return ResponseEntity.ok(ApiResponse.ok(contentService.findLiveById(id)));
     }
 
     @Operation(summary = "작업본(활성 리비전) 조회(ID)", description = "cms_content_revision(active_revision_id)만 마스터 id로 조회합니다.")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping("/{id}/revision")
-    public ResponseEntity<ApiResponse<ContentResponse>> findActiveRevisionByContentId(@PathVariable @Positive Long id) {
+    public ResponseEntity<ApiResponse<ContentResponse>> getActiveRevisionByContentId(@PathVariable @Positive Long id) {
         return ResponseEntity.ok(ApiResponse.ok(contentService.findActiveRevisionByContentId(id)));
     }
 
     @Operation(summary = "콘텐츠 조회(슬러그)", description = "단일 slug segment로 콘텐츠를 조회합니다.")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping("/by-slug/{slug}")
-    public ResponseEntity<ApiResponse<ContentResponse>> findBySlug(
+    public ResponseEntity<ApiResponse<ContentResponse>> getBySlug(
             @PathVariable String slug) {
         return ResponseEntity.ok(ApiResponse.ok(contentService.findBySlug(slug)));
     }
@@ -97,21 +99,21 @@ public class ContentController {
     @Operation(summary = "라이브 콘텐츠 조회(슬러그)", description = "cms_content(라이브)만 조회합니다. 활성 리비전이 있어도 무시합니다.")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping("/by-slug/{slug}/live")
-    public ResponseEntity<ApiResponse<ContentResponse>> findLiveBySlug(@PathVariable String slug) {
+    public ResponseEntity<ApiResponse<ContentResponse>> getLiveBySlug(@PathVariable String slug) {
         return ResponseEntity.ok(ApiResponse.ok(contentService.findLiveBySlug(slug)));
     }
 
     @Operation(summary = "작업본(활성 리비전) 조회(슬러그)", description = "cms_content_revision(active_revision_id)만 조회합니다.")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping("/by-slug/{slug}/revision")
-    public ResponseEntity<ApiResponse<ContentResponse>> findActiveRevisionBySlug(@PathVariable String slug) {
+    public ResponseEntity<ApiResponse<ContentResponse>> getActiveRevisionBySlug(@PathVariable String slug) {
         return ResponseEntity.ok(ApiResponse.ok(contentService.findActiveRevisionBySlug(slug)));
     }
 
     @Operation(summary = "콘텐츠 목록 조회", description = "total, page, size, items 메타 포함. 페이지네이션 UX용.")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping
-    public ResponseEntity<ApiResponse<SearchResult<ContentResponse>>> findAll(
+    public ResponseEntity<ApiResponse<SearchResult<ContentResponse>>> getAll(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(value = "id", required = false) Long id,
@@ -138,7 +140,7 @@ public class ContentController {
             @RequestParam(value = "workflowStatusActor", required = false) String workflowStatusActor,
             @RequestParam(value = "sortBy", required = false) String sortBy,
             @RequestParam(value = "sortDir", required = false) String sortDir) {
-        return ResponseEntity.ok(ApiResponse.ok(contentService.findAll(new ContentListQueryRequest(
+        return ResponseEntity.ok(ApiResponse.ok(contentService.findAll(new ContentListRequest(
                 page,
                 size,
                 id,
@@ -168,7 +170,7 @@ public class ContentController {
                     + "sortBy는 title/updatedAt/createdAt/id/author 화이트리스트, 기본은 상신 최신순입니다.")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping("/workflow/pending")
-    public ResponseEntity<ApiResponse<SearchResult<ContentResponse>>> findPendingApprovals(
+    public ResponseEntity<ApiResponse<SearchResult<ContentResponse>>> getPendingApprovals(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(value = "q", required = false) String q,
@@ -244,7 +246,7 @@ public class ContentController {
     @Operation(summary = "라이브-작업본 비교", description = "현재 라이브 본문과 활성 리비전 스냅샷을 함께 반환합니다.")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping("/{id}/diff")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> diff(@PathVariable @Positive Long id) {
+    public ResponseEntity<ApiResponse<ContentDiffResponse>> diff(@PathVariable @Positive Long id) {
         return ResponseEntity.ok(ApiResponse.ok(contentService.getDiff(id)));
     }
 

@@ -1,6 +1,8 @@
 package com.sunset.cms.author.content.content.mapper;
 
-import com.sunset.cms.author.content.content.dto.query.ContentListFilterParams;
+import com.sunset.cms.common.dto.row.ContentRow;
+
+import com.sunset.cms.author.content.content.dto.params.ContentListFilterParams;
 import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.common.dto.row.ContentRevisionRow;
 import com.sunset.cms.author.content.content.dto.request.ContentRevisionWriteRequest;
@@ -31,30 +33,30 @@ public interface ContentMapper {
                 @Param("idHolder") Map<String, Object> idHolder);
 
     /** INSERT 후 생성된 행 전체 반환 (RETURNING). 조회 1회 절감용. */
-    ContentResponse insertAndReturn(@Param("title") String title,
+    ContentRow insertAndReturn(@Param("title") String title,
                                     @Param("slug") String slug,
                                     @Param("metadata") Map<String, Object> metadata,
                                     @Param("authorId") String authorId,
                                     @Param("siteNodeId") Long siteNodeId,
                                     @Param("contentTypeId") Long contentTypeId);
 
-    ContentResponse findById(@Param("id") Long id);
+    ContentRow selectById(@Param("id") Long id);
 
-    ContentResponse findBySlug(@Param("slug") String slug);
+    ContentRow selectBySlug(@Param("slug") String slug);
 
     /** 라이브(마스터 cms_content)만 슬러그로 조회. */
-    ContentResponse findLiveBySlug(@Param("slug") String slug);
+    ContentRow selectLiveBySlug(@Param("slug") String slug);
 
     /** 라이브(마스터 cms_content)만 id로 조회. */
-    ContentResponse findLiveById(@Param("id") Long id);
+    ContentRow selectLiveById(@Param("id") Long id);
 
     /** 활성 리비전(cms_content_revision)만 슬러그로 조회. */
-    ContentResponse findActiveRevisionBySlug(@Param("slug") String slug);
+    ContentRow selectActiveRevisionBySlug(@Param("slug") String slug);
 
     /** 활성 리비전(cms_content_revision)만 마스터 콘텐츠 id로 조회(미리보기 등). */
-    ContentResponse findActiveRevisionAsContentByContentId(@Param("contentId") Long contentId);
+    ContentRow selectActiveRevisionAsContentByContentId(@Param("contentId") Long contentId);
 
-    List<ContentResponse> findAll(
+    List<ContentRow> selectAll(
             @Param("offset") int offset,
             @Param("limit") int limit,
             @Param("f") ContentListFilterParams filter,
@@ -63,7 +65,7 @@ public interface ContentMapper {
 
     long countAll(@Param("f") ContentListFilterParams filter);
 
-    List<ContentResponse> findPendingApprovals(
+    List<ContentRow> selectPendingApprovals(
             @Param("offset") int offset,
             @Param("limit") int limit,
             @Param("q") String q,
@@ -95,9 +97,9 @@ public interface ContentMapper {
     /** 작업본 저장 시 마스터 {@code cms_content.content_type_id}를 리비전과 동기화한다. */
     void updateMasterContentTypeId(@Param("id") Long id, @Param("contentTypeId") Long contentTypeId);
 
-    ContentRevisionRow findRevisionById(@Param("revisionId") Long revisionId);
+    ContentRevisionRow selectRevisionById(@Param("revisionId") Long revisionId);
 
-    ContentRevisionRow findActiveRevisionByContentId(@Param("contentId") Long contentId);
+    ContentRevisionRow selectActiveRevisionByContentId(@Param("contentId") Long contentId);
 
     ContentRevisionRow insertRevisionAndReturn(@Param("req") ContentRevisionWriteRequest req);
 
@@ -105,7 +107,7 @@ public interface ContentMapper {
 
     void updateRevisionWorkflow(@Param("req") RevisionWorkflowUpdateRequest req);
 
-    ContentRevisionRow findLatestPendingRevision(@Param("contentId") Long contentId);
+    ContentRevisionRow selectLatestPendingRevision(@Param("contentId") Long contentId);
 
     void insertApprovalLog(@Param("contentId") Long contentId,
                            @Param("revisionId") Long revisionId,
@@ -121,7 +123,7 @@ public interface ContentMapper {
                 @Param("metadata") Map<String, Object> metadata);
 
     /** UPDATE 후 변경 행 전체 반환 (RETURNING). 조회 1회 절감. */
-    ContentResponse updateAndReturn(@Param("id") Long id,
+    ContentRow updateAndReturn(@Param("id") Long id,
                                     @Param("title") String title,
                                     @Param("slug") String slug,
                                     @Param("metadata") Map<String, Object> metadata,
@@ -130,7 +132,7 @@ public interface ContentMapper {
     void updateStatus(@Param("id") Long id, @Param("status") String status);
 
     /** updateStatus 후 변경 행 전체 반환 (RETURNING). */
-    ContentResponse updateStatusAndReturn(@Param("id") Long id, @Param("status") String status);
+    ContentRow updateStatusAndReturn(@Param("id") Long id, @Param("status") String status);
 
     void delete(@Param("id") Long id);
 }

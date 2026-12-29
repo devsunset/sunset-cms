@@ -1,5 +1,7 @@
 package com.sunset.cms.author.content.content.service;
 
+import com.sunset.cms.author.content.content.dto.response.SiteNodeResponse;
+
 import com.sunset.cms.author.content.content.dto.row.SiteNodeRow;
 import com.sunset.cms.author.content.content.dto.response.SiteNodeDeleteCheckResponse;
 import com.sunset.cms.author.content.content.dto.request.SiteNodeUpsertRequest;
@@ -46,18 +48,18 @@ public class SiteNodeService {
     private final PermBean permBean;
 
     @Transactional(readOnly = true)
-    public List<SiteNodeRow> findTree() {
+    public List<SiteNodeResponse> findTree() {
         // 정렬된 평면 목록을 반환하고, 트리 렌더링은 프론트에서 parentId/path로 구성한다.
-        return siteNodeMapper.findAllOrdered();
+        return SiteNodeResponse.fromList(siteNodeMapper.selectAllOrdered());
     }
 
     @Transactional(readOnly = true)
-    public SiteNodeRow findById(Long id) {
-        return requireById(id);
+    public SiteNodeResponse findById(Long id) {
+        return SiteNodeResponse.from(requireById(id));
     }
 
     private SiteNodeRow requireById(Long id) {
-        SiteNodeRow row = siteNodeMapper.findById(id);
+        SiteNodeRow row = siteNodeMapper.selectById(id);
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "사이트 노드를 찾을 수 없습니다.");
         }
@@ -65,7 +67,7 @@ public class SiteNodeService {
     }
 
     @Transactional
-    public SiteNodeRow create(SiteNodeUpsertRequest req) {
+    public SiteNodeResponse create(SiteNodeUpsertRequest req) {
         // 생성 시 path는 parent.path + slugSegment로 결정되며, path 단위 유니크가 핵심 식별자 역할을 한다.
         Long parentId = req.parentId();
         String slugSegment = normalizeSegment(req.slugSegment());
@@ -78,7 +80,7 @@ public class SiteNodeService {
         assertLeafModuleManageAllowed(nodeRole);
         // nodeRole과 bindingType/bindingRef 조합을 사전에 고정해 이후 라우팅/권한 분기 복잡도를 낮춘다.
         validateBinding(nodeRole, bindingType, bindingRef);
-        return siteNodeMapper.insertAndReturn(new SiteNodeWriteRequest(
+        return SiteNodeResponse.from(siteNodeMapper.insertAndReturn(new SiteNodeWriteRequest(
                 null,
                 parentId,
                 req.name().trim(),
@@ -90,11 +92,11 @@ public class SiteNodeService {
                 req.bindingParams(),
                 defaulted(req.status(), DEFAULT_STATUS),
                 req.sortOrder() != null ? req.sortOrder() : 0
-        ));
+        )));
     }
 
     @Transactional
-    public SiteNodeRow update(Long id, SiteNodeUpsertRequest req) {
+    public SiteNodeResponse update(Long id, SiteNodeUpsertRequest req) {
         SiteNodeRow current = requireById(id);
         Long parentId = req.parentId();
         if (parentId != null && parentId.equals(id)) {
@@ -130,7 +132,7 @@ public class SiteNodeService {
             // 경로 변경 시 하위 노드 경로 prefix를 일괄 갱신해 트리 정합성을 유지한다.
             siteNodeMapper.updatePathPrefix(oldPath, updated.path());
         }
-        return updated;
+        return SiteNodeResponse.from(updated);
     }
 
     @Transactional

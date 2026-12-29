@@ -1,10 +1,13 @@
 package com.sunset.cms.author.geo.service;
 
-import com.sunset.cms.author.geo.dto.response.GeoResponses.JsonLdResponse;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.ScoreItem;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.ScoreResponse;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.ScoreSummary;
-import com.sunset.cms.author.geo.dto.row.GeoRows.ScoreHistoryRow;
+import com.sunset.cms.author.site.seo.dto.response.SeoGeoConfigResponse;
+
+import com.sunset.cms.author.geo.dto.response.JsonLdResponse;
+import com.sunset.cms.author.geo.dto.response.GeoScoreItemResponse;
+import com.sunset.cms.author.geo.dto.response.ScoreResponse;
+import com.sunset.cms.author.geo.dto.response.GeoScoreSummaryResponse;
+import com.sunset.cms.author.geo.dto.row.ScoreHistoryRow;
+import com.sunset.cms.author.geo.dto.row.SeoGeoConfigRow;
 import com.sunset.cms.author.geo.mapper.GeoMapper;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -69,10 +72,10 @@ public class GeoContentService {
     }
 
     @Transactional(readOnly = true)
-    public List<ScoreSummary> latestScores(int limit) {
+    public List<GeoScoreSummaryResponse> latestScores(int limit) {
         int safeLimit = clamp(limit, 1, 200, 50);
         return geoMapper.selectLatestScores(safeLimit).stream()
-                .map(r -> new ScoreSummary(
+                .map(r -> new GeoScoreSummaryResponse(
                         r.contentId(), r.title(), r.totalScore(), r.maxScore(), r.grade(), r.evaluatedAt()))
                 .toList();
     }
@@ -86,7 +89,7 @@ public class GeoContentService {
     }
 
     private GeoJsonLdBuilder.Result buildJsonLd(GeoContentSnapshot snapshot) {
-        var configRow = geoMapper.selectSeoGeoConfig(DEFAULT_SITE_KEY);
+        SeoGeoConfigRow configRow = geoMapper.selectSeoGeoConfig(DEFAULT_SITE_KEY);
         Map<String, Object> config = configRow == null || configRow.configJson() == null
                 ? Map.of() : configRow.configJson();
         String siteBaseUrl = str(config.get("siteBaseUrl"));
@@ -97,7 +100,7 @@ public class GeoContentService {
         return GeoJsonLdBuilder.build(snapshot, siteBaseUrl, publisher);
     }
 
-    private static Map<String, Object> itemToMap(ScoreItem item) {
+    private static Map<String, Object> itemToMap(GeoScoreItemResponse item) {
         Map<String, Object> m = new HashMap<>();
         m.put("key", item.key());
         m.put("label", item.label());
@@ -109,12 +112,12 @@ public class GeoContentService {
     }
 
     private static ScoreResponse toScoreResponse(ScoreHistoryRow row) {
-        List<ScoreItem> items = new ArrayList<>();
+        List<GeoScoreItemResponse> items = new ArrayList<>();
         Object rawItems = row.items() == null ? null : row.items().get("items");
         if (rawItems instanceof List<?> list) {
             for (Object raw : list) {
                 if (raw instanceof Map<?, ?> m) {
-                    items.add(new ScoreItem(
+                    items.add(new GeoScoreItemResponse(
                             str(m.get("key")), str(m.get("label")),
                             intOf(m.get("score")), intOf(m.get("maxScore")),
                             str(m.get("evidence")), str(m.get("guidance"))));

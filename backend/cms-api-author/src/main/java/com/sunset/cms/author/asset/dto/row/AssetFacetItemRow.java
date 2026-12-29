@@ -1,0 +1,13 @@
+package com.sunset.cms.author.asset.dto.row;
+
+
+
+/**
+ * AssetFacetItemRow 레코드.
+ *
+ * 매퍼 조회 전용 행이다. API 응답으로는 AssetFacetItemResponse로 변환해 내보낸다.
+ */
+public record AssetFacetItemRow(
+        String value,
+        String label,
+        Long count) {}

@@ -1,5 +1,7 @@
 package com.sunset.cms.author.site.seo.mapper;
 
+import com.sunset.cms.author.site.seo.dto.row.SeoGeoConfigRow;
+
 import com.sunset.cms.author.site.seo.dto.response.SeoGeoConfigResponse;
 import java.util.Map;
 import org.apache.ibatis.annotations.Mapper;
@@ -14,7 +16,7 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface SeoGeoConfigMapper {
 
-    SeoGeoConfigResponse findBySiteKey(@Param("siteKey") String siteKey);
+    SeoGeoConfigRow selectBySiteKey(@Param("siteKey") String siteKey);
 
     void upsert(
             @Param("siteKey") String siteKey,

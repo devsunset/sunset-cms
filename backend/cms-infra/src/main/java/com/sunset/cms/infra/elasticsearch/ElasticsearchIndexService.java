@@ -317,7 +317,7 @@ public class ElasticsearchIndexService {
                         return map;
                     })
                     .toList();
-            var totalHits = response.hits().total();
+            co.elastic.clients.elasticsearch.core.search.TotalHits totalHits = response.hits().total();
             long total = totalHits != null ? totalHits.value() : 0L;
             return SearchResult.of(total, page, size, items);
         } catch (IOException e) {

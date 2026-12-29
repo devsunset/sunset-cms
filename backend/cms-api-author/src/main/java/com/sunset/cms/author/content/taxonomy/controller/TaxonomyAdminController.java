@@ -5,13 +5,13 @@ import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyGroupUpdateReq
 import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyNodeCreateRequest;
 import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyNodeMoveRequest;
 import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyNodeUpdateRequest;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyGroupRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyContentRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyNodeCodeAvailabilityRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyNodeDeleteCheckRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyNodeRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomySearchRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyTreeNodeRow;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyGroupResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyContentResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyNodeCodeAvailabilityResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyNodeDeleteCheckResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyNodeResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomySearchResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyTreeNodeResponse;
 import com.sunset.cms.author.content.taxonomy.service.TaxonomyService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.common.dto.response.SearchResult;
@@ -50,7 +50,7 @@ public class TaxonomyAdminController {
     @Operation(summary = "텍사너미 그룹 목록")
     @GetMapping("/groups")
     @PreAuthorize("@perm.has('TAXONOMY','READ')")
-    public ResponseEntity<ApiResponse<List<TaxonomyGroupRow>>> listGroups(
+    public ResponseEntity<ApiResponse<List<TaxonomyGroupResponse>>> listGroups(
             @RequestParam(required = false) Boolean enabled
     ) {
         return ResponseEntity.ok(ApiResponse.ok(service.listGroups(enabled)));
@@ -59,14 +59,14 @@ public class TaxonomyAdminController {
     @Operation(summary = "텍사너미 그룹 생성")
     @PostMapping("/groups")
     @PreAuthorize("@perm.has('TAXONOMY','CREATE')")
-    public ResponseEntity<ApiResponse<TaxonomyGroupRow>> createGroup(@Valid @RequestBody TaxonomyGroupCreateRequest body) {
+    public ResponseEntity<ApiResponse<TaxonomyGroupResponse>> createGroup(@Valid @RequestBody TaxonomyGroupCreateRequest body) {
         return ResponseEntity.ok(ApiResponse.ok(service.createGroup(body)));
     }
 
     @Operation(summary = "텍사너미 그룹 수정")
     @PutMapping("/groups/{id}")
     @PreAuthorize("@perm.has('TAXONOMY','UPDATE')")
-    public ResponseEntity<ApiResponse<TaxonomyGroupRow>> updateGroup(
+    public ResponseEntity<ApiResponse<TaxonomyGroupResponse>> updateGroup(
             @PathVariable long id,
             @Valid @RequestBody TaxonomyGroupUpdateRequest body
     ) {
@@ -87,7 +87,7 @@ public class TaxonomyAdminController {
     @Operation(summary = "그룹 루트 노드 조회(lazy)")
     @GetMapping("/{groupId}/root")
     @PreAuthorize("@perm.has('TAXONOMY','READ')")
-    public ResponseEntity<ApiResponse<List<TaxonomyTreeNodeRow>>> root(
+    public ResponseEntity<ApiResponse<List<TaxonomyTreeNodeResponse>>> root(
             @PathVariable long groupId,
             @RequestParam(required = false, defaultValue = "false") boolean includeDisabled
     ) {
@@ -97,7 +97,7 @@ public class TaxonomyAdminController {
     @Operation(summary = "그룹 자식 노드 조회(lazy)")
     @GetMapping("/{groupId}/{parentId}/children")
     @PreAuthorize("@perm.has('TAXONOMY','READ')")
-    public ResponseEntity<ApiResponse<List<TaxonomyTreeNodeRow>>> children(
+    public ResponseEntity<ApiResponse<List<TaxonomyTreeNodeResponse>>> children(
             @PathVariable long groupId,
             @PathVariable long parentId,
             @RequestParam(required = false, defaultValue = "false") boolean includeDisabled
@@ -108,7 +108,7 @@ public class TaxonomyAdminController {
     @Operation(summary = "노드 코드 형식·그룹 내 중복 여부 확인")
     @GetMapping("/{groupId}/nodes/code-availability")
     @PreAuthorize("@perm.has('TAXONOMY','READ')")
-    public ResponseEntity<ApiResponse<TaxonomyNodeCodeAvailabilityRow>> nodeCodeAvailability(
+    public ResponseEntity<ApiResponse<TaxonomyNodeCodeAvailabilityResponse>> nodeCodeAvailability(
             @PathVariable long groupId,
             @RequestParam("code") String code,
             @RequestParam(value = "excludeId", required = false) Long excludeId
@@ -119,14 +119,14 @@ public class TaxonomyAdminController {
     @Operation(summary = "노드 생성")
     @PostMapping("/nodes")
     @PreAuthorize("@perm.has('TAXONOMY','CREATE')")
-    public ResponseEntity<ApiResponse<TaxonomyNodeRow>> createNode(@Valid @RequestBody TaxonomyNodeCreateRequest body) {
+    public ResponseEntity<ApiResponse<TaxonomyNodeResponse>> createNode(@Valid @RequestBody TaxonomyNodeCreateRequest body) {
         return ResponseEntity.ok(ApiResponse.ok(service.createNode(body)));
     }
 
     @Operation(summary = "노드 수정")
     @PutMapping("/nodes/{id}")
     @PreAuthorize("@perm.has('TAXONOMY','UPDATE')")
-    public ResponseEntity<ApiResponse<TaxonomyNodeRow>> updateNode(
+    public ResponseEntity<ApiResponse<TaxonomyNodeResponse>> updateNode(
             @PathVariable long id,
             @Valid @RequestBody TaxonomyNodeUpdateRequest body
     ) {
@@ -159,7 +159,7 @@ public class TaxonomyAdminController {
     @Operation(summary = "노드 삭제 가능 여부 체크(hard delete 조건/사유)")
     @GetMapping("/{groupId}/nodes/{id}/delete-check")
     @PreAuthorize("@perm.has('TAXONOMY','READ')")
-    public ResponseEntity<ApiResponse<TaxonomyNodeDeleteCheckRow>> deleteCheck(
+    public ResponseEntity<ApiResponse<TaxonomyNodeDeleteCheckResponse>> deleteCheck(
             @PathVariable long groupId,
             @PathVariable long id
     ) {
@@ -169,7 +169,7 @@ public class TaxonomyAdminController {
     @Operation(summary = "분류 기준 콘텐츠 목록(하위 포함 옵션)")
     @GetMapping("/{groupId}/{taxonomyId}/contents")
     @PreAuthorize("@perm.has('TAXONOMY','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<TaxonomyContentRow>>> contentsByTaxonomy(
+    public ResponseEntity<ApiResponse<SearchResult<TaxonomyContentResponse>>> contentsByTaxonomy(
             @PathVariable long groupId,
             @PathVariable long taxonomyId,
             @RequestParam(defaultValue = "true") boolean includeDescendants,
@@ -182,7 +182,7 @@ public class TaxonomyAdminController {
     @Operation(summary = "노드 검색(경로 포함)")
     @GetMapping("/{groupId}/search")
     @PreAuthorize("@perm.has('TAXONOMY','READ')")
-    public ResponseEntity<ApiResponse<List<TaxonomySearchRow>>> search(
+    public ResponseEntity<ApiResponse<List<TaxonomySearchResponse>>> search(
             @PathVariable long groupId,
             @RequestParam(value = "q", required = false) String q,
             @RequestParam(value = "includeDisabled", defaultValue = "false") boolean includeDisabled

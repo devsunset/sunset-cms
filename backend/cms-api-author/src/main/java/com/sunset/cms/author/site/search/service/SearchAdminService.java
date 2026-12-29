@@ -1,5 +1,7 @@
 package com.sunset.cms.author.site.search.service;
 
+import com.sunset.cms.author.site.search.dto.response.SearchReindexHistoryResponse;
+
 import com.sunset.cms.author.site.search.dto.request.SearchReindexHistoryCreateRequest;
 import com.sunset.cms.author.site.search.dto.response.SearchReindexRunResponse;
 import com.sunset.cms.author.site.search.dto.row.SearchReindexHistoryRow;
@@ -48,7 +50,7 @@ public class SearchAdminService {
             int offset = 0;
             boolean hasNext = true;
             while (hasNext) {
-                List<ContentResponse> batch = searchAdminMapper.findPublishedContentsForReindex(offset, batchSize);
+                List<ContentResponse> batch = ContentResponse.fromList(searchAdminMapper.selectPublishedContentsForReindex(offset, batchSize));
                 int batchCount = batch == null ? 0 : batch.size();
                 hasNext = batchCount >= batchSize && batchCount > 0;
                 offset += batchCount;
@@ -81,13 +83,13 @@ public class SearchAdminService {
                 System.currentTimeMillis() - startedAt);
     }
 
-    public List<SearchReindexHistoryRow> listHistory(Integer rawLimit) {
+    public List<SearchReindexHistoryResponse> listHistory(Integer rawLimit) {
         int limit = DEFAULT_HISTORY_LIMIT;
         if (rawLimit != null && rawLimit > 0) {
             limit = Math.min(rawLimit, MAX_HISTORY_LIMIT);
         }
-        List<SearchReindexHistoryRow> rows = searchAdminMapper.findRecentReindexHistories(limit);
-        return rows != null ? rows : List.of();
+        List<SearchReindexHistoryRow> rows = searchAdminMapper.selectRecentReindexHistories(limit);
+        return SearchReindexHistoryResponse.fromList(rows != null ? rows : List.of());
     }
 
     private void indexBatch(List<ContentResponse> batch, ReindexCounter counter) {

@@ -11,6 +11,7 @@ import org.apache.hc.client5.http.auth.AuthScope;
 import org.apache.hc.client5.http.auth.UsernamePasswordCredentials;
 import org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider;
 import co.elastic.clients.transport.rest5_client.low_level.Rest5Client;
+import co.elastic.clients.transport.rest5_client.low_level.Rest5ClientBuilder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -46,7 +47,7 @@ public class ElasticsearchConfig {
 
     @Bean
     public Rest5Client restClient() {
-        var builder = Rest5Client.builder(new HttpHost(scheme, host, port));
+        Rest5ClientBuilder builder = Rest5Client.builder(new HttpHost(scheme, host, port));
         if (password != null && !password.isBlank()) {
             BasicCredentialsProvider credentialsProvider = new BasicCredentialsProvider();
             credentialsProvider.setCredentials(

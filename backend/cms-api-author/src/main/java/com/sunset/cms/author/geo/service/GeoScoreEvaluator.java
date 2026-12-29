@@ -1,6 +1,6 @@
 package com.sunset.cms.author.geo.service;
 
-import com.sunset.cms.author.geo.dto.response.GeoResponses.ScoreItem;
+import com.sunset.cms.author.geo.dto.response.GeoScoreItemResponse;
 import com.sunset.cms.author.geo.service.GeoMetadataReader.Faq;
 import com.sunset.cms.author.geo.service.GeoMetadataReader.Source;
 import com.sunset.cms.author.geo.service.GeoMetadataReader.View;
@@ -35,13 +35,13 @@ public final class GeoScoreEvaluator {
     }
 
     /** 채점 결과. */
-    public record Result(int totalScore, int maxScore, String grade, List<ScoreItem> items) {
+    public record Result(int totalScore, int maxScore, String grade, List<GeoScoreItemResponse> items) {
     }
 
     public static Result evaluate(
             GeoContentSnapshot snapshot, GeoJsonLdBuilder.Result jsonLd, OffsetDateTime now) {
         View v = snapshot.view();
-        List<ScoreItem> items = new ArrayList<>();
+        List<GeoScoreItemResponse> items = new ArrayList<>();
         items.add(titleItem(snapshot, v));
         items.add(summaryItem(v));
         items.add(sourceItem(v.source()));
@@ -49,7 +49,7 @@ public final class GeoScoreEvaluator {
         items.add(faqItem(v));
         items.add(freshnessItem(snapshot, now));
         items.add(citabilityItem(v));
-        int total = items.stream().mapToInt(ScoreItem::score).sum();
+        int total = items.stream().mapToInt(GeoScoreItemResponse::score).sum();
         return new Result(total, MAX_SCORE, grade(total), items);
     }
 
@@ -69,7 +69,7 @@ public final class GeoScoreEvaluator {
         return "F";
     }
 
-    private static ScoreItem titleItem(GeoContentSnapshot snapshot, View v) {
+    private static GeoScoreItemResponse titleItem(GeoContentSnapshot snapshot, View v) {
         String title = !v.seoTitle().isBlank() ? v.seoTitle() : nullToEmpty(snapshot.title());
         int len = title.length();
         int score;
@@ -87,11 +87,11 @@ public final class GeoScoreEvaluator {
             score = 7;
             guidance = "제목이 깁니다. 60자 이내로 줄이면 인용·노출에 유리합니다.";
         }
-        return new ScoreItem("TITLE", "제목", score, 10,
+        return new GeoScoreItemResponse("TITLE", "제목", score, 10,
                 len == 0 ? "제목 없음" : "제목 " + len + "자", guidance);
     }
 
-    private static ScoreItem summaryItem(View v) {
+    private static GeoScoreItemResponse summaryItem(View v) {
         int aiLen = v.aiSummary().length();
         int seoLen = v.seoDescription().length();
         int score;
@@ -122,10 +122,10 @@ public final class GeoScoreEvaluator {
             evidence = "AI 요약·SEO 설명 없음";
             guidance = "AI 요약(aiSummary)을 80자 이상으로 작성하세요.";
         }
-        return new ScoreItem("SUMMARY", "요약", score, 20, evidence, guidance);
+        return new GeoScoreItemResponse("SUMMARY", "요약", score, 20, evidence, guidance);
     }
 
-    private static ScoreItem sourceItem(Source source) {
+    private static GeoScoreItemResponse sourceItem(Source source) {
         boolean hasSource = !source.name().isBlank();
         boolean hasUrl = !source.url().isBlank();
         int score = hasSource && hasUrl ? 15 : hasSource ? 10 : hasUrl ? 8 : 0;
@@ -134,10 +134,10 @@ public final class GeoScoreEvaluator {
         String guidance = score == 15
                 ? "현재 수준을 유지하세요."
                 : "인용 출처명과 출처 URL(page.source.name/url)을 모두 입력하세요.";
-        return new ScoreItem("SOURCE", "출처", score, 15, evidence, guidance);
+        return new GeoScoreItemResponse("SOURCE", "출처", score, 15, evidence, guidance);
     }
 
-    private static ScoreItem structuredDataItem(GeoJsonLdBuilder.Result jsonLd) {
+    private static GeoScoreItemResponse structuredDataItem(GeoJsonLdBuilder.Result jsonLd) {
         int warnings = jsonLd.warnings().size();
         int score = !jsonLd.valid() ? 0 : warnings == 0 ? 15 : warnings <= 2 ? 11 : 8;
         String evidence = "스키마 " + jsonLd.schemaType()
@@ -146,24 +146,24 @@ public final class GeoScoreEvaluator {
         String guidance = score == 15
                 ? "현재 수준을 유지하세요."
                 : "JSON-LD 미리보기의 경고를 해소하세요(설명·이미지·발행일·작성자·URL).";
-        return new ScoreItem("STRUCTURED_DATA", "구조화 데이터", score, 15, evidence, guidance);
+        return new GeoScoreItemResponse("STRUCTURED_DATA", "구조화 데이터", score, 15, evidence, guidance);
     }
 
-    private static ScoreItem faqItem(View v) {
+    private static GeoScoreItemResponse faqItem(View v) {
         long complete = v.faq().stream().filter(Faq::complete).count();
         int score = complete >= 3 ? 10 : complete >= 1 ? 6 : v.faq().isEmpty() ? 0 : 2;
         String evidence = "완성된 FAQ " + complete + "개 / 전체 " + v.faq().size() + "개";
         String guidance = score == 10
                 ? "현재 수준을 유지하세요."
                 : "자주 묻는 질문을 질문/답변 쌍으로 3개 이상 작성하세요.";
-        return new ScoreItem("FAQ", "FAQ", score, 10, evidence, guidance);
+        return new GeoScoreItemResponse("FAQ", "FAQ", score, 10, evidence, guidance);
     }
 
-    private static ScoreItem freshnessItem(GeoContentSnapshot snapshot, OffsetDateTime now) {
+    private static GeoScoreItemResponse freshnessItem(GeoContentSnapshot snapshot, OffsetDateTime now) {
         OffsetDateTime baseAt = snapshot.updatedAt() != null
                 ? snapshot.updatedAt() : snapshot.publishedAt();
         if (baseAt == null) {
-            return new ScoreItem("FRESHNESS", "최신성", 0, 10,
+            return new GeoScoreItemResponse("FRESHNESS", "최신성", 0, 10,
                     "수정일·발행일 없음", "콘텐츠를 수정·발행하면 최신성이 측정됩니다.");
         }
         LocalDate base = baseAt.atZoneSameInstant(SEOUL).toLocalDate();
@@ -187,11 +187,11 @@ public final class GeoScoreEvaluator {
             score = 1;
             guidance = "오래된 콘텐츠입니다. 최신 내용으로 교체하세요.";
         }
-        return new ScoreItem("FRESHNESS", "최신성", score, 10,
+        return new GeoScoreItemResponse("FRESHNESS", "최신성", score, 10,
                 baseLabel + ", " + days + "일 경과", guidance);
     }
 
-    private static ScoreItem citabilityItem(View v) {
+    private static GeoScoreItemResponse citabilityItem(View v) {
         int keyPoints = v.aiKeyPoints().size();
         int entities = v.aiEntities().size();
         int headings = v.headings().size();
@@ -206,7 +206,7 @@ public final class GeoScoreEvaluator {
         String guidance = score == 20
                 ? "현재 수준을 유지하세요."
                 : "핵심 포인트 3개 이상, 엔터티, 소제목 2개 이상, 본문 1,000자 이상을 갖추면 인용 가능성이 높아집니다.";
-        return new ScoreItem("CITABILITY", "인용 가능성", score, 20, evidence, guidance);
+        return new GeoScoreItemResponse("CITABILITY", "인용 가능성", score, 20, evidence, guidance);
     }
 
     private static String nullToEmpty(String s) {

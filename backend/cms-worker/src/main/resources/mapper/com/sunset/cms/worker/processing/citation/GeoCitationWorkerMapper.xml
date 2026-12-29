@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.worker.processing.citation.mapper.GeoCitationWorkerMapper">
+
+    <resultMap id="activeQueryRow"
+               type="com.sunset.cms.worker.processing.citation.mapper.GeoCitationWorkerMapper$ActiveQueryRow">
+        <constructor>
+            <arg column="id" javaType="long"/>
+            <arg column="engine" javaType="java.lang.String"/>
+            <arg column="query_text" javaType="java.lang.String"/>
+            <arg column="content_id" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectActiveQueries" resultMap="activeQueryRow">
+        SELECT id, engine, query_text, content_id
+        FROM cms_geo_citation_query
+        WHERE active = TRUE
+        ORDER BY engine, id
+    </select>
+
+    <insert id="insertCitationRecord">
+        INSERT INTO cms_geo_citation_record
+            (query_id, engine, query_text, content_id, cited, cited_url, checked_at, note, source)
+        VALUES (#{queryId}, #{engine}, #{queryText}, #{contentId}, #{cited}, #{citedUrl},
+                COALESCE(#{checkedAt}, NOW()), #{note}, 'PROVIDER')
+    </insert>
+
+</mapper>

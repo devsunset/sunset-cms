@@ -4,13 +4,13 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sunset.cms.author.site.search.mapper.SearchAdminMapper">
 
-    <resultMap id="contentResult" type="com.sunset.cms.common.dto.response.ContentResponse">
+    <resultMap id="contentResult" type="com.sunset.cms.common.dto.row.ContentRow">
         <constructor>
             <idArg column="id" javaType="java.lang.Long"/>
             <arg column="title" javaType="java.lang.String"/>
             <arg column="slug" javaType="java.lang.String"/>
             <arg column="metadata" javaType="java.util.Map"
-                 typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
             <arg column="status" javaType="java.lang.String"/>
             <arg column="service_status" javaType="java.lang.String"/>
             <arg column="workflow_status" javaType="java.lang.String"/>
@@ -34,7 +34,7 @@
         WHERE service_status = 'PUBLISHED'
     </select>
 
-    <select id="findPublishedContentsForReindex" resultMap="contentResult">
+    <select id="selectPublishedContentsForReindex" resultMap="contentResult">
         SELECT id,
                title,
                slug,
@@ -82,7 +82,7 @@
         )
     </insert>
 
-    <select id="findRecentReindexHistories" resultType="com.sunset.cms.author.site.search.dto.row.SearchReindexHistoryRow">
+    <select id="selectRecentReindexHistories" resultType="com.sunset.cms.author.site.search.dto.row.SearchReindexHistoryRow">
         SELECT id,
                recreate_index AS recreateIndex,
                success,

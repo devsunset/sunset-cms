@@ -1,7 +1,7 @@
 package com.sunset.cms.author.content.taxonomy.controller;
 
 import com.sunset.cms.author.content.taxonomy.dto.request.ContentTaxonomyMapPutRequest;
-import com.sunset.cms.author.content.taxonomy.dto.row.ContentTaxonomyMapRow;
+import com.sunset.cms.author.content.taxonomy.dto.response.ContentTaxonomyMapResponse;
 import com.sunset.cms.author.content.taxonomy.service.ContentTaxonomyService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,7 +38,7 @@ public class ContentTaxonomyController {
     @Operation(summary = "콘텐츠의 텍사너미 매핑 목록")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping("/{contentId}/taxonomies")
-    public ResponseEntity<ApiResponse<List<ContentTaxonomyMapRow>>> list(@PathVariable @Positive long contentId) {
+    public ResponseEntity<ApiResponse<List<ContentTaxonomyMapResponse>>> list(@PathVariable @Positive long contentId) {
         return ResponseEntity.ok(ApiResponse.ok(service.listMappings(contentId)));
     }
 

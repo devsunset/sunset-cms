@@ -43,8 +43,8 @@ type FormState = Readonly<{
 }>;
 
 const DEFAULT_FORM: FormState = {
-  siteBaseUrl: 'https://www.example.com',
-  robotsHost: 'www.example.com',
+  siteBaseUrl: '',
+  robotsHost: '',
   sitemapChunkSize: '5000',
   sitemapDefaultChangefreq: 'daily',
   sitemapDefaultPriority: '0.8',
@@ -362,7 +362,7 @@ export default function SeoGeoSettingsPage() {
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             value={form.siteBaseUrl}
             onChange={(e) => setField('siteBaseUrl', e.target.value)}
-            placeholder="https://www.example.com"
+            placeholder="사이트 기본 주소 (https://…)"
           />
         </label>
         <label className="space-y-1 text-sm">
@@ -371,7 +371,7 @@ export default function SeoGeoSettingsPage() {
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             value={form.robotsHost}
             onChange={(e) => setField('robotsHost', e.target.value)}
-            placeholder="www.example.com"
+            placeholder="호스트명 (www.…)"
           />
         </label>
         <label className="space-y-1 text-sm">

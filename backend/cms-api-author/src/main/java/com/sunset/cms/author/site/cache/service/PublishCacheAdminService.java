@@ -1,5 +1,7 @@
 package com.sunset.cms.author.site.cache.service;
 
+import com.sunset.cms.author.site.cache.dto.response.PublishCacheFlushHistoryResponse;
+
 import com.sunset.cms.author.site.cache.dto.request.PublishCacheFlushRequest;
 import com.sunset.cms.author.site.cache.dto.request.PublishCacheFlushHistoryCreateRequest;
 import com.sunset.cms.author.site.cache.dto.response.PublishCacheFlushResponse;
@@ -110,13 +112,13 @@ public class PublishCacheAdminService {
         return new PublishCacheStatusResponse(stringRedisTemplateProvider.getIfAvailable() != null);
     }
 
-    public List<PublishCacheFlushHistoryRow> listHistory(Integer rawLimit) {
+    public List<PublishCacheFlushHistoryResponse> listHistory(Integer rawLimit) {
         int limit = DEFAULT_HISTORY_LIMIT;
         if (rawLimit != null && rawLimit > 0) {
             limit = Math.min(rawLimit, MAX_HISTORY_LIMIT);
         }
-        List<PublishCacheFlushHistoryRow> rows = publishCacheAdminMapper.findRecentFlushHistories(limit);
-        return rows != null ? rows : List.of();
+        List<PublishCacheFlushHistoryRow> rows = publishCacheAdminMapper.selectRecentFlushHistories(limit);
+        return PublishCacheFlushHistoryResponse.fromList(rows != null ? rows : List.of());
     }
 
     private void enforceRateLimit() {

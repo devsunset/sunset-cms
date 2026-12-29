@@ -2,8 +2,8 @@
 <!DOCTYPE mapper
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.sunset.cms.author.site.authors.mapper.AuthorMapper">
-    <select id="selectAuthors" resultType="com.sunset.cms.author.site.authors.dto.row.AuthorRow">
+<mapper namespace="com.sunset.cms.author.site.author.mapper.AuthorMapper">
+    <select id="selectAuthors" resultType="com.sunset.cms.author.site.author.dto.row.AuthorRow">
         SELECT a.id,
                a.display_name AS displayName,
                a.organization,
@@ -57,7 +57,7 @@
             <otherwise>ORDER BY a.active DESC, a.display_name ASC, a.id ASC</otherwise>
         </choose>
     </select>
-    <select id="findAuthor" resultType="com.sunset.cms.author.site.authors.dto.row.AuthorRow">
+    <select id="selectAuthor" resultType="com.sunset.cms.author.site.author.dto.row.AuthorRow">
         SELECT a.id,
                a.display_name AS displayName,
                a.organization,
@@ -101,7 +101,7 @@
     <delete id="deleteAuthorMappings">
         DELETE FROM cms_post_author_map WHERE author_id = #{authorId}
     </delete>
-    <select id="selectMappedPosts" resultType="com.sunset.cms.author.site.authors.dto.row.AuthorMappedPostRow">
+    <select id="selectMappedPosts" resultType="com.sunset.cms.author.site.author.dto.row.AuthorMappedPostRow">
         SELECT p.id AS postId, p.title AS postTitle, p.status AS postStatus
         FROM cms_post_author_map m
         INNER JOIN cms_post p

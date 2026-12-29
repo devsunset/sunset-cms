@@ -48,7 +48,7 @@ public class AuthService {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
 
-        UserEntity user = authMapper.findByUsername(username);
+        UserEntity user = authMapper.selectByUsername(username);
         if (user == null) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
@@ -83,7 +83,7 @@ public class AuthService {
     /**
      * DB cms_user + cms_role 조인 결과. roleName은 Spring Security ROLE_ 접두사용.
      * <p>{@code mustChangePassword}는 JDBC/MyBatis가 {@link Boolean}으로 매핑하므로 박스 타입으로 둔다(원시 {@code boolean}이면
-     * 생성자 시그니처 불일치로 {@code findByUsername} 매핑 실패).</p>
+     * 생성자 시그니처 불일치로 {@code selectByUsername} 매핑 실패).</p>
      */
     public record UserEntity(
             String userId,

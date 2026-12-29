@@ -1,9 +1,5 @@
 package com.sunset.cms.author.system.rbac.dto.response;
 
-import com.sunset.cms.author.system.rbac.dto.row.CmsMenuRow;
-import com.sunset.cms.author.system.rbac.dto.row.CmsRoleRow;
-import com.sunset.cms.author.system.rbac.dto.row.RoleMenuAccessRow;
-import com.sunset.cms.author.system.rbac.dto.row.RoleMenuActionRow;
 
 import java.util.List;
 /**
@@ -14,8 +10,8 @@ import java.util.List;
  */
 
 public record RbacMatrixResponse(
-        List<CmsRoleRow> roles,
-        List<CmsMenuRow> menus,
-        List<RoleMenuAccessRow> access,
-        List<RoleMenuActionRow> actions) {
+        List<CmsRoleResponse> roles,
+        List<CmsMenuResponse> menus,
+        List<RoleMenuAccessResponse> access,
+        List<RoleMenuActionResponse> actions) {
 }

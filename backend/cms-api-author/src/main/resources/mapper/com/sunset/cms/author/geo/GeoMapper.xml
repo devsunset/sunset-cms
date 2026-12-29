@@ -3,7 +3,7 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sunset.cms.author.geo.mapper.GeoMapper">
 
-    <resultMap id="geoContentRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$GeoContentRow">
+    <resultMap id="geoContentRow" type="com.sunset.cms.author.geo.dto.row.GeoContentRow">
         <constructor>
             <arg column="content_id" javaType="java.lang.Long"/>
             <arg column="title" javaType="java.lang.String"/>
@@ -16,13 +16,13 @@
             <arg column="content_type_code" javaType="java.lang.String"/>
             <arg column="content_type_name" javaType="java.lang.String"/>
             <arg column="master_metadata" javaType="java.util.Map"
-                 typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
             <arg column="revision_id" javaType="java.lang.Long"/>
             <arg column="revision_title" javaType="java.lang.String"/>
             <arg column="revision_slug" javaType="java.lang.String"/>
             <arg column="workflow_status" javaType="java.lang.String"/>
             <arg column="revision_metadata" javaType="java.util.Map"
-                 typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
             <arg column="revision_updated_at" javaType="java.time.OffsetDateTime"/>
         </constructor>
     </resultMap>
@@ -56,10 +56,10 @@
         SELECT COUNT(*) FROM cms_content WHERE id = #{contentId}
     </select>
 
-    <resultMap id="seoGeoConfigRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$SeoGeoConfigRow">
+    <resultMap id="seoGeoConfigRow" type="com.sunset.cms.author.geo.dto.row.SeoGeoConfigRow">
         <constructor>
             <arg column="config_json" javaType="java.util.Map"
-                 typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
         </constructor>
     </resultMap>
 
@@ -72,18 +72,18 @@
         INSERT INTO cms_geo_score_history
             (content_id, total_score, max_score, grade, items, evaluated_by, evaluated_at)
         VALUES (#{contentId}, #{totalScore}, #{maxScore}, #{grade},
-                #{items, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+                #{items, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
                 #{evaluatedBy}, #{evaluatedAt})
     </insert>
 
-    <resultMap id="scoreHistoryRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$ScoreHistoryRow">
+    <resultMap id="scoreHistoryRow" type="com.sunset.cms.author.geo.dto.row.ScoreHistoryRow">
         <constructor>
             <arg column="content_id" javaType="java.lang.Long"/>
             <arg column="total_score" javaType="java.lang.Integer"/>
             <arg column="max_score" javaType="java.lang.Integer"/>
             <arg column="grade" javaType="java.lang.String"/>
             <arg column="items" javaType="java.util.Map"
-                 typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
             <arg column="evaluated_at" javaType="java.time.OffsetDateTime"/>
         </constructor>
     </resultMap>
@@ -96,7 +96,7 @@
         LIMIT #{limit}
     </select>
 
-    <resultMap id="scoreSummaryRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$ScoreSummaryRow">
+    <resultMap id="scoreSummaryRow" type="com.sunset.cms.author.geo.dto.row.ScoreSummaryRow">
         <constructor>
             <arg column="content_id" javaType="java.lang.Long"/>
             <arg column="title" javaType="java.lang.String"/>
@@ -121,7 +121,7 @@
     </select>
 
     <!-- 인용 질의 세트 -->
-    <resultMap id="citationQueryRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$CitationQueryRow">
+    <resultMap id="citationQueryRow" type="com.sunset.cms.author.geo.dto.row.CitationQueryRow">
         <constructor>
             <arg column="id" javaType="java.lang.Long"/>
             <arg column="engine" javaType="java.lang.String"/>
@@ -168,7 +168,7 @@
     </delete>
 
     <!-- 인용 기록 -->
-    <resultMap id="citationRecordRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$CitationRecordRow">
+    <resultMap id="citationRecordRow" type="com.sunset.cms.author.geo.dto.row.CitationRecordRow">
         <constructor>
             <arg column="id" javaType="java.lang.Long"/>
             <arg column="query_id" javaType="java.lang.Long"/>
@@ -217,7 +217,7 @@
         DELETE FROM cms_geo_citation_record WHERE id = #{id}
     </delete>
 
-    <resultMap id="citationEngineStatRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$CitationEngineStatRow">
+    <resultMap id="citationEngineStatRow" type="com.sunset.cms.author.geo.dto.row.CitationEngineStatRow">
         <constructor>
             <arg column="engine" javaType="java.lang.String"/>
             <arg column="checks" javaType="java.lang.Long"/>
@@ -235,7 +235,7 @@
         ORDER BY engine
     </select>
 
-    <resultMap id="citationDayStatRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$CitationDayStatRow">
+    <resultMap id="citationDayStatRow" type="com.sunset.cms.author.geo.dto.row.CitationDayStatRow">
         <constructor>
             <arg column="stat_date" javaType="java.lang.String"/>
             <arg column="checks" javaType="java.lang.Long"/>
@@ -263,7 +263,7 @@
                 #{provider}, #{model}, #{tokensUsed}, #{requestedBy}, #{errorCode})
     </insert>
 
-    <resultMap id="aiGenerationRow" type="com.sunset.cms.author.geo.dto.row.GeoRows$AiGenerationRow">
+    <resultMap id="aiGenerationRow" type="com.sunset.cms.author.geo.dto.row.AiGenerationRow">
         <constructor>
             <arg column="id" javaType="java.lang.Long"/>
             <arg column="content_id" javaType="java.lang.Long"/>
@@ -330,7 +330,7 @@
     <!-- AI 승인 반영 -->
     <update id="updateRevisionMetadata">
         UPDATE cms_content_revision
-        SET metadata = #{metadata, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+        SET metadata = #{metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             updated_by = #{updatedBy},
             updated_at = NOW()
         WHERE id = #{revisionId}
@@ -338,7 +338,7 @@
 
     <update id="updateMasterMetadata">
         UPDATE cms_content
-        SET metadata = #{metadata, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+        SET metadata = #{metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             updated_by = #{updatedBy},
             updated_at = NOW()
         WHERE id = #{contentId}

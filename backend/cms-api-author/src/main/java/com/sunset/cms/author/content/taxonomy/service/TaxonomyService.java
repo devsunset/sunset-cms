@@ -1,5 +1,21 @@
 package com.sunset.cms.author.content.taxonomy.service;
 
+import com.sunset.cms.common.dto.response.ContentResponse;
+
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomySearchResponse;
+
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyContentResponse;
+
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyGroupResponse;
+
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyNodeResponse;
+
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyNodeDeleteCheckResponse;
+
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyTreeNodeResponse;
+
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyNodeCodeAvailabilityResponse;
+
 import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyGroupCreateRequest;
 import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyGroupUpdateRequest;
 import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyNodeCreateRequest;
@@ -47,12 +63,12 @@ public class TaxonomyService {
     private final TaxonomyMapper mapper;
 
     @Transactional(readOnly = true)
-    public List<TaxonomyGroupRow> listGroups(Boolean enabled) {
-        return mapper.selectGroups(enabled);
+    public List<TaxonomyGroupResponse> listGroups(Boolean enabled) {
+        return TaxonomyGroupResponse.fromList(mapper.selectGroups(enabled));
     }
 
     @Transactional
-    public TaxonomyGroupRow createGroup(TaxonomyGroupCreateRequest req) {
+    public TaxonomyGroupResponse createGroup(TaxonomyGroupCreateRequest req) {
         String code = normalizeGroupCode(req.code());
         if (mapper.countGroupByCode(code) > 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "동일 code가 이미 존재합니다.");
@@ -68,11 +84,11 @@ public class TaxonomyService {
         if (created == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "생성 후 조회에 실패했습니다.");
         }
-        return created;
+        return TaxonomyGroupResponse.from(created);
     }
 
     @Transactional
-    public TaxonomyGroupRow updateGroup(long id, TaxonomyGroupUpdateRequest req) {
+    public TaxonomyGroupResponse updateGroup(long id, TaxonomyGroupUpdateRequest req) {
         TaxonomyGroupRow existing = requireGroup(id);
         String code = normalizeGroupCode(req.code());
         if (!code.equals(existing.code()) && mapper.countGroupByCode(code) > 0) {
@@ -83,7 +99,7 @@ public class TaxonomyService {
         if (req.sortOrder() < 0) throw new BusinessException(ErrorCode.INVALID_INPUT, "sortOrder는 0 이상이어야 합니다.");
         int n = mapper.updateGroup(id, code, name, description, req.enabled(), req.sortOrder());
         if (n == 0) throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
-        return requireGroup(id);
+        return TaxonomyGroupResponse.from(requireGroup(id));
     }
 
     @Transactional
@@ -102,25 +118,25 @@ public class TaxonomyService {
     }
 
     @Transactional(readOnly = true)
-    public List<TaxonomyTreeNodeRow> listRoot(long groupId, Boolean includeDisabled) {
+    public List<TaxonomyTreeNodeResponse> listRoot(long groupId, Boolean includeDisabled) {
         requireGroup(groupId);
         Boolean enabled = includeDisabled != null && includeDisabled ? null : Boolean.TRUE;
-        return mapper.selectChildren(groupId, null, enabled);
+        return TaxonomyTreeNodeResponse.fromList(mapper.selectChildren(groupId, null, enabled));
     }
 
     @Transactional(readOnly = true)
-    public List<TaxonomyTreeNodeRow> listChildren(long groupId, long parentId, Boolean includeDisabled) {
+    public List<TaxonomyTreeNodeResponse> listChildren(long groupId, long parentId, Boolean includeDisabled) {
         requireGroup(groupId);
         TaxonomyNodeRow parent = requireNode(parentId);
         if (!parent.groupId().equals(groupId)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "parentId가 해당 groupId에 속하지 않습니다.");
         }
         Boolean enabled = includeDisabled != null && includeDisabled ? null : Boolean.TRUE;
-        return mapper.selectChildren(groupId, parentId, enabled);
+        return TaxonomyTreeNodeResponse.fromList(mapper.selectChildren(groupId, parentId, enabled));
     }
 
     @Transactional
-    public TaxonomyNodeRow createNode(TaxonomyNodeCreateRequest req) {
+    public TaxonomyNodeResponse createNode(TaxonomyNodeCreateRequest req) {
         long groupId = requireId(req.groupId(), "groupId");
         requireGroup(groupId);
         String code = normalizeNodeCode(req.code());
@@ -153,11 +169,11 @@ public class TaxonomyService {
         if (parentId != null) {
             mapper.insertClosureFromParent(groupId, createdId, parentId);
         }
-        return requireNode(createdId);
+        return TaxonomyNodeResponse.from(requireNode(createdId));
     }
 
     @Transactional
-    public TaxonomyNodeRow updateNode(long id, TaxonomyNodeUpdateRequest req) {
+    public TaxonomyNodeResponse updateNode(long id, TaxonomyNodeUpdateRequest req) {
         TaxonomyNodeRow existing = requireNode(id);
         String code = normalizeNodeCode(req.code());
         if (!code.equals(existing.code()) && mapper.countNodeByGroupAndCode(existing.groupId(), code) > 0) {
@@ -168,7 +184,7 @@ public class TaxonomyService {
         String description = CommonUtil.blankToNull(req.description());
         int n = mapper.updateNode(id, code, name, description, req.enabled(), req.sortOrder());
         if (n == 0) throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
-        return requireNode(id);
+        return TaxonomyNodeResponse.from(requireNode(id));
     }
 
     @Transactional
@@ -264,7 +280,7 @@ public class TaxonomyService {
     }
 
     @Transactional(readOnly = true)
-    public TaxonomyNodeDeleteCheckRow checkNodeDelete(long groupId, long id) {
+    public TaxonomyNodeDeleteCheckResponse checkNodeDelete(long groupId, long id) {
         requireGroup(groupId);
         TaxonomyNodeRow node = requireNode(id);
         if (!node.groupId().equals(groupId)) {
@@ -273,11 +289,11 @@ public class TaxonomyService {
         long childCount = mapper.countChildNodes(id);
         long mappingCount = mapper.countContentMappings(id);
         boolean canHardDelete = childCount == 0 && mappingCount == 0;
-        return new TaxonomyNodeDeleteCheckRow(id, groupId, childCount, mappingCount, canHardDelete);
+        return new TaxonomyNodeDeleteCheckResponse(id, groupId, childCount, mappingCount, canHardDelete);
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<TaxonomyContentRow> listContentsByTaxonomy(long groupId, long taxonomyId, boolean includeDescendants, int page, int size) {
+    public SearchResult<TaxonomyContentResponse> listContentsByTaxonomy(long groupId, long taxonomyId, boolean includeDescendants, int page, int size) {
         requireGroup(groupId);
         TaxonomyNodeRow node = requireNode(taxonomyId);
         if (!node.groupId().equals(groupId)) {
@@ -288,31 +304,31 @@ public class TaxonomyService {
         int offset = safePage * safeSize;
         long total = mapper.countContentsByTaxonomy(groupId, taxonomyId, includeDescendants);
         List<TaxonomyContentRow> items = mapper.selectContentsByTaxonomyPaged(groupId, taxonomyId, includeDescendants, offset, safeSize);
-        return SearchResult.of(total, safePage, safeSize, items);
+        return SearchResult.of(total, safePage, safeSize, TaxonomyContentResponse.fromList(items));
     }
 
     @Transactional(readOnly = true)
-    public TaxonomyNodeCodeAvailabilityRow assessNodeCodeAvailability(long groupId, String rawCode, Long excludeNodeId) {
+    public TaxonomyNodeCodeAvailabilityResponse assessNodeCodeAvailability(long groupId, String rawCode, Long excludeNodeId) {
         requireGroup(groupId);
         if (rawCode == null || rawCode.isBlank()) {
-            return new TaxonomyNodeCodeAvailabilityRow(false, false, false);
+            return new TaxonomyNodeCodeAvailabilityResponse(false, false, false);
         }
         String v = rawCode.trim().toUpperCase(Locale.ROOT);
         if (!TAXONOMY_NODE_CODE_PATTERN.matcher(v).matches()) {
-            return new TaxonomyNodeCodeAvailabilityRow(false, false, false);
+            return new TaxonomyNodeCodeAvailabilityResponse(false, false, false);
         }
         long cnt = mapper.countNodesByGroupAndCodeExcluding(groupId, v, excludeNodeId);
         boolean duplicate = cnt > 0;
-        return new TaxonomyNodeCodeAvailabilityRow(true, duplicate, !duplicate);
+        return new TaxonomyNodeCodeAvailabilityResponse(true, duplicate, !duplicate);
     }
 
     @Transactional(readOnly = true)
-    public List<TaxonomySearchRow> search(long groupId, String q, Boolean includeDisabled) {
+    public List<TaxonomySearchResponse> search(long groupId, String q, Boolean includeDisabled) {
         requireGroup(groupId);
         String query = CommonUtil.blankToNull(q);
         Boolean enabled = includeDisabled != null && includeDisabled ? null : Boolean.TRUE;
         int limit = 50;
-        return mapper.searchNodes(groupId, query, enabled, limit);
+        return TaxonomySearchResponse.fromList(mapper.searchNodes(groupId, query, enabled, limit));
     }
 
     private static Long toId(Object raw) {

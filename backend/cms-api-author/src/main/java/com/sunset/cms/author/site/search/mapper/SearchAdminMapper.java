@@ -1,5 +1,7 @@
 package com.sunset.cms.author.site.search.mapper;
 
+import com.sunset.cms.common.dto.row.ContentRow;
+
 import com.sunset.cms.author.site.search.dto.request.SearchReindexHistoryCreateRequest;
 import com.sunset.cms.author.site.search.dto.row.SearchReindexHistoryRow;
 import com.sunset.cms.common.dto.response.ContentResponse;
@@ -18,9 +20,9 @@ public interface SearchAdminMapper {
 
     long countPublishedContents();
 
-    List<ContentResponse> findPublishedContentsForReindex(@Param("offset") int offset, @Param("limit") int limit);
+    List<ContentRow> selectPublishedContentsForReindex(@Param("offset") int offset, @Param("limit") int limit);
 
     int insertReindexHistory(SearchReindexHistoryCreateRequest request);
 
-    List<SearchReindexHistoryRow> findRecentReindexHistories(@Param("limit") int limit);
+    List<SearchReindexHistoryRow> selectRecentReindexHistories(@Param("limit") int limit);
 }

@@ -1,7 +1,7 @@
 package com.sunset.cms.author.auth.adapter;
 
-import com.sunset.cms.author.system.mail.dto.OutboundEmailMessage;
-import com.sunset.cms.author.system.mail.port.OutboundEmailPort;
+import com.sunset.cms.common.mail.dto.request.OutboundEmailRequest;
+import com.sunset.cms.common.mail.port.OutboundEmailPort;
 import com.sunset.cms.author.auth.port.PasswordResetNotificationPort;
 import com.sunset.cms.author.notification.dto.request.NotificationSendRequest;
 import com.sunset.cms.author.notification.service.NotificationFacade;
@@ -77,8 +77,8 @@ public class PasswordResetEmailNotificationAdapter implements PasswordResetNotif
             return;
         }
         String safeLogin = targetLoginId != null ? targetLoginId : "";
-        OutboundEmailMessage msg =
-                new OutboundEmailMessage(
+        OutboundEmailRequest msg =
+                new OutboundEmailRequest(
                         emailNorm.trim(),
                         "[SUNSET CMS] \uC784\uC2DC \uBE44\uBC00\uBC88\uD638 \uC548\uB0B4",
                         buildBody(safeLogin, plainTemporaryPassword));
@@ -118,16 +118,16 @@ public class PasswordResetEmailNotificationAdapter implements PasswordResetNotif
         params.put("targetEmail", email != null && !email.isBlank() ? email : "(\uC5C6\uC74C)");
         params.put("plainTempPassword", plainTemporaryPassword);
 
-        NotificationSendRequest req = new NotificationSendRequest();
-        req.setType(TEMPLATE_PASSWORD_RESET_OPERATOR);
-        req.setTemplateCode(TEMPLATE_PASSWORD_RESET_OPERATOR);
-        req.setTemplateParams(params);
-        req.setRouteKey(ROUTE_KEY_USER_ADMIN_DETAIL);
-        req.setRouteParams(Map.of("userId", targetLoginId != null ? targetLoginId : ""));
-        req.setReceiverUserIds(List.of(actorUserId));
-        req.setSenderUserId(actorUserId);
-        req.setSenderUsername(actorDisplayName);
-        req.setCreatedBy(actorUserId);
+        NotificationSendRequest req = new NotificationSendRequest(
+                TEMPLATE_PASSWORD_RESET_OPERATOR,
+                TEMPLATE_PASSWORD_RESET_OPERATOR,
+                params,
+                ROUTE_KEY_USER_ADMIN_DETAIL,
+                Map.of("userId", targetLoginId != null ? targetLoginId : ""),
+                List.of(actorUserId),
+                actorUserId,
+                actorDisplayName,
+                actorUserId);
         try {
             notificationFacade.sendInApp(req);
         } catch (BusinessException e) {

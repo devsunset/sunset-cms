@@ -2,14 +2,14 @@ package com.sunset.cms.author.system.user.service;
 
 import com.sunset.cms.author.system.user.dto.request.AdminUserCreateRequest;
 import com.sunset.cms.author.system.user.dto.response.AdminUserDetailResponse;
-import com.sunset.cms.author.system.user.dto.AdminUserGroupMembershipDto;
+import com.sunset.cms.author.system.user.dto.response.AdminUserGroupMembershipResponse;
 import com.sunset.cms.author.system.user.dto.params.AdminUserInsertParams;
 import com.sunset.cms.author.system.user.dto.request.AdminUserPatchRequest;
 import com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionResponse;
 import com.sunset.cms.author.system.user.dto.params.AdminUserUpdateParams;
 import com.sunset.cms.author.system.user.dto.params.CmsUserParams;
-import com.sunset.cms.author.system.user.dto.query.AdminUserListQuery;
+import com.sunset.cms.author.system.user.dto.params.AdminUserListParams;
 import com.sunset.cms.author.system.user.dto.response.AdminUserListItemResponse;
 import com.sunset.cms.author.auth.mapper.AuthMapper;
 import com.sunset.cms.author.auth.port.PasswordResetNotificationPort;
@@ -72,6 +72,7 @@ public class AdminUserService {
     private final PasswordResetNotificationPort passwordResetNotificationPort;
     private final Validator validator;
     private final RbacPermissionService rbacPermissionService;
+    private final AdminUserMembershipService membershipService;
 
     public AdminUserService(
             CmsUserAdminMapper cmsUserAdminMapper,
@@ -80,7 +81,8 @@ public class AdminUserService {
             CompliantTemporaryPasswordGenerator compliantTemporaryPasswordGenerator,
             PasswordResetNotificationPort passwordResetNotificationPort,
             Validator validator,
-            RbacPermissionService rbacPermissionService) {
+            RbacPermissionService rbacPermissionService,
+            AdminUserMembershipService membershipService) {
         this.cmsUserAdminMapper = cmsUserAdminMapper;
         this.authMapper = authMapper;
         this.passwordEncoder = passwordEncoder;
@@ -88,31 +90,31 @@ public class AdminUserService {
         this.passwordResetNotificationPort = passwordResetNotificationPort;
         this.validator = validator;
         this.rbacPermissionService = rbacPermissionService;
+        this.membershipService = membershipService;
     }
 
     public AdminUserDetailResponse getByUserId(String userId) {
-        AdminUserDetailResponse row = cmsUserAdminMapper.selectDetailByUserId(userId);
+        AdminUserDetailResponse row = AdminUserDetailResponse.from(cmsUserAdminMapper.selectDetailByUserId(userId));
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
-        List<AdminUserGroupMembershipDto> groups = cmsUserAdminMapper.selectGroupMembershipsByUserId(userId);
-        row.setGroups(groups);
-        return row;
+        List<AdminUserGroupMembershipResponse> groups = AdminUserGroupMembershipResponse.fromList(cmsUserAdminMapper.selectGroupMembershipsByUserId(userId));
+        return row.withGroups(groups);
     }
 
     public List<AdminUserRoleOptionResponse> listRoleOptions() {
-        return cmsUserAdminMapper.selectAllRoles();
+        return AdminUserRoleOptionResponse.fromList(cmsUserAdminMapper.selectAllRoles());
     }
 
     public List<AdminDepartmentOptionResponse> listDepartmentOptions() {
-        return cmsUserAdminMapper.selectEnabledDepartments();
+        return AdminDepartmentOptionResponse.fromList(cmsUserAdminMapper.selectEnabledDepartments());
     }
 
-    public SearchResult<AdminUserListItemResponse> search(AdminUserListQuery raw) {
-        AdminUserListQuery q =
+    public SearchResult<AdminUserListItemResponse> search(AdminUserListParams raw) {
+        AdminUserListParams q =
                 raw != null
                         ? raw
-                        : new AdminUserListQuery(
+                        : new AdminUserListParams(
                                 null,
                                 null,
                                 null,
@@ -135,29 +137,28 @@ public class AdminUserService {
         int size = CommonUtil.normalizePageSize(q.size(), 100, 20);
         int offset = page * size;
 
-        CmsUserParams params = new CmsUserParams();
-        params.setUserIdExact(CommonUtil.blankToNull(q.userIdExact()));
-        params.setUserIdContains(CommonUtil.blankToNull(q.userId()));
-        params.setEmailContains(CommonUtil.blankToNull(q.email()));
-        params.setAccountStatus(CommonUtil.blankToNull(q.accountStatus()));
-        params.setRoleNameContains(CommonUtil.blankToNull(q.roleName()));
-        params.setUsernameContains(CommonUtil.blankToNull(q.username()));
-        params.setDepartmentId(q.departmentId());
-        params.setPhoneContains(CommonUtil.blankToNull(q.phone()));
-        params.setCreatedFrom(q.createdFrom());
-        params.setCreatedTo(q.createdTo());
-        params.setLastLoginFrom(q.lastLoginFrom());
-        params.setLastLoginTo(q.lastLoginTo());
-        params.setValidPeriodFrom(q.validPeriodFrom());
-        params.setValidPeriodTo(q.validPeriodTo());
-        params.setSortBy(CommonUtil.blankToNull(q.sortBy()));
-        params.setSortDir(CommonUtil.blankToNull(q.sortDir()));
-        params.setOffset(offset);
-        params.setLimit(size);
-
-        List<AdminUserListItemResponse> items = cmsUserAdminMapper.selectList(params);
+        CmsUserParams params = new CmsUserParams(
+                CommonUtil.blankToNull(q.userIdExact()),
+                CommonUtil.blankToNull(q.userId()),
+                CommonUtil.blankToNull(q.email()),
+                CommonUtil.blankToNull(q.accountStatus()),
+                CommonUtil.blankToNull(q.roleName()),
+                CommonUtil.blankToNull(q.username()),
+                q.departmentId(),
+                CommonUtil.blankToNull(q.phone()),
+                q.createdFrom(),
+                q.createdTo(),
+                q.lastLoginFrom(),
+                q.lastLoginTo(),
+                q.validPeriodFrom(),
+                q.validPeriodTo(),
+                CommonUtil.blankToNull(q.sortBy()),
+                CommonUtil.blankToNull(q.sortDir()),
+                offset,
+                size);
+        List<AdminUserListItemResponse> items = AdminUserListItemResponse.fromList(cmsUserAdminMapper.selectList(params));
         long total = cmsUserAdminMapper.countByFilter(params);
-        CommonUtil.applyDescendingListNoBoxed(items, total, offset, AdminUserListItemResponse::setListNo);
+        items = CommonUtil.withDescendingListNo(items, total, offset, AdminUserListItemResponse::withListNo);
 
         return SearchResult.of(total, page, size, items == null ? List.of() : items);
     }
@@ -167,7 +168,7 @@ public class AdminUserService {
         if (editor == null || editor.userId() == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
-        if (!isSuperAdmin(editor) && "SUPER_ADMIN".equals(req.getRoleId())) {
+        if (!isSuperAdmin(editor) && "SUPER_ADMIN".equals(req.roleId())) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         String userId = validateCreateUserIdAndStatus(req);
@@ -186,21 +187,21 @@ public class AdminUserService {
                     editor.userId(),
                     editor.displayName(),
                     userId,
-                    p.getUsername(),
+                    p.username(),
                     emailNorm,
                     plan.plainTemporaryForEmail());
         }
-        applyMemberships(userId, req.getGroupIds(), req.getDefaultGroupId());
+        membershipService.applyMemberships(userId, req.groupIds(), req.defaultGroupId());
         return getByUserId(userId);
     }
 
     /** 사용자ID·계정 상태·중복 ID 검증 후 로그인 ID 반환 */
     private String validateCreateUserIdAndStatus(AdminUserCreateRequest req) {
-        String userId = req.getUserId().trim();
+        String userId = req.userId().trim();
         if (userId.isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "사용자ID는 비울 수 없습니다.");
         }
-        String accountStatus = req.getAccountStatus().trim().toUpperCase(Locale.ROOT);
+        String accountStatus = req.accountStatus().trim().toUpperCase(Locale.ROOT);
         if (!ALLOWED_ACCOUNT_STATUSES_ON_CREATE.contains(accountStatus)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "유효하지 않은 계정 상태입니다.");
         }
@@ -212,7 +213,7 @@ public class AdminUserService {
 
     /** 신규 사용자 이메일 정규화·형식·중복 검증 */
     private String validateCreateEmailForNewUser(AdminUserCreateRequest req) {
-        String normalized = CommonUtil.blankToNull(req.getEmail());
+        String normalized = CommonUtil.blankToNull(req.email());
         if (normalized == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "이메일은 필수입니다.");
         }
@@ -226,15 +227,15 @@ public class AdminUserService {
     }
 
     private void validateCreateRoleAndPeriod(AdminUserCreateRequest req) {
-        if (cmsUserAdminMapper.countRoleById(req.getRoleId()) == 0) {
+        if (cmsUserAdminMapper.countRoleById(req.roleId()) == 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "유효하지 않은 역할입니다.");
         }
-        OffsetDateTime validFrom = req.getValidFrom() != null ? req.getValidFrom() : OffsetDateTime.now();
-        OffsetDateTime validUntil = req.getValidUntil() != null ? req.getValidUntil() : DEFAULT_VALID_UNTIL;
+        OffsetDateTime validFrom = req.validFrom() != null ? req.validFrom() : OffsetDateTime.now();
+        OffsetDateTime validUntil = req.validUntil() != null ? req.validUntil() : DEFAULT_VALID_UNTIL;
         if (validFrom.isAfter(validUntil)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "계정 유효 시작 시각이 종료 시각보다 늦을 수 없습니다.");
         }
-        validateEnabledDepartment(req.getDepartmentId());
+        validateEnabledDepartment(req.departmentId());
     }
 
     private AdminUserInsertParams buildAdminUserInsertParams(
@@ -243,27 +244,27 @@ public class AdminUserService {
             String userId,
             String emailNorm,
             CreatePasswordPlan plan) {
-        String accountStatus = req.getAccountStatus().trim().toUpperCase(Locale.ROOT);
-        OffsetDateTime validFrom = req.getValidFrom() != null ? req.getValidFrom() : OffsetDateTime.now();
-        OffsetDateTime validUntil = req.getValidUntil() != null ? req.getValidUntil() : DEFAULT_VALID_UNTIL;
-        String displayName = CommonUtil.blankToNull(req.getUsername());
+        String accountStatus = req.accountStatus().trim().toUpperCase(Locale.ROOT);
+        OffsetDateTime validFrom = req.validFrom() != null ? req.validFrom() : OffsetDateTime.now();
+        OffsetDateTime validUntil = req.validUntil() != null ? req.validUntil() : DEFAULT_VALID_UNTIL;
+        String displayName = CommonUtil.blankToNull(req.username());
         if (displayName == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "사용자명은 필수입니다.");
         }
-        AdminUserInsertParams p = new AdminUserInsertParams();
-        p.setUserId(userId);
-        p.setPassword(plan.passwordHash());
-        p.setMustChangePassword(plan.mustChangePassword());
-        p.setEmail(emailNorm);
-        p.setAccountStatus(accountStatus);
-        p.setRoleId(req.getRoleId());
-        p.setUsername(displayName);
-        p.setDepartmentId(req.getDepartmentId());
-        p.setPhone(CommonUtil.blankToNull(req.getPhone()));
-        p.setValidFrom(validFrom);
-        p.setValidUntil(validUntil);
-        p.setCreatedBy(editor.userId());
-        p.setUpdatedBy(editor.userId());
+        AdminUserInsertParams p = new AdminUserInsertParams(
+                userId,
+                plan.passwordHash(),
+                emailNorm,
+                accountStatus,
+                req.roleId(),
+                plan.mustChangePassword(),
+                displayName,
+                req.departmentId(),
+                CommonUtil.blankToNull(req.phone()),
+                validFrom,
+                validUntil,
+                editor.userId(),
+                editor.userId());
         return p;
     }
 
@@ -273,7 +274,7 @@ public class AdminUserService {
             String plain = compliantTemporaryPasswordGenerator.generate();
             return new CreatePasswordPlan(passwordEncoder.encode(plain), true, plain);
         }
-        String rawPw = req.getPassword();
+        String rawPw = req.password();
         if (rawPw == null || rawPw.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "이메일이 없으면 비밀번호를 입력해야 합니다.");
         }
@@ -302,9 +303,9 @@ public class AdminUserService {
         AdminUserDetailResponse existing = getByUserId(targetUserId);
         boolean superAdmin = isSuperAdmin(editor);
         if (!superAdmin
-                && (("SUPER_ADMIN".equals(existing.getRoleId())
+                && (("SUPER_ADMIN".equals(existing.roleId())
                                 && !targetUserId.equals(editor.userId()))
-                        || "SUPER_ADMIN".equals(req.getRoleId()))) {
+                        || "SUPER_ADMIN".equals(req.roleId()))) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
         boolean canManageUsers = superAdmin || hasUserAdminUpdate(editor);
@@ -317,9 +318,9 @@ public class AdminUserService {
         if (becameActive) {
             authMapper.resetFailedLoginCount(resultUserId);
         }
-        if (canManageUsers && (req.getGroupIds() != null || req.getDefaultGroupId() != null)) {
+        if (canManageUsers && (req.groupIds() != null || req.defaultGroupId() != null)) {
             // 그룹 변경은 관리자 권한에서만 허용
-            applyMemberships(resultUserId, req.getGroupIds(), req.getDefaultGroupId());
+            membershipService.applyMemberships(resultUserId, req.groupIds(), req.defaultGroupId());
         }
         return getByUserId(resultUserId);
     }
@@ -345,12 +346,12 @@ public class AdminUserService {
         if (!superAdmin || req == null || existing == null) {
             return false;
         }
-        if (req.getAccountStatus() == null) {
+        if (req.accountStatus() == null) {
             return false;
         }
-        String next = req.getAccountStatus().trim().toUpperCase(Locale.ROOT);
+        String next = req.accountStatus().trim().toUpperCase(Locale.ROOT);
         return ACCOUNT_STATUS_ACTIVE.equals(next)
-                && !Objects.equals(ACCOUNT_STATUS_ACTIVE, existing.getAccountStatus());
+                && !Objects.equals(ACCOUNT_STATUS_ACTIVE, existing.accountStatus());
     }
 
     private AdminUserUpdateParams buildPatchParams(
@@ -359,21 +360,76 @@ public class AdminUserService {
             UserPrincipal editor,
             AdminUserDetailResponse existing,
             boolean canManageUsers) {
-        AdminUserUpdateParams p = new AdminUserUpdateParams();
-        p.setLoginId(targetUserId);
-        p.setUpdatedBy(editor.userId());
-
+        // 본인 프로필 필드(누구나 수정 가능)
+        Boolean usernameTouched = null;
+        String username = null;
+        if (req.username() != null) {
+            usernameTouched = true;
+            username = CommonUtil.blankToNull(req.username());
+            if (username == null) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT, "사용자명은 비울 수 없습니다.");
+            }
+        }
+        Boolean departmentIdTouched = null;
+        Long departmentId = null;
+        if (req.departmentId() != null) {
+            departmentIdTouched = true;
+            departmentId = req.departmentId();
+        }
+        Boolean phoneTouched = null;
+        String phone = null;
+        if (req.phone() != null) {
+            phoneTouched = true;
+            phone = CommonUtil.blankToNull(req.phone());
+        }
+        Boolean emailTouched = null;
+        String email = null;
+        if (req.email() != null) {
+            emailTouched = true;
+            email = CommonUtil.blankToNull(req.email());
+            if (email == null) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT, "이메일은 비울 수 없습니다.");
+            }
+            if (!EMAIL_PATTERN.matcher(email).matches()) {
+                throw new BusinessException(ErrorCode.INVALID_INPUT, "이메일 형식이 올바르지 않습니다.");
+            }
+        }
+        // 사용자 관리 권한 보유자는 계정/역할/상태/유효기간까지 수정 가능
+        String userId = null;
+        String accountStatus = null;
+        String roleId = null;
+        OffsetDateTime validFrom = null;
+        OffsetDateTime validUntil = null;
         if (canManageUsers) {
-            // 사용자 관리 권한 보유자는 계정/역할/상태/유효기간까지 수정 가능
-            applyManagerPatch(req, existing, p);
-        } else {
-            // 일반 사용자는 본인 프로필 필드만 수정 가능
-            applySelfPatch(req, p);
+            if (req.userId() != null) {
+                String u = req.userId().trim();
+                if (u.isEmpty()) {
+                    throw new BusinessException(ErrorCode.INVALID_INPUT, "사용자ID는 비울 수 없습니다.");
+                }
+                if (!u.equals(existing.userId()) && cmsUserAdminMapper.countUserIdExceptId(u, existing.userId()) > 0) {
+                    throw new BusinessException(ErrorCode.INVALID_INPUT, "이미 사용 중인 사용자ID입니다.");
+                }
+                userId = u;
+            }
+            if (req.accountStatus() != null) {
+                accountStatus = normalizeAccountStatus(req.accountStatus());
+            }
+            if (req.roleId() != null) {
+                if (cmsUserAdminMapper.countRoleById(req.roleId()) == 0) {
+                    throw new BusinessException(ErrorCode.INVALID_INPUT, "유효하지 않은 역할입니다.");
+                }
+                roleId = req.roleId();
+            }
+            validFrom = req.validFrom();
+            validUntil = req.validUntil();
         }
-        if (Boolean.TRUE.equals(p.getDepartmentIdTouched())) {
-            validateEnabledDepartment(p.getDepartmentId());
+        if (Boolean.TRUE.equals(departmentIdTouched)) {
+            validateEnabledDepartment(departmentId);
         }
-        return p;
+        return new AdminUserUpdateParams(
+                targetUserId, editor.userId(), userId, emailTouched, email, accountStatus, roleId,
+                usernameTouched, username, departmentIdTouched, departmentId, phoneTouched, phone,
+                validFrom, validUntil);
     }
 
     private void applyPatchUpdateIfNeeded(AdminUserUpdateParams p) {
@@ -387,7 +443,7 @@ public class AdminUserService {
     }
 
     private static String resolveUserIdAfterUpdate(String targetUserId, AdminUserUpdateParams p) {
-        return p != null && p.getUserId() != null ? p.getUserId() : targetUserId;
+        return p != null && p.userId() != null ? p.userId() : targetUserId;
     }
 
     private static String normalizeAccountStatus(String raw) {
@@ -401,75 +457,16 @@ public class AdminUserService {
         return s;
     }
 
-    private void applySelfPatch(AdminUserPatchRequest req, AdminUserUpdateParams p) {
-        if (req.getUsername() != null) {
-            p.setUsernameTouched(true);
-            String name = CommonUtil.blankToNull(req.getUsername());
-            if (name == null) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT, "사용자명은 비울 수 없습니다.");
-            }
-            p.setUsername(name);
-        }
-        if (req.getDepartmentId() != null) {
-            p.setDepartmentIdTouched(true);
-            p.setDepartmentId(req.getDepartmentId());
-        }
-        if (req.getPhone() != null) {
-            p.setPhoneTouched(true);
-            p.setPhone(CommonUtil.blankToNull(req.getPhone()));
-        }
-        if (req.getEmail() != null) {
-            p.setEmailTouched(true);
-            String em = CommonUtil.blankToNull(req.getEmail());
-            if (em == null) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT, "이메일은 비울 수 없습니다.");
-            }
-            if (!EMAIL_PATTERN.matcher(em).matches()) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT, "이메일 형식이 올바르지 않습니다.");
-            }
-            p.setEmail(em);
-        }
-    }
-
-    private void applyManagerPatch(AdminUserPatchRequest req, AdminUserDetailResponse existing, AdminUserUpdateParams p) {
-        applySelfPatch(req, p);
-        if (req.getUserId() != null) {
-            String u = req.getUserId().trim();
-            if (u.isEmpty()) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT, "사용자ID는 비울 수 없습니다.");
-            }
-            if (!u.equals(existing.getUserId()) && cmsUserAdminMapper.countUserIdExceptId(u, existing.getUserId()) > 0) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT, "이미 사용 중인 사용자ID입니다.");
-            }
-            p.setUserId(u);
-        }
-        if (req.getAccountStatus() != null) {
-            p.setAccountStatus(normalizeAccountStatus(req.getAccountStatus()));
-        }
-        if (req.getRoleId() != null) {
-            if (cmsUserAdminMapper.countRoleById(req.getRoleId()) == 0) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT, "유효하지 않은 역할입니다.");
-            }
-            p.setRoleId(req.getRoleId());
-        }
-        if (req.getValidFrom() != null) {
-            p.setValidFrom(req.getValidFrom());
-        }
-        if (req.getValidUntil() != null) {
-            p.setValidUntil(req.getValidUntil());
-        }
-    }
-
     private static boolean hasAnyUpdate(AdminUserUpdateParams p) {
-        return p.getUserId() != null
-                || Boolean.TRUE.equals(p.getEmailTouched())
-                || p.getAccountStatus() != null
-                || p.getRoleId() != null
-                || Boolean.TRUE.equals(p.getUsernameTouched())
-                || Boolean.TRUE.equals(p.getDepartmentIdTouched())
-                || Boolean.TRUE.equals(p.getPhoneTouched())
-                || p.getValidFrom() != null
-                || p.getValidUntil() != null;
+        return p.userId() != null
+                || Boolean.TRUE.equals(p.emailTouched())
+                || p.accountStatus() != null
+                || p.roleId() != null
+                || Boolean.TRUE.equals(p.usernameTouched())
+                || Boolean.TRUE.equals(p.departmentIdTouched())
+                || Boolean.TRUE.equals(p.phoneTouched())
+                || p.validFrom() != null
+                || p.validUntil() != null;
     }
 
     private void validateEnabledDepartment(Long departmentId) {
@@ -484,74 +481,8 @@ public class AdminUserService {
         }
     }
 
-    private void applyMemberships(String userId, List<Long> rawGroupIds, Long rawDefaultGroupId) {
-        if (userId == null || userId.isBlank()) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "유효하지 않은 사용자입니다.");
-        }
-        List<Long> groupIds = normalizeGroupIds(rawGroupIds);
-        Long defaultGroupId = resolveDefaultGroupId(groupIds, rawDefaultGroupId);
-        // 비활성 그룹 매핑 방지(권한 누수/조회 누락 방지)
-        validateEnabledGroups(groupIds);
-
-        // 단순성을 위해 전량 삭제 후 재삽입(그룹 수가 작고 트랜잭션 내 처리)
-        cmsUserAdminMapper.deleteUserGroups(userId);
-        for (Long groupId : groupIds) {
-            boolean isDefault = defaultGroupId != null && defaultGroupId.equals(groupId);
-            cmsUserAdminMapper.insertUserGroup(userId, groupId, isDefault);
-        }
-        cmsUserAdminMapper.updateUserGroupId(userId, defaultGroupId);
-        // 소속이 바뀌면 그룹 추가 권한 판정도 즉시 바뀌어야 한다.
-        rbacPermissionService.evictGroupPermissionCacheForUser(userId);
-    }
-
-    private static List<Long> normalizeGroupIds(List<Long> rawGroupIds) {
-        if (rawGroupIds == null || rawGroupIds.isEmpty()) {
-            return List.of();
-        }
-        Set<Long> unique = new LinkedHashSet<>();
-        for (Long groupId : rawGroupIds) {
-            if (groupId == null || groupId <= 0) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT, "유효하지 않은 groupId가 포함되어 있습니다.");
-            }
-            unique.add(groupId);
-        }
-        return List.copyOf(unique);
-    }
-
-    private static Long resolveDefaultGroupId(List<Long> groupIds, Long rawDefaultGroupId) {
-        if (groupIds.isEmpty()) {
-            if (rawDefaultGroupId != null) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT, "groupIds가 없으면 defaultGroupId를 지정할 수 없습니다.");
-            }
-            return null;
-        }
-        if (rawDefaultGroupId == null) {
-            return groupIds.get(0);
-        }
-        if (!groupIds.contains(rawDefaultGroupId)) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "defaultGroupId는 groupIds에 포함되어야 합니다.");
-        }
-        return rawDefaultGroupId;
-    }
-
-    private void validateEnabledGroups(List<Long> groupIds) {
-        if (groupIds.isEmpty()) {
-            return;
-        }
-        long enabledCount = cmsUserAdminMapper.countEnabledGroupsByIds(groupIds);
-        if (enabledCount != groupIds.size()) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "활성화된 그룹만 매핑할 수 있습니다.");
-        }
-    }
-
-    /**
-     * 비로그인 계정 신청 등에서 사용자 행이 없을 때 테넌트 그룹 선택만 검증한다.
-     * ({@link #applyMemberships}와 동일 규칙)
-     */
     public void validateTenantGroupSelection(List<Long> rawGroupIds, Long rawDefaultGroupId) {
-        List<Long> groupIds = normalizeGroupIds(rawGroupIds == null ? List.of() : rawGroupIds);
-        resolveDefaultGroupId(groupIds, rawDefaultGroupId);
-        validateEnabledGroups(groupIds);
+        membershipService.validateTenantGroupSelection(rawGroupIds, rawDefaultGroupId);
     }
 
     private record CreatePasswordPlan(String passwordHash, boolean mustChangePassword, String plainTemporaryForEmail) {}

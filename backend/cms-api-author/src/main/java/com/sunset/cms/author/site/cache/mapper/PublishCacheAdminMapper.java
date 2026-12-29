@@ -17,6 +17,6 @@ public interface PublishCacheAdminMapper {
 
     void insertFlushHistory(PublishCacheFlushHistoryCreateRequest request);
 
-    List<PublishCacheFlushHistoryRow> findRecentFlushHistories(@Param("limit") int limit);
+    List<PublishCacheFlushHistoryRow> selectRecentFlushHistories(@Param("limit") int limit);
 }
 

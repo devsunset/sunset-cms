@@ -76,7 +76,7 @@ public class SeoPublicFileService {
 
     @Transactional(readOnly = true)
     public SeoStatusResponse getStatus() {
-        Map<String, SeoArtifactRow> rowsByKey = seoArtifactPublishMapper.findBySiteKey(SITE_KEY).stream()
+        Map<String, SeoArtifactRow> rowsByKey = seoArtifactPublishMapper.selectBySiteKey(SITE_KEY).stream()
                 .collect(Collectors.toMap(
                         row -> buildCompositeKey(row.artifactType(), row.artifactKey()),
                         Function.identity(),
@@ -125,7 +125,7 @@ public class SeoPublicFileService {
                         artifactType, artifactKey, String.valueOf(e));
             }
         }
-        SeoArtifactRow row = seoArtifactPublishMapper.findBySiteKeyTypeAndKey(SITE_KEY, artifactType, artifactKey);
+        SeoArtifactRow row = seoArtifactPublishMapper.selectBySiteKeyTypeAndKey(SITE_KEY, artifactType, artifactKey);
         if (row != null && row.contentText() != null && !row.contentText().isBlank()) {
             if (template != null && !redisFailed) {
                 try {

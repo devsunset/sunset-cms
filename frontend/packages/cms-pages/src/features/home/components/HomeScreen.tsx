@@ -131,8 +131,9 @@ function SectionHeader({
   );
 }
 
-export function HomeScreen({ bindingParams }: ScreenProps) {
-  const title = typeof bindingParams?.title === 'string' ? bindingParams.title : 'SUNSET CMS';
+export function HomeScreen(_props: ScreenProps) {
+  // 히어로 제목은 제품명으로 고정한다(기존 DB 바인딩 제목이 남아 있어도 동일하게 표시).
+  const title = 'SUNSET CMS';
   const { contents, menus, hasContents, error } = useHomeScreenModel();
   const quickMenus = menus.length > 0 ? menus : [...FALLBACK_MENUS];
   const menuNameByPath = new Map(

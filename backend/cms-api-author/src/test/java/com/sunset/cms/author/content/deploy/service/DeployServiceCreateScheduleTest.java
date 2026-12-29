@@ -17,8 +17,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.sunset.cms.author.content.approvalline.dto.row.ApprovalLineStageApproverFlatRow;
-import com.sunset.cms.author.content.approvalline.mapper.ApprovalLineMapper;
+import com.sunset.cms.author.content.approval.dto.row.ApprovalLineStageApproverFlatRow;
+import com.sunset.cms.author.content.approval.mapper.ApprovalLineMapper;
 import com.sunset.cms.author.content.deploy.dto.request.DeployCreateRequest;
 import com.sunset.cms.author.content.deploy.dto.response.DeployCreateResponse;
 import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
@@ -72,7 +72,7 @@ class DeployServiceCreateScheduleTest {
 
     @BeforeEach
     void setUp() {
-        deployService = new DeployService(deployMapper, approvalLineMapper, notificationFacade, geoPublishReadinessService);
+        deployService = new DeployService(deployMapper, approvalLineMapper, notificationFacade, geoPublishReadinessService, new DeployQueueQueryService(deployMapper));
     }
 
     /** 상신 성공 경로 공통 스텁: 콘텐츠 존재, 2단계 결재 라인(1단계 ANY 1명, 2단계 ALL 2명), ID 발급. */
@@ -126,10 +126,10 @@ class DeployServiceCreateScheduleTest {
 
         ArgumentCaptor<NotificationSendRequest> captor = ArgumentCaptor.forClass(NotificationSendRequest.class);
         verify(notificationFacade, times(2)).sendInApp(captor.capture());
-        assertThat(captor.getAllValues().get(0).getType()).isEqualTo("DEPLOY_REQUEST_SUBMITTED");
-        assertThat(captor.getAllValues().get(0).getReceiverUserIds()).containsExactly(ACTOR);
-        assertThat(captor.getAllValues().get(1).getType()).isEqualTo("DEPLOY_REQUEST_ACTION_REQUIRED");
-        assertThat(captor.getAllValues().get(1).getReceiverUserIds()).containsExactly("approver1");
+        assertThat(captor.getAllValues().get(0).type()).isEqualTo("DEPLOY_REQUEST_SUBMITTED");
+        assertThat(captor.getAllValues().get(0).receiverUserIds()).containsExactly(ACTOR);
+        assertThat(captor.getAllValues().get(1).type()).isEqualTo("DEPLOY_REQUEST_ACTION_REQUIRED");
+        assertThat(captor.getAllValues().get(1).receiverUserIds()).containsExactly("approver1");
     }
 
     @Test

@@ -1,12 +1,16 @@
 package com.sunset.cms.author.notification.service;
 
-import com.sunset.cms.author.system.mail.dto.OutboundEmailMessage;
-import com.sunset.cms.author.system.mail.port.OutboundEmailPort;
-import com.sunset.cms.author.notification.dto.entity.NotificationEntity;
-import com.sunset.cms.author.system.templates.dto.entity.NotificationTemplateEntity;
+import com.sunset.cms.author.system.template.dto.response.NotificationTemplateResponse;
+
+import com.sunset.cms.author.notification.dto.response.NotificationResponse;
+
+import com.sunset.cms.common.mail.dto.request.OutboundEmailRequest;
+import com.sunset.cms.common.mail.port.OutboundEmailPort;
+import com.sunset.cms.author.notification.dto.row.NotificationRow;
+import com.sunset.cms.author.system.template.dto.row.NotificationTemplateRow;
 import com.sunset.cms.author.notification.dto.request.NotificationSendRequest;
 import com.sunset.cms.author.notification.mapper.NotificationMapper;
-import com.sunset.cms.author.system.user.dto.CmsUserEmailRow;
+import com.sunset.cms.author.system.user.dto.row.CmsUserEmailRow;
 import com.sunset.cms.author.system.user.mapper.CmsUserAdminMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -49,37 +53,37 @@ public class NotificationFacade {
     public long sendInApp(NotificationSendRequest req) {
         validate(req);
 
-        NotificationTemplateEntity template = notificationMapper.findTemplateByCode(req.getTemplateCode());
+        NotificationTemplateRow template = notificationMapper.selectTemplateByCode(req.templateCode());
         if (template == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "알림 템플릿을 찾을 수 없습니다.");
         }
 
-        String title = render(template.getTitleTpl(), req.getTemplateParams());
-        String body = render(template.getBodyTpl(), req.getTemplateParams());
+        String title = render(template.titleTpl(), req.templateParams());
+        String body = render(template.bodyTpl(), req.templateParams());
         if (title.isBlank() || body.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "알림 메시지 렌더링 결과가 비어있습니다.");
         }
 
-        String emailSubject = resolveEmailTitle(template, req.getTemplateParams(), title);
-        String emailBodyText = resolveEmailBody(template, req.getTemplateParams(), body);
+        String emailSubject = resolveEmailTitle(template, req.templateParams(), title);
+        String emailBodyText = resolveEmailBody(template, req.templateParams(), body);
 
-        NotificationEntity n = new NotificationEntity();
-        n.setType(req.getType());
-        n.setSenderUserId(req.getSenderUserId());
-        n.setSenderUsername(req.getSenderUsername());
-        n.setTemplateCode(req.getTemplateCode());
-        n.setTitle(title);
-        n.setBody(body);
-        n.setRouteKey(CommonUtil.blankToNull(req.getRouteKey()));
-        n.setRouteParams(Objects.requireNonNullElse(req.getRouteParams(), Map.of()));
-        n.setCreatedBy(req.getCreatedBy());
-
-        notificationMapper.insertNotification(n);
-        long notificationId = requireId(n.getId());
-        notificationMapper.insertRecipients(notificationId, req.getReceiverUserIds());
+        NotificationRow n = new NotificationRow(
+                null,
+                req.type(),
+                req.senderUserId(),
+                req.senderUsername(),
+                req.templateCode(),
+                title,
+                body,
+                CommonUtil.blankToNull(req.routeKey()),
+                Objects.requireNonNullElse(req.routeParams(), Map.of()),
+                null,
+                req.createdBy());
+        long notificationId = requireId(notificationMapper.insertNotificationAndReturnId(n));
+        notificationMapper.insertRecipients(notificationId, req.receiverUserIds());
 
         registerAfterCommitEmailDelivery(
-                notificationId, req.getType(), req.getReceiverUserIds(), emailSubject, emailBodyText);
+                notificationId, req.type(), req.receiverUserIds(), emailSubject, emailBodyText);
         return notificationId;
     }
 
@@ -112,7 +116,7 @@ public class NotificationFacade {
             String emailSubject,
             String emailBodyText) {
         try {
-            NotificationEntity n = notificationMapper.findNotificationById(notificationId);
+            NotificationRow n = notificationMapper.selectNotificationById(notificationId);
             if (n == null) {
                 log.warn("notification not found for email delivery: id={}", notificationId);
                 notificationMapper.insertDeliveryLog(
@@ -212,8 +216,8 @@ public class NotificationFacade {
                         type);
             } else {
                 try {
-                    OutboundEmailMessage msg =
-                            new OutboundEmailMessage(emailOpt.get().trim(), emailSubject, emailBodyText);
+                    OutboundEmailRequest msg =
+                            new OutboundEmailRequest(emailOpt.get().trim(), emailSubject, emailBodyText);
                     outboundEmailPort.send(msg);
                     anySent = true;
                 } catch (MailException e) {
@@ -243,13 +247,13 @@ public class NotificationFacade {
         if (req == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
-        if (CommonUtil.blankToNull(req.getType()) == null) {
+        if (CommonUtil.blankToNull(req.type()) == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "type이 필요합니다.");
         }
-        if (CommonUtil.blankToNull(req.getTemplateCode()) == null) {
+        if (CommonUtil.blankToNull(req.templateCode()) == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "templateCode가 필요합니다.");
         }
-        if (req.getReceiverUserIds() == null || req.getReceiverUserIds().isEmpty()) {
+        if (req.receiverUserIds() == null || req.receiverUserIds().isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "receiverUserIds가 필요합니다.");
         }
     }
@@ -262,8 +266,8 @@ public class NotificationFacade {
     }
 
     private static String resolveEmailTitle(
-            NotificationTemplateEntity template, Map<String, String> params, String inboxRenderedTitle) {
-        String tpl = CommonUtil.blankToNull(template.getEmailTitleTpl());
+            NotificationTemplateRow template, Map<String, String> params, String inboxRenderedTitle) {
+        String tpl = CommonUtil.blankToNull(template.emailTitleTpl());
         if (tpl == null) {
             return inboxRenderedTitle;
         }
@@ -272,8 +276,8 @@ public class NotificationFacade {
     }
 
     private static String resolveEmailBody(
-            NotificationTemplateEntity template, Map<String, String> params, String inboxRenderedBody) {
-        String tpl = CommonUtil.blankToNull(template.getEmailBodyTpl());
+            NotificationTemplateRow template, Map<String, String> params, String inboxRenderedBody) {
+        String tpl = CommonUtil.blankToNull(template.emailBodyTpl());
         if (tpl == null) {
             return inboxRenderedBody;
         }

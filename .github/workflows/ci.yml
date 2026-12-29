@@ -15,6 +15,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  code-guide:
+    name: Code guide checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check code guide rules
+        run: bash scripts/check-code-guide.sh
   backend:
     name: Backend compile and test
     runs-on: ubuntu-latest

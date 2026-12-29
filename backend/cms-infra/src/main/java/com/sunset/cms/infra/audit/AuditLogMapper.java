@@ -20,6 +20,6 @@ public interface AuditLogMapper {
 
     long countByFilter(AuditLogParams query);
 
-    AuditLog findById(@Param("id") Long id);
+    AuditLog selectById(@Param("id") Long id);
 }
 

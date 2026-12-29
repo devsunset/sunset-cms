@@ -1,5 +1,9 @@
 package com.sunset.cms.common.dto.response;
 
+import com.sunset.cms.common.dto.row.ContentRow;
+
+import java.util.List;
+
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -33,4 +37,14 @@ public record ContentResponse(
         String serviceStatusActorUsername,
         /** 워크플로우 상태 변경 행위자 표시명(없으면 null). 목록 그리드 표시용. */
         String workflowStatusActorUsername
-) {}
+) {
+    /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
+    public static ContentResponse from(ContentRow row) {
+        return row == null ? null : new ContentResponse(row.id(), row.title(), row.slug(), row.metadata(), row.status(), row.serviceStatus(), row.workflowStatus(), row.authorId(), row.siteNodeId(), row.contentTypeId(), row.version(), row.publishedAt(), row.createdAt(), row.updatedAt(), row.siteNodePath(), row.siteNodeNamePath(), row.serviceStatusActorUsername(), row.workflowStatusActorUsername());
+    }
+
+    /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
+    public static List<ContentResponse> fromList(List<ContentRow> rows) {
+        return rows == null ? List.of() : rows.stream().map(ContentResponse::from).toList();
+    }
+}

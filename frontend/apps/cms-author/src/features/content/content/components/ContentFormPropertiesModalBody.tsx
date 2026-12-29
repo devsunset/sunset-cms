@@ -487,7 +487,7 @@ export function ContentFormPropertiesModalBody({
                 <Input
                   id="seoCanonicalUrl"
                   type="url"
-                  placeholder="https://example.com/contents/..."
+                  placeholder="대표 URL (https://…/contents/…)"
                   {...register('seoCanonicalUrl')}
                 />
                 {errors.seoCanonicalUrl ? (

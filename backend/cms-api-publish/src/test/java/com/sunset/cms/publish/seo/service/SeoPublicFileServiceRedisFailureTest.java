@@ -39,7 +39,7 @@ class SeoPublicFileServiceRedisFailureTest {
 
     @Test
     void cacheGetFailureFallsBackToDbAndSkipsCacheWrite() {
-        when(mapper.findBySiteKeyTypeAndKey("DEFAULT", "ROBOTS_TXT", "default"))
+        when(mapper.selectBySiteKeyTypeAndKey("DEFAULT", "ROBOTS_TXT", "default"))
                 .thenReturn(new SeoArtifactRow("DEFAULT", "ROBOTS_TXT", "default",
                         "User-agent: *\nDisallow: /private\n", "sum", null));
 
@@ -50,7 +50,7 @@ class SeoPublicFileServiceRedisFailureTest {
 
     @Test
     void cacheGetFailureWithoutDbRowReturnsFallback() {
-        when(mapper.findBySiteKeyTypeAndKey("DEFAULT", "ROBOTS_TXT", "default")).thenReturn(null);
+        when(mapper.selectBySiteKeyTypeAndKey("DEFAULT", "ROBOTS_TXT", "default")).thenReturn(null);
 
         assertThat(service.getRobotsTxt("https://example.com"))
                 .contains("Sitemap: https://example.com/sitemap.xml");

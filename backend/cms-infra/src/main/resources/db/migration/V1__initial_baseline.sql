@@ -1957,7 +1957,7 @@ VALUES (
         'LEAF_MODULE',
         'APP_SCREEN',
         'HOME_MAIN',
-        '{}'::jsonb,
+        '{"title": "SUNSET CMS"}'::jsonb,
         'ACTIVE',
         0
     ) ON CONFLICT (path) DO NOTHING;

@@ -1,6 +1,6 @@
 package com.sunset.cms.author.content.content.controller;
 
-import com.sunset.cms.author.content.content.dto.row.SiteNodeRow;
+import com.sunset.cms.author.content.content.dto.response.SiteNodeResponse;
 import com.sunset.cms.author.content.content.dto.response.SiteNodeDeleteCheckResponse;
 import com.sunset.cms.author.content.content.dto.request.SiteNodeUpsertRequest;
 import com.sunset.cms.author.content.content.service.SiteNodeService;
@@ -41,7 +41,7 @@ public class SiteNodeController {
     @Operation(summary = "사이트 노드 트리 조회(평면 목록)")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping("/tree")
-    public ResponseEntity<ApiResponse<List<SiteNodeRow>>> tree() {
+    public ResponseEntity<ApiResponse<List<SiteNodeResponse>>> tree() {
         // 트리는 서버에서 평면 목록으로 반환하고 프런트에서 계층 렌더링한다.
         return ResponseEntity.ok(ApiResponse.ok(siteNodeService.findTree()));
     }
@@ -49,14 +49,14 @@ public class SiteNodeController {
     @Operation(summary = "사이트 노드 단건 조회")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<SiteNodeRow>> findById(@PathVariable @Positive Long id) {
+    public ResponseEntity<ApiResponse<SiteNodeResponse>> getById(@PathVariable @Positive Long id) {
         return ResponseEntity.ok(ApiResponse.ok(siteNodeService.findById(id)));
     }
 
     @Operation(summary = "사이트 노드 생성")
     @PreAuthorize("@perm.has('CONTENT','CREATE')")
     @PostMapping
-    public ResponseEntity<ApiResponse<SiteNodeRow>> create(@Valid @RequestBody SiteNodeUpsertRequest request) {
+    public ResponseEntity<ApiResponse<SiteNodeResponse>> create(@Valid @RequestBody SiteNodeUpsertRequest request) {
         // 생성/수정 시 slug/path/binding 정책 검증은 service에서 일괄 수행한다.
         return ResponseEntity.ok(ApiResponse.ok(siteNodeService.create(request), "사이트 노드가 생성되었습니다."));
     }
@@ -64,7 +64,7 @@ public class SiteNodeController {
     @Operation(summary = "사이트 노드 수정")
     @PreAuthorize("@perm.has('CONTENT','UPDATE')")
     @PutMapping("/{id}")
-    public ResponseEntity<ApiResponse<SiteNodeRow>> update(
+    public ResponseEntity<ApiResponse<SiteNodeResponse>> update(
             @PathVariable @Positive Long id,
             @Valid @RequestBody SiteNodeUpsertRequest request) {
         return ResponseEntity.ok(ApiResponse.ok(siteNodeService.update(id, request), "사이트 노드가 수정되었습니다."));

@@ -13,9 +13,9 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface AuthMapper {
 
-    AuthService.UserEntity findByUsername(String username);
+    AuthService.UserEntity selectByUsername(String username);
 
-    AuthService.UserEntity findByUserId(String userId);
+    AuthService.UserEntity selectByUserId(String userId);
 
     void updateLastLoginAt(String userId);
 

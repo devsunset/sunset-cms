@@ -15,9 +15,9 @@ import static org.mockito.Mockito.when;
 
 import com.sunset.cms.author.geo.GeoTestFixtures;
 import com.sunset.cms.author.geo.ai.GeoAiProvider;
-import com.sunset.cms.author.geo.dto.request.GeoRequests.AiGenerateRequest;
-import com.sunset.cms.author.geo.dto.row.GeoRows.AiGenerationRow;
-import com.sunset.cms.author.geo.dto.row.GeoRows.GeoContentRow;
+import com.sunset.cms.author.geo.dto.request.AiGenerateRequest;
+import com.sunset.cms.author.geo.dto.row.AiGenerationRow;
+import com.sunset.cms.author.geo.dto.row.GeoContentRow;
 import com.sunset.cms.author.geo.exception.GeoApiException;
 import com.sunset.cms.author.geo.mapper.GeoMapper;
 import java.time.OffsetDateTime;

@@ -1,6 +1,6 @@
 package com.sunset.cms.author.geo;
 
-import com.sunset.cms.author.geo.dto.row.GeoRows.GeoContentRow;
+import com.sunset.cms.author.geo.dto.row.GeoContentRow;
 import com.sunset.cms.author.geo.service.GeoContentSnapshot;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;

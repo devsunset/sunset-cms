@@ -1,7 +1,7 @@
 package com.sunset.cms.author.dashboard.dto.response;
 
-import com.sunset.cms.author.assets.dto.response.AssetFacetItemResponse;
-import com.sunset.cms.author.assets.dto.response.AssetUploadedDateRangeBucketResponse;
+import com.sunset.cms.author.asset.dto.response.AssetFacetItemResponse;
+import com.sunset.cms.author.asset.dto.response.AssetUploadedDateRangeBucketResponse;
 import java.util.List;
 /**
  * DashboardAssetFacetsResponse 레코드.

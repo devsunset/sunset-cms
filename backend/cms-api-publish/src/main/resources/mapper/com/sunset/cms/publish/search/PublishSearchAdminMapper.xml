@@ -41,7 +41,7 @@
         )
     </insert>
 
-    <select id="findRecentReindexHistories" resultMap="reindexHistoryRowResult">
+    <select id="selectRecentReindexHistories" resultMap="reindexHistoryRowResult">
         SELECT id,
                recreate_index,
                success,

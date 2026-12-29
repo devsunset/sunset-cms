@@ -1,7 +1,7 @@
 package com.sunset.cms.infra.config;
 
 import com.sunset.cms.infra.mybatis.AuditInterceptor;
-import com.sunset.cms.infra.mybatis.JsonbTypeHandler;
+import com.sunset.cms.common.mybatis.JsonbTypeHandler;
 import com.sunset.cms.infra.mybatis.SqlBoundLoggingInterceptor;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.session.SqlSessionFactory;
@@ -55,7 +55,7 @@ public class MyBatisConfig {
                 new PathMatchingResourcePatternResolver().getResources("classpath*:mapper/**/*.xml")
         );
         // setTypeHandlersPackage: 해당 패키지 아래 TypeHandler를 스캔 등록(Jsonb, TEXT[] 등)
-        factory.setTypeHandlersPackage("com.sunset.cms.infra.mybatis");
+        factory.setTypeHandlersPackage("com.sunset.cms.infra.mybatis,com.sunset.cms.common.mybatis");
         // AuditInterceptor: CUD 시점 추적(디버그 로그), SqlBoundLoggingInterceptor: 바인딩 치환된 SQL을 SQL_BIND 로거로 출력
         factory.setPlugins(new AuditInterceptor(), new SqlBoundLoggingInterceptor());
 

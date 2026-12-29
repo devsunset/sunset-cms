@@ -4,8 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunset.cms.author.system.request.dto.params.AccountRequestInsertParams;
-import com.sunset.cms.author.system.request.dto.params.AccountRequestListFilters;
-import com.sunset.cms.author.system.request.dto.params.AccountRequestListQuery;
+import com.sunset.cms.author.system.request.dto.params.AccountRequestListFilterParams;
+import com.sunset.cms.author.system.request.dto.params.AccountRequestListParams;
 import com.sunset.cms.author.system.request.dto.request.AccountRequestApproveRequest;
 import com.sunset.cms.author.system.request.dto.request.AccountRequestRejectRequest;
 import com.sunset.cms.author.system.request.dto.request.PublicAccountRequestCreateRequest;
@@ -74,7 +74,7 @@ public class AccountRequestService {
     /** 공개 계정 신청 폼: 최고 관리자 역할 제외 */
     public List<AdminUserRoleOptionResponse> listPublicRequestRoleOptions() {
         return adminUserService.listRoleOptions().stream()
-                .filter(r -> r.getName() == null || !ROLE_SUPER_ADMIN.equals(r.getName()))
+                .filter(r -> r.name() == null || !ROLE_SUPER_ADMIN.equals(r.name()))
                 .toList();
     }
 
@@ -92,37 +92,37 @@ public class AccountRequestService {
     }
 
     public List<PublicTenantGroupOptionResponse> listPublicTenantGroupOptions() {
-        List<PublicTenantGroupOptionResponse> rows = accountRequestMapper.selectEnabledTenantGroupItems();
+        List<PublicTenantGroupOptionResponse> rows = PublicTenantGroupOptionResponse.fromList(accountRequestMapper.selectEnabledTenantGroupItems());
         return rows != null ? rows : List.of();
     }
 
     @Transactional
     public PublicAccountRequestCreateResponse submit(PublicAccountRequestCreateRequest req) {
-        String requestedUserid = requireNonBlankRequestedUserid(req.getRequestedUserid());
-        String emailNorm = requireEmailNorm(req.getEmail());
+        String requestedUserid = requireNonBlankRequestedUserid(req.requestedUserid());
+        String emailNorm = requireEmailNorm(req.email());
         String emailLower = emailNorm.toLowerCase(Locale.ROOT);
         assertNoDuplicateSubmit(requestedUserid, emailNorm, emailLower);
 
-        String roleId = requireNonBlankRoleId(req.getRoleId());
+        String roleId = requireNonBlankRoleId(req.roleId());
         assertPublicRequestRoleAllowed(roleId);
 
-        Long departmentId = normalizeDepartmentOrThrow(req.getDepartmentId());
-        OffsetDateTime validFrom = req.getValidFrom() != null ? req.getValidFrom() : OffsetDateTime.now();
-        OffsetDateTime validUntil = req.getValidUntil() != null ? req.getValidUntil() : DEFAULT_VALID_UNTIL;
+        Long departmentId = normalizeDepartmentOrThrow(req.departmentId());
+        OffsetDateTime validFrom = req.validFrom() != null ? req.validFrom() : OffsetDateTime.now();
+        OffsetDateTime validUntil = req.validUntil() != null ? req.validUntil() : DEFAULT_VALID_UNTIL;
         assertValidWindow(validFrom, validUntil);
 
-        adminUserService.validateTenantGroupSelection(req.getGroupIds(), req.getDefaultGroupId());
+        adminUserService.validateTenantGroupSelection(req.groupIds(), req.defaultGroupId());
 
         AccountRequestInsertParams p = buildInsertParams(req, requestedUserid, emailNorm, roleId, departmentId,
                 validFrom, validUntil);
 
-        int n = accountRequestMapper.insert(p);
-        if (n == 0 || p.getId() == null) {
+        Long requestId = accountRequestMapper.insertAndReturnId(p);
+        if (requestId == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "계정 신청 저장에 실패했습니다.");
         }
 
-        notifySubmitSuccess(requestedUserid, emailNorm, p);
-        return new PublicAccountRequestCreateResponse(p.getId());
+        notifySubmitSuccess(requestedUserid, emailNorm, p, requestId);
+        return new PublicAccountRequestCreateResponse(requestId);
     }
 
     private static String requireNonBlankRequestedUserid(String raw) {
@@ -199,48 +199,48 @@ public class AccountRequestService {
             Long departmentId,
             OffsetDateTime validFrom,
             OffsetDateTime validUntil) {
-        AccountRequestInsertParams p = new AccountRequestInsertParams();
-        p.setStatus(STATUS_PENDING);
-        p.setRequestedUserid(requestedUserid);
-        p.setUsername(CommonUtil.blankToNull(req.getUsername()));
-        p.setEmail(emailNorm);
-        p.setPhone(CommonUtil.blankToNull(req.getPhone()));
-        String reasonRaw = CommonUtil.blankToNull(req.getReason());
+        String reasonRaw = CommonUtil.blankToNull(req.reason());
         if (reasonRaw != null && containsDisallowedControlChars(reasonRaw)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "신청 사유에 사용할 수 없는 문자가 포함되어 있습니다.");
         }
-        p.setReason(reasonRaw);
-        p.setRequestedRoleId(roleId);
-        p.setDepartmentId(departmentId);
-        p.setValidFrom(validFrom);
-        p.setValidUntil(validUntil);
-        p.setRequestedGroupMembershipJson(toMembershipJson(req.getGroupIds(), req.getDefaultGroupId()));
-        return p;
+        return new AccountRequestInsertParams(
+                null,
+                STATUS_PENDING,
+                requestedUserid,
+                CommonUtil.blankToNull(req.username()),
+                emailNorm,
+                CommonUtil.blankToNull(req.phone()),
+                reasonRaw,
+                roleId,
+                departmentId,
+                validFrom,
+                validUntil,
+                toMembershipJson(req.groupIds(), req.defaultGroupId()));
     }
 
-    private void notifySubmitSuccess(String requestedUserid, String emailNorm, AccountRequestInsertParams p) {
+    private void notifySubmitSuccess(String requestedUserid, String emailNorm, AccountRequestInsertParams p, long requestId) {
         List<String> receivers = accountRequestMapper.selectAccountRequestNotifierUserIds();
         if (receivers.isEmpty()) {
             log.warn("account request submitted but no notifier users (SUPER_ADMIN or USER_ADMIN READ): requestId={}",
-                    p.getId());
+                    requestId);
             return;
         }
-        NotificationSendRequest ns = new NotificationSendRequest();
-        ns.setType("ACCOUNT_REQUEST_SUBMITTED");
-        ns.setTemplateCode("ACCOUNT_REQUEST_SUBMITTED");
         Map<String, String> tpl = new HashMap<>();
         tpl.put("requestedUserid", requestedUserid);
-        tpl.put("username", p.getUsername() != null ? p.getUsername() : "-");
+        tpl.put("username", p.username() != null ? p.username() : "-");
         tpl.put("email", emailNorm);
-        tpl.put("reason", p.getReason() != null ? p.getReason() : "-");
-        tpl.put("requestId", String.valueOf(p.getId()));
-        ns.setTemplateParams(tpl);
-        ns.setRouteKey("ACCOUNT_REQUEST_DETAIL");
-        ns.setRouteParams(Map.of("id", p.getId()));
-        ns.setReceiverUserIds(receivers);
-        ns.setSenderUserId(null);
-        ns.setSenderUsername(null);
-        ns.setCreatedBy(null);
+        tpl.put("reason", p.reason() != null ? p.reason() : "-");
+        tpl.put("requestId", String.valueOf(requestId));
+        NotificationSendRequest ns = new NotificationSendRequest(
+                "ACCOUNT_REQUEST_SUBMITTED",
+                "ACCOUNT_REQUEST_SUBMITTED",
+                tpl,
+                "ACCOUNT_REQUEST_DETAIL",
+                Map.of("id", requestId),
+                receivers,
+                null,
+                null,
+                null);
         notificationFacade.sendInApp(ns);
     }
 
@@ -282,7 +282,7 @@ public class AccountRequestService {
     private record GroupMembership(List<Long> groupIds, Long defaultGroupId) {
     }
 
-    public SearchResult<AccountRequestListItemResponse> list(AccountRequestListQuery query) {
+    public SearchResult<AccountRequestListItemResponse> list(AccountRequestListParams query) {
         if (query == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "조회 조건이 필요합니다.");
         }
@@ -292,17 +292,17 @@ public class AccountRequestService {
         if (query.size() <= 0 || query.size() > MAX_LIST_PAGE_SIZE) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "size는 1~" + MAX_LIST_PAGE_SIZE + " 범위여야 합니다.");
         }
-        AccountRequestListFilters f = new AccountRequestListFilters();
-        f.setStatus(CommonUtil.blankToNull(query.status()));
-        f.setRequestedUseridContains(CommonUtil.blankToNull(query.requestedUseridContains()));
-        f.setUsernameContains(CommonUtil.blankToNull(query.usernameContains()));
-        f.setEmailContains(CommonUtil.blankToNull(query.emailContains()));
-        f.setPhoneContains(CommonUtil.blankToNull(query.phoneContains()));
-        f.setCreatedFrom(query.createdFrom());
-        f.setCreatedTo(query.createdTo());
+        AccountRequestListFilterParams f = new AccountRequestListFilterParams(
+                CommonUtil.blankToNull(query.status()),
+                CommonUtil.blankToNull(query.requestedUseridContains()),
+                CommonUtil.blankToNull(query.usernameContains()),
+                CommonUtil.blankToNull(query.emailContains()),
+                CommonUtil.blankToNull(query.phoneContains()),
+                query.createdFrom(),
+                query.createdTo());
         long total = accountRequestMapper.countList(f);
         int offset = query.page() * query.size();
-        List<AccountRequestListItemResponse> items = accountRequestMapper.selectList(f, offset, query.size());
+        List<AccountRequestListItemResponse> items = AccountRequestListItemResponse.fromList(accountRequestMapper.selectList(f, offset, query.size()));
         return SearchResult.of(total, query.page(), query.size(), items);
     }
 
@@ -310,20 +310,16 @@ public class AccountRequestService {
         if (id <= 0) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
-        AccountRequestDetailResponse row = accountRequestMapper.selectDetailById(id);
+        AccountRequestDetailResponse row = AccountRequestDetailResponse.from(accountRequestMapper.selectDetailById(id));
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
-        enrichDetail(row);
-        return row;
+        return enrichDetail(row);
     }
 
-    private void enrichDetail(AccountRequestDetailResponse row) {
-        String rawJson = row.getRequestedGroupMembershipJson();
-        row.setRequestedGroupMembershipJson(null);
-        GroupMembership m = readMembership(rawJson);
-        row.setGroupIds(m.groupIds());
-        row.setDefaultGroupId(m.defaultGroupId());
+    private AccountRequestDetailResponse enrichDetail(AccountRequestDetailResponse row) {
+        GroupMembership m = readMembership(row.requestedGroupMembershipJson());
+        return row.withGroupMembership(m.groupIds(), m.defaultGroupId());
     }
 
     @Transactional
@@ -332,9 +328,9 @@ public class AccountRequestService {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
         UserPrincipal actor = requireActor(principal);
-        AccountRequestApproveRequest safeBody = body != null ? body : new AccountRequestApproveRequest();
-        AccountRequestDetailResponse reqRow = loadPendingDetailOrThrow(id);
-        enrichDetail(reqRow);
+        AccountRequestApproveRequest safeBody = body != null ? body
+                : new AccountRequestApproveRequest(null, null, null, null, null, null);
+        AccountRequestDetailResponse reqRow = enrichDetail(loadPendingDetailOrThrow(id));
 
         ApprovalResolved resolved = resolveApprovalFields(safeBody, reqRow);
         assertRoleExists(resolved.roleId());
@@ -342,11 +338,11 @@ public class AccountRequestService {
 
         AdminUserCreateRequest createReq = buildCreateUserRequest(reqRow, resolved);
         AdminUserDetailResponse created = adminUserService.create(createReq, actor);
-        if (created.getUserId() == null || created.getUserId().isBlank()) {
+        if (created.userId() == null || created.userId().isBlank()) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "사용자 생성 결과를 확인할 수 없습니다.");
         }
 
-        int updated = accountRequestMapper.updateApproved(id, created.getUserId(), actor.userId());
+        int updated = accountRequestMapper.updateApproved(id, created.userId(), actor.userId());
         if (updated == 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "신청 상태가 변경되어 승인할 수 없습니다.");
         }
@@ -360,11 +356,11 @@ public class AccountRequestService {
     }
 
     private AccountRequestDetailResponse loadPendingDetailOrThrow(long id) {
-        AccountRequestDetailResponse reqRow = accountRequestMapper.selectDetailById(id);
+        AccountRequestDetailResponse reqRow = AccountRequestDetailResponse.from(accountRequestMapper.selectDetailById(id));
         if (reqRow == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
-        if (!STATUS_PENDING.equals(reqRow.getStatus())) {
+        if (!STATUS_PENDING.equals(reqRow.status())) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "처리할 수 없는 신청 상태입니다.");
         }
         return reqRow;
@@ -388,12 +384,12 @@ public class AccountRequestService {
 
     private ApprovalResolved resolveApprovalFields(AccountRequestApproveRequest safeBody,
             AccountRequestDetailResponse reqRow) {
-        String roleId = safeBody.getRoleId() != null ? safeBody.getRoleId() : reqRow.getRequestedRoleId();
+        String roleId = safeBody.roleId() != null ? safeBody.roleId() : reqRow.requestedRoleId();
         if (roleId == null || roleId.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "역할을 선택하세요.");
         }
 
-        Long departmentId = safeBody.getDepartmentId() != null ? safeBody.getDepartmentId() : reqRow.getDepartmentId();
+        Long departmentId = safeBody.departmentId() != null ? safeBody.departmentId() : reqRow.departmentId();
         if (departmentId != null && departmentId > 0
                 && cmsUserAdminMapper.countEnabledDepartmentById(departmentId) == 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "활성화된 부서만 지정할 수 있습니다.");
@@ -402,9 +398,9 @@ public class AccountRequestService {
             departmentId = null;
         }
 
-        OffsetDateTime validFrom = safeBody.getValidFrom() != null ? safeBody.getValidFrom() : reqRow.getValidFrom();
-        OffsetDateTime validUntil = safeBody.getValidUntil() != null ? safeBody.getValidUntil()
-                : reqRow.getValidUntil();
+        OffsetDateTime validFrom = safeBody.validFrom() != null ? safeBody.validFrom() : reqRow.validFrom();
+        OffsetDateTime validUntil = safeBody.validUntil() != null ? safeBody.validUntil()
+                : reqRow.validUntil();
         if (validFrom == null) {
             validFrom = OffsetDateTime.now();
         }
@@ -413,9 +409,9 @@ public class AccountRequestService {
         }
         assertValidWindow(validFrom, validUntil);
 
-        List<Long> groupIds = safeBody.getGroupIds() != null ? safeBody.getGroupIds() : reqRow.getGroupIds();
-        Long defaultGroupId = safeBody.getDefaultGroupId() != null ? safeBody.getDefaultGroupId()
-                : reqRow.getDefaultGroupId();
+        List<Long> groupIds = safeBody.groupIds() != null ? safeBody.groupIds() : reqRow.groupIds();
+        Long defaultGroupId = safeBody.defaultGroupId() != null ? safeBody.defaultGroupId()
+                : reqRow.defaultGroupId();
         if (groupIds == null) {
             groupIds = List.of();
         }
@@ -424,18 +420,19 @@ public class AccountRequestService {
 
     private AdminUserCreateRequest buildCreateUserRequest(AccountRequestDetailResponse reqRow,
             ApprovalResolved resolved) {
-        AdminUserCreateRequest createReq = new AdminUserCreateRequest();
-        createReq.setUserId(reqRow.getRequestedUserid());
-        createReq.setEmail(reqRow.getEmail());
-        createReq.setAccountStatus(ACCOUNT_STATUS_ACTIVE);
-        createReq.setRoleId(resolved.roleId());
-        createReq.setUsername(reqRow.getUsername());
-        createReq.setDepartmentId(resolved.departmentId());
-        createReq.setPhone(reqRow.getPhone());
-        createReq.setValidFrom(resolved.validFrom());
-        createReq.setValidUntil(resolved.validUntil());
-        createReq.setGroupIds(resolved.groupIds());
-        createReq.setDefaultGroupId(resolved.defaultGroupId());
+        AdminUserCreateRequest createReq = new AdminUserCreateRequest(
+                reqRow.requestedUserid(),
+                null,
+                reqRow.email(),
+                ACCOUNT_STATUS_ACTIVE,
+                resolved.roleId(),
+                reqRow.username(),
+                resolved.departmentId(),
+                reqRow.phone(),
+                resolved.validFrom(),
+                resolved.validUntil(),
+                resolved.groupIds(),
+                resolved.defaultGroupId());
         return createReq;
     }
 
@@ -447,15 +444,15 @@ public class AccountRequestService {
         if (principal == null || principal.userId() == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
-        AccountRequestRejectRequest safeBody = body != null ? body : new AccountRequestRejectRequest();
-        AccountRequestDetailResponse reqRow = accountRequestMapper.selectDetailById(id);
+        AccountRequestRejectRequest safeBody = body != null ? body : new AccountRequestRejectRequest(null);
+        AccountRequestDetailResponse reqRow = AccountRequestDetailResponse.from(accountRequestMapper.selectDetailById(id));
         if (reqRow == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
-        if (!STATUS_PENDING.equals(reqRow.getStatus())) {
+        if (!STATUS_PENDING.equals(reqRow.status())) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "처리할 수 없는 신청 상태입니다.");
         }
-        String reason = CommonUtil.blankToNull(safeBody.getRejectReason());
+        String reason = CommonUtil.blankToNull(safeBody.rejectReason());
         int updated = accountRequestMapper.updateRejected(id, reason, principal.userId());
         if (updated == 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "신청 상태가 변경되어 거절할 수 없습니다.");

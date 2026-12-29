@@ -1,5 +1,10 @@
 package com.sunset.cms.author.system.rbac.service;
 
+import com.sunset.cms.author.system.rbac.dto.response.CmsMenuResponse;
+import com.sunset.cms.author.system.rbac.dto.response.RoleMenuActionResponse;
+import com.sunset.cms.author.system.rbac.dto.response.RoleMenuAccessResponse;
+import com.sunset.cms.author.system.rbac.dto.response.CmsRoleResponse;
+
 import com.sunset.cms.author.system.rbac.dto.request.MenuDescriptionUpdateRequest;
 import com.sunset.cms.author.system.rbac.dto.request.MenuReorderRequest;
 import com.sunset.cms.author.system.rbac.dto.response.RbacMatrixResponse;
@@ -28,12 +33,16 @@ public class RbacMatrixService {
     private final RbacMapper rbacMapper;
     private final RbacPermissionService rbacPermissionService;
 
+    public List<CmsMenuResponse> listMenusForAdmin() {
+        return CmsMenuResponse.fromList(rbacMapper.selectAllMenusForAdmin());
+    }
+
     public RbacMatrixResponse getMatrix() {
         return new RbacMatrixResponse(
-                rbacMapper.selectAllRolesOrdered(),
-                rbacMapper.selectAllMenusForAdmin(),
-                rbacMapper.selectAllRoleMenuAccess(),
-                rbacMapper.selectAllRoleMenuActions());
+                CmsRoleResponse.fromList(rbacMapper.selectAllRolesOrdered()),
+                CmsMenuResponse.fromList(rbacMapper.selectAllMenusForAdmin()),
+                RoleMenuAccessResponse.fromList(rbacMapper.selectAllRoleMenuAccess()),
+                RoleMenuActionResponse.fromList(rbacMapper.selectAllRoleMenuActions()));
     }
 
     /**

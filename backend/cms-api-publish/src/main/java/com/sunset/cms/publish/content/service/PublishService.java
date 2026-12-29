@@ -74,7 +74,7 @@ public class PublishService {
         ContentResponse content = readThrough(
                 key,
                 new TypeReference<>() {},
-                () -> publishMapper.findPublishedBySlug(slug));
+                () -> ContentResponse.from(publishMapper.selectPublishedBySlug(slug)));
         if (content == null) {
             throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND);
         }
@@ -94,7 +94,7 @@ public class PublishService {
                 new TypeReference<>() {},
                 () -> {
                     int offset = normalizedPage * normalizedSize;
-                    List<ContentResponse> items = publishMapper.findAllPublished(offset, normalizedSize);
+                    List<ContentResponse> items = ContentResponse.fromList(publishMapper.selectAllPublished(offset, normalizedSize));
                     long total = publishMapper.countAllPublished();
                     if (items == null || items.isEmpty()) {
                         return SearchResult.of(0L, normalizedPage, normalizedSize, List.of());
@@ -118,7 +118,7 @@ public class PublishService {
                 () -> {
                     int offset = normalizedPage * normalizedSize;
                     List<ContentResponse> items =
-                            publishMapper.findPublishedByPathPrefix(normalized, offset, normalizedSize);
+                            ContentResponse.fromList(publishMapper.selectPublishedByPathPrefix(normalized, offset, normalizedSize));
                     long total = publishMapper.countPublishedByPathPrefix(normalized);
                     if (items == null || items.isEmpty()) {
                         return SearchResult.of(0L, normalizedPage, normalizedSize, List.of());
@@ -133,7 +133,7 @@ public class PublishService {
                 KEY_MODULES_TOP,
                 new TypeReference<>() {},
                 () -> {
-                    List<ModuleMenuRow> rows = publishMapper.findTopLevelModuleMenus();
+                    List<ModuleMenuRow> rows = publishMapper.selectTopLevelModuleMenus();
                     if (rows == null || rows.isEmpty()) {
                         return List.of();
                     }
@@ -158,7 +158,7 @@ public class PublishService {
                 key,
                 new TypeReference<>() {},
                 () -> {
-                    SiteNodeRow node = publishMapper.findSiteNodeByPath(normalized);
+                    SiteNodeRow node = publishMapper.selectSiteNodeByPath(normalized);
                     if (node == null) {
                         return tryResolvePublishedUnderParentPath(normalized);
                     }
@@ -166,7 +166,7 @@ public class PublishService {
                     String bindingType = node.bindingType();
                     ContentResponse content = null;
                     if ("CMS_CONTENT".equals(bindingType) && siteNodeId != null) {
-                        content = publishMapper.findPublishedBySiteNodeId(siteNodeId);
+                        content = ContentResponse.from(publishMapper.selectPublishedBySiteNodeId(siteNodeId));
                     }
                     return new ResolvedPathResponse(
                             node.name(),
@@ -199,11 +199,11 @@ public class PublishService {
         if (slug == null || !ContentSlug.isValidFormat(slug) || ContentSlug.isReservedPath(slug)) {
             return null;
         }
-        SiteNodeRow parent = publishMapper.findSiteNodeByPath(parentPath);
+        SiteNodeRow parent = publishMapper.selectSiteNodeByPath(parentPath);
         if (parent == null) {
             return null;
         }
-        ContentResponse content = publishMapper.findPublishedBySiteNodeIdAndSlug(parent.id(), slug);
+        ContentResponse content = ContentResponse.from(publishMapper.selectPublishedBySiteNodeIdAndSlug(parent.id(), slug));
         if (content == null) {
             return null;
         }

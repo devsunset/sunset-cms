@@ -1,11 +1,21 @@
 package com.sunset.cms.author.system.user.mapper;
 
+import com.sunset.cms.author.system.user.dto.row.AdminUserGroupMembershipRow;
+
+import com.sunset.cms.author.system.user.dto.row.AdminDepartmentOptionRow;
+
+import com.sunset.cms.author.system.user.dto.row.AdminUserRoleOptionRow;
+
+import com.sunset.cms.author.system.user.dto.row.AdminUserDetailRow;
+
+import com.sunset.cms.author.system.user.dto.row.AdminUserListItemRow;
+
 import com.sunset.cms.author.system.user.dto.response.AdminUserDetailResponse;
-import com.sunset.cms.author.system.user.dto.AdminUserGroupMembershipDto;
+import com.sunset.cms.author.system.user.dto.response.AdminUserGroupMembershipResponse;
 import com.sunset.cms.author.system.user.dto.params.AdminUserInsertParams;
 import com.sunset.cms.author.system.user.dto.response.AdminUserListItemResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionResponse;
-import com.sunset.cms.author.system.user.dto.CmsUserEmailRow;
+import com.sunset.cms.author.system.user.dto.row.CmsUserEmailRow;
 import com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionResponse;
 import com.sunset.cms.author.system.user.dto.params.AdminUserUpdateParams;
 import com.sunset.cms.author.system.user.dto.params.CmsUserParams;
@@ -23,15 +33,15 @@ import java.util.List;
 @Mapper
 public interface CmsUserAdminMapper {
 
-    List<AdminUserListItemResponse> selectList(CmsUserParams query);
+    List<AdminUserListItemRow> selectList(CmsUserParams query);
 
     long countByFilter(CmsUserParams query);
 
-    AdminUserDetailResponse selectDetailByUserId(@Param("userId") String userId);
+    AdminUserDetailRow selectDetailByUserId(@Param("userId") String userId);
 
-    List<AdminUserRoleOptionResponse> selectAllRoles();
+    List<AdminUserRoleOptionRow> selectAllRoles();
 
-    List<AdminDepartmentOptionResponse> selectEnabledDepartments();
+    List<AdminDepartmentOptionRow> selectEnabledDepartments();
 
     long countEnabledDepartmentById(@Param("id") long id);
 
@@ -49,7 +59,7 @@ public interface CmsUserAdminMapper {
 
     int updateUserSelective(AdminUserUpdateParams params);
 
-    List<AdminUserGroupMembershipDto> selectGroupMembershipsByUserId(@Param("userId") String userId);
+    List<AdminUserGroupMembershipRow> selectGroupMembershipsByUserId(@Param("userId") String userId);
 
     int deleteUserGroups(@Param("userId") String userId);
 

@@ -1,16 +1,17 @@
 package com.sunset.cms.author.geo.service;
 
 import com.sunset.cms.author.geo.citation.CitationCsvParser;
-import com.sunset.cms.author.geo.dto.request.GeoRequests.CitationQueryRequest;
-import com.sunset.cms.author.geo.dto.request.GeoRequests.CitationRecordRequest;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.CitationDashboardResponse;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.CitationDashboardResponse.DayStat;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.CitationDashboardResponse.EngineStat;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.CitationImportResponse;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.CitationQueryResponse;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.CitationRecordResponse;
-import com.sunset.cms.author.geo.dto.row.GeoRows.CitationQueryRow;
-import com.sunset.cms.author.geo.dto.row.GeoRows.CitationRecordRow;
+import com.sunset.cms.author.geo.dto.request.CitationQueryRequest;
+import com.sunset.cms.author.geo.dto.request.CitationRecordRequest;
+import com.sunset.cms.author.geo.dto.response.CitationDashboardResponse;
+import com.sunset.cms.author.geo.dto.response.CitationDayStatResponse;
+import com.sunset.cms.author.geo.dto.response.CitationEngineStatResponse;
+import com.sunset.cms.author.geo.dto.response.CitationImportErrorResponse;
+import com.sunset.cms.author.geo.dto.response.CitationImportResponse;
+import com.sunset.cms.author.geo.dto.response.CitationQueryResponse;
+import com.sunset.cms.author.geo.dto.response.CitationRecordResponse;
+import com.sunset.cms.author.geo.dto.row.CitationQueryRow;
+import com.sunset.cms.author.geo.dto.row.CitationRecordRow;
 import com.sunset.cms.author.geo.mapper.GeoMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -117,14 +118,14 @@ public class GeoCitationService {
     @Transactional
     public CitationImportResponse importCsv(String csv, String actor) {
         CitationCsvParser.Result parsed = CitationCsvParser.parse(csv);
-        List<CitationImportResponse.ImportError> errors = new ArrayList<>(
+        List<CitationImportErrorResponse> errors = new ArrayList<>(
                 parsed.errors().stream()
-                        .map(e -> new CitationImportResponse.ImportError(e.line(), e.message()))
+                        .map(e -> new CitationImportErrorResponse(e.line(), e.message()))
                         .toList());
         int imported = 0;
         for (CitationCsvParser.Row row : parsed.rows()) {
             if (row.contentId() != null && geoMapper.countContent(row.contentId()) == 0) {
-                errors.add(new CitationImportResponse.ImportError(
+                errors.add(new CitationImportErrorResponse(
                         row.line(), "존재하지 않는 contentId입니다: " + row.contentId()));
                 continue;
             }
@@ -159,10 +160,10 @@ public class GeoCitationService {
             totalChecks += row.checks();
             totalCitations += row.citations();
         }
-        List<EngineStat> byEngine = ENGINE_ORDER.stream()
+        List<CitationEngineStatResponse> byEngine = ENGINE_ORDER.stream()
                 .map(engine -> {
                     long[] v = byEngineMap.getOrDefault(engine, new long[]{0, 0});
-                    return new EngineStat(engine, v[0], v[1], rate(v[1], v[0]));
+                    return new CitationEngineStatResponse(engine, v[0], v[1], rate(v[1], v[0]));
                 })
                 .toList();
 
@@ -170,11 +171,11 @@ public class GeoCitationService {
         for (var row : geoMapper.selectCitationStatsByDay(from)) {
             byDayMap.put(row.date(), new long[]{row.checks(), row.citations()});
         }
-        List<DayStat> byDay = new ArrayList<>();
+        List<CitationDayStatResponse> byDay = new ArrayList<>();
         for (int i = 0; i < safeDays; i++) {
             LocalDate date = startDate.plusDays(i);
             long[] v = byDayMap.getOrDefault(date.toString(), new long[]{0, 0});
-            byDay.add(new DayStat(date.toString(), v[0], v[1], rate(v[1], v[0])));
+            byDay.add(new CitationDayStatResponse(date.toString(), v[0], v[1], rate(v[1], v[0])));
         }
         return new CitationDashboardResponse(
                 totalChecks, totalCitations, rate(totalCitations, totalChecks), byEngine, byDay);

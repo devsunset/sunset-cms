@@ -1,7 +1,8 @@
 package com.sunset.cms.author.geo.service;
 
-import com.sunset.cms.author.geo.dto.response.GeoResponses.Issue;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.PublishReadinessResponse;
+import com.sunset.cms.author.geo.dto.response.GeoIssueResponse;
+import com.sunset.cms.author.geo.dto.response.PublishReadinessResponse;
+import com.sunset.cms.author.geo.dto.row.GeoContentRow;
 import com.sunset.cms.author.geo.mapper.GeoMapper;
 import com.sunset.cms.author.geo.service.GeoMetadataReader.View;
 import com.sunset.cms.common.exception.BusinessException;
@@ -40,9 +41,9 @@ public class GeoPublishReadinessService {
     @Transactional(readOnly = true)
     public PublishReadinessResponse readiness(long contentId) {
         GeoContentSnapshot snapshot = loadSnapshot(contentId);
-        List<Issue> issues = checks(snapshot).stream()
+        List<GeoIssueResponse> issues = checks(snapshot).stream()
                 .filter(c -> "WARN".equals(c.status()))
-                .map(c -> new Issue(c.checkCode(), c.message(), "WARN"))
+                .map(c -> new GeoIssueResponse(c.checkCode(), c.message(), "WARN"))
                 .toList();
         return new PublishReadinessResponse(contentId, true, issues, snapshot.source());
     }
@@ -72,7 +73,7 @@ public class GeoPublishReadinessService {
     }
 
     GeoContentSnapshot loadSnapshot(long contentId) {
-        var row = geoMapper.selectContentSnapshot(contentId);
+        GeoContentRow row = geoMapper.selectContentSnapshot(contentId);
         if (row == null) {
             throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND, "콘텐츠를 찾을 수 없습니다: " + contentId);
         }

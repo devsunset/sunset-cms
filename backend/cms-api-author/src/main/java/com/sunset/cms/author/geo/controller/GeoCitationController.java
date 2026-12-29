@@ -1,11 +1,11 @@
 package com.sunset.cms.author.geo.controller;
 
-import com.sunset.cms.author.geo.dto.request.GeoRequests.CitationQueryRequest;
-import com.sunset.cms.author.geo.dto.request.GeoRequests.CitationRecordRequest;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.CitationDashboardResponse;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.CitationImportResponse;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.CitationQueryResponse;
-import com.sunset.cms.author.geo.dto.response.GeoResponses.CitationRecordResponse;
+import com.sunset.cms.author.geo.dto.request.CitationQueryRequest;
+import com.sunset.cms.author.geo.dto.request.CitationRecordRequest;
+import com.sunset.cms.author.geo.dto.response.CitationDashboardResponse;
+import com.sunset.cms.author.geo.dto.response.CitationImportResponse;
+import com.sunset.cms.author.geo.dto.response.CitationQueryResponse;
+import com.sunset.cms.author.geo.dto.response.CitationRecordResponse;
 import com.sunset.cms.author.geo.service.GeoCitationService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.common.exception.BusinessException;

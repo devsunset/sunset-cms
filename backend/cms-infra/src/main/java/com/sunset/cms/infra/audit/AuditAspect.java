@@ -1,6 +1,7 @@
 package com.sunset.cms.infra.audit;
 
 import com.sunset.cms.common.exception.BusinessException;
+import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -55,7 +56,7 @@ public class AuditAspect {
                 ? controllerName.substring(0, controllerName.length() - "Controller".length()).toUpperCase()
                 : controllerName.toUpperCase();
 
-        var resource = extractResourceIdAndSlug(method, pjp.getArgs());
+        ResourceIdAndSlug resource = extractResourceIdAndSlug(method, pjp.getArgs());
         HttpServletRequest request = currentRequest();
         AuditService.AuditActorSnapshot actorSnapshot = AuditService.captureActorSnapshot();
 
@@ -156,7 +157,7 @@ public class AuditAspect {
 
     private int extractHttpStatus(Throwable ex) {
         if (ex instanceof BusinessException be) {
-            var errorCode = be.getErrorCode();
+            ErrorCode errorCode = be.getErrorCode();
             return errorCode != null ? errorCode.getHttpStatus().value() : HttpStatus.INTERNAL_SERVER_ERROR.value();
         }
         return HttpStatus.INTERNAL_SERVER_ERROR.value();

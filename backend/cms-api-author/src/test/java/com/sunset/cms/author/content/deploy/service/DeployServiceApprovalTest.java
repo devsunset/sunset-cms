@@ -10,7 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.sunset.cms.author.content.approvalline.mapper.ApprovalLineMapper;
+import com.sunset.cms.author.content.approval.mapper.ApprovalLineMapper;
 import com.sunset.cms.author.content.deploy.dto.row.DeployActorApproverRow;
 import com.sunset.cms.author.content.deploy.dto.row.DeployDetailHeaderRow;
 import com.sunset.cms.author.content.deploy.dto.row.DeployStageApproverStatsRow;
@@ -69,11 +69,11 @@ class DeployServiceApprovalTest {
 
     @BeforeEach
     void setUp() {
-        deployService = new DeployService(deployMapper, approvalLineMapper, notificationFacade, geoPublishReadinessService);
+        deployService = new DeployService(deployMapper, approvalLineMapper, notificationFacade, geoPublishReadinessService, new DeployQueueQueryService(deployMapper));
     }
 
     private void stubLockedRequest(String status, int currentStageNo) {
-        when(deployMapper.findStatusForUpdate(REQUEST_ID))
+        when(deployMapper.selectStatusForUpdate(REQUEST_ID))
                 .thenReturn(new DeployStatusRow(REQUEST_ID, status, REQUESTER, currentStageNo));
     }
 
@@ -105,8 +105,8 @@ class DeployServiceApprovalTest {
 
         ArgumentCaptor<NotificationSendRequest> captor = ArgumentCaptor.forClass(NotificationSendRequest.class);
         verify(notificationFacade, times(1)).sendInApp(captor.capture());
-        assertThat(captor.getValue().getType()).isEqualTo("APPROVAL_APPROVED");
-        assertThat(captor.getValue().getReceiverUserIds()).containsExactly(REQUESTER);
+        assertThat(captor.getValue().type()).isEqualTo("APPROVAL_APPROVED");
+        assertThat(captor.getValue().receiverUserIds()).containsExactly(REQUESTER);
     }
 
     @Test
@@ -127,8 +127,8 @@ class DeployServiceApprovalTest {
 
         ArgumentCaptor<NotificationSendRequest> captor = ArgumentCaptor.forClass(NotificationSendRequest.class);
         verify(notificationFacade, times(1)).sendInApp(captor.capture());
-        assertThat(captor.getValue().getType()).isEqualTo("DEPLOY_REQUEST_ACTION_REQUIRED");
-        assertThat(captor.getValue().getReceiverUserIds()).containsExactly("approver2");
+        assertThat(captor.getValue().type()).isEqualTo("DEPLOY_REQUEST_ACTION_REQUIRED");
+        assertThat(captor.getValue().receiverUserIds()).containsExactly("approver2");
     }
 
     @Test
@@ -189,7 +189,7 @@ class DeployServiceApprovalTest {
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_INPUT));
 
-        verify(deployMapper, never()).findStatusForUpdate(anyLong());
+        verify(deployMapper, never()).selectStatusForUpdate(anyLong());
     }
 
     @Test
@@ -222,8 +222,8 @@ class DeployServiceApprovalTest {
 
         ArgumentCaptor<NotificationSendRequest> captor = ArgumentCaptor.forClass(NotificationSendRequest.class);
         verify(notificationFacade, times(1)).sendInApp(captor.capture());
-        assertThat(captor.getValue().getType()).isEqualTo("APPROVAL_REJECTED");
-        assertThat(captor.getValue().getReceiverUserIds()).containsExactly(REQUESTER);
+        assertThat(captor.getValue().type()).isEqualTo("APPROVAL_REJECTED");
+        assertThat(captor.getValue().receiverUserIds()).containsExactly(REQUESTER);
     }
 
     @Test
@@ -257,10 +257,10 @@ class DeployServiceApprovalTest {
         ArgumentCaptor<NotificationSendRequest> captor = ArgumentCaptor.forClass(NotificationSendRequest.class);
         verify(notificationFacade, times(2)).sendInApp(captor.capture());
         assertThat(captor.getAllValues())
-                .extracting(NotificationSendRequest::getType)
+                .extracting(NotificationSendRequest::type)
                 .containsOnly("DEPLOY_REQUEST_CANCELLED");
-        assertThat(captor.getAllValues().get(0).getReceiverUserIds()).containsExactly(REQUESTER);
-        assertThat(captor.getAllValues().get(1).getReceiverUserIds()).containsExactly(APPROVER);
+        assertThat(captor.getAllValues().get(0).receiverUserIds()).containsExactly(REQUESTER);
+        assertThat(captor.getAllValues().get(1).receiverUserIds()).containsExactly(APPROVER);
     }
 
     @Test

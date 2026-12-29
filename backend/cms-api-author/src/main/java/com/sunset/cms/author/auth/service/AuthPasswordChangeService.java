@@ -23,7 +23,7 @@ public class AuthPasswordChangeService {
 
     @Transactional
     public void changePassword(String userId, String currentPassword, String newPassword) {
-        AuthService.UserEntity user = authMapper.findByUserId(userId);
+        AuthService.UserEntity user = authMapper.selectByUserId(userId);
         if (user == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }

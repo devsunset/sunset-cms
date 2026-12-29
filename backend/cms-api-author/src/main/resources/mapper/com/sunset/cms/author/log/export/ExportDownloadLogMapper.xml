@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.log.export.mapper.ExportDownloadLogMapper">
+
+    <resultMap id="exportLogItem" type="com.sunset.cms.author.log.export.dto.row.ExportDownloadLogItemRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long" />
+            <arg column="export_type" javaType="java.lang.String" />
+            <arg column="download_mode" javaType="java.lang.String" />
+            <arg column="reason" javaType="java.lang.String" />
+            <arg column="file_format" javaType="java.lang.String" />
+            <arg column="row_count" javaType="long" />
+            <arg column="threshold_used" javaType="java.lang.Integer" />
+            <arg column="filter_snapshot_json" javaType="java.lang.String" />
+            <arg column="page_index" javaType="java.lang.Integer" />
+            <arg column="page_size" javaType="java.lang.Integer" />
+            <arg column="user_id" javaType="java.lang.String" />
+            <arg column="username" javaType="java.lang.String" />
+            <arg column="role_name" javaType="java.lang.String" />
+            <arg column="export_type_label" javaType="java.lang.String" />
+            <arg column="download_mode_label" javaType="java.lang.String" />
+            <arg column="file_format_label" javaType="java.lang.String" />
+            <arg column="role_display_label" javaType="java.lang.String" />
+            <arg column="client_ip" javaType="java.lang.String" />
+            <arg column="user_agent" javaType="java.lang.String" />
+            <arg column="created_at" javaType="java.time.OffsetDateTime" />
+            <arg column="duration_ms" javaType="java.lang.Long" />
+            <arg column="success" javaType="boolean" />
+            <arg column="error_message" javaType="java.lang.String" />
+        </constructor>
+    </resultMap>
+
+    <insert id="insert">
+        INSERT INTO cms_export_download_log (
+            export_type, download_mode, reason, file_format, row_count, threshold_used,
+            filter_snapshot, page_index, page_size, user_id, username, role_name,
+            client_ip, user_agent, duration_ms, success, error_message
+        ) VALUES (
+            #{exportType}, #{downloadMode}, #{reason}, #{fileFormat}, #{rowCount}, #{thresholdUsed},
+            CAST(#{filterSnapshotJson} AS jsonb), #{pageIndex}, #{pageSize}, #{userId}, #{username}, #{roleName},
+            #{clientIp}, #{userAgent}, #{durationMs}, #{success}, #{errorMessage}
+        )
+    </insert>
+
+    <sql id="filterWhere">
+        <where>
+            <if test="id != null">
+                AND id = #{id}
+            </if>
+            <if test="exportType != null and exportType != ''">
+                AND export_type = #{exportType}
+            </if>
+            <if test="success != null">
+                AND success = #{success}
+            </if>
+            <if test="userId != null">
+                AND user_id = #{userId}
+            </if>
+            <if test="downloadMode != null and downloadMode != ''">
+                AND download_mode = #{downloadMode}
+            </if>
+            <if test="fileFormat != null and fileFormat != ''">
+                AND file_format = #{fileFormat}
+            </if>
+            <if test="rowCountEq != null">
+                AND row_count = #{rowCountEq}
+            </if>
+            <if test="thresholdMin != null">
+                <![CDATA[ AND threshold_used >= #{thresholdMin} ]]>
+            </if>
+            <if test="thresholdMax != null">
+                <![CDATA[ AND threshold_used <= #{thresholdMax} ]]>
+            </if>
+            <if test="reasonContains != null and reasonContains != ''">
+                AND reason ILIKE CONCAT('%', #{reasonContains}, '%')
+            </if>
+            <if test="usernameContains != null and usernameContains != ''">
+                AND username ILIKE CONCAT('%', #{usernameContains}, '%')
+            </if>
+            <if test="roleNameContains != null and roleNameContains != ''">
+                AND role_name ILIKE CONCAT('%', #{roleNameContains}, '%')
+            </if>
+            <if test="filterSnapshotContains != null and filterSnapshotContains != ''">
+                AND filter_snapshot::text ILIKE CONCAT('%', #{filterSnapshotContains}, '%')
+            </if>
+            <if test="createdFrom != null">
+                <![CDATA[ AND created_at >= #{createdFrom} ]]>
+            </if>
+            <if test="createdTo != null">
+                <![CDATA[ AND created_at <= #{createdTo} ]]>
+            </if>
+        </where>
+    </sql>
+
+    <!-- 코드값 → 표시명(추후 공통코드 조인으로 대체 가능). -->
+    <sql id="exportDownloadRoleDisplayLabel">
+        CASE role_name
+            WHEN 'ROLE_SUPER_ADMIN' THEN '최고 관리자'
+            WHEN 'ROLE_EDITOR' THEN '편집자'
+            WHEN 'ROLE_REVIEWER' THEN '검토자'
+            WHEN 'ROLE_AUTHOR' THEN '작성자'
+            WHEN 'ROLE_VIEWER' THEN '열람자'
+            ELSE COALESCE(role_name, '')
+        END
+    </sql>
+
+    <select id="selectList" resultMap="exportLogItem">
+        SELECT id, export_type, download_mode, reason, file_format, row_count, threshold_used,
+               filter_snapshot::text AS filter_snapshot_json, page_index, page_size, user_id, username, role_name,
+               CASE export_type
+                   WHEN 'AUDIT_LOG' THEN '감사 로그'
+                   WHEN 'USER_ADMIN' THEN '사용자 관리'
+                   WHEN 'INBOX' THEN '인박스'
+                   WHEN 'DOWNLOAD_EXPORT_LOG' THEN '다운로드 이력'
+                   WHEN 'NOTIFICATION_TEMPLATE' THEN '알림 템플릿'
+                   WHEN 'ACCOUNT_REQUEST' THEN '계정 신청'
+                   ELSE COALESCE(export_type, '')
+               END AS export_type_label,
+               CASE download_mode
+                   WHEN 'PAGE' THEN '현재 페이지'
+                   WHEN 'FILTERED_ALL' THEN '필터 전체'
+                   ELSE COALESCE(download_mode, '')
+               END AS download_mode_label,
+               CASE file_format
+                   WHEN 'XLSX' THEN 'XLSX'
+                   WHEN 'CSV' THEN 'CSV'
+                   ELSE COALESCE(file_format, '')
+               END AS file_format_label,
+               (<include refid="exportDownloadRoleDisplayLabel"/>) AS role_display_label,
+               client_ip, user_agent, created_at, duration_ms, success, error_message
+        FROM cms_export_download_log
+        <include refid="filterWhere"/>
+        ORDER BY
+        <choose>
+            <when test="sortBy == 'id'">id</when>
+            <when test="sortBy == 'exportType'">export_type</when>
+            <when test="sortBy == 'downloadMode'">download_mode</when>
+            <when test="sortBy == 'fileFormat'">file_format</when>
+            <when test="sortBy == 'rowCount'">row_count</when>
+            <when test="sortBy == 'thresholdUsed'">threshold_used</when>
+            <when test="sortBy == 'username'">username</when>
+            <when test="sortBy == 'roleName'">role_name</when>
+            <when test="sortBy == 'success'">success</when>
+            <when test="sortBy == 'durationMs'">duration_ms</when>
+            <when test="sortBy == 'createdAt'">created_at</when>
+            <otherwise>created_at</otherwise>
+        </choose>
+        <choose>
+            <when test="sortDir == 'asc' or sortDir == 'ASC'">ASC</when>
+            <otherwise>DESC</otherwise>
+        </choose>,
+        id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countByFilter" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_export_download_log
+        <include refid="filterWhere"/>
+    </select>
+
+</mapper>

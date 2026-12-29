@@ -32,7 +32,7 @@ public class SeoGeoConfigService {
     @Transactional(readOnly = true)
     public SeoGeoConfigResponse get(String rawSiteKey) {
         String siteKey = normalizeSiteKey(rawSiteKey);
-        SeoGeoConfigResponse found = seoGeoConfigMapper.findBySiteKey(siteKey);
+        SeoGeoConfigResponse found = SeoGeoConfigResponse.from(seoGeoConfigMapper.selectBySiteKey(siteKey));
         if (found != null) {
             return found;
         }
@@ -43,7 +43,7 @@ public class SeoGeoConfigService {
     public SeoGeoConfigResponse update(
             SeoGeoConfigUpdateRequest request, UserPrincipal principal) {
         String siteKey = normalizeSiteKey(request.siteKey());
-        SeoGeoConfigResponse before = seoGeoConfigMapper.findBySiteKey(siteKey);
+        SeoGeoConfigResponse before = SeoGeoConfigResponse.from(seoGeoConfigMapper.selectBySiteKey(siteKey));
         if (request.expectedVersion() != null && before != null
                 && !request.expectedVersion().equals(before.version())) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "SEO/GEO 설정 버전이 일치하지 않습니다.");
@@ -52,7 +52,7 @@ public class SeoGeoConfigService {
         String updatedBy = principal != null ? principal.userId() : null;
         seoGeoConfigMapper.upsert(siteKey, request.configJson(), updatedBy);
         seoArtifactRefreshEventMapper.insertRefreshEvent(siteKey, REFRESH_REASON_CONFIG_UPDATED, updatedBy);
-        SeoGeoConfigResponse after = seoGeoConfigMapper.findBySiteKey(siteKey);
+        SeoGeoConfigResponse after = SeoGeoConfigResponse.from(seoGeoConfigMapper.selectBySiteKey(siteKey));
         if (after == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "SEO/GEO 설정 저장에 실패했습니다.");
         }

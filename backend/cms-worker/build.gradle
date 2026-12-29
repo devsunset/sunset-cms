@@ -29,19 +29,13 @@ dependencyManagement {
 }
 
 dependencies {
+    // 공통 코드(예외·유틸·메일·캐시 설정·JsonbTypeHandler)는 cms-common 단일 원본을 쓴다.
+    // worker는 별도 실행 데몬으로 유지한다(통합 금지).
+    implementation project(':cms-common')
     implementation 'org.springframework.boot:spring-boot-starter'
-    // HTTP: Actuator/헬스 등 운영 점검용. 노출 범위는 인프라(방화벽·내부망)와 맞출 것 — DEV_GUIDE_BACKEND.md cms-worker 절 참고.
-    implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-jdbc'
-    implementation 'org.springframework.boot:spring-boot-starter-cache'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'io.micrometer:micrometer-registry-prometheus'
-
-    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter'
-
-    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
-    // Spring Data Redis 4 캐시 값 직렬화는 Jackson 3(tools.jackson)를 쓴다. 버전은 Boot BOM 관리.
-    implementation 'tools.jackson.core:jackson-databind'
 
     implementation 'co.elastic.clients:elasticsearch-java'
     implementation 'co.elastic.clients:elasticsearch-rest5-client'
@@ -49,9 +43,6 @@ dependencies {
     implementation 'com.fasterxml.jackson.core:jackson-databind'
     implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
 
-
-    // SMTP — 미설정 시 OutboundEmailPort 는 로그 스텁만 사용 (결재·알림 메일 연계용)
-    implementation 'org.springframework.boot:spring-boot-starter-mail'
 
     implementation 'org.springframework.boot:spring-boot-starter-quartz'
 

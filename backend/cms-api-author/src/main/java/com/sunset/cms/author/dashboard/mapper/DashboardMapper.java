@@ -1,6 +1,10 @@
 package com.sunset.cms.author.dashboard.mapper;
 
-import com.sunset.cms.author.assets.dto.response.AssetFacetItemResponse;
+import com.sunset.cms.author.asset.dto.row.AssetFacetItemRow;
+
+import com.sunset.cms.author.dashboard.dto.row.DashboardDailyCountRow;
+
+import com.sunset.cms.author.asset.dto.response.AssetFacetItemResponse;
 import com.sunset.cms.author.dashboard.dto.response.DashboardDailyCountResponse;
 import com.sunset.cms.author.content.deploy.dto.row.DeployStatusCountRow;
 import java.time.LocalDate;
@@ -17,16 +21,16 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface DashboardMapper {
 
-    List<DashboardDailyCountResponse> listContentCreatedDailyCounts(
+    List<DashboardDailyCountRow> selectContentCreatedDailyCounts(
             @Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    List<DashboardDailyCountResponse> listAssetRegisteredDailyCounts(
+    List<DashboardDailyCountRow> selectAssetRegisteredDailyCounts(
             @Param("superAdmin") boolean superAdmin,
             @Param("assetGroupCode") String assetGroupCode,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
     
-    List<DashboardDailyCountResponse> listContentViewedDailyCounts(
+    List<DashboardDailyCountRow> selectContentViewedDailyCounts(
             @Param("from") LocalDate from, @Param("to") LocalDate to);
     
     long countDashboardContentTemplatesAll();
@@ -68,18 +72,18 @@ public interface DashboardMapper {
 
     long countDashboardAssets(@Param("superAdmin") boolean superAdmin, @Param("assetGroupCode") String assetGroupCode);
 
-    List<AssetFacetItemResponse> selectDashboardFacetApproval(
+    List<AssetFacetItemRow> selectDashboardFacetApproval(
             @Param("superAdmin") boolean superAdmin, @Param("assetGroupCode") String assetGroupCode);
 
-    List<AssetFacetItemResponse> selectDashboardFacetFileType(
+    List<AssetFacetItemRow> selectDashboardFacetFileType(
             @Param("superAdmin") boolean superAdmin, @Param("assetGroupCode") String assetGroupCode);
 
-    List<AssetFacetItemResponse> selectDashboardFacetMimeTopN(
+    List<AssetFacetItemRow> selectDashboardFacetMimeTopN(
             @Param("superAdmin") boolean superAdmin,
             @Param("assetGroupCode") String assetGroupCode,
             @Param("limit") int limit);
     
-    List<AssetFacetItemResponse> selectDashboardFacetFileExtensionTopN(
+    List<AssetFacetItemRow> selectDashboardFacetFileExtensionTopN(
             @Param("superAdmin") boolean superAdmin,
             @Param("assetGroupCode") String assetGroupCode,
             @Param("limit") int limit);

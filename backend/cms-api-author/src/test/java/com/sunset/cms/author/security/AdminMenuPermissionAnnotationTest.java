@@ -2,25 +2,26 @@ package com.sunset.cms.author.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.sunset.cms.author.assets.category.controller.AssetCategoryController;
-import com.sunset.cms.author.assets.controller.AssetController;
+import com.sunset.cms.author.asset.category.controller.AssetCategoryController;
+import com.sunset.cms.author.asset.controller.AssetController;
+import com.sunset.cms.author.asset.controller.AssetMetadataSchemaController;
 import com.sunset.cms.author.content.deploy.controller.DeployController;
-import com.sunset.cms.author.content.types.controller.ContentTypesController;
-import com.sunset.cms.author.logs.export.controller.NotificationTemplateExportController;
-import com.sunset.cms.author.site.authors.controller.AuthorController;
-import com.sunset.cms.author.site.banners.controller.BannerController;
+import com.sunset.cms.author.content.type.controller.ContentTypesController;
+import com.sunset.cms.author.log.export.controller.NotificationTemplateExportController;
+import com.sunset.cms.author.site.author.controller.AuthorController;
+import com.sunset.cms.author.site.banner.controller.BannerController;
 import com.sunset.cms.author.site.cache.controller.PublishCacheAdminController;
-import com.sunset.cms.author.site.popups.controller.PopupController;
-import com.sunset.cms.author.site.posts.controller.PostController;
+import com.sunset.cms.author.site.popup.controller.PopupController;
+import com.sunset.cms.author.site.post.controller.PostController;
 import com.sunset.cms.author.site.search.controller.SearchAdminController;
-import com.sunset.cms.author.site.tags.controller.TagController;
-import com.sunset.cms.author.stats.assets.controller.AssetStatsController;
-import com.sunset.cms.author.stats.content.controller.ContentHitStatsController;
-import com.sunset.cms.author.stats.content.controller.ContentStatsController;
-import com.sunset.cms.author.stats.contentusage.controller.ContentUsageStatsController;
+import com.sunset.cms.author.site.tag.controller.TagController;
+import com.sunset.cms.author.stat.asset.controller.AssetStatsController;
+import com.sunset.cms.author.stat.content.controller.ContentHitStatsController;
+import com.sunset.cms.author.stat.content.controller.ContentStatsController;
+import com.sunset.cms.author.stat.contentusage.controller.ContentUsageStatsController;
 import com.sunset.cms.author.system.code.controller.CommonCodeController;
 import com.sunset.cms.author.system.rbac.controller.RbacAdminController;
-import com.sunset.cms.author.system.templates.controller.NotificationTemplateAdminController;
+import com.sunset.cms.author.system.template.controller.NotificationTemplateAdminController;
 import com.sunset.cms.author.system.user.controller.AdminUserController;
 import java.lang.reflect.Method;
 import java.util.Arrays;
@@ -62,7 +63,7 @@ class AdminMenuPermissionAnnotationTest {
     void contentTemplateEndpointsUseContentTemplateCodeIncludingReads() {
         Map<String, String> perms = permissionsOf(ContentTypesController.class);
         assertThat(perms).containsEntry("list", "@perm.has('CONTENT_TEMPLATE','READ') or @perm.has('CONTENT','READ')");
-        assertThat(perms).containsEntry("findById", "@perm.has('CONTENT_TEMPLATE','READ') or @perm.has('CONTENT','READ')");
+        assertThat(perms).containsEntry("getById", "@perm.has('CONTENT_TEMPLATE','READ') or @perm.has('CONTENT','READ')");
         assertThat(perms).containsEntry("create", "@perm.has('CONTENT_TEMPLATE','CREATE')");
         assertThat(perms).containsEntry("update", "@perm.has('CONTENT_TEMPLATE','UPDATE')");
         assertThat(perms).containsEntry("deleteDraft", "@perm.has('CONTENT_TEMPLATE','DELETE')");
@@ -79,11 +80,11 @@ class AdminMenuPermissionAnnotationTest {
         assertThat(perms).containsEntry("getGroupByKey", consumerRead);
         assertThat(perms).containsEntry("listChildren", consumerRead);
         assertThat(perms).containsEntry("createGroup", "@perm.has('COMMON_CODE','CREATE')");
-        assertThat(perms).containsEntry("patchGroup", "@perm.has('COMMON_CODE','UPDATE')");
+        assertThat(perms).containsEntry("updateGroup", "@perm.has('COMMON_CODE','UPDATE')");
         assertThat(perms).containsEntry("reorderGroups", "@perm.has('COMMON_CODE','UPDATE')");
         assertThat(perms).containsEntry("getItem", "@perm.has('COMMON_CODE','READ')");
         assertThat(perms).containsEntry("createItem", "@perm.has('COMMON_CODE','CREATE')");
-        assertThat(perms).containsEntry("patchItem", "@perm.has('COMMON_CODE','UPDATE')");
+        assertThat(perms).containsEntry("updateItem", "@perm.has('COMMON_CODE','UPDATE')");
         assertThat(perms).containsEntry("reorderItems", "@perm.has('COMMON_CODE','UPDATE')");
         assertThat(perms).containsEntry("tree", "@perm.has('COMMON_CODE','READ')");
         assertThat(perms.values()).allMatch(v -> v.contains("'COMMON_CODE'"));
@@ -162,7 +163,7 @@ class AdminMenuPermissionAnnotationTest {
     void assetMetadataSchemaEndpointsUseAssetCategoryCode() {
         // 전용 메뉴가 없는 코드는 매트릭스 동기화에서 사라지므로, 자산 분류 메뉴
         // 코드(ASSET_CATEGORY)로 통일해 위임이 유지되게 한다.
-        Map<String, String> perms = permissionsOf(AssetController.class);
+        Map<String, String> perms = permissionsOf(AssetMetadataSchemaController.class);
         assertThat(perms).containsEntry("listMetadataSchemas", "@perm.has('ASSET_CATEGORY','READ')");
         assertThat(perms).containsEntry("getMetadataSchema", "@perm.has('ASSET_CATEGORY','READ')");
         assertThat(perms).containsEntry("createMetadataSchema", "@perm.has('ASSET_CATEGORY','CREATE')");

@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# 코드 가이드(docs/dev/code-guide.md) 기계 검사. 위반 시 종료 코드 1.
+set -u
+cd "$(dirname "$0")/.."
+fail=0
+report() { echo "[code-guide] $1"; fail=1; }
+
+# 500줄 초과 허용 목록 (분해가 끝나면 여기서 지운다)
+ALLOW_LARGE="
+backend/cms-api-author/src/main/java/com/sunset/cms/author/asset/service/AssetService.java
+backend/cms-api-author/src/main/java/com/sunset/cms/author/content/deploy/service/DeployService.java
+backend/cms-api-author/src/main/java/com/sunset/cms/author/content/content/service/ContentService.java
+"
+
+JAVA_MAIN=$(find backend -path '*/src/main/java/*' -name '*.java' | sort)
+
+# 1. 컨트롤러의 매퍼 직접 주입
+hits=$(grep -HnE 'private final [A-Za-z]+Mapper ' $(echo "$JAVA_MAIN" | grep 'Controller\.java$') | grep -v ObjectMapper || true)
+[ -n "$hits" ] && { echo "$hits"; report "컨트롤러가 매퍼를 직접 주입합니다"; }
+
+# 2. Row 타입의 API 응답 노출
+hits=$(grep -HnE 'ApiResponse<[^>]*\b[A-Za-z]+Row\b' $JAVA_MAIN || true)
+[ -n "$hits" ] && { echo "$hits"; report "Row가 API 응답에 직접 노출됩니다"; }
+hits=$(grep -HnE '^\s+List<[A-Za-z]+Row> [a-z]+[,)]' backend/cms-api-author/src/main/java/com/sunset/cms/author/system/rbac/dto/response/*.java backend/cms-api-author/src/main/java/com/sunset/cms/author/system/group/dto/response/*.java 2>/dev/null || true)
+[ -n "$hits" ] && { echo "$hits"; report "Response 내부에 Row가 중첩 노출됩니다"; }
+
+# 3. 매퍼의 Response 반환
+hits=$(grep -HnE '^\s+(List<[A-Za-z]+Response>|[A-Za-z]+Response) [a-z][A-Za-z]*\(' $(echo "$JAVA_MAIN" | grep '/mapper/') || true)
+[ -n "$hits" ] && { echo "$hits"; report "매퍼가 Response를 직접 반환합니다"; }
+
+# 4. 서비스·컨트롤러의 Map 반환 (예외: 검증 오류 핸들러, 검색 문서 빌더)
+hits=$(grep -HnE 'public (Map<String, (Object|String)>|SearchResult<Map)' $JAVA_MAIN \
+  | grep -vE 'GlobalExceptionHandler|AuditPreControllerExceptionAdvice|ElasticsearchIndexService|ContentElasticsearchIndexService|JsonbTypeHandler|ContentSlugCacheSupport' || true)
+[ -n "$hits" ] && { echo "$hits"; report "서비스·컨트롤러가 Map을 반환합니다"; }
+hits=$(grep -HnE 'ApiResponse<(Map|SearchResult<Map)' $JAVA_MAIN \
+  | grep -vE 'GlobalExceptionHandler|AuditPreControllerExceptionAdvice' || true)
+[ -n "$hits" ] && { echo "$hits"; report "API 응답이 Map입니다"; }
+
+# 5. var 선언
+hits=$(grep -HnE '^\s+var [a-z]' $JAVA_MAIN || true)
+[ -n "$hits" ] && { echo "$hits"; report "var 선언이 있습니다"; }
+
+# 6. dto/query, dto/entity 패키지와 Query/Entity/VO/Dto 접미사
+hits=$(find backend -path '*/src/main/java/*' \( -path '*/dto/query/*' -o -path '*/dto/entity/*' \) -name '*.java')
+[ -n "$hits" ] && { echo "$hits"; report "dto/query 또는 dto/entity 패키지가 있습니다"; }
+hits=$(find backend -path '*/src/main/java/*' \( -name '*Query.java' -o -name '*Entity.java' -o -name '*VO.java' -o -name '*Dto.java' -o -name '*Rows.java' -o -name '*Requests.java' -o -name '*Responses.java' \))
+[ -n "$hits" ] && { echo "$hits"; report "금지 접미사 클래스가 있습니다"; }
+
+# 7. 파일당 공개 타입 2개 이상
+for f in $JAVA_MAIN; do
+  n=$(grep -cE '^public (final )?(class|record|interface|enum) ' "$f")
+  [ "$n" -gt 1 ] && report "공개 타입이 2개 이상입니다: $f"
+done
+
+# 8. 플레이스홀더 도메인 링크 (테스트 픽스처·QA 스크립트·Helm/설치 문서 예시 제외)
+hits=$(git grep -n 'sunset\.com' -- ':!docs' ':!scripts/check-code-guide.sh' 2>/dev/null || true)
+[ -n "$hits" ] && { echo "$hits"; report "sunset.com 플레이스홀더 링크가 있습니다"; }
+hits=$(git grep -n 'example\.com' -- frontend backend ':!*/src/test/*' ':!*.test.ts' ':!*.test.tsx' ':!frontend/tests/*' 2>/dev/null || true)
+[ -n "$hits" ] && { echo "$hits"; report "화면·기본값에 example.com 플레이스홀더가 있습니다"; }
+
+# 9. 500줄 초과 자바 파일 (허용 목록 제외)
+for f in $JAVA_MAIN; do
+  lines=$(wc -l < "$f")
+  if [ "$lines" -gt 500 ]; then
+    case "$ALLOW_LARGE" in
+      *"$f"*) ;;
+      *) report "500줄 초과 파일입니다($lines줄): $f" ;;
+    esac
+  fi
+done
+
+if [ "$fail" -ne 0 ]; then
+  echo "[code-guide] 위반이 있습니다. docs/dev/code-guide.md를 확인하세요."
+  exit 1
+fi
+echo "[code-guide] OK"

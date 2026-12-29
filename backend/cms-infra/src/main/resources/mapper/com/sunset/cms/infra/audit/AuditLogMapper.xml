@@ -226,7 +226,7 @@
         <include refid="filterWhere"/>
     </select>
 
-    <select id="findById" resultMap="auditLogResult">
+    <select id="selectById" resultMap="auditLogResult">
         SELECT al.id, al.user_id, al.username, al.role, al.action_type, al.resource_type, al.resource_id, al.resource_slug,
                al.request_uri, al.http_method, al.client_ip, al.user_agent, al.success, al.response_status,
                al.error_code, al.error_message, al.stack_trace, al.trace_id, al.elapsed_ms, al.created_at, al.updated_at,

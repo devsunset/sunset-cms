@@ -1,14 +1,14 @@
 package com.sunset.cms.author.dashboard.service;
 
-import com.sunset.cms.author.assets.dto.response.AssetFacetItemResponse;
-import com.sunset.cms.author.assets.dto.response.AssetUploadedDateRangeBucketResponse;
+import com.sunset.cms.author.asset.dto.response.AssetFacetItemResponse;
+import com.sunset.cms.author.asset.dto.response.AssetUploadedDateRangeBucketResponse;
 import com.sunset.cms.author.dashboard.dto.response.DashboardAssetOverviewResponse;
 import com.sunset.cms.author.dashboard.dto.response.DashboardAssetFacetsResponse;
 import com.sunset.cms.author.dashboard.dto.response.DashboardContentOverviewResponse;
 import com.sunset.cms.author.dashboard.dto.response.DashboardContentTaxonomyOverviewResponse;
 import com.sunset.cms.author.dashboard.dto.response.DashboardContentTemplateOverviewResponse;
 import com.sunset.cms.author.dashboard.dto.response.DashboardDailyCountResponse;
-import com.sunset.cms.author.dashboard.dto.response.DashboardLabelCountRow;
+import com.sunset.cms.author.dashboard.dto.response.DashboardLabelCountResponse;
 import com.sunset.cms.author.dashboard.dto.response.DashboardOverviewResponse;
 import com.sunset.cms.author.dashboard.dto.response.DashboardUserBreakdownResponse;
 import com.sunset.cms.author.dashboard.mapper.DashboardMapper;
@@ -94,10 +94,10 @@ public class DashboardService {
         AssetScope scope = resolveAssetScope(principal);
         List<AssetFacetItemResponse> approval =
                 Objects.requireNonNullElse(
-                        dashboardMapper.selectDashboardFacetApproval(scope.superAdmin(), scope.assetGroupCode()), List.of());
+                        AssetFacetItemResponse.fromList(dashboardMapper.selectDashboardFacetApproval(scope.superAdmin(), scope.assetGroupCode())), List.of());
         List<AssetFacetItemResponse> fileTypes =
                 Objects.requireNonNullElse(
-                        dashboardMapper.selectDashboardFacetFileType(scope.superAdmin(), scope.assetGroupCode()), List.of());
+                        AssetFacetItemResponse.fromList(dashboardMapper.selectDashboardFacetFileType(scope.superAdmin(), scope.assetGroupCode())), List.of());
         List<AssetFacetItemResponse> mimeTop = buildMimeTopNWithOther(scope.superAdmin(), scope.assetGroupCode());
         List<AssetFacetItemResponse> extensionTop = buildFileExtensionTopNWithOther(scope.superAdmin(), scope.assetGroupCode());
         List<AssetUploadedDateRangeBucketResponse> buckets = buildUploadedDateBuckets(scope.superAdmin(), scope.assetGroupCode());
@@ -109,7 +109,7 @@ public class DashboardService {
     private List<AssetFacetItemResponse> buildMimeTopNWithOther(boolean superAdmin, String assetGroupCode) {
         List<AssetFacetItemResponse> top =
                 Objects.requireNonNullElse(
-                        dashboardMapper.selectDashboardFacetMimeTopN(superAdmin, assetGroupCode, 5), List.of());
+                        AssetFacetItemResponse.fromList(dashboardMapper.selectDashboardFacetMimeTopN(superAdmin, assetGroupCode, 5)), List.of());
         long total = dashboardMapper.countDashboardAssets(superAdmin, assetGroupCode);
         long topSum = top.stream().mapToLong(r -> r.count() == null ? 0L : r.count()).sum();
         long other = Math.max(0, total - topSum);
@@ -148,7 +148,7 @@ public class DashboardService {
     private List<AssetFacetItemResponse> buildFileExtensionTopNWithOther(boolean superAdmin, String assetGroupCode) {
         List<AssetFacetItemResponse> top =
                 Objects.requireNonNullElse(
-                        dashboardMapper.selectDashboardFacetFileExtensionTopN(superAdmin, assetGroupCode, 6), List.of());
+                        AssetFacetItemResponse.fromList(dashboardMapper.selectDashboardFacetFileExtensionTopN(superAdmin, assetGroupCode, 6)), List.of());
         long total = dashboardMapper.countDashboardAssets(superAdmin, assetGroupCode);
         long topSum = top.stream().mapToLong(r -> r.count() == null ? 0L : r.count()).sum();
         long other = Math.max(0, total - topSum);
@@ -184,15 +184,15 @@ public class DashboardService {
 
     private DashboardUserBreakdownResponse usersBreakdown() {
         long totalUsers = dashboardMapper.countDashboardUsersAll();
-        List<DashboardLabelCountRow> byStatus = new ArrayList<>();
+        List<DashboardLabelCountResponse> byStatus = new ArrayList<>();
         for (String status : DASHBOARD_ACCOUNT_STATUSES) {
             long n = dashboardMapper.countDashboardUsersByAccountStatus(status);
-            byStatus.add(new DashboardLabelCountRow(status, ACCOUNT_STATUS_LABELS.getOrDefault(status, status), n));
+            byStatus.add(new DashboardLabelCountResponse(status, ACCOUNT_STATUS_LABELS.getOrDefault(status, status), n));
         }
-        List<DashboardLabelCountRow> byRole = new ArrayList<>();
+        List<DashboardLabelCountResponse> byRole = new ArrayList<>();
         for (String roleId : DASHBOARD_ROLE_IDS) {
             long n = dashboardMapper.countDashboardUsersByRoleId(roleId);
-            byRole.add(new DashboardLabelCountRow(roleId, ROLE_ID_LABELS.getOrDefault(roleId, roleId), n));
+            byRole.add(new DashboardLabelCountResponse(roleId, ROLE_ID_LABELS.getOrDefault(roleId, roleId), n));
         }
         return new DashboardUserBreakdownResponse(totalUsers, byStatus, byRole);
     }
@@ -241,7 +241,7 @@ public class DashboardService {
         if (from.isAfter(cappedTo)) {
             return List.of();
         }
-        List<DashboardDailyCountResponse> rows = dashboardMapper.listContentCreatedDailyCounts(from, cappedTo);
+        List<DashboardDailyCountResponse> rows = DashboardDailyCountResponse.fromList(dashboardMapper.selectContentCreatedDailyCounts(from, cappedTo));
         return fillMissingDaysWithZero(from, cappedTo, rows);
     }
 
@@ -254,7 +254,7 @@ public class DashboardService {
         }
         AssetScope scope = resolveAssetScope(principal);
         List<DashboardDailyCountResponse> rows =
-                dashboardMapper.listAssetRegisteredDailyCounts(scope.superAdmin(), scope.assetGroupCode(), from, cappedTo);
+                DashboardDailyCountResponse.fromList(dashboardMapper.selectAssetRegisteredDailyCounts(scope.superAdmin(), scope.assetGroupCode(), from, cappedTo));
         return fillMissingDaysWithZero(from, cappedTo, rows);
     }
 
@@ -264,7 +264,7 @@ public class DashboardService {
         if (from.isAfter(cappedTo)) {
             return List.of();
         }
-        List<DashboardDailyCountResponse> rows = dashboardMapper.listContentViewedDailyCounts(from, cappedTo);
+        List<DashboardDailyCountResponse> rows = DashboardDailyCountResponse.fromList(dashboardMapper.selectContentViewedDailyCounts(from, cappedTo));
         return fillMissingDaysWithZero(from, cappedTo, rows);
     }
 

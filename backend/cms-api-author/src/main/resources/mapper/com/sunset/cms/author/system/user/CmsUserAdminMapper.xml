@@ -3,22 +3,24 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sunset.cms.author.system.user.mapper.CmsUserAdminMapper">
 
-    <resultMap id="adminUserResult" type="com.sunset.cms.author.system.user.dto.response.AdminUserListItemResponse">
-        <id property="userId" column="userid"/>
-        <result property="email" column="email"/>
-        <result property="accountStatus" column="account_status"/>
-        <result property="roleName" column="role_name"/>
-        <result property="username" column="username"/>
-        <result property="departmentId" column="department_id"/>
-        <result property="departmentCode" column="department_code"/>
-        <result property="departmentName" column="department_name"/>
-        <result property="phone" column="phone"/>
-        <result property="lastLoginAt" column="last_login_at"/>
-        <result property="validFrom" column="valid_from"/>
-        <result property="validUntil" column="valid_until"/>
-        <result property="createdAt" column="created_at"/>
-        <result property="updatedAt" column="updated_at"/>
-        <result property="listNo" column="list_no"/>
+    <resultMap id="adminUserResult" type="com.sunset.cms.author.system.user.dto.row.AdminUserListItemRow">
+        <constructor>
+            <arg column="userid" javaType="java.lang.String" />
+            <arg column="email" javaType="java.lang.String" />
+            <arg column="account_status" javaType="java.lang.String" />
+            <arg column="role_name" javaType="java.lang.String" />
+            <arg column="username" javaType="java.lang.String" />
+            <arg column="department_id" javaType="java.lang.Long" />
+            <arg column="department_code" javaType="java.lang.String" />
+            <arg column="department_name" javaType="java.lang.String" />
+            <arg column="phone" javaType="java.lang.String" />
+            <arg column="last_login_at" javaType="java.time.OffsetDateTime" />
+            <arg column="valid_from" javaType="java.time.OffsetDateTime" />
+            <arg column="valid_until" javaType="java.time.OffsetDateTime" />
+            <arg column="created_at" javaType="java.time.OffsetDateTime" />
+            <arg column="updated_at" javaType="java.time.OffsetDateTime" />
+            <arg column="list_no" javaType="java.lang.Long" />
+        </constructor>
     </resultMap>
 
     <sql id="userFrom">
@@ -133,25 +135,28 @@
         <include refid="filterWhere"/>
     </select>
 
-    <resultMap id="adminUserDetailResult" type="com.sunset.cms.author.system.user.dto.response.AdminUserDetailResponse">
-        <id property="userId" column="userid"/>
-        <result property="email" column="email"/>
-        <result property="accountStatus" column="account_status"/>
-        <result property="roleId" column="role_id"/>
-        <result property="roleName" column="role_name"/>
-        <result property="username" column="username"/>
-        <result property="departmentId" column="department_id"/>
-        <result property="departmentCode" column="department_code"/>
-        <result property="departmentName" column="department_name"/>
-        <result property="phone" column="phone"/>
-        <result property="lastLoginAt" column="last_login_at"/>
-        <result property="validFrom" column="valid_from"/>
-        <result property="validUntil" column="valid_until"/>
-        <result property="createdAt" column="created_at"/>
-        <result property="updatedAt" column="updated_at"/>
+    <resultMap id="adminUserDetailResult" type="com.sunset.cms.author.system.user.dto.row.AdminUserDetailRow">
+        <constructor>
+            <arg column="userid" javaType="java.lang.String" />
+            <arg column="email" javaType="java.lang.String" />
+            <arg column="account_status" javaType="java.lang.String" />
+            <arg column="role_id" javaType="java.lang.String" />
+            <arg column="role_name" javaType="java.lang.String" />
+            <arg column="username" javaType="java.lang.String" />
+            <arg column="department_id" javaType="java.lang.Long" />
+            <arg column="department_code" javaType="java.lang.String" />
+            <arg column="department_name" javaType="java.lang.String" />
+            <arg column="phone" javaType="java.lang.String" />
+            <arg column="last_login_at" javaType="java.time.OffsetDateTime" />
+            <arg column="valid_from" javaType="java.time.OffsetDateTime" />
+            <arg column="valid_until" javaType="java.time.OffsetDateTime" />
+            <arg column="created_at" javaType="java.time.OffsetDateTime" />
+            <arg column="updated_at" javaType="java.time.OffsetDateTime" />
+            <arg column="groups" javaType="List<AdminUserGroupMembershipResponse>"/>
+        </constructor>
     </resultMap>
 
-    <resultMap id="adminUserGroupMembershipResult" type="com.sunset.cms.author.system.user.dto.AdminUserGroupMembershipDto">
+    <resultMap id="adminUserGroupMembershipResult" type="com.sunset.cms.author.system.user.dto.row.AdminUserGroupMembershipRow">
         <constructor>
             <arg column="group_id" javaType="java.lang.Long"/>
             <arg column="group_code" javaType="java.lang.String"/>
@@ -164,16 +169,17 @@
         SELECT u.userid, u.email, u.account_status,
                r.role_id AS role_id, r.label AS role_name,
                u.username, u.department_id, d.dept_code AS department_code, d.dept_name AS department_name, u.phone,
-               u.last_login_at, u.valid_from, u.valid_until, u.created_at, u.updated_at
+               u.last_login_at, u.valid_from, u.valid_until, u.created_at, u.updated_at,
+               NULL AS groups
         <include refid="userFrom"/>
         WHERE u.userid = #{userId}
     </select>
 
-    <select id="selectAllRoles" resultType="com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionResponse">
+    <select id="selectAllRoles" resultType="com.sunset.cms.author.system.user.dto.row.AdminUserRoleOptionRow">
         SELECT role_id AS id, role_id AS name, label FROM cms_role ORDER BY role_id ASC
     </select>
 
-    <select id="selectEnabledDepartments" resultType="com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionResponse">
+    <select id="selectEnabledDepartments" resultType="com.sunset.cms.author.system.user.dto.row.AdminDepartmentOptionRow">
         SELECT id,
                dept_code AS code,
                dept_name AS name
@@ -284,7 +290,7 @@
         WHERE userid = #{loginId}
     </update>
 
-    <select id="selectEmailsByUserIds" resultType="com.sunset.cms.author.system.user.dto.CmsUserEmailRow">
+    <select id="selectEmailsByUserIds" resultType="com.sunset.cms.author.system.user.dto.row.CmsUserEmailRow">
         SELECT userid AS userId, email
         FROM cms_user
         WHERE userid IN

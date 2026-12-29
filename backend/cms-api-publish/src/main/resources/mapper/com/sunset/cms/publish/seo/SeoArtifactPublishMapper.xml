@@ -14,7 +14,7 @@
         </constructor>
     </resultMap>
 
-    <select id="findBySiteKeyAndType" resultMap="seoArtifactRowResult">
+    <select id="selectBySiteKeyAndType" resultMap="seoArtifactRowResult">
         SELECT site_key,
                artifact_type,
                artifact_key,
@@ -27,7 +27,7 @@
           AND artifact_key = 'default'
     </select>
 
-    <select id="findBySiteKeyTypeAndKey" resultMap="seoArtifactRowResult">
+    <select id="selectBySiteKeyTypeAndKey" resultMap="seoArtifactRowResult">
         SELECT site_key,
                artifact_type,
                artifact_key,
@@ -40,7 +40,7 @@
           AND artifact_key = #{artifactKey}
     </select>
 
-    <select id="findBySiteKeyAndTypeAllKeys" resultMap="seoArtifactRowResult">
+    <select id="selectBySiteKeyAndTypeAllKeys" resultMap="seoArtifactRowResult">
         SELECT site_key,
                artifact_type,
                artifact_key,
@@ -53,7 +53,7 @@
         ORDER BY generated_at DESC, artifact_key ASC
     </select>
 
-    <select id="findBySiteKey" resultMap="seoArtifactRowResult">
+    <select id="selectBySiteKey" resultMap="seoArtifactRowResult">
         SELECT site_key,
                artifact_type,
                artifact_key,

@@ -9,7 +9,7 @@
             #{aggregateType},
             #{aggregateId},
             #{eventType},
-            #{payload, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler}
+            #{payload, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler}
         )
     </insert>
 

@@ -24,7 +24,7 @@
         u.valid_from, u.valid_until, u.must_change_password
     </sql>
 
-    <select id="findByUsername" resultMap="userResult">
+    <select id="selectByUsername" resultMap="userResult">
         SELECT
         <include refid="userSelectCols"/>
         FROM cms_user u
@@ -32,7 +32,7 @@
         WHERE u.userid = #{username}
     </select>
 
-    <select id="findByUserId" resultMap="userResult">
+    <select id="selectByUserId" resultMap="userResult">
         SELECT
         <include refid="userSelectCols"/>
         FROM cms_user u

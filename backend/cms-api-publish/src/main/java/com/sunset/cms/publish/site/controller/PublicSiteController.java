@@ -38,7 +38,7 @@ public class PublicSiteController {
             description = "활성 + 노출 기간 내 배너를 placement·sortOrder 순으로 반환. placement 생략 시 전체. 인증 없이 호출 가능.")
     @PreAuthorize("isAnonymous() or hasAnyRole('SUPER_ADMIN','EDITOR','REVIEWER','AUTHOR','VIEWER')")
     @GetMapping("/banners")
-    public ResponseEntity<ApiResponse<List<PublicBannerResponse>>> findBanners(
+    public ResponseEntity<ApiResponse<List<PublicBannerResponse>>> getBanners(
             @RequestParam(required = false) @Size(max = 80) String placement) {
         return ResponseEntity.ok(ApiResponse.ok(publicSiteService.findActiveBanners(placement)));
     }
@@ -48,7 +48,7 @@ public class PublicSiteController {
             description = "활성 + 노출 기간 내 팝업을 channel(WEB/MOBILE, ALL 포함)·path 접두로 걸러 priority 순 반환. 인증 없이 호출 가능.")
     @PreAuthorize("isAnonymous() or hasAnyRole('SUPER_ADMIN','EDITOR','REVIEWER','AUTHOR','VIEWER')")
     @GetMapping("/popups")
-    public ResponseEntity<ApiResponse<List<PublicPopupResponse>>> findPopups(
+    public ResponseEntity<ApiResponse<List<PublicPopupResponse>>> getPopups(
             @RequestParam(defaultValue = "WEB") @Size(max = 20) String channel,
             @RequestParam(defaultValue = "/") @Size(max = 500) String path) {
         return ResponseEntity.ok(ApiResponse.ok(publicSiteService.findActivePopups(channel, path)));

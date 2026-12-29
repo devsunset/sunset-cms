@@ -1,7 +1,5 @@
 package com.sunset.cms.author.system.group.dto.response;
 
-import com.sunset.cms.author.system.group.dto.row.TenantGroupPermissionCatalogRow;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupPermissionRow;
 import java.util.List;
 
 /**
@@ -15,6 +13,6 @@ public record TenantGroupPermissionsResponse(
         long groupId,
         String groupCode,
         boolean enabled,
-        List<TenantGroupPermissionRow> permissions,
-        List<TenantGroupPermissionCatalogRow> catalog) {
+        List<TenantGroupPermissionResponse> permissions,
+        List<TenantGroupPermissionCatalogResponse> catalog) {
 }

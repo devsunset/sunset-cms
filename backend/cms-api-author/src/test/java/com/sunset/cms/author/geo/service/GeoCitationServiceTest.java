@@ -7,8 +7,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.sunset.cms.author.geo.dto.row.GeoRows.CitationDayStatRow;
-import com.sunset.cms.author.geo.dto.row.GeoRows.CitationEngineStatRow;
+import com.sunset.cms.author.geo.dto.row.CitationDayStatRow;
+import com.sunset.cms.author.geo.dto.row.CitationEngineStatRow;
 import com.sunset.cms.author.geo.mapper.GeoMapper;
 import java.time.LocalDate;
 import java.time.ZoneId;

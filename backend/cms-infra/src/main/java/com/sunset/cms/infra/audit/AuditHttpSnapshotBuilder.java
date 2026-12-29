@@ -11,6 +11,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import org.springframework.web.util.ContentCachingRequestWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -102,7 +103,7 @@ public class AuditHttpSnapshotBuilder {
     }
 
     private void appendCachedBody(HttpServletRequest request, ObjectNode root) throws IOException {
-        var caching = AuditRequestCachingHolder.get();
+        ContentCachingRequestWrapper caching = AuditRequestCachingHolder.get();
         if (caching == null) {
             return;
         }

@@ -15,7 +15,7 @@
             <arg column="binding_type" javaType="java.lang.String"/>
             <arg column="binding_ref" javaType="java.lang.String"/>
             <arg column="binding_params" javaType="java.util.Map"
-                 typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
             <arg column="status" javaType="java.lang.String"/>
             <arg column="sort_order" javaType="java.lang.Integer"/>
             <arg column="created_at" javaType="java.time.LocalDateTime"/>
@@ -23,7 +23,7 @@
         </constructor>
     </resultMap>
 
-    <select id="findById" resultMap="siteNodeResult">
+    <select id="selectById" resultMap="siteNodeResult">
         SELECT id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, status, sort_order,
                created_at::timestamp AS created_at,
                updated_at::timestamp AS updated_at
@@ -32,7 +32,7 @@
           AND status != 'DELETED'
     </select>
 
-    <select id="findByPath" resultMap="siteNodeResult">
+    <select id="selectByPath" resultMap="siteNodeResult">
         SELECT id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, status, sort_order,
                created_at::timestamp AS created_at,
                updated_at::timestamp AS updated_at
@@ -51,7 +51,7 @@
         </if>
     </select>
 
-    <select id="findAllOrdered" resultMap="siteNodeResult">
+    <select id="selectAllOrdered" resultMap="siteNodeResult">
         SELECT id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, status, sort_order,
                created_at::timestamp AS created_at,
                updated_at::timestamp AS updated_at
@@ -72,7 +72,7 @@
             #{req.nodeRole},
             #{req.bindingType},
             #{req.bindingRef},
-            #{req.bindingParams, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+            #{req.bindingParams, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             #{req.status},
             #{req.sortOrder}
         )
@@ -90,7 +90,7 @@
             node_role = #{req.nodeRole},
             binding_type = #{req.bindingType},
             binding_ref = #{req.bindingRef},
-            binding_params = #{req.bindingParams, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+            binding_params = #{req.bindingParams, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             status = #{req.status},
             sort_order = #{req.sortOrder},
             updated_at = NOW()

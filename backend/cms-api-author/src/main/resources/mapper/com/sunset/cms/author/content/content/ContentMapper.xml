@@ -4,13 +4,13 @@
 <mapper namespace="com.sunset.cms.author.content.content.mapper.ContentMapper">
 
     <!-- 목록/중첩 resultMap 병합 방지를 위해 식별 컬럼은 idArg로 명시 -->
-    <resultMap id="contentResult" type="com.sunset.cms.common.dto.response.ContentResponse">
+    <resultMap id="contentResult" type="com.sunset.cms.common.dto.row.ContentRow">
         <constructor>
             <idArg column="id" javaType="java.lang.Long"/>
             <arg column="title" javaType="java.lang.String"/>
             <arg column="slug" javaType="java.lang.String"/>
             <arg column="metadata" javaType="java.util.Map"
-                 typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
             <arg column="status" javaType="java.lang.String"/>
             <arg column="service_status" javaType="java.lang.String"/>
             <arg column="workflow_status" javaType="java.lang.String"/>
@@ -36,7 +36,7 @@
             <arg column="title" javaType="java.lang.String"/>
             <arg column="slug" javaType="java.lang.String"/>
             <arg column="metadata" javaType="java.util.Map"
-                 typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
             <arg column="content_type_id" javaType="java.lang.Long"/>
             <arg column="workflow_status" javaType="java.lang.String"/>
             <arg column="version" javaType="java.lang.Integer"/>
@@ -105,7 +105,7 @@
         VALUES (
             #{title},
             #{slug},
-            #{metadata, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+            #{metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             #{authorId},
             #{siteNodeId},
             #{contentTypeId},
@@ -123,7 +123,7 @@
             VALUES (
                 #{title},
                 #{slug},
-                #{metadata, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+                #{metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
                 #{authorId},
                 #{siteNodeId},
                 #{contentTypeId},
@@ -139,7 +139,7 @@
         WHERE c.id = (SELECT id FROM inserted)
     </select>
 
-    <select id="findById" resultMap="contentResult">
+    <select id="selectById" resultMap="contentResult">
         SELECT
             <include refid="contentProjection"/>
         FROM cms_content c
@@ -147,7 +147,7 @@
         WHERE c.id = #{id}
     </select>
 
-    <select id="findBySlug" resultMap="contentResult">
+    <select id="selectBySlug" resultMap="contentResult">
         SELECT
             <include refid="contentProjection"/>
         FROM cms_content c
@@ -157,7 +157,7 @@
         LIMIT 1
     </select>
 
-    <select id="findLiveBySlug" resultMap="contentResult">
+    <select id="selectLiveBySlug" resultMap="contentResult">
         SELECT
             c.id,
             c.title AS title,
@@ -202,7 +202,7 @@
     </select>
 
     <!-- 마스터(cms_content)만 id로 조회 — 서비스 상태와 무관, 리비전 조인 없음 -->
-    <select id="findLiveById" resultMap="contentResult">
+    <select id="selectLiveById" resultMap="contentResult">
         SELECT
             c.id,
             c.title AS title,
@@ -244,7 +244,7 @@
         WHERE c.id = #{id}
     </select>
 
-    <select id="findActiveRevisionBySlug" resultMap="contentResult">
+    <select id="selectActiveRevisionBySlug" resultMap="contentResult">
         SELECT
             c.id,
             ar.title AS title,
@@ -309,7 +309,7 @@
     </select>
 
     <!-- 활성 리비전만 마스터 콘텐츠 id로 조회(미리보기용). 슬러그 폴백 없이 id로 연 경우 -->
-    <select id="findActiveRevisionAsContentByContentId" resultMap="contentResult">
+    <select id="selectActiveRevisionAsContentByContentId" resultMap="contentResult">
         SELECT
             c.id,
             ar.title AS title,
@@ -372,7 +372,7 @@
         LIMIT 1
     </select>
 
-    <select id="findAll" resultMap="contentResult">
+    <select id="selectAll" resultMap="contentResult">
         SELECT
             <include refid="contentProjection"/>
         FROM cms_content c
@@ -679,7 +679,7 @@
             </if>
     </sql>
 
-    <select id="findPendingApprovals" resultMap="contentResult">
+    <select id="selectPendingApprovals" resultMap="contentResult">
         SELECT
             <include refid="contentProjection"/>
         FROM cms_content c
@@ -746,7 +746,7 @@
         UPDATE cms_content
         SET title = #{title},
             slug = #{slug},
-            metadata = #{metadata, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+            metadata = #{metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             content_type_id = #{contentTypeId},
             service_status = #{serviceStatus},
             version = version + 1,
@@ -783,7 +783,7 @@
         WHERE id = #{id}
     </update>
 
-    <select id="findRevisionById" resultMap="revisionResult">
+    <select id="selectRevisionById" resultMap="revisionResult">
         SELECT id, content_id, title, slug, metadata, content_type_id, workflow_status, version,
                scheduled_publish_at::timestamp AS scheduled_publish_at,
                created_at::timestamp AS created_at,
@@ -792,7 +792,7 @@
         WHERE id = #{revisionId}
     </select>
 
-    <select id="findActiveRevisionByContentId" resultMap="revisionResult">
+    <select id="selectActiveRevisionByContentId" resultMap="revisionResult">
         SELECT r.id, r.content_id, r.title, r.slug, r.metadata, r.content_type_id, r.workflow_status, r.version,
                r.scheduled_publish_at::timestamp AS scheduled_publish_at,
                r.created_at::timestamp AS created_at,
@@ -810,7 +810,7 @@
             #{req.contentId},
             #{req.title},
             #{req.slug},
-            #{req.metadata, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+            #{req.metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             #{req.contentTypeId},
             #{req.workflowStatus},
             #{req.version},
@@ -827,7 +827,7 @@
         UPDATE cms_content_revision
         SET title = #{req.title},
             slug = #{req.slug},
-            metadata = #{req.metadata, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+            metadata = #{req.metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             content_type_id = #{req.contentTypeId},
             updated_by = #{req.actorUserId},
             updated_at = NOW()
@@ -843,7 +843,7 @@
         WHERE id = #{req.revisionId}
     </update>
 
-    <select id="findLatestPendingRevision" resultMap="revisionResult">
+    <select id="selectLatestPendingRevision" resultMap="revisionResult">
         SELECT id, content_id, title, slug, metadata, content_type_id, workflow_status, version,
                scheduled_publish_at::timestamp AS scheduled_publish_at,
                created_at::timestamp AS created_at,
@@ -875,7 +875,7 @@
         UPDATE cms_content
         SET title = #{title},
             slug = #{slug},
-            metadata = #{metadata, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+            metadata = #{metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             updated_at = NOW()
         WHERE id = #{id}
     </update>
@@ -885,7 +885,7 @@
             UPDATE cms_content
             SET title = #{title},
                 slug = #{slug},
-                metadata = #{metadata, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
+                metadata = #{metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
                 service_status = CASE
                     WHEN #{status} IN ('UNPUBLISHED', 'PUBLISHED', 'ARCHIVED') THEN #{status}
                     ELSE service_status

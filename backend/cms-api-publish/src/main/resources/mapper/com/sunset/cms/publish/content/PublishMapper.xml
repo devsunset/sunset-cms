@@ -3,13 +3,13 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.sunset.cms.publish.content.mapper.PublishMapper">
 
-    <resultMap id="publishContentResult" type="com.sunset.cms.common.dto.response.ContentResponse">
+    <resultMap id="publishContentResult" type="com.sunset.cms.common.dto.row.ContentRow">
         <constructor>
             <idArg column="id" javaType="java.lang.Long"/>
             <arg column="title" javaType="java.lang.String"/>
             <arg column="slug" javaType="java.lang.String"/>
             <arg column="metadata" javaType="java.util.Map"
-                 typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
             <arg column="status" javaType="java.lang.String"/>
             <arg column="service_status" javaType="java.lang.String"/>
             <arg column="workflow_status" javaType="java.lang.String"/>
@@ -27,7 +27,7 @@
         </constructor>
     </resultMap>
 
-    <select id="findPublishedBySlug" resultMap="publishContentResult">
+    <select id="selectPublishedBySlug" resultMap="publishContentResult">
         SELECT id, title, slug, metadata,
                service_status AS status,
                service_status,
@@ -47,7 +47,7 @@
         WHERE slug = #{slug} AND service_status = 'PUBLISHED'
     </select>
 
-    <select id="findAllPublished" resultMap="publishContentResult">
+    <select id="selectAllPublished" resultMap="publishContentResult">
         SELECT id, title, slug, metadata,
                service_status AS status,
                service_status,
@@ -75,7 +75,7 @@
         WHERE service_status = 'PUBLISHED'
     </select>
 
-    <select id="findPublishedByPathPrefix" resultMap="publishContentResult">
+    <select id="selectPublishedByPathPrefix" resultMap="publishContentResult">
         SELECT c.id,
                c.title,
                c.slug,
@@ -141,7 +141,7 @@
           </choose>
     </select>
 
-    <select id="findPublishedBySiteNodeId" resultMap="publishContentResult">
+    <select id="selectPublishedBySiteNodeId" resultMap="publishContentResult">
         SELECT id, title, slug, metadata,
                service_status AS status,
                service_status,
@@ -165,7 +165,7 @@
     </select>
 
     <!-- 부모 사이트 노드(모듈 폴더 등) + 콘텐츠 마지막 slug 세그먼트 — LEAF 노드 행 없이도 공개 URL 해석 -->
-    <select id="findPublishedBySiteNodeIdAndSlug" resultMap="publishContentResult">
+    <select id="selectPublishedBySiteNodeIdAndSlug" resultMap="publishContentResult">
         SELECT id, title, slug, metadata,
                service_status AS status,
                service_status,
@@ -197,11 +197,11 @@
             <arg column="binding_type" javaType="java.lang.String"/>
             <arg column="binding_ref" javaType="java.lang.String"/>
             <arg column="binding_params" javaType="java.util.Map"
-                 typeHandler="com.sunset.cms.infra.mybatis.JsonbTypeHandler"/>
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
         </constructor>
     </resultMap>
 
-    <select id="findSiteNodeByPath" resultMap="siteNodeRowResult">
+    <select id="selectSiteNodeByPath" resultMap="siteNodeRowResult">
         SELECT id, name, path, node_role, binding_type, binding_ref, binding_params
         FROM cms_site_node
         WHERE (path = #{path} OR path = ('/' || #{path}))
@@ -217,7 +217,7 @@
         </constructor>
     </resultMap>
 
-    <select id="findTopLevelModuleMenus" resultMap="moduleMenuRowResult">
+    <select id="selectTopLevelModuleMenus" resultMap="moduleMenuRowResult">
         SELECT n.id, n.name, n.path, n.binding_ref
         FROM cms_site_node n
                  INNER JOIN cms_site_node root ON root.id = n.parent_id

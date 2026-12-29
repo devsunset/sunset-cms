@@ -27,7 +27,7 @@
         )
     </insert>
 
-    <select id="findRecentFlushHistories" resultType="com.sunset.cms.author.site.cache.dto.row.PublishCacheFlushHistoryRow">
+    <select id="selectRecentFlushHistories" resultType="com.sunset.cms.author.site.cache.dto.row.PublishCacheFlushHistoryRow">
         SELECT id,
                scope,
                reason,

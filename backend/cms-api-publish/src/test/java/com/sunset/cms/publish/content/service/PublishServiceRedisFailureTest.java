@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunset.cms.common.dto.response.ContentResponse;
+import com.sunset.cms.common.dto.row.ContentRow;
 import com.sunset.cms.publish.content.mapper.PublishMapper;
 import java.time.Duration;
 import java.util.Map;
@@ -34,7 +35,7 @@ class PublishServiceRedisFailureTest {
     private final ObjectProvider<StringRedisTemplate> provider = mock(ObjectProvider.class);
     private final PublishService service = new PublishService(publishMapper, provider, new ObjectMapper());
 
-    private final ContentResponse dbContent = new ContentResponse(
+    private final ContentRow dbRow = new ContentRow(
             1L, "제목", "hello", Map.of(), "PUBLISHED", null, null, "admin",
             null, null, 1, null, null, null, "", null, null, null);
 
@@ -42,7 +43,7 @@ class PublishServiceRedisFailureTest {
     void setUp() {
         when(provider.getIfAvailable()).thenReturn(redisTemplate);
         when(redisTemplate.opsForValue()).thenReturn(valueOps);
-        when(publishMapper.findPublishedBySlug("hello")).thenReturn(dbContent);
+        when(publishMapper.selectPublishedBySlug("hello")).thenReturn(dbRow);
     }
 
     @Test
@@ -50,7 +51,7 @@ class PublishServiceRedisFailureTest {
         when(valueOps.get(anyString()))
                 .thenThrow(new RedisConnectionFailureException("redis down"));
 
-        assertThat(service.findPublishedBySlug("hello")).isEqualTo(dbContent);
+        assertThat(service.findPublishedBySlug("hello")).isEqualTo(ContentResponse.from(dbRow));
         verify(valueOps, never()).set(anyString(), anyString(), any(Duration.class));
     }
 
@@ -60,6 +61,6 @@ class PublishServiceRedisFailureTest {
         org.mockito.Mockito.doThrow(new RedisConnectionFailureException("redis down"))
                 .when(valueOps).set(anyString(), anyString(), any(Duration.class));
 
-        assertThat(service.findPublishedBySlug("hello")).isEqualTo(dbContent);
+        assertThat(service.findPublishedBySlug("hello")).isEqualTo(ContentResponse.from(dbRow));
     }
 }

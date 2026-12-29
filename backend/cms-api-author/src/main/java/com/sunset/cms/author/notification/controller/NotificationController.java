@@ -2,10 +2,10 @@ package com.sunset.cms.author.notification.controller;
 
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.common.dto.response.SearchResult;
-import com.sunset.cms.author.notification.dto.entity.NotificationEntity;
-import com.sunset.cms.author.notification.dto.query.NotificationInboxListQuery;
-import com.sunset.cms.author.notification.dto.row.NotificationInboxRow;
-import com.sunset.cms.author.notification.dto.row.NotificationRecipientStatusRow;
+import com.sunset.cms.author.notification.dto.response.NotificationResponse;
+import com.sunset.cms.author.notification.dto.params.NotificationInboxListParams;
+import com.sunset.cms.author.notification.dto.response.NotificationInboxResponse;
+import com.sunset.cms.author.notification.dto.response.NotificationRecipientStatusResponse;
 import com.sunset.cms.author.notification.service.NotificationQueryService;
 import com.sunset.cms.infra.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
@@ -44,7 +44,7 @@ public class NotificationController {
     @Operation(summary = "인박스 알림 목록")
     @GetMapping
     @PreAuthorize("@perm.has('INBOX','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<NotificationInboxRow>>> listInbox(
+    public ResponseEntity<ApiResponse<SearchResult<NotificationInboxResponse>>> listInbox(
             @RequestParam(defaultValue = "RECEIVED") String box,
             @RequestParam(required = false) Boolean unreadOnly,
             @RequestParam(required = false) String readStatus,
@@ -60,7 +60,7 @@ public class NotificationController {
         return ResponseEntity.ok(
                 ApiResponse.ok(
                         notificationQueryService.listInbox(
-                                new NotificationInboxListQuery(
+                                new NotificationInboxListParams(
                                         box, unreadOnly, readStatus, type, templateCode, counterpartyName, from, to, page, size),
                                 principal)));
     }
@@ -68,7 +68,7 @@ public class NotificationController {
     @Operation(summary = "인박스 알림 단건")
     @GetMapping("/{id}")
     @PreAuthorize("@perm.has('INBOX','READ')")
-    public ResponseEntity<ApiResponse<NotificationInboxRow>> getInbox(
+    public ResponseEntity<ApiResponse<NotificationInboxResponse>> getInbox(
             @PathVariable long id,
             @AuthenticationPrincipal UserPrincipal principal
     ) {
@@ -107,7 +107,7 @@ public class NotificationController {
     @Operation(summary = "내가 보낸 알림 목록")
     @GetMapping("/sent")
     @PreAuthorize("@perm.has('INBOX','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<NotificationEntity>>> listSent(
+    public ResponseEntity<ApiResponse<SearchResult<NotificationResponse>>> listSent(
             @RequestParam(required = false) String type,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime to,
@@ -122,7 +122,7 @@ public class NotificationController {
     @Operation(summary = "내가 보낸 알림의 수신 확인(상대방 읽음 여부)")
     @GetMapping("/{id}/recipients")
     @PreAuthorize("@perm.has('INBOX','READ')")
-    public ResponseEntity<ApiResponse<List<NotificationRecipientStatusRow>>> recipientsStatus(
+    public ResponseEntity<ApiResponse<List<NotificationRecipientStatusResponse>>> recipientsStatus(
             @PathVariable long id,
             @AuthenticationPrincipal UserPrincipal principal
     ) {

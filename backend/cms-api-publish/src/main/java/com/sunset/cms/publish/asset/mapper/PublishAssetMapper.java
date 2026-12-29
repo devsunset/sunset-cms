@@ -13,5 +13,5 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface PublishAssetMapper {
 
-    PublishAssetStorageRow findByStorageUuid(@Param("storageUuid") String storageUuid);
+    PublishAssetStorageRow selectByStorageUuid(@Param("storageUuid") String storageUuid);
 }

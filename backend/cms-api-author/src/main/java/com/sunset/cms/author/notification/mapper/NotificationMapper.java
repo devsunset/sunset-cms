@@ -1,7 +1,7 @@
 package com.sunset.cms.author.notification.mapper;
 
-import com.sunset.cms.author.notification.dto.entity.NotificationEntity;
-import com.sunset.cms.author.system.templates.dto.entity.NotificationTemplateEntity;
+import com.sunset.cms.author.notification.dto.row.NotificationRow;
+import com.sunset.cms.author.system.template.dto.row.NotificationTemplateRow;
 import com.sunset.cms.author.notification.dto.params.NotificationParams;
 import com.sunset.cms.author.notification.dto.row.NotificationInboxRow;
 import com.sunset.cms.author.notification.dto.row.NotificationRecipientStatusRow;
@@ -19,25 +19,25 @@ import java.util.List;
 @Mapper
 public interface NotificationMapper {
 
-    NotificationTemplateEntity findTemplateByCode(@Param("templateCode") String templateCode);
+    NotificationTemplateRow selectTemplateByCode(@Param("templateCode") String templateCode);
 
-    List<NotificationTemplateEntity> selectTemplates();
+    List<NotificationTemplateRow> selectTemplates();
 
-    void upsertTemplate(NotificationTemplateEntity t);
+    void upsertTemplate(NotificationTemplateRow t);
 
     int softDeleteTemplateByCode(
             @Param("templateCode") String templateCode,
             @Param("deletedBy") String deletedBy,
             @Param("updatedBy") String updatedBy);
 
-    void insertNotification(NotificationEntity n);
+    Long insertNotificationAndReturnId(NotificationRow n);
 
     void insertRecipients(
             @Param("notificationId") long notificationId,
             @Param("receiverUserIds") List<String> receiverUserIds);
 
     /** 커밋 후 메일 등 외부 연동용 스냅샷 조회 */
-    NotificationEntity findNotificationById(@Param("id") long id);
+    NotificationRow selectNotificationById(@Param("id") long id);
 
     List<NotificationInboxRow> selectInboxList(NotificationParams query);
 
@@ -47,7 +47,7 @@ public interface NotificationMapper {
 
     long countSentBox(NotificationParams query);
 
-    NotificationInboxRow findInboxById(
+    NotificationInboxRow selectInboxById(
             @Param("notificationId") long notificationId,
             @Param("receiverUserId") String receiverUserId);
 
@@ -59,7 +59,7 @@ public interface NotificationMapper {
 
     long countUnread(@Param("receiverUserId") String receiverUserId);
 
-    List<NotificationEntity> selectSentList(NotificationParams query);
+    List<NotificationRow> selectSentList(NotificationParams query);
 
     long countSent(NotificationParams query);
 

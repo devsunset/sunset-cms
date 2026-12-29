@@ -8,9 +8,9 @@ import com.sunset.cms.author.system.group.dto.request.TenantGroupPermissionsRequ
 import com.sunset.cms.author.system.group.dto.request.TenantGroupReorderRequest;
 import com.sunset.cms.author.system.group.dto.response.TenantGroupMemberChangeResponse;
 import com.sunset.cms.author.system.group.dto.response.TenantGroupPermissionsResponse;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupCandidateRow;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupMemberRow;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupRow;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupCandidateResponse;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupMemberResponse;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupResponse;
 import com.sunset.cms.author.system.group.service.TenantGroupService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.common.dto.response.SearchResult;
@@ -55,7 +55,7 @@ public class TenantGroupController {
     @Operation(summary = "그룹 목록(검색·정렬·페이지네이션, 소속 사용자·자산 수 포함)")
     @GetMapping
     @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<TenantGroupRow>>> list(
+    public ResponseEntity<ApiResponse<SearchResult<TenantGroupResponse>>> list(
             @RequestParam(required = false) Boolean enabled,
             @RequestParam(required = false) String searchText,
             @RequestParam(required = false) String sortBy,
@@ -69,21 +69,21 @@ public class TenantGroupController {
     @Operation(summary = "그룹 단건")
     @GetMapping("/{id}")
     @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
-    public ResponseEntity<ApiResponse<TenantGroupRow>> get(@PathVariable long id) {
+    public ResponseEntity<ApiResponse<TenantGroupResponse>> get(@PathVariable long id) {
         return ResponseEntity.ok(ApiResponse.ok(service.get(id)));
     }
 
     @Operation(summary = "그룹 등록(자산 저장소 그룹 동일 코드 항목 동시 생성)")
     @PostMapping
     @PreAuthorize("@perm.has('GROUP_COMPANY','CREATE')")
-    public ResponseEntity<ApiResponse<TenantGroupRow>> create(@Valid @RequestBody TenantGroupCreateRequest body) {
+    public ResponseEntity<ApiResponse<TenantGroupResponse>> create(@Valid @RequestBody TenantGroupCreateRequest body) {
         return ResponseEntity.ok(ApiResponse.ok(service.create(body)));
     }
 
     @Operation(summary = "그룹 수정(코드는 변경 불가, 자산 저장소 그룹 동기화)")
     @PatchMapping("/{id}")
     @PreAuthorize("@perm.has('GROUP_COMPANY','UPDATE')")
-    public ResponseEntity<ApiResponse<TenantGroupRow>> patch(
+    public ResponseEntity<ApiResponse<TenantGroupResponse>> patch(
             @PathVariable long id,
             @Valid @RequestBody TenantGroupPatchRequest body,
             @AuthenticationPrincipal UserPrincipal principal) {
@@ -109,7 +109,7 @@ public class TenantGroupController {
     @Operation(summary = "그룹 소속 사용자 목록(검색·페이지네이션)")
     @GetMapping("/{id}/members")
     @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<TenantGroupMemberRow>>> members(
+    public ResponseEntity<ApiResponse<SearchResult<TenantGroupMemberResponse>>> members(
             @PathVariable long id,
             @RequestParam(required = false) String searchText,
             @RequestParam(defaultValue = "0") int page,
@@ -121,7 +121,7 @@ public class TenantGroupController {
     @Operation(summary = "구성원 추가 후보(미소속 사용자 검색·페이지네이션)")
     @GetMapping("/{id}/member-candidates")
     @PreAuthorize("@perm.has('GROUP_COMPANY','UPDATE')")
-    public ResponseEntity<ApiResponse<SearchResult<TenantGroupCandidateRow>>> memberCandidates(
+    public ResponseEntity<ApiResponse<SearchResult<TenantGroupCandidateResponse>>> memberCandidates(
             @PathVariable long id,
             @RequestParam(required = false) String searchText,
             @RequestParam(defaultValue = "0") int page,

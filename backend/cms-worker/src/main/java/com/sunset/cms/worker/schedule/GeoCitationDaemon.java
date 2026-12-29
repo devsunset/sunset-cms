@@ -1,7 +1,7 @@
 package com.sunset.cms.worker.schedule;
 
-import com.sunset.cms.system.config.WorkerQuartzInfrastructureConfiguration;
-import com.sunset.cms.worker.processing.geocitation.GeoCitationProcessor;
+import com.sunset.cms.worker.config.WorkerQuartzInfrastructureConfiguration;
+import com.sunset.cms.worker.processing.citation.GeoCitationProcessor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.DisallowConcurrentExecution;

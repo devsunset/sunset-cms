@@ -1,0 +1,1482 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.asset.mapper.AssetMapper">
+    <!--
+      AssetMapper XML 운영 규칙
+      1) record DTO는 constructor 매핑만 사용하고 wrapper javaType(Long/Integer/Boolean)으로 맞춘다.
+      2) 배열/JSONB는 각각 TextStringListTypeHandler, JsonbTypeHandler를 사용한다.
+      3) 목록/휴지통 필터는 공통 SQL 블록으로 관리해 조건 누락을 방지한다.
+    -->
+
+    <resultMap id="assetMetadataSchemaRowResult" type="com.sunset.cms.author.asset.dto.row.AssetMetadataSchemaRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="schema_key" javaType="java.lang.String"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="description" javaType="java.lang.String"/>
+            <arg column="mime_exact" javaType="java.lang.String"/>
+            <arg column="mime_prefix" javaType="java.lang.String"/>
+            <arg column="enabled" javaType="java.lang.Boolean"/>
+            <arg column="version" javaType="java.lang.Integer"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="assetMetadataFieldRowResult" type="com.sunset.cms.author.asset.dto.row.AssetMetadataFieldRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="schema_id" javaType="java.lang.Long"/>
+            <arg column="tab_key" javaType="java.lang.String"/>
+            <arg column="field_key" javaType="java.lang.String"/>
+            <arg column="label" javaType="java.lang.String"/>
+            <arg column="field_type" javaType="java.lang.String"/>
+            <arg column="required" javaType="java.lang.Boolean"/>
+            <arg column="read_only" javaType="java.lang.Boolean"/>
+            <arg column="enum_values" javaType="java.util.List"
+                 typeHandler="com.sunset.cms.infra.mybatis.TextStringListTypeHandler"/>
+            <arg column="placeholder" javaType="java.lang.String"/>
+            <arg column="help_text" javaType="java.lang.String"/>
+            <arg column="sort_order" javaType="java.lang.Integer"/>
+            <arg column="enabled" javaType="java.lang.Boolean"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="facetCountResult" type="com.sunset.cms.author.asset.dto.row.AssetFacetCountRow">
+        <constructor>
+            <arg column="value" javaType="java.lang.String"/>
+            <arg column="label" javaType="java.lang.String"/>
+            <arg column="count" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="assetFacetBaseWhere">
+        <where>
+            AND a.deleted = FALSE
+            <if test="filter.groupCodeFilter != null and filter.groupCodeFilter != ''">
+                AND g.code = #{filter.groupCodeFilter}
+            </if>
+            <if test="filter.deptCode != null and filter.deptCode != ''">
+                AND a.dept_code = #{filter.deptCode}
+            </if>
+            <if test="filter.categoryId != null">
+                AND a.category_id = #{filter.categoryId}
+            </if>
+            <if test="filter.q != null and filter.q != ''">
+                AND (
+                    a.original_name ILIKE ('%' || #{filter.q} || '%')
+                    OR a.title ILIKE ('%' || #{filter.q} || '%')
+                    OR (a.description IS NOT NULL AND a.description ILIKE ('%' || #{filter.q} || '%'))
+                    OR EXISTS (
+                        SELECT 1
+                        FROM unnest(a.tags) AS t(val)
+                        WHERE t.val ILIKE ('%' || #{filter.q} || '%')
+                    )
+                )
+            </if>
+            <if test="filter.mimeType != null and filter.mimeType != ''">
+                AND a.mime_type = #{filter.mimeType}
+            </if>
+            <if test="filter.fileType != null and filter.fileType != ''">
+                <choose>
+                    <when test="filter.fileType == 'IMAGES'">
+                        AND a.mime_type LIKE 'image/%'
+                    </when>
+                    <when test="filter.fileType == 'VIDEOS'">
+                        AND a.mime_type LIKE 'video/%'
+                    </when>
+                    <when test="filter.fileType == 'DOCUMENTS'">
+                        AND (a.mime_type LIKE 'application/%' OR a.mime_type LIKE 'text/%')
+                    </when>
+                    <otherwise>
+                        AND NOT (
+                            a.mime_type LIKE 'image/%'
+                            OR a.mime_type LIKE 'video/%'
+                            OR a.mime_type LIKE 'application/%'
+                            OR a.mime_type LIKE 'text/%'
+                        )
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="filter.approvalStatus != null and filter.approvalStatus != ''">
+                AND a.approval_status = #{filter.approvalStatus}
+            </if>
+            <if test="filter.uploadedBy != null">
+                AND a.uploaded_by = #{filter.uploadedBy}
+            </if>
+            <if test="filter.uploadedDateFrom != null">
+                <![CDATA[ AND a.uploaded_date >= #{filter.uploadedDateFrom} ]]>
+            </if>
+            <if test="filter.uploadedDateToExclusive != null">
+                <![CDATA[ AND a.uploaded_date < #{filter.uploadedDateToExclusive} ]]>
+            </if>
+            <if test="filter.createdAtFrom != null">
+                <![CDATA[ AND a.created_at >= #{filter.createdAtFrom} ]]>
+            </if>
+            <if test="filter.createdAtTo != null">
+                <![CDATA[ AND a.created_at < #{filter.createdAtTo} ]]>
+            </if>
+            <if test="filter.modifiedAtFrom != null">
+                <![CDATA[ AND a.updated_at >= #{filter.modifiedAtFrom} ]]>
+            </if>
+            <if test="filter.modifiedAtTo != null">
+                <![CDATA[ AND a.updated_at < #{filter.modifiedAtTo} ]]>
+            </if>
+        </where>
+    </sql>
+
+    <!--
+      목록/휴지통 공통 필터 본문(삭제 여부는 각 쿼리에서 분기)
+      uploaded_date는 서비스에서 from/toExclusive로 정규화되어 들어온다.
+    -->
+    <sql id="assetListFilterBody">
+        <if test="filter.groupCodeFilter != null and filter.groupCodeFilter != ''">
+            AND g.code = #{filter.groupCodeFilter}
+        </if>
+        <if test="filter.deptCode != null and filter.deptCode != ''">
+            AND a.dept_code = #{filter.deptCode}
+        </if>
+        <if test="filter.categoryId != null">
+            AND a.category_id = #{filter.categoryId}
+        </if>
+        <if test="filter.q != null and filter.q != ''">
+            AND (
+                a.original_name ILIKE ('%' || #{filter.q} || '%')
+                OR a.title ILIKE ('%' || #{filter.q} || '%')
+                OR (a.description IS NOT NULL AND a.description ILIKE ('%' || #{filter.q} || '%'))
+                OR EXISTS (
+                    SELECT 1
+                    FROM unnest(a.tags) AS t(val)
+                    WHERE t.val ILIKE ('%' || #{filter.q} || '%')
+                )
+            )
+        </if>
+        <if test="filter.mimeType != null and filter.mimeType != ''">
+            AND a.mime_type = #{filter.mimeType}
+        </if>
+        <if test="filter.fileType != null and filter.fileType != ''">
+            <choose>
+                <when test="filter.fileType == 'IMAGES'">
+                    AND a.mime_type LIKE 'image/%'
+                </when>
+                <when test="filter.fileType == 'VIDEOS'">
+                    AND a.mime_type LIKE 'video/%'
+                </when>
+                <when test="filter.fileType == 'DOCUMENTS'">
+                    AND (a.mime_type LIKE 'application/%' OR a.mime_type LIKE 'text/%')
+                </when>
+                <otherwise>
+                    AND NOT (
+                        a.mime_type LIKE 'image/%'
+                        OR a.mime_type LIKE 'video/%'
+                        OR a.mime_type LIKE 'application/%'
+                        OR a.mime_type LIKE 'text/%'
+                    )
+                </otherwise>
+            </choose>
+        </if>
+        <if test="filter.approvalStatus != null and filter.approvalStatus != ''">
+            AND a.approval_status = #{filter.approvalStatus}
+        </if>
+        <if test="filter.uploadedBy != null">
+            AND a.uploaded_by = #{filter.uploadedBy}
+        </if>
+        <if test="filter.uploadedDateFrom != null">
+            <![CDATA[ AND a.uploaded_date >= #{filter.uploadedDateFrom} ]]>
+        </if>
+        <if test="filter.uploadedDateToExclusive != null">
+            <![CDATA[ AND a.uploaded_date < #{filter.uploadedDateToExclusive} ]]>
+        </if>
+        <if test="filter.createdAtFrom != null">
+            <![CDATA[ AND a.created_at >= #{filter.createdAtFrom} ]]>
+        </if>
+        <if test="filter.createdAtTo != null">
+            <![CDATA[ AND a.created_at < #{filter.createdAtTo} ]]>
+        </if>
+        <if test="filter.modifiedAtFrom != null">
+            <![CDATA[ AND a.updated_at >= #{filter.modifiedAtFrom} ]]>
+        </if>
+        <if test="filter.modifiedAtTo != null">
+            <![CDATA[ AND a.updated_at < #{filter.modifiedAtTo} ]]>
+        </if>
+    </sql>
+
+    <select id="facetApprovalStatus" resultMap="facetCountResult" parameterType="map">
+        SELECT
+            agg.value,
+            CASE agg.value
+                WHEN 'APPROVED' THEN '승인됨'
+                WHEN 'REJECTED' THEN '거부됨'
+                WHEN 'SUBMITTED' THEN '심의 대기'
+                WHEN 'NO_STATUS' THEN '상태 없음'
+                WHEN 'PENDING' THEN '상태 없음'
+                ELSE COALESCE(agg.value, '')
+            END AS label,
+            agg.count
+        FROM (
+            SELECT
+                CASE
+                    WHEN a.approval_status = 'PENDING' THEN 'NO_STATUS'
+                    ELSE a.approval_status
+                END AS value,
+                COUNT(*) AS count
+            FROM cms_asset a
+            JOIN cms_common_code_item g ON a.group_id = g.id
+            JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+            <include refid="assetFacetBaseWhere" />
+            GROUP BY 1
+        ) agg
+    </select>
+
+    <select id="facetFileType" resultMap="facetCountResult" parameterType="map">
+        SELECT
+            agg.value,
+            CASE agg.value
+                WHEN 'IMAGES' THEN '이미지'
+                WHEN 'DOCUMENTS' THEN '문서'
+                WHEN 'VIDEOS' THEN '비디오'
+                WHEN 'OTHER' THEN '기타'
+                ELSE COALESCE(agg.value, '')
+            END AS label,
+            agg.count
+        FROM (
+            SELECT
+                CASE
+                    WHEN a.mime_type LIKE 'image/%' THEN 'IMAGES'
+                    WHEN a.mime_type LIKE 'video/%' THEN 'VIDEOS'
+                    WHEN (a.mime_type LIKE 'application/%' OR a.mime_type LIKE 'text/%') THEN 'DOCUMENTS'
+                    ELSE 'OTHER'
+                END AS value,
+                COUNT(*) AS count
+            FROM cms_asset a
+            JOIN cms_common_code_item g ON a.group_id = g.id
+            JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+            <include refid="assetFacetBaseWhere" />
+            GROUP BY 1
+        ) agg
+    </select>
+
+    <select id="facetMimeTypeTopN" resultMap="facetCountResult" parameterType="map">
+        SELECT
+            a.mime_type AS value,
+            a.mime_type AS label,
+            COUNT(*) AS count
+        FROM cms_asset a
+        JOIN cms_common_code_item g ON a.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+        <include refid="assetFacetBaseWhere" />
+        GROUP BY a.mime_type
+        ORDER BY COUNT(*) DESC, a.mime_type ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countUploadedDateRange" resultType="long" parameterType="map">
+        SELECT COUNT(*)
+        FROM cms_asset a
+        JOIN cms_common_code_item g ON a.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+        <include refid="assetFacetBaseWhere" />
+        <![CDATA[
+        AND a.uploaded_date >= #{from}
+        AND a.uploaded_date < #{toExclusive}
+        ]]>
+    </select>
+
+    <select id="selectEnabledMetadataSchemaByMimeExact" resultMap="assetMetadataSchemaRowResult">
+        SELECT
+            s.id,
+            s.schema_key,
+            s.title,
+            s.description,
+            s.mime_exact,
+            s.mime_prefix,
+            s.enabled,
+            s.version
+        FROM cms_asset_metadata_schema s
+        WHERE s.enabled = TRUE
+          AND s.mime_exact IS NOT NULL
+          AND s.mime_exact = #{mimeType}
+        ORDER BY s.version DESC, s.id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectEnabledMetadataSchemaByMimePrefix" resultMap="assetMetadataSchemaRowResult">
+        SELECT
+            s.id,
+            s.schema_key,
+            s.title,
+            s.description,
+            s.mime_exact,
+            s.mime_prefix,
+            s.enabled,
+            s.version
+        FROM cms_asset_metadata_schema s
+        WHERE s.enabled = TRUE
+          AND s.mime_prefix IS NOT NULL
+          AND #{mimeType} LIKE (s.mime_prefix || '%')
+        ORDER BY length(s.mime_prefix) DESC, s.version DESC, s.id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectEnabledDefaultMetadataSchema" resultMap="assetMetadataSchemaRowResult">
+        SELECT
+            s.id,
+            s.schema_key,
+            s.title,
+            s.description,
+            s.mime_exact,
+            s.mime_prefix,
+            s.enabled,
+            s.version
+        FROM cms_asset_metadata_schema s
+        WHERE s.enabled = TRUE
+          AND s.mime_exact IS NULL
+          AND s.mime_prefix IS NULL
+        ORDER BY s.version DESC, s.id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectEnabledMetadataFieldsBySchemaId" resultMap="assetMetadataFieldRowResult">
+        SELECT
+            f.id,
+            f.schema_id,
+            f.tab_key,
+            f.field_key,
+            f.label,
+            f.field_type,
+            f.required,
+            f.read_only,
+            f.enum_values,
+            f.placeholder,
+            f.help_text,
+            f.sort_order,
+            f.enabled
+        FROM cms_asset_metadata_field f
+        WHERE f.schema_id = #{schemaId}
+          AND f.enabled = TRUE
+        ORDER BY f.tab_key ASC, f.sort_order ASC, f.id ASC
+    </select>
+
+    <select id="selectAllMetadataSchemas" resultMap="assetMetadataSchemaRowResult">
+        SELECT
+            s.id,
+            s.schema_key,
+            s.title,
+            s.description,
+            s.mime_exact,
+            s.mime_prefix,
+            s.enabled,
+            s.version
+        FROM cms_asset_metadata_schema s
+        ORDER BY s.enabled DESC, s.schema_key ASC, s.version DESC, s.id DESC
+    </select>
+
+    <select id="selectMetadataSchemaById" resultMap="assetMetadataSchemaRowResult">
+        SELECT
+            s.id,
+            s.schema_key,
+            s.title,
+            s.description,
+            s.mime_exact,
+            s.mime_prefix,
+            s.enabled,
+            s.version
+        FROM cms_asset_metadata_schema s
+        WHERE s.id = #{id}
+    </select>
+
+    <select id="insertMetadataSchemaAndReturn" resultMap="assetMetadataSchemaRowResult">
+        INSERT INTO cms_asset_metadata_schema (
+            schema_key,
+            title,
+            description,
+            mime_exact,
+            mime_prefix,
+            enabled,
+            version,
+            created_by,
+            updated_by
+        ) VALUES (
+            #{params.schemaKey},
+            #{params.title},
+            #{params.description},
+            #{params.mimeExact},
+            #{params.mimePrefix},
+            #{params.enabled},
+            #{params.version},
+            #{params.createdBy},
+            #{params.createdBy}
+        )
+        RETURNING
+            id,
+            schema_key,
+            title,
+            description,
+            mime_exact,
+            mime_prefix,
+            enabled,
+            version
+    </select>
+
+    <select id="updateMetadataSchemaAndReturn" resultMap="assetMetadataSchemaRowResult">
+        UPDATE cms_asset_metadata_schema
+        SET
+            title = #{params.title},
+            description = #{params.description},
+            mime_exact = #{params.mimeExact},
+            mime_prefix = #{params.mimePrefix},
+            enabled = #{params.enabled},
+            version = #{params.version},
+            updated_by = #{params.updatedBy},
+            updated_at = NOW()
+        WHERE id = #{params.id}
+        RETURNING
+            id,
+            schema_key,
+            title,
+            description,
+            mime_exact,
+            mime_prefix,
+            enabled,
+            version
+    </select>
+
+    <delete id="deleteMetadataSchemaById">
+        DELETE FROM cms_asset_metadata_schema
+        WHERE id = #{id}
+    </delete>
+
+    <select id="selectMetadataFieldsBySchemaId" resultMap="assetMetadataFieldRowResult">
+        SELECT
+            f.id,
+            f.schema_id,
+            f.tab_key,
+            f.field_key,
+            f.label,
+            f.field_type,
+            f.required,
+            f.read_only,
+            f.enum_values,
+            f.placeholder,
+            f.help_text,
+            f.sort_order,
+            f.enabled
+        FROM cms_asset_metadata_field f
+        WHERE f.schema_id = #{schemaId}
+        ORDER BY f.enabled DESC, f.tab_key ASC, f.sort_order ASC, f.id ASC
+    </select>
+
+    <select id="insertMetadataFieldAndReturn" resultMap="assetMetadataFieldRowResult">
+        INSERT INTO cms_asset_metadata_field (
+            schema_id,
+            tab_key,
+            field_key,
+            label,
+            field_type,
+            required,
+            read_only,
+            enum_values,
+            placeholder,
+            help_text,
+            sort_order,
+            enabled,
+            created_by,
+            updated_by
+        ) VALUES (
+            #{params.schemaId},
+            #{params.tabKey},
+            #{params.fieldKey},
+            #{params.label},
+            #{params.fieldType},
+            #{params.required},
+            #{params.readOnly},
+            #{params.enumValues, typeHandler=com.sunset.cms.infra.mybatis.TextStringListTypeHandler},
+            #{params.placeholder},
+            #{params.helpText},
+            #{params.sortOrder},
+            #{params.enabled},
+            #{params.createdBy},
+            #{params.createdBy}
+        )
+        RETURNING
+            id,
+            schema_id,
+            tab_key,
+            field_key,
+            label,
+            field_type,
+            required,
+            read_only,
+            enum_values,
+            placeholder,
+            help_text,
+            sort_order,
+            enabled
+    </select>
+
+    <select id="updateMetadataFieldAndReturn" resultMap="assetMetadataFieldRowResult">
+        UPDATE cms_asset_metadata_field
+        SET
+            tab_key = #{params.tabKey},
+            label = #{params.label},
+            field_type = #{params.fieldType},
+            required = #{params.required},
+            read_only = #{params.readOnly},
+            enum_values = #{params.enumValues, typeHandler=com.sunset.cms.infra.mybatis.TextStringListTypeHandler},
+            placeholder = #{params.placeholder},
+            help_text = #{params.helpText},
+            sort_order = #{params.sortOrder},
+            enabled = #{params.enabled},
+            updated_by = #{params.updatedBy},
+            updated_at = NOW()
+        WHERE id = #{params.id}
+          AND schema_id = #{params.schemaId}
+        RETURNING
+            id,
+            schema_id,
+            tab_key,
+            field_key,
+            label,
+            field_type,
+            required,
+            read_only,
+            enum_values,
+            placeholder,
+            help_text,
+            sort_order,
+            enabled
+    </select>
+
+    <delete id="deleteMetadataFieldById">
+        DELETE FROM cms_asset_metadata_field
+        WHERE schema_id = #{schemaId}
+          AND id = #{id}
+    </delete>
+
+    <resultMap id="folderNodeResult" type="com.sunset.cms.author.asset.dto.row.AssetFolderNodeRow">
+        <constructor>
+            <arg column="group_code" javaType="java.lang.String"/>
+            <arg column="group_name" javaType="java.lang.String"/>
+            <arg column="dept_code" javaType="java.lang.String"/>
+            <arg column="year" javaType="java.lang.String"/>
+            <arg column="month" javaType="java.lang.String"/>
+            <arg column="day" javaType="java.lang.String"/>
+            <arg column="count" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="assetResult" type="com.sunset.cms.author.asset.dto.row.AssetRow">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="group_code" javaType="java.lang.String"/>
+            <arg column="dept_code" javaType="java.lang.String"/>
+            <arg column="file_key" javaType="java.lang.String"/>
+            <arg column="original_name" javaType="java.lang.String"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="description" javaType="java.lang.String"/>
+            <arg column="mime_type" javaType="java.lang.String"/>
+            <arg column="file_size" javaType="java.lang.Long"/>
+            <arg column="width" javaType="java.lang.Integer"/>
+            <arg column="height" javaType="java.lang.Integer"/>
+            <arg column="tags" javaType="java.util.List"
+                 typeHandler="com.sunset.cms.infra.mybatis.TextStringListTypeHandler"/>
+            <arg column="alt_text" javaType="java.lang.String"/>
+            <arg column="checksum_sha256" javaType="java.lang.String"/>
+            <arg column="technical_metadata" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="metadata_updated_at" javaType="java.time.LocalDateTime"/>
+            <arg column="creator_tool" javaType="java.lang.String"/>
+            <arg column="approval_status" javaType="java.lang.String"/>
+            <arg column="processing_state" javaType="java.lang.String"/>
+            <arg column="last_modified_by" javaType="java.lang.String"/>
+            <arg column="custom_metadata" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="uploaded_by" javaType="java.lang.String"/>
+            <arg column="uploaded_date" javaType="java.time.LocalDate"/>
+            <arg column="deleted" javaType="java.lang.Boolean"/>
+            <arg column="deleted_at" javaType="java.time.LocalDateTime"/>
+            <arg column="deleted_by" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+            <arg column="category_id" javaType="java.lang.Long"/>
+            <arg column="category_name" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="assetVersionResult" type="com.sunset.cms.author.asset.dto.row.AssetVersionRow">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="asset_id" javaType="java.lang.Long"/>
+            <arg column="version_no" javaType="java.lang.Integer"/>
+            <arg column="file_key" javaType="java.lang.String"/>
+            <arg column="original_name" javaType="java.lang.String"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="description" javaType="java.lang.String"/>
+            <arg column="mime_type" javaType="java.lang.String"/>
+            <arg column="file_size" javaType="java.lang.Long"/>
+            <arg column="width" javaType="java.lang.Integer"/>
+            <arg column="height" javaType="java.lang.Integer"/>
+            <arg column="tags" javaType="java.util.List"
+                 typeHandler="com.sunset.cms.infra.mybatis.TextStringListTypeHandler"/>
+            <arg column="alt_text" javaType="java.lang.String"/>
+            <arg column="checksum_sha256" javaType="java.lang.String"/>
+            <arg column="technical_metadata" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="metadata_updated_at" javaType="java.time.LocalDateTime"/>
+            <arg column="creator_tool" javaType="java.lang.String"/>
+            <arg column="approval_status" javaType="java.lang.String"/>
+            <arg column="processing_state" javaType="java.lang.String"/>
+            <arg column="custom_metadata" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="comment" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="created_by" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectFolders" parameterType="map" resultMap="folderNodeResult">
+        SELECT
+            g.code AS group_code,
+            g.name AS group_name,
+            g.sort_order AS group_sort_order,
+            a.dept_code AS dept_code,
+            to_char(a.uploaded_date, 'YYYY') AS year,
+            to_char(a.uploaded_date, 'MM') AS month,
+            to_char(a.uploaded_date, 'DD') AS day,
+            COUNT(*) AS count
+        FROM cms_asset a
+        JOIN cms_common_code_item g ON a.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+        <where>
+            <if test="groupCodeFilter != null and groupCodeFilter != ''">
+                AND g.code = #{groupCodeFilter}
+            </if>
+        </where>
+        GROUP BY
+            g.code, g.name, g.sort_order, a.dept_code, a.uploaded_date
+        ORDER BY
+            g.sort_order ASC,
+            a.uploaded_date DESC;
+    </select>
+
+    <select id="countAssets" resultType="long" parameterType="map">
+        SELECT COUNT(*)
+        FROM cms_asset a
+        JOIN cms_common_code_item g ON a.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+        <where>
+            AND a.deleted = FALSE
+            <include refid="assetListFilterBody"/>
+        </where>
+    </select>
+
+    <select id="selectAssets" parameterType="map" resultMap="assetResult">
+        SELECT
+            a.id,
+            g.code AS group_code,
+            a.dept_code AS dept_code,
+            a.file_key,
+            a.original_name,
+            a.title,
+            a.description,
+            a.mime_type,
+            a.file_size,
+            a.width,
+            a.height,
+            a.tags,
+            a.alt_text,
+            a.checksum_sha256,
+            a.technical_metadata,
+            a.metadata_updated_at::timestamp AS metadata_updated_at,
+            a.creator_tool,
+            a.approval_status,
+            a.processing_state,
+            a.last_modified_by,
+            a.custom_metadata,
+            a.uploaded_by,
+            a.uploaded_date,
+            a.deleted,
+            a.deleted_at::timestamp AS deleted_at,
+            a.deleted_by,
+            a.created_at::timestamp AS created_at,
+            a.updated_at::timestamp AS updated_at,
+            a.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = a.category_id) AS category_name
+        FROM cms_asset a
+        JOIN cms_common_code_item g ON a.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+        <where>
+            AND a.deleted = FALSE
+            <include refid="assetListFilterBody"/>
+        </where>
+        ORDER BY
+        <choose>
+            <when test="filter.sortBy != null and filter.sortBy == 'CREATED_AT'">
+                <choose>
+                    <when test="filter.sortDir != null and filter.sortDir == 'ASC'">
+                        a.created_at ASC, a.uploaded_date ASC
+                    </when>
+                    <otherwise>
+                        a.created_at DESC, a.uploaded_date DESC
+                    </otherwise>
+                </choose>
+            </when>
+            <otherwise>
+                <choose>
+                    <when test="filter.sortBy != null and filter.sortBy == 'MODIFIED_AT'">
+                        <choose>
+                            <when test="filter.sortDir != null and filter.sortDir == 'ASC'">
+                                a.updated_at ASC, a.uploaded_date ASC
+                            </when>
+                            <otherwise>
+                                a.updated_at DESC, a.uploaded_date DESC
+                            </otherwise>
+                        </choose>
+                    </when>
+                    <when test="filter.sortBy != null and filter.sortBy == 'NAME'">
+                        <choose>
+                            <when test="filter.sortDir != null and filter.sortDir == 'ASC'">
+                                a.original_name ASC, a.id ASC
+                            </when>
+                            <otherwise>
+                                a.original_name DESC, a.id DESC
+                            </otherwise>
+                        </choose>
+                    </when>
+                    <when test="filter.sortBy != null and filter.sortBy == 'FILE_SIZE'">
+                        <choose>
+                            <when test="filter.sortDir != null and filter.sortDir == 'ASC'">
+                                a.file_size ASC, a.id ASC
+                            </when>
+                            <otherwise>
+                                a.file_size DESC, a.id DESC
+                            </otherwise>
+                        </choose>
+                    </when>
+                    <otherwise>
+                        <choose>
+                            <when test="filter.sortDir != null and filter.sortDir == 'ASC'">
+                                a.uploaded_date ASC, a.created_at ASC
+                            </when>
+                            <otherwise>
+                                a.uploaded_date DESC, a.created_at DESC
+                            </otherwise>
+                        </choose>
+                    </otherwise>
+                </choose>
+            </otherwise>
+        </choose>
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countTrashAssets" resultType="long" parameterType="map">
+        SELECT COUNT(*)
+        FROM cms_asset a
+        JOIN cms_common_code_item g ON a.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+        <where>
+            AND a.deleted = TRUE
+            <include refid="assetListFilterBody"/>
+        </where>
+    </select>
+
+    <select id="selectTrashAssets" parameterType="map" resultMap="assetResult">
+        SELECT
+            a.id,
+            g.code AS group_code,
+            a.dept_code AS dept_code,
+            a.file_key,
+            a.original_name,
+            a.title,
+            a.description,
+            a.mime_type,
+            a.file_size,
+            a.width,
+            a.height,
+            a.tags,
+            a.alt_text,
+            a.checksum_sha256,
+            a.technical_metadata,
+            a.metadata_updated_at::timestamp AS metadata_updated_at,
+            a.creator_tool,
+            a.approval_status,
+            a.processing_state,
+            a.last_modified_by,
+            a.custom_metadata,
+            a.uploaded_by,
+            a.uploaded_date,
+            a.deleted,
+            a.deleted_at::timestamp AS deleted_at,
+            a.deleted_by,
+            a.created_at::timestamp AS created_at,
+            a.updated_at::timestamp AS updated_at,
+            a.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = a.category_id) AS category_name
+        FROM cms_asset a
+        JOIN cms_common_code_item g ON a.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+        <where>
+            AND a.deleted = TRUE
+            <include refid="assetListFilterBody"/>
+        </where>
+        ORDER BY a.deleted_at DESC NULLS LAST, a.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="insertAndReturn" resultMap="assetResult">
+        WITH ins AS (
+            INSERT INTO cms_asset (
+                group_id,
+                dept_code,
+                file_key,
+                original_name,
+                title,
+                description,
+                mime_type,
+                file_size,
+                width,
+                height,
+                tags,
+                alt_text,
+                checksum_sha256,
+                technical_metadata,
+                metadata_updated_at,
+                creator_tool,
+                approval_status,
+                processing_state,
+                last_modified_by,
+                custom_metadata,
+                uploaded_by,
+                uploaded_date
+            )
+            SELECT
+                (SELECT i.id
+                 FROM cms_common_code_item i
+                 JOIN cms_common_code_group g ON g.id = i.group_id
+                 WHERE g.group_key = 'ASSET_TENANT_GROUP'
+                   AND i.code = #{params.groupCode}
+                   AND i.enabled = TRUE),
+                #{params.deptCode},
+                #{params.fileKey},
+                #{params.originalName},
+                #{params.title},
+                #{params.description},
+                #{params.mimeType},
+                #{params.fileSize},
+                #{params.width},
+                #{params.height},
+                #{params.tags, typeHandler=com.sunset.cms.infra.mybatis.TextStringListTypeHandler},
+                #{params.altText},
+                #{params.checksumSha256},
+                #{params.technicalMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+                NOW(),
+                #{params.creatorTool},
+                #{params.approvalStatus},
+                #{params.processingState},
+                #{params.lastModifiedBy},
+                #{params.customMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+                #{params.uploadedBy},
+                #{params.uploadedDate}
+            RETURNING
+                id, group_id, dept_code, file_key, original_name, title, description, mime_type,
+                file_size, width, height, tags, alt_text, checksum_sha256, technical_metadata,
+                metadata_updated_at, creator_tool, approval_status, processing_state, last_modified_by,
+                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at, category_id
+        )
+        SELECT
+            ins.id,
+            g.code AS group_code,
+            ins.dept_code AS dept_code,
+            ins.file_key,
+            ins.original_name,
+            ins.title,
+            ins.description,
+            ins.mime_type,
+            ins.file_size,
+            ins.width,
+            ins.height,
+            ins.tags,
+            ins.alt_text,
+            ins.checksum_sha256,
+            ins.technical_metadata,
+            ins.metadata_updated_at::timestamp AS metadata_updated_at,
+            ins.creator_tool,
+            ins.approval_status,
+            ins.processing_state,
+            ins.last_modified_by,
+            ins.custom_metadata,
+            ins.uploaded_by,
+            ins.uploaded_date,
+            ins.deleted,
+            ins.deleted_at::timestamp AS deleted_at,
+            ins.deleted_by,
+            ins.created_at::timestamp AS created_at,
+            ins.updated_at::timestamp AS updated_at,
+            ins.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = ins.category_id) AS category_name
+        FROM ins
+        JOIN cms_common_code_item g ON ins.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+    </select>
+
+    <select id="selectById" resultMap="assetResult">
+        SELECT
+            a.id,
+            g.code AS group_code,
+            a.dept_code AS dept_code,
+            a.file_key,
+            a.original_name,
+            a.title,
+            a.description,
+            a.mime_type,
+            a.file_size,
+            a.width,
+            a.height,
+            a.tags,
+            a.alt_text,
+            a.checksum_sha256,
+            a.technical_metadata,
+            a.metadata_updated_at::timestamp AS metadata_updated_at,
+            a.creator_tool,
+            a.approval_status,
+            a.processing_state,
+            a.last_modified_by,
+            a.custom_metadata,
+            a.uploaded_by,
+            a.uploaded_date,
+            a.deleted,
+            a.deleted_at::timestamp AS deleted_at,
+            a.deleted_by,
+            a.created_at::timestamp AS created_at,
+            a.updated_at::timestamp AS updated_at,
+            a.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = a.category_id) AS category_name
+        FROM cms_asset a
+        JOIN cms_common_code_item g ON a.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+        WHERE a.id = #{id}
+    </select>
+
+    <select id="countActiveAssetCategory" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_asset_category
+        WHERE id = #{categoryId}
+          AND active = TRUE
+    </select>
+
+    <select id="selectByStorageUuid" resultType="com.sunset.cms.author.asset.dto.row.AssetStorageUuidRow">
+        SELECT
+            a.file_key AS fileKey,
+            g.code AS groupCode,
+            a.original_name AS originalName,
+            a.mime_type AS mimeType,
+            a.deleted AS deleted
+        FROM cms_asset a
+        JOIN cms_common_code_item g ON a.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+        WHERE a.file_key LIKE '%/' || #{storageUuid} || '/%'
+        ORDER BY a.updated_at DESC, a.id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectGroupCodeByFileKey" resultType="string">
+        SELECT g.code
+        FROM cms_asset a
+        JOIN cms_common_code_item g ON a.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+        WHERE a.file_key = #{fileKey}
+        LIMIT 1
+    </select>
+
+    <select id="selectGroupCodeByAnyFileKey" resultType="string">
+        SELECT g.code
+        FROM cms_asset a
+        JOIN cms_common_code_item g ON a.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+        WHERE a.file_key = #{fileKey}
+        UNION ALL
+        SELECT g.code
+        FROM cms_asset_version v
+        JOIN cms_asset a ON v.asset_id = a.id
+        JOIN cms_common_code_item g ON a.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+        WHERE v.file_key = #{fileKey}
+        LIMIT 1
+    </select>
+
+    <select id="selectMaxAssetVersionNo" resultType="int">
+        SELECT COALESCE(MAX(version_no), 0)
+        FROM cms_asset_version
+        WHERE asset_id = #{assetId}
+    </select>
+
+    <select id="selectAssetVersions" resultMap="assetVersionResult">
+        SELECT
+            v.id,
+            v.asset_id,
+            v.version_no,
+            v.file_key,
+            v.original_name,
+            v.title,
+            v.description,
+            v.mime_type,
+            v.file_size,
+            v.width,
+            v.height,
+            v.tags,
+            v.alt_text,
+            v.checksum_sha256,
+            v.technical_metadata,
+            v.metadata_updated_at::timestamp AS metadata_updated_at,
+            v.creator_tool,
+            v.approval_status,
+            v.processing_state,
+            v.custom_metadata,
+            v.comment,
+            v.created_at::timestamp AS created_at,
+            v.created_by
+        FROM cms_asset_version v
+        WHERE v.asset_id = #{assetId}
+        ORDER BY v.version_no DESC, v.id DESC
+    </select>
+
+    <select id="selectAssetVersionByNo" resultMap="assetVersionResult">
+        SELECT
+            v.id,
+            v.asset_id,
+            v.version_no,
+            v.file_key,
+            v.original_name,
+            v.title,
+            v.description,
+            v.mime_type,
+            v.file_size,
+            v.width,
+            v.height,
+            v.tags,
+            v.alt_text,
+            v.checksum_sha256,
+            v.technical_metadata,
+            v.metadata_updated_at::timestamp AS metadata_updated_at,
+            v.creator_tool,
+            v.approval_status,
+            v.processing_state,
+            v.custom_metadata,
+            v.comment,
+            v.created_at::timestamp AS created_at,
+            v.created_by
+        FROM cms_asset_version v
+        WHERE v.asset_id = #{assetId}
+          AND v.version_no = #{versionNo}
+        ORDER BY v.id DESC
+        LIMIT 1
+    </select>
+
+    <select id="insertAssetVersionAndReturn" resultMap="assetVersionResult">
+        WITH ins AS (
+            INSERT INTO cms_asset_version (
+                asset_id,
+                version_no,
+                file_key,
+                original_name,
+                title,
+                description,
+                mime_type,
+                file_size,
+                width,
+                height,
+                tags,
+                alt_text,
+                checksum_sha256,
+                technical_metadata,
+                metadata_updated_at,
+                creator_tool,
+                approval_status,
+                processing_state,
+                custom_metadata,
+                comment,
+                created_by
+            ) VALUES (
+                #{params.assetId},
+                #{params.versionNo},
+                #{params.fileKey},
+                #{params.originalName},
+                #{params.title},
+                #{params.description},
+                #{params.mimeType},
+                #{params.fileSize},
+                #{params.width},
+                #{params.height},
+                #{params.tags, typeHandler=com.sunset.cms.infra.mybatis.TextStringListTypeHandler},
+                #{params.altText},
+                #{params.checksumSha256},
+                #{params.technicalMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+                #{params.metadataUpdatedAt},
+                #{params.creatorTool},
+                #{params.approvalStatus},
+                #{params.processingState},
+                #{params.customMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+                #{params.comment},
+                #{params.createdBy}
+            )
+            RETURNING
+                id, asset_id, version_no, file_key, original_name, title, description, mime_type,
+                file_size, width, height, tags, alt_text, checksum_sha256, technical_metadata,
+                metadata_updated_at, creator_tool, approval_status, processing_state, custom_metadata,
+                comment, created_at, created_by
+        )
+        SELECT
+            ins.id,
+            ins.asset_id,
+            ins.version_no,
+            ins.file_key,
+            ins.original_name,
+            ins.title,
+            ins.description,
+            ins.mime_type,
+            ins.file_size,
+            ins.width,
+            ins.height,
+            ins.tags,
+            ins.alt_text,
+            ins.checksum_sha256,
+            ins.technical_metadata,
+            ins.metadata_updated_at::timestamp AS metadata_updated_at,
+            ins.creator_tool,
+            ins.approval_status,
+            ins.processing_state,
+            ins.custom_metadata,
+            ins.comment,
+            ins.created_at::timestamp AS created_at,
+            ins.created_by
+        FROM ins
+    </select>
+
+    <update id="updateCurrentVersionNo">
+        UPDATE cms_asset
+        SET
+            current_version_no = #{currentVersionNo},
+            last_modified_by = #{lastModifiedBy},
+            updated_at = NOW()
+        WHERE id = #{assetId}
+    </update>
+
+    <select id="updateAndReturn" resultMap="assetResult">
+        WITH upd AS (
+            UPDATE cms_asset
+            SET
+                alt_text = #{params.altText},
+                tags = #{params.tags, typeHandler=com.sunset.cms.infra.mybatis.TextStringListTypeHandler},
+                title = #{params.title},
+                description = #{params.description},
+                checksum_sha256 = #{params.checksumSha256},
+                technical_metadata = #{params.technicalMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+                metadata_updated_at = NOW(),
+                creator_tool = #{params.creatorTool},
+                approval_status = #{params.approvalStatus},
+                processing_state = #{params.processingState},
+                last_modified_by = #{params.lastModifiedBy},
+                custom_metadata = #{params.customMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+                category_id = #{params.categoryId},
+                updated_at = NOW()
+            WHERE id = #{params.id}
+            RETURNING
+                id, group_id, dept_code, file_key, original_name, title, description, mime_type,
+                file_size, width, height, tags, alt_text, checksum_sha256, technical_metadata,
+                metadata_updated_at, creator_tool, approval_status, processing_state, last_modified_by,
+                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at, category_id
+        )
+        SELECT
+            upd.id,
+            g.code AS group_code,
+            upd.dept_code AS dept_code,
+            upd.file_key,
+            upd.original_name,
+            upd.title,
+            upd.description,
+            upd.mime_type,
+            upd.file_size,
+            upd.width,
+            upd.height,
+            upd.tags,
+            upd.alt_text,
+            upd.checksum_sha256,
+            upd.technical_metadata,
+            upd.metadata_updated_at::timestamp AS metadata_updated_at,
+            upd.creator_tool,
+            upd.approval_status,
+            upd.processing_state,
+            upd.last_modified_by,
+            upd.custom_metadata,
+            upd.uploaded_by,
+            upd.uploaded_date,
+            upd.deleted,
+            upd.deleted_at::timestamp AS deleted_at,
+            upd.deleted_by,
+            upd.created_at::timestamp AS created_at,
+            upd.updated_at::timestamp AS updated_at,
+            upd.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = upd.category_id) AS category_name
+        FROM upd
+        JOIN cms_common_code_item g ON upd.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+    </select>
+
+    <select id="updateBinaryAndReturn" resultMap="assetResult">
+        WITH upd AS (
+            UPDATE cms_asset
+            SET
+                file_key = #{params.fileKey},
+                original_name = #{params.originalName},
+                mime_type = #{params.mimeType},
+                file_size = #{params.fileSize},
+                width = #{params.width},
+                height = #{params.height},
+                checksum_sha256 = #{params.checksumSha256},
+                technical_metadata = '{}'::jsonb,
+                metadata_updated_at = NOW(),
+                processing_state = #{params.processingState},
+                last_modified_by = #{params.lastModifiedBy},
+                updated_at = NOW()
+            WHERE id = #{params.id}
+            RETURNING
+                id, group_id, dept_code, file_key, original_name, title, description, mime_type,
+                file_size, width, height, tags, alt_text, checksum_sha256, technical_metadata,
+                metadata_updated_at, creator_tool, approval_status, processing_state, last_modified_by,
+                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at, category_id
+        )
+        SELECT
+            upd.id,
+            g.code AS group_code,
+            upd.dept_code AS dept_code,
+            upd.file_key,
+            upd.original_name,
+            upd.title,
+            upd.description,
+            upd.mime_type,
+            upd.file_size,
+            upd.width,
+            upd.height,
+            upd.tags,
+            upd.alt_text,
+            upd.checksum_sha256,
+            upd.technical_metadata,
+            upd.metadata_updated_at::timestamp AS metadata_updated_at,
+            upd.creator_tool,
+            upd.approval_status,
+            upd.processing_state,
+            upd.last_modified_by,
+            upd.custom_metadata,
+            upd.uploaded_by,
+            upd.uploaded_date,
+            upd.deleted,
+            upd.deleted_at::timestamp AS deleted_at,
+            upd.deleted_by,
+            upd.created_at::timestamp AS created_at,
+            upd.updated_at::timestamp AS updated_at,
+            upd.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = upd.category_id) AS category_name
+        FROM upd
+        JOIN cms_common_code_item g ON upd.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+    </select>
+
+    <select id="updateFromVersionAndReturn" resultMap="assetResult">
+        WITH upd AS (
+            UPDATE cms_asset
+            SET
+                file_key = #{params.fileKey},
+                original_name = #{params.originalName},
+                title = #{params.title},
+                description = #{params.description},
+                mime_type = #{params.mimeType},
+                file_size = #{params.fileSize},
+                width = #{params.width},
+                height = #{params.height},
+                tags = #{params.tags, typeHandler=com.sunset.cms.infra.mybatis.TextStringListTypeHandler},
+                alt_text = #{params.altText},
+                checksum_sha256 = #{params.checksumSha256},
+                technical_metadata = #{params.technicalMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+                metadata_updated_at = NOW(),
+                creator_tool = #{params.creatorTool},
+                approval_status = #{params.approvalStatus},
+                processing_state = #{params.processingState},
+                last_modified_by = #{params.lastModifiedBy},
+                custom_metadata = #{params.customMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+                updated_at = NOW()
+            WHERE id = #{params.id}
+            RETURNING
+                id, group_id, dept_code, file_key, original_name, title, description, mime_type,
+                file_size, width, height, tags, alt_text, checksum_sha256, technical_metadata,
+                metadata_updated_at, creator_tool, approval_status, processing_state, last_modified_by,
+                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at, category_id
+        )
+        SELECT
+            upd.id,
+            g.code AS group_code,
+            upd.dept_code AS dept_code,
+            upd.file_key,
+            upd.original_name,
+            upd.title,
+            upd.description,
+            upd.mime_type,
+            upd.file_size,
+            upd.width,
+            upd.height,
+            upd.tags,
+            upd.alt_text,
+            upd.checksum_sha256,
+            upd.technical_metadata,
+            upd.metadata_updated_at::timestamp AS metadata_updated_at,
+            upd.creator_tool,
+            upd.approval_status,
+            upd.processing_state,
+            upd.last_modified_by,
+            upd.custom_metadata,
+            upd.uploaded_by,
+            upd.uploaded_date,
+            upd.deleted,
+            upd.deleted_at::timestamp AS deleted_at,
+            upd.deleted_by,
+            upd.created_at::timestamp AS created_at,
+            upd.updated_at::timestamp AS updated_at,
+            upd.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = upd.category_id) AS category_name
+        FROM upd
+        JOIN cms_common_code_item g ON upd.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+    </select>
+
+    <select id="selectMaxAssetMetadataChangeNo" resultType="int">
+        SELECT COALESCE(MAX(change_no), 0)
+        FROM cms_asset_version_metadata
+        WHERE asset_id = #{assetId}
+    </select>
+
+    <insert id="insertAssetMetadataHistory">
+        INSERT INTO cms_asset_version_metadata (
+            asset_id,
+            change_no,
+            metadata_snapshot,
+            comment,
+            created_by
+        ) VALUES (
+            #{assetId},
+            #{changeNo},
+            #{metadataSnapshot, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            #{comment},
+            #{createdBy}
+        )
+    </insert>
+
+    <update id="updateTagsById">
+        UPDATE cms_asset
+        SET
+            tags = #{tags, typeHandler=com.sunset.cms.infra.mybatis.TextStringListTypeHandler},
+            metadata_updated_at = NOW(),
+            last_modified_by = #{lastModifiedBy},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="updateRenditionsAndReturn" resultMap="assetResult">
+        WITH upd AS (
+            UPDATE cms_asset
+            SET
+                technical_metadata = #{params.technicalMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+                metadata_updated_at = NOW(),
+                processing_state = #{params.processingState},
+                last_modified_by = #{params.lastModifiedBy},
+                updated_at = NOW()
+            WHERE id = #{params.id}
+            RETURNING
+                id, group_id, dept_code, file_key, original_name, title, description, mime_type,
+                file_size, width, height, tags, alt_text, checksum_sha256, technical_metadata,
+                metadata_updated_at, creator_tool, approval_status, processing_state, last_modified_by,
+                custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at, deleted_by, created_at, updated_at, category_id
+        )
+        SELECT
+            upd.id,
+            g.code AS group_code,
+            upd.dept_code AS dept_code,
+            upd.file_key,
+            upd.original_name,
+            upd.title,
+            upd.description,
+            upd.mime_type,
+            upd.file_size,
+            upd.width,
+            upd.height,
+            upd.tags,
+            upd.alt_text,
+            upd.checksum_sha256,
+            upd.technical_metadata,
+            upd.metadata_updated_at::timestamp AS metadata_updated_at,
+            upd.creator_tool,
+            upd.approval_status,
+            upd.processing_state,
+            upd.last_modified_by,
+            upd.custom_metadata,
+            upd.uploaded_by,
+            upd.uploaded_date,
+            upd.deleted,
+            upd.deleted_at::timestamp AS deleted_at,
+            upd.deleted_by,
+            upd.created_at::timestamp AS created_at,
+            upd.updated_at::timestamp AS updated_at,
+            upd.category_id AS category_id,
+            (SELECT cat.name FROM cms_asset_category cat WHERE cat.id = upd.category_id) AS category_name
+        FROM upd
+        JOIN cms_common_code_item g ON upd.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'ASSET_TENANT_GROUP'
+    </select>
+
+    <update id="softDeleteById">
+        UPDATE cms_asset
+        SET deleted = TRUE,
+            deleted_at = NOW(),
+            deleted_by = #{deletedBy},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="restoreById">
+        UPDATE cms_asset
+        SET deleted = FALSE,
+            deleted_at = NULL,
+            deleted_by = #{restoredBy},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM cms_asset WHERE id = #{id}
+    </delete>
+
+    <insert id="insertAssetApprovalLog">
+        INSERT INTO cms_asset_approval_log (asset_id, action, from_status, to_status, comment, actor_user_id)
+        VALUES (#{assetId}, #{action}, #{fromStatus}, #{toStatus}, #{comment}, #{actorUserId})
+    </insert>
+
+    <select id="selectAssetApprovalLogsByAssetId" resultType="com.sunset.cms.author.asset.dto.row.AssetApprovalLogRow">
+        SELECT id,
+               asset_id AS assetId,
+               action,
+               from_status AS fromStatus,
+               to_status AS toStatus,
+               comment,
+               actor_user_id AS actorUserId,
+               created_at AS createdAt
+        FROM cms_asset_approval_log
+        WHERE asset_id = #{assetId}
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <update id="updateAssetApprovalStatus">
+        UPDATE cms_asset
+        SET approval_status = #{approvalStatus},
+            last_modified_by = #{lastModifiedBy},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+</mapper>

@@ -1,6 +1,6 @@
 package com.sunset.cms.author.system.user.controller;
 
-import com.sunset.cms.author.system.user.dto.query.AdminUserListQuery;
+import com.sunset.cms.author.system.user.dto.params.AdminUserListParams;
 import com.sunset.cms.author.system.user.dto.request.AdminUserCreateRequest;
 import com.sunset.cms.author.system.user.dto.response.AdminUserDetailResponse;
 import com.sunset.cms.author.system.user.dto.request.AdminUserPatchRequest;
@@ -132,7 +132,7 @@ public class AdminUserController {
         return ResponseEntity.ok(
                 ApiResponse.ok(
                         adminUserService.search(
-                                new AdminUserListQuery(
+                                new AdminUserListParams(
                                         userIdExact,
                                         userId,
                                         email,

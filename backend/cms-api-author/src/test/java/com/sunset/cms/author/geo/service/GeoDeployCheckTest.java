@@ -5,7 +5,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.sunset.cms.author.content.approvalline.mapper.ApprovalLineMapper;
+import com.sunset.cms.author.content.approval.mapper.ApprovalLineMapper;
 import com.sunset.cms.author.content.deploy.dto.request.DeployCheckRequest;
 import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
 import com.sunset.cms.author.content.deploy.service.DeployService;
@@ -24,7 +24,7 @@ class GeoDeployCheckTest {
     private final GeoPublishReadinessService readiness = mock(GeoPublishReadinessService.class);
     private final DeployService deployService = new DeployService(
             deployMapper, mock(ApprovalLineMapper.class),
-            mock(NotificationFacade.class), readiness);
+            mock(NotificationFacade.class), readiness, new com.sunset.cms.author.content.deploy.service.DeployQueueQueryService(deployMapper));
 
     @Test
     void checkMetadataReflectsRealGeoResults() {

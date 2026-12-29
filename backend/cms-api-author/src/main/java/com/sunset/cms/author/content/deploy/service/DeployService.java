@@ -1,7 +1,13 @@
 package com.sunset.cms.author.content.deploy.service;
 
-import com.sunset.cms.author.content.approvalline.dto.row.ApprovalLineStageApproverFlatRow;
-import com.sunset.cms.author.content.approvalline.mapper.ApprovalLineMapper;
+import com.sunset.cms.common.dto.response.ContentResponse;
+
+import com.sunset.cms.author.content.deploy.dto.response.DeployListResponse;
+
+import com.sunset.cms.author.content.deploy.dto.response.DeployLatestRequestByContentResponse;
+
+import com.sunset.cms.author.content.approval.dto.row.ApprovalLineStageApproverFlatRow;
+import com.sunset.cms.author.content.approval.mapper.ApprovalLineMapper;
 import com.sunset.cms.author.content.deploy.dto.request.DeployCheckRequest;
 import com.sunset.cms.author.content.deploy.dto.request.DeployCreateRequest;
 import com.sunset.cms.author.content.deploy.dto.request.DeployRequestsByContentRequest;
@@ -12,10 +18,10 @@ import com.sunset.cms.author.content.deploy.dto.response.DeployDetailApproverRes
 import com.sunset.cms.author.content.deploy.dto.response.DeployDetailItemResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployDetailResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployDetailStageResponse;
-import com.sunset.cms.author.content.deploy.dto.query.DeployQueueBaseFilterParams;
-import com.sunset.cms.author.content.deploy.dto.query.DeployQueueListPaging;
-import com.sunset.cms.author.content.deploy.dto.query.DeployQueueListQuery;
-import com.sunset.cms.author.content.deploy.dto.query.DeployQueueScopedFilters;
+import com.sunset.cms.author.content.deploy.dto.params.DeployQueueBaseFilterParams;
+import com.sunset.cms.author.content.deploy.dto.params.DeployQueueListPagingParams;
+import com.sunset.cms.author.content.deploy.dto.params.DeployQueueListParams;
+import com.sunset.cms.author.content.deploy.dto.params.DeployQueueScopedFilterParams;
 import com.sunset.cms.author.content.deploy.dto.response.DeployQueueSummaryResponse;
 import com.sunset.cms.author.content.deploy.dto.row.DeployActorApproverRow;
 import com.sunset.cms.author.content.deploy.dto.row.DeployContentTitleSlugRow;
@@ -70,6 +76,7 @@ public class DeployService {
     private final ApprovalLineMapper approvalLineMapper;
     private final NotificationFacade notificationFacade;
     private final GeoPublishReadinessService geoPublishReadinessService;
+    private final DeployQueueQueryService queueQueryService;
 
     private static final String TEMPLATE_DEPLOY_REQUEST_SUBMITTED = "DEPLOY_REQUEST_SUBMITTED";
     private static final String TEMPLATE_DEPLOY_REQUEST_ACTION_REQUIRED = "DEPLOY_REQUEST_ACTION_REQUIRED";
@@ -279,87 +286,26 @@ public class DeployService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<DeployListRow> listMyRequested(String actorUserId, int page, int size, String status) {
-        int p = CommonUtil.normalizePage(page);
-        int s = CommonUtil.normalizePageSize(size, MAX_LIST_PAGE_SIZE, 20);
-        int offset = p * s;
-        List<DeployListRow> items = Objects.requireNonNullElse(
-                deployMapper.selectRequestedList(actorUserId, CommonUtil.blankToNull(status), offset, s),
-                List.of());
-        long total = deployMapper.countRequestedList(actorUserId, CommonUtil.blankToNull(status));
-        return SearchResult.of(total, p, s, items);
+    public SearchResult<DeployListResponse> listMyRequested(String actorUserId, int page, int size, String status) {
+        return queueQueryService.listMyRequested(actorUserId, page, size, status);
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<DeployListRow> searchQueue(DeployQueueListQuery raw) {
-        if (raw == null) {
-            return SearchResult.of(0L, 0, 20, List.of());
-        }
-        int page = CommonUtil.normalizePage(raw.page());
-        int size = CommonUtil.normalizePageSize(raw.size(), MAX_LIST_PAGE_SIZE, 20);
-        DeployQueueListQuery query = new DeployQueueListQuery(
-                page,
-                size,
-                raw.status(),
-                raw.requestType(),
-                raw.priority(),
-                raw.requestedFrom(),
-                raw.requestedTo(),
-                raw.requesterQuery(),
-                raw.contentTitleQuery(),
-                raw.approverNameQuery(),
-                raw.stageNo(),
-                raw.requestedByUserId(),
-                raw.currentApproverUserId(),
-                raw.sortBy(),
-                raw.sortDir());
-        List<DeployListRow> items = listQueue(query);
-        long total = countQueue(query);
-        return SearchResult.of(total, page, size, items);
-    }
-
-    private List<DeployListRow> listQueue(DeployQueueListQuery query) {
-        int p = CommonUtil.normalizePage(query.page());
-        int s = CommonUtil.normalizePageSize(query.size(), MAX_LIST_PAGE_SIZE, 20);
-        int offset = p * s;
-        String sb = normalizeQueueSortBy(query.sortBy());
-        boolean desc = normalizeQueueSortDesc(query.sortDir());
-        DeployQueueScopedFilters q = new DeployQueueScopedFilters(
-                buildQueueBaseFilter(query),
-                normalizeFilter(query.status()));
-        DeployQueueListPaging paging = new DeployQueueListPaging(sb, desc, offset, s);
-        return Objects.requireNonNullElse(deployMapper.selectQueueList(q, paging), List.of());
-    }
-
-    private long countQueue(DeployQueueListQuery query) {
-        DeployQueueScopedFilters q = new DeployQueueScopedFilters(
-                buildQueueBaseFilter(query),
-                normalizeFilter(query.status()));
-        return deployMapper.countQueueList(q);
+    public SearchResult<DeployListResponse> searchQueue(DeployQueueListParams raw) {
+        return queueQueryService.searchQueue(raw);
     }
 
     @Transactional(readOnly = true)
-    public DeployQueueSummaryResponse summarizeQueue(DeployQueueListQuery query) {
-        DeployQueueScopedFilters q = new DeployQueueScopedFilters(buildQueueBaseFilter(query), null);
-        List<DeployStatusCountRow> rows =
-                Objects.requireNonNullElse(deployMapper.selectQueueStatusCounts(q), List.of());
-        Map<String, Long> countByStatus = new LinkedHashMap<>();
-        long total = 0L;
-        for (DeployStatusCountRow row : rows) {
-            if (row.status() != null && !row.status().isBlank()) {
-                countByStatus.put(row.status(), row.cnt());
-                total += row.cnt();
-            }
-        }
-        return new DeployQueueSummaryResponse(total, countByStatus);
+    public DeployQueueSummaryResponse summarizeQueue(DeployQueueListParams query) {
+        return queueQueryService.summarizeQueue(query);
     }
 
     @Transactional(readOnly = true)
-    public List<DeployLatestRequestByContentRow> latestRequestsByContentIds(DeployRequestsByContentRequest req) {
+    public List<DeployLatestRequestByContentResponse> latestRequestsByContentIds(DeployRequestsByContentRequest req) {
         List<Long> ids = normalizeIds(req.contentIds());
         // 콘텐츠 존재 검증은 check/create와 동일하게 유지 (유효하지 않은 ID 혼입 방지)
         assertAllContentsExist(ids);
-        return Objects.requireNonNullElse(deployMapper.selectLatestRequestsByContentIds(ids), List.of());
+        return DeployLatestRequestByContentResponse.fromList(deployMapper.selectLatestRequestsByContentIds(ids));
     }
 
     @Transactional
@@ -367,7 +313,7 @@ public class DeployService {
         if (comment == null || comment.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "요청 취소 사유를 입력해 주세요.");
         }
-        DeployStatusRow locked = deployMapper.findStatusForUpdate(deployRequestId);
+        DeployStatusRow locked = deployMapper.selectStatusForUpdate(deployRequestId);
         if (locked == null || locked.id() <= 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "발행 신청을 찾을 수 없습니다.");
         }
@@ -411,7 +357,7 @@ public class DeployService {
         if (comment == null || comment.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "결재 의견을 입력해 주세요.");
         }
-        DeployStatusRow locked = deployMapper.findStatusForUpdate(deployRequestId);
+        DeployStatusRow locked = deployMapper.selectStatusForUpdate(deployRequestId);
         if (locked == null || locked.id() <= 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "발행 신청을 찾을 수 없습니다.");
         }
@@ -461,7 +407,7 @@ public class DeployService {
         if (comment == null || comment.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "결재 의견을 입력해 주세요.");
         }
-        DeployStatusRow locked = deployMapper.findStatusForUpdate(deployRequestId);
+        DeployStatusRow locked = deployMapper.selectStatusForUpdate(deployRequestId);
         if (locked == null || locked.id() <= 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "발행 신청을 찾을 수 없습니다.");
         }
@@ -600,16 +546,16 @@ public class DeployService {
         baseParams.put(TEMPLATE_PARAM_REQUEST_MESSAGE, normalizeNotificationMessage(h.message()));
         baseParams.put(TEMPLATE_PARAM_CONTENT_TITLES, deployRequestContentTitlesSummary(deployRequestId));
 
-        NotificationSendRequest toApprovers = new NotificationSendRequest();
-        toApprovers.setType(TEMPLATE_DEPLOY_REQUEST_ACTION_REQUIRED);
-        toApprovers.setTemplateCode(TEMPLATE_DEPLOY_REQUEST_ACTION_REQUIRED);
-        toApprovers.setTemplateParams(baseParams);
-        toApprovers.setRouteKey(ROUTE_KEY_DEPLOY_REQUEST_DETAIL);
-        toApprovers.setRouteParams(Map.of("id", deployRequestId));
-        toApprovers.setReceiverUserIds(receivers);
-        toApprovers.setSenderUserId(actorUserId);
-        toApprovers.setSenderUsername(actorUsername);
-        toApprovers.setCreatedBy(actorUserId);
+        NotificationSendRequest toApprovers = new NotificationSendRequest(
+                TEMPLATE_DEPLOY_REQUEST_ACTION_REQUIRED,
+                TEMPLATE_DEPLOY_REQUEST_ACTION_REQUIRED,
+                baseParams,
+                ROUTE_KEY_DEPLOY_REQUEST_DETAIL,
+                Map.of("id", deployRequestId),
+                receivers,
+                actorUserId,
+                actorUsername,
+                actorUserId);
         notificationFacade.sendInApp(toApprovers);
     }
 
@@ -626,16 +572,16 @@ public class DeployService {
                 normalizeNotificationMessage(h != null ? h.message() : null));
         params.put(TEMPLATE_PARAM_CONTENT_TITLES, deployRequestContentTitlesSummary(deployRequestId));
 
-        NotificationSendRequest toRequester = new NotificationSendRequest();
-        toRequester.setType(TEMPLATE_APPROVAL_APPROVED);
-        toRequester.setTemplateCode(TEMPLATE_APPROVAL_APPROVED);
-        toRequester.setTemplateParams(params);
-        toRequester.setRouteKey(ROUTE_KEY_DEPLOY_REQUEST_DETAIL);
-        toRequester.setRouteParams(Map.of("id", deployRequestId));
-        toRequester.setReceiverUserIds(List.of(requestedByUserId));
-        toRequester.setSenderUserId(actorUserId);
-        toRequester.setSenderUsername(actorUsername);
-        toRequester.setCreatedBy(actorUserId);
+        NotificationSendRequest toRequester = new NotificationSendRequest(
+                TEMPLATE_APPROVAL_APPROVED,
+                TEMPLATE_APPROVAL_APPROVED,
+                params,
+                ROUTE_KEY_DEPLOY_REQUEST_DETAIL,
+                Map.of("id", deployRequestId),
+                List.of(requestedByUserId),
+                actorUserId,
+                actorUsername,
+                actorUserId);
         notificationFacade.sendInApp(toRequester);
     }
 
@@ -657,16 +603,16 @@ public class DeployService {
                 normalizeNotificationMessage(h != null ? h.message() : null));
         params.put(TEMPLATE_PARAM_CONTENT_TITLES, deployRequestContentTitlesSummary(deployRequestId));
 
-        NotificationSendRequest toRequester = new NotificationSendRequest();
-        toRequester.setType(TEMPLATE_APPROVAL_REJECTED);
-        toRequester.setTemplateCode(TEMPLATE_APPROVAL_REJECTED);
-        toRequester.setTemplateParams(params);
-        toRequester.setRouteKey(ROUTE_KEY_DEPLOY_REQUEST_DETAIL);
-        toRequester.setRouteParams(Map.of("id", deployRequestId));
-        toRequester.setReceiverUserIds(List.of(requestedByUserId));
-        toRequester.setSenderUserId(actorUserId);
-        toRequester.setSenderUsername(actorUsername);
-        toRequester.setCreatedBy(actorUserId);
+        NotificationSendRequest toRequester = new NotificationSendRequest(
+                TEMPLATE_APPROVAL_REJECTED,
+                TEMPLATE_APPROVAL_REJECTED,
+                params,
+                ROUTE_KEY_DEPLOY_REQUEST_DETAIL,
+                Map.of("id", deployRequestId),
+                List.of(requestedByUserId),
+                actorUserId,
+                actorUsername,
+                actorUserId);
         notificationFacade.sendInApp(toRequester);
     }
 
@@ -723,51 +669,6 @@ public class DeployService {
             case REQUEST_TYPE_SCHEDULE_CANCEL -> "예약 취소";
             default -> t.isEmpty() ? "알 수 없음" : t;
         };
-    }
-
-    private static String normalizeFilter(String raw) {
-        String n = normalizeEnum(raw);
-        return n.isEmpty() ? null : n;
-    }
-
-    private static String normalizeRequesterQuery(String raw) {
-        String t = raw == null ? "" : raw.trim();
-        return t.isEmpty() ? null : t;
-    }
-
-    private static DeployQueueBaseFilterParams buildQueueBaseFilter(DeployQueueListQuery query) {
-        return new DeployQueueBaseFilterParams(
-                normalizeFilter(query.requestType()),
-                normalizeFilter(query.priority()),
-                query.requestedFrom(),
-                query.requestedTo(),
-                normalizeRequesterQuery(query.requesterQuery()),
-                normalizeRequesterQuery(query.contentTitleQuery()),
-                normalizeRequesterQuery(query.approverNameQuery()),
-                normalizeStageNo(query.stageNo()),
-                normalizeRequesterQuery(query.requestedByUserId()),
-                normalizeRequesterQuery(query.currentApproverUserId()));
-    }
-
-    private static Integer normalizeStageNo(Integer stageNo) {
-        if (stageNo == null) return null;
-        return stageNo <= 0 ? null : stageNo;
-    }
-
-    private static String normalizeQueueSortBy(String raw) {
-        String t = raw == null ? "" : raw.trim();
-        if (t.isEmpty()) {
-            return QUEUE_SORT_KEY_REQUESTED_AT;
-        }
-        return QUEUE_SORT_KEYS.contains(t) ? t : QUEUE_SORT_KEY_REQUESTED_AT;
-    }
-
-    /** true = DESC, false = ASC. 기본 DESC. */
-    private static boolean normalizeQueueSortDesc(String sortDir) {
-        if (sortDir == null || sortDir.isBlank()) {
-            return true;
-        }
-        return !"ASC".equalsIgnoreCase(sortDir.trim());
     }
 
     private static List<Long> normalizeIds(List<Long> raw) {
@@ -863,16 +764,16 @@ public class DeployService {
                 TEMPLATE_PARAM_CONTENT_TITLES, deployRequestContentTitlesSummary(requestId)
         );
 
-        NotificationSendRequest toRequester = new NotificationSendRequest();
-        toRequester.setType(TEMPLATE_DEPLOY_REQUEST_SUBMITTED);
-        toRequester.setTemplateCode(TEMPLATE_DEPLOY_REQUEST_SUBMITTED);
-        toRequester.setTemplateParams(baseParams);
-        toRequester.setRouteKey(ROUTE_KEY_DEPLOY_REQUEST_DETAIL);
-        toRequester.setRouteParams(Map.of("id", requestId));
-        toRequester.setReceiverUserIds(List.of(actorUserId));
-        toRequester.setSenderUserId(actorUserId);
-        toRequester.setSenderUsername(actorUsername);
-        toRequester.setCreatedBy(actorUserId);
+        NotificationSendRequest toRequester = new NotificationSendRequest(
+                TEMPLATE_DEPLOY_REQUEST_SUBMITTED,
+                TEMPLATE_DEPLOY_REQUEST_SUBMITTED,
+                baseParams,
+                ROUTE_KEY_DEPLOY_REQUEST_DETAIL,
+                Map.of("id", requestId),
+                List.of(actorUserId),
+                actorUserId,
+                actorUsername,
+                actorUserId);
         notificationFacade.sendInApp(toRequester);
 
         ResolvedStage first = stages.stream().filter(st -> st.stageNo == 1).findFirst().orElse(null);
@@ -881,16 +782,16 @@ public class DeployService {
         }
         Map<String, String> approverParams = new LinkedHashMap<>(baseParams);
         approverParams.put("stageNo", "1");
-        NotificationSendRequest toApprovers = new NotificationSendRequest();
-        toApprovers.setType(TEMPLATE_DEPLOY_REQUEST_ACTION_REQUIRED);
-        toApprovers.setTemplateCode(TEMPLATE_DEPLOY_REQUEST_ACTION_REQUIRED);
-        toApprovers.setTemplateParams(approverParams);
-        toApprovers.setRouteKey(ROUTE_KEY_DEPLOY_REQUEST_DETAIL);
-        toApprovers.setRouteParams(Map.of("id", requestId));
-        toApprovers.setReceiverUserIds(first.approverUserIds);
-        toApprovers.setSenderUserId(actorUserId);
-        toApprovers.setSenderUsername(actorUsername);
-        toApprovers.setCreatedBy(actorUserId);
+        NotificationSendRequest toApprovers = new NotificationSendRequest(
+                TEMPLATE_DEPLOY_REQUEST_ACTION_REQUIRED,
+                TEMPLATE_DEPLOY_REQUEST_ACTION_REQUIRED,
+                approverParams,
+                ROUTE_KEY_DEPLOY_REQUEST_DETAIL,
+                Map.of("id", requestId),
+                first.approverUserIds,
+                actorUserId,
+                actorUsername,
+                actorUserId);
         notificationFacade.sendInApp(toApprovers);
     }
 
@@ -911,31 +812,31 @@ public class DeployService {
                 normalizeNotificationMessage(h != null ? h.message() : null));
         params.put(TEMPLATE_PARAM_CONTENT_TITLES, deployRequestContentTitlesSummary(requestId));
 
-        NotificationSendRequest toRequester = new NotificationSendRequest();
-        toRequester.setType(TEMPLATE_DEPLOY_REQUEST_CANCELLED);
-        toRequester.setTemplateCode(TEMPLATE_DEPLOY_REQUEST_CANCELLED);
-        toRequester.setTemplateParams(params);
-        toRequester.setRouteKey(ROUTE_KEY_DEPLOY_REQUEST_DETAIL);
-        toRequester.setRouteParams(Map.of("id", requestId));
-        toRequester.setReceiverUserIds(List.of(actorUserId));
-        toRequester.setSenderUserId(actorUserId);
-        toRequester.setSenderUsername(actorUsername);
-        toRequester.setCreatedBy(actorUserId);
+        NotificationSendRequest toRequester = new NotificationSendRequest(
+                TEMPLATE_DEPLOY_REQUEST_CANCELLED,
+                TEMPLATE_DEPLOY_REQUEST_CANCELLED,
+                params,
+                ROUTE_KEY_DEPLOY_REQUEST_DETAIL,
+                Map.of("id", requestId),
+                List.of(actorUserId),
+                actorUserId,
+                actorUsername,
+                actorUserId);
         notificationFacade.sendInApp(toRequester);
 
         if (currentStageApproverIds == null || currentStageApproverIds.isEmpty()) {
             return;
         }
-        NotificationSendRequest toApprovers = new NotificationSendRequest();
-        toApprovers.setType(TEMPLATE_DEPLOY_REQUEST_CANCELLED);
-        toApprovers.setTemplateCode(TEMPLATE_DEPLOY_REQUEST_CANCELLED);
-        toApprovers.setTemplateParams(params);
-        toApprovers.setRouteKey(ROUTE_KEY_DEPLOY_REQUEST_DETAIL);
-        toApprovers.setRouteParams(Map.of("id", requestId));
-        toApprovers.setReceiverUserIds(currentStageApproverIds);
-        toApprovers.setSenderUserId(actorUserId);
-        toApprovers.setSenderUsername(actorUsername);
-        toApprovers.setCreatedBy(actorUserId);
+        NotificationSendRequest toApprovers = new NotificationSendRequest(
+                TEMPLATE_DEPLOY_REQUEST_CANCELLED,
+                TEMPLATE_DEPLOY_REQUEST_CANCELLED,
+                params,
+                ROUTE_KEY_DEPLOY_REQUEST_DETAIL,
+                Map.of("id", requestId),
+                currentStageApproverIds,
+                actorUserId,
+                actorUsername,
+                actorUserId);
         notificationFacade.sendInApp(toApprovers);
     }
 

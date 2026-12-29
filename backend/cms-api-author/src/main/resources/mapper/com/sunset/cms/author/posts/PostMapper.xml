@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
         PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.sunset.cms.author.site.posts.mapper.PostMapper">
+<mapper namespace="com.sunset.cms.author.site.post.mapper.PostMapper">
 
-    <select id="selectGroups" resultType="com.sunset.cms.author.site.posts.dto.row.PostGroupRow">
+    <select id="selectGroups" resultType="com.sunset.cms.author.site.post.dto.row.PostGroupRow">
         SELECT id,
                group_code AS groupCode,
                group_name AS groupName,
@@ -57,7 +57,7 @@
         WHERE id = #{id}
     </delete>
 
-    <select id="selectPosts" resultType="com.sunset.cms.author.site.posts.dto.row.PostRow">
+    <select id="selectPosts" resultType="com.sunset.cms.author.site.post.dto.row.PostRow">
         SELECT p.id,
                p.group_id AS groupId,
                g.group_name AS groupName,
@@ -105,7 +105,7 @@
         </choose>
     </select>
 
-    <select id="findPost" resultType="com.sunset.cms.author.site.posts.dto.row.PostRow">
+    <select id="selectPost" resultType="com.sunset.cms.author.site.post.dto.row.PostRow">
         SELECT p.id,
                p.group_id AS groupId,
                g.group_name AS groupName,

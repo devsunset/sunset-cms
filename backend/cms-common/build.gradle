@@ -6,6 +6,14 @@ dependencies {
     api 'org.springframework.boot:spring-boot-starter-web'
     api 'org.springframework.boot:spring-boot-starter-validation'
     api 'com.fasterxml.jackson.core:jackson-databind'
+    // 공유 설정·메일·MyBatis 타입 핸들러 (author/publish/worker 공통, 복제 금지)
+    api 'org.springframework.boot:spring-boot-starter-mail'
+    api 'org.springframework.boot:spring-boot-starter-cache'
+    api 'org.springframework.boot:spring-boot-starter-data-redis'
+    api 'tools.jackson.core:jackson-databind'
+    api 'org.mybatis.spring.boot:mybatis-spring-boot-starter'
+    api 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
+    api 'org.postgresql:postgresql'
     compileOnly 'jakarta.servlet:jakarta.servlet-api'
     compileOnly 'org.springframework.security:spring-security-core'
 }

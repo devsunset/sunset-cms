@@ -1,7 +1,7 @@
 package com.sunset.cms.author.content.deploy.mapper;
 
-import com.sunset.cms.author.content.deploy.dto.query.DeployQueueListPaging;
-import com.sunset.cms.author.content.deploy.dto.query.DeployQueueScopedFilters;
+import com.sunset.cms.author.content.deploy.dto.params.DeployQueueListPagingParams;
+import com.sunset.cms.author.content.deploy.dto.params.DeployQueueScopedFilterParams;
 import com.sunset.cms.author.content.deploy.dto.row.DeployActorApproverRow;
 import com.sunset.cms.author.content.deploy.dto.row.DeployContentTitleSlugRow;
 import com.sunset.cms.author.content.deploy.dto.row.DeployDetailHeaderRow;
@@ -83,15 +83,15 @@ public interface DeployMapper {
     long countRequestedList(@Param("requestedBy") String requestedBy, @Param("status") String status);
 
     List<DeployListRow> selectQueueList(
-            @Param("q") DeployQueueScopedFilters q,
-            @Param("page") DeployQueueListPaging page
+            @Param("q") DeployQueueScopedFilterParams q,
+            @Param("page") DeployQueueListPagingParams page
     );
 
-    long countQueueList(@Param("q") DeployQueueScopedFilters q);
+    long countQueueList(@Param("q") DeployQueueScopedFilterParams q);
 
-    List<DeployStatusCountRow> selectQueueStatusCounts(@Param("q") DeployQueueScopedFilters q);
+    List<DeployStatusCountRow> selectQueueStatusCounts(@Param("q") DeployQueueScopedFilterParams q);
 
-    DeployStatusRow findStatusForUpdate(@Param("deployRequestId") long deployRequestId);
+    DeployStatusRow selectStatusForUpdate(@Param("deployRequestId") long deployRequestId);
 
     List<String> selectCurrentStageApproverIds(@Param("deployRequestId") long deployRequestId);
 

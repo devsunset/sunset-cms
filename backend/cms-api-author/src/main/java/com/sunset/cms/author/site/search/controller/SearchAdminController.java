@@ -2,7 +2,7 @@ package com.sunset.cms.author.site.search.controller;
 
 import com.sunset.cms.author.site.search.dto.request.SearchReindexRunRequest;
 import com.sunset.cms.author.site.search.dto.response.SearchReindexRunResponse;
-import com.sunset.cms.author.site.search.dto.row.SearchReindexHistoryRow;
+import com.sunset.cms.author.site.search.dto.response.SearchReindexHistoryResponse;
 import com.sunset.cms.author.site.search.service.SearchAdminService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.infra.security.UserPrincipal;
@@ -48,7 +48,7 @@ public class SearchAdminController {
     @Operation(summary = "재색인 실행 이력 조회", description = "최근 재색인 실행 이력을 조회한다.")
     @GetMapping("/reindex-history")
     @PreAuthorize("@perm.has('SEARCH_INDEX','READ')")
-    public ResponseEntity<ApiResponse<List<SearchReindexHistoryRow>>> reindexHistory(
+    public ResponseEntity<ApiResponse<List<SearchReindexHistoryResponse>>> reindexHistory(
             @RequestParam(required = false) Integer limit) {
         return ResponseEntity.ok(ApiResponse.ok(searchAdminService.listHistory(limit)));
     }

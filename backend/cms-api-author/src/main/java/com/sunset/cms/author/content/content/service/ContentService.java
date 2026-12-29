@@ -1,15 +1,19 @@
 package com.sunset.cms.author.content.content.service;
 
-import com.sunset.cms.author.content.content.dto.query.ContentListFilterParams;
+import com.sunset.cms.common.dto.response.ContentRevisionResponse;
+
+import com.sunset.cms.author.content.content.dto.response.ContentDiffResponse;
+
+import com.sunset.cms.author.content.content.dto.params.ContentListFilterParams;
 import com.sunset.cms.author.content.content.dto.request.ContentCreateRequest;
-import com.sunset.cms.author.content.content.dto.request.ContentListQueryRequest;
+import com.sunset.cms.author.content.content.dto.request.ContentListRequest;
 import com.sunset.cms.common.dto.row.ContentRevisionRow;
 import com.sunset.cms.author.content.content.dto.request.ContentRevisionWriteRequest;
 import com.sunset.cms.author.content.content.dto.request.RevisionSnapshotUpdateRequest;
 import com.sunset.cms.author.content.content.dto.request.RevisionWorkflowUpdateRequest;
 import com.sunset.cms.author.content.content.dto.request.ContentUpdateRequest;
 import com.sunset.cms.author.content.content.mapper.ContentMapper;
-import com.sunset.cms.author.content.types.mapper.ContentTypesMapper;
+import com.sunset.cms.author.content.type.mapper.ContentTypesMapper;
 import com.sunset.cms.author.content.content.mapper.AuthorContentDeployEventMapper;
 import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.common.dto.response.SearchResult;
@@ -17,7 +21,7 @@ import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
 import com.sunset.cms.common.util.ContentSlug;
-import com.sunset.cms.infra.config.RedisCacheConfig;
+import com.sunset.cms.common.config.RedisCacheConfig;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
@@ -70,6 +74,8 @@ public class ContentService {
     private final AuthorContentDeployEventMapper contentDeployEventMapper;
     private final CacheManager cacheManager;
     private final ContentService self;
+    private final ContentQueryService queryService;
+    private final ContentSlugCacheSupport slugCacheSupport;
 
     /** {@code @Lazy}는 생성자 파라미터에 둬야 self-프록시 순환이 끊긴다(Lombok 필드만으로는 누락될 수 있음). */
     public ContentService(
@@ -77,12 +83,16 @@ public class ContentService {
             ContentTypesMapper contentTypesMapper,
             AuthorContentDeployEventMapper contentDeployEventMapper,
             CacheManager cacheManager,
-            @Lazy ContentService self) {
+            @Lazy ContentService self,
+            ContentQueryService queryService,
+            ContentSlugCacheSupport slugCacheSupport) {
         this.contentMapper = contentMapper;
         this.contentTypesMapper = contentTypesMapper;
         this.contentDeployEventMapper = contentDeployEventMapper;
         this.cacheManager = cacheManager;
         this.self = self;
+        this.queryService = queryService;
+        this.slugCacheSupport = slugCacheSupport;
     }
 
     @Transactional(readOnly = true)
@@ -99,7 +109,7 @@ public class ContentService {
     @CachePut(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#result.id")
     public ContentResponse create(ContentCreateRequest request, String authorId) {
         // 생성 시점에도 slug 규칙/중복을 강제해 동일 부모 경로(site_node_id) 내 충돌을 사전 차단한다.
-        String slug = resolveAndValidateSlugForCreate(request.slug(), request.siteNodeId());
+        String slug = slugCacheSupport.resolveAndValidateSlugForCreate(request.slug(), request.siteNodeId());
         Long resolvedContentTypeId = resolveContentTypeIdForCreate(request);
         validateContentTypeForCreate(resolvedContentTypeId);
         Long createdId;
@@ -119,7 +129,7 @@ public class ContentService {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "콘텐츠 생성 결과를 반환받지 못했습니다.");
         }
         // master 콘텐츠와 별도로 revision 스냅샷을 즉시 생성해 이력/결재 워크플로 기반을 만든다.
-        Map<String, Object> initialRevisionMeta = revisionMetadataWithContentType(request.metadata(), resolvedContentTypeId);
+        Map<String, Object> initialRevisionMeta = slugCacheSupport.revisionMetadataWithContentType(request.metadata(), resolvedContentTypeId);
         ContentRevisionRow initial = contentMapper.insertRevisionAndReturn(new ContentRevisionWriteRequest(
                 createdId,
                 request.title(),
@@ -139,7 +149,7 @@ public class ContentService {
         if (contentTypeId == null) {
             return;
         }
-        String status = contentTypesMapper.findStatusById(contentTypeId);
+        String status = contentTypesMapper.selectStatusById(contentTypeId);
         if (status == null) {
             throw new BusinessException(ErrorCode.CONTENT_TYPE_NOT_FOUND);
         }
@@ -200,121 +210,44 @@ public class ContentService {
     }
 
     @Transactional(readOnly = true)
-    @Cacheable(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
     public ContentResponse findById(Long id) {
-        ContentResponse content = contentMapper.findById(id);
-        if (content == null) {
-            throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND);
-        }
-        return content;
+        return queryService.findById(id);
     }
 
     @Transactional(readOnly = true)
     public ContentResponse findBySlug(String rawSlug) {
-        String slug = ContentSlug.normalize(rawSlug);
-        if (slug == null || !ContentSlug.isValidFormat(slug) || ContentSlug.isReservedPath(slug)) {
-            throw new BusinessException(ErrorCode.CONTENT_SLUG_INVALID);
-        }
-        ContentResponse content = contentMapper.findBySlug(slug);
-        if (content == null) {
-            throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND);
-        }
-        return content;
+        return queryService.findBySlug(rawSlug);
     }
 
     @Transactional(readOnly = true)
     public ContentResponse findLiveBySlug(String rawSlug) {
-        String slug = ContentSlug.normalize(rawSlug);
-        if (slug == null || !ContentSlug.isValidFormat(slug) || ContentSlug.isReservedPath(slug)) {
-            throw new BusinessException(ErrorCode.CONTENT_SLUG_INVALID);
-        }
-        ContentResponse content = contentMapper.findLiveBySlug(slug);
-        if (content == null) {
-            throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND);
-        }
-        return content;
+        return queryService.findLiveBySlug(rawSlug);
     }
 
-    /**
-     * 마스터({@code cms_content})만 id로 조회. 서비스 상태(미발행 등)와 무관하며 리비전 스냅샷을 섞지 않는다.
-     */
     @Transactional(readOnly = true)
     public ContentResponse findLiveById(Long id) {
-        ContentResponse content = contentMapper.findLiveById(id);
-        if (content == null) {
-            throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND);
-        }
-        return content;
+        return queryService.findLiveById(id);
     }
 
     @Transactional(readOnly = true)
     public ContentResponse findActiveRevisionBySlug(String rawSlug) {
-        String slug = ContentSlug.normalize(rawSlug);
-        if (slug == null || !ContentSlug.isValidFormat(slug) || ContentSlug.isReservedPath(slug)) {
-            throw new BusinessException(ErrorCode.CONTENT_SLUG_INVALID);
-        }
-        ContentResponse content = contentMapper.findActiveRevisionBySlug(slug);
-        if (content == null) {
-            throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND);
-        }
-        return content;
+        return queryService.findActiveRevisionBySlug(rawSlug);
     }
 
-    /**
-     * 활성 작업 리비전만 마스터 콘텐츠 id로 조회. 슬러그 없이 목록·결재 등에서 id만 알 때 미리보기용.
-     */
     @Transactional(readOnly = true)
     public ContentResponse findActiveRevisionByContentId(Long id) {
-        ContentResponse content = contentMapper.findActiveRevisionAsContentByContentId(id);
-        if (content == null) {
-            throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND);
-        }
-        return content;
+        return queryService.findActiveRevisionByContentId(id);
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<ContentResponse> findAll(ContentListQueryRequest req) {
-        int page = CommonUtil.normalizePage(req.page());
-        int size = CommonUtil.normalizePageSize(req.size(), MAX_PAGE_SIZE, 20);
-        ContentListFilterParams filter = new ContentListFilterParams(
-                req.id(),
-                req.siteNodeId(),
-                req.includeDescendants(),
-                req.taxonomyId(),
-                CommonUtil.blankToNull(req.mappingFilter()),
-                CommonUtil.blankToNull(req.q()),
-                CommonUtil.blankToNull(req.title()),
-                CommonUtil.blankToNull(req.slug()),
-                CommonUtil.blankToNull(req.author()),
-                CommonUtil.blankToNull(req.status()),
-                CommonUtil.blankToNull(req.serviceStatus()),
-                req.serviceStatusAtFrom(),
-                req.serviceStatusAtTo(),
-                CommonUtil.blankToNull(req.workflowStatus()),
-                req.workflowStatusAtFrom(),
-                req.workflowStatusAtTo(),
-                CommonUtil.blankToNull(req.serviceStatusActor()),
-                CommonUtil.blankToNull(req.workflowStatusActor()));
-        List<ContentResponse> items = contentMapper.findAll(
-                page * size, size, filter, req.sortBy(), req.sortDir());
-        long total = contentMapper.countAll(filter);
-        if (items == null || items.isEmpty()) {
-            return SearchResult.of(0L, page, size, List.of());
-        }
-        return SearchResult.of(total, page, size, items);
+    public SearchResult<ContentResponse> findAll(ContentListRequest req) {
+        return queryService.findAll(req);
     }
 
     @Transactional(readOnly = true)
     public SearchResult<ContentResponse> findPendingApprovals(
             int page, int size, String q, String sortBy, String sortDir) {
-        page = CommonUtil.normalizePage(page);
-        size = CommonUtil.normalizePageSize(size, MAX_PAGE_SIZE, 20);
-        String keyword = CommonUtil.blankToNull(q);
-        List<ContentResponse> items = contentMapper.findPendingApprovals(
-                page * size, size, keyword, CommonUtil.blankToNull(sortBy), CommonUtil.blankToNull(sortDir));
-        long total = contentMapper.countPendingApprovals(keyword);
-        // 검색 결과 전체 건수는 현재 페이지가 비어도 그대로 알려야 페이지네이션이 깨지지 않는다.
-        return SearchResult.of(total, page, size, items != null ? items : List.of());
+        return queryService.findPendingApprovals(page, size, q, sortBy, sortDir);
     }
 
     @Transactional
@@ -341,7 +274,7 @@ public class ContentService {
         }
 
         Long effectiveSiteNodeId = request.siteNodeId() != null ? request.siteNodeId() : existing.siteNodeId();
-        validateSlugForSave(nextSlug, id, effectiveSiteNodeId);
+        slugCacheSupport.validateSlugForSave(nextSlug, id, effectiveSiteNodeId);
         contentMapper.updateRevisionSnapshot(new RevisionSnapshotUpdateRequest(
                 active.id(), nextTitle, nextSlug, nextMetadata, nextContentTypeId, actorUserId));
         contentMapper.updateMasterContentTypeId(id, nextContentTypeId);
@@ -387,7 +320,7 @@ public class ContentService {
     @Transactional
     @CachePut(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
     public ContentResponse rejectPending(Long id, String actorUserId, String comment) {
-        ContentRevisionRow pending = contentMapper.findLatestPendingRevision(id);
+        ContentRevisionRow pending = contentMapper.selectLatestPendingRevision(id);
         if (pending == null) {
             throw new BusinessException(ErrorCode.CONTENT_APPROVAL_PENDING_NOT_FOUND);
         }
@@ -399,7 +332,7 @@ public class ContentService {
     @Transactional
     @CacheEvict(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
     public ContentResponse approvePending(Long id, String actorUserId) {
-        ContentRevisionRow pending = contentMapper.findLatestPendingRevision(id);
+        ContentRevisionRow pending = contentMapper.selectLatestPendingRevision(id);
         if (pending == null) {
             throw new BusinessException(ErrorCode.CONTENT_APPROVAL_PENDING_NOT_FOUND);
         }
@@ -409,15 +342,11 @@ public class ContentService {
     }
 
     @Transactional(readOnly = true)
-    public Map<String, Object> getDiff(Long id) {
+    public ContentDiffResponse getDiff(Long id) {
         // Diff의 LIVE는 cms_content(마스터) 스냅샷이어야 하므로 리비전 coalesce(findById) 대신 마스터 전용 조회를 사용한다.
-        ContentResponse live = contentMapper.findLiveById(id);
-        ContentRevisionRow active = contentMapper.findActiveRevisionByContentId(id);
-        Map<String, Object> response = new HashMap<>();
-        response.put(PAYLOAD_KEY_CONTENT_ID, id);
-        response.put("live", live);
-        response.put("activeRevision", active);
-        return response;
+        ContentResponse live = ContentResponse.from(contentMapper.selectLiveById(id));
+        ContentRevisionRow active = contentMapper.selectActiveRevisionByContentId(id);
+        return new ContentDiffResponse(id, live, ContentRevisionResponse.from(active));
     }
 
     @Transactional
@@ -425,13 +354,13 @@ public class ContentService {
     public ContentResponse archive(Long id, String actorUserId) {
         ContentResponse existing = self.findById(id);
         contentMapper.updateMasterServiceStatus(id, SERVICE_ARCHIVED);
-        ContentRevisionRow active = contentMapper.findActiveRevisionByContentId(id);
+        ContentRevisionRow active = contentMapper.selectActiveRevisionByContentId(id);
         if (active != null && !WORKFLOW_MERGED.equals(active.workflowStatus())) {
             contentMapper.updateRevisionWorkflow(new RevisionWorkflowUpdateRequest(active.id(), WORKFLOW_CANCELLED, null, actorUserId));
             contentMapper.insertApprovalLog(id, active.id(), "CANCEL", active.workflowStatus(), WORKFLOW_CANCELLED, "ARCHIVE", actorUserId);
             contentMapper.setActiveRevisionId(id, null);
         }
-        evictPublishCacheBySlug(existing.slug());
+        slugCacheSupport.evictPublishCacheBySlug(existing.slug());
         Map<String, Object> payload = new HashMap<>();
         payload.put(PAYLOAD_KEY_CONTENT_ID, id);
         payload.put("slug", existing.slug());
@@ -444,7 +373,7 @@ public class ContentService {
     @CacheEvict(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
     public void delete(Long id) {
         ContentResponse content = self.findById(id);
-        evictPublishCacheBySlug(content.slug());
+        slugCacheSupport.evictPublishCacheBySlug(content.slug());
         Map<String, Object> payload = new HashMap<>();
         payload.put(PAYLOAD_KEY_CONTENT_ID, id);
         payload.put("title", content.title());
@@ -483,7 +412,7 @@ public class ContentService {
     }
 
     private void submitRevision(Long contentId, Long revisionId, String actorUserId) {
-        ContentRevisionRow pending = contentMapper.findLatestPendingRevision(contentId);
+        ContentRevisionRow pending = contentMapper.selectLatestPendingRevision(contentId);
         if (pending != null && !pending.id().equals(revisionId)) {
             contentMapper.updateRevisionWorkflow(new RevisionWorkflowUpdateRequest(pending.id(), WORKFLOW_SUPERSEDED, null, actorUserId));
             contentMapper.insertApprovalLog(contentId, pending.id(), "SUPERSEDE", pending.workflowStatus(), WORKFLOW_SUPERSEDED, "LATEST_SUBMIT_WINS", actorUserId);
@@ -532,16 +461,16 @@ public class ContentService {
         payload.put("slug", revision.slug());
         payload.put("status", serviceStatus);
         contentDeployEventMapper.insert(CONTENT_DEPLOY_SUBJECT_TYPE, contentId, deployEventType, payload);
-        evictPublishCacheBySlug(revision.slug());
+        slugCacheSupport.evictPublishCacheBySlug(revision.slug());
     }
 
     private ContentRevisionRow ensureActiveRevision(ContentResponse existing, String actorUserId) {
-        ContentRevisionRow active = contentMapper.findActiveRevisionByContentId(existing.id());
+        ContentRevisionRow active = contentMapper.selectActiveRevisionByContentId(existing.id());
         if (active != null) {
             return active;
         }
         String workflow = SERVICE_PUBLISHED.equals(existing.serviceStatus()) ? WORKFLOW_EDITING : WORKFLOW_DRAFT;
-        Map<String, Object> branchMeta = revisionMetadataWithContentType(existing.metadata(), existing.contentTypeId());
+        Map<String, Object> branchMeta = slugCacheSupport.revisionMetadataWithContentType(existing.metadata(), existing.contentTypeId());
         ContentRevisionRow created = contentMapper.insertRevisionAndReturn(new ContentRevisionWriteRequest(
                 existing.id(),
                 existing.title(),
@@ -558,7 +487,7 @@ public class ContentService {
     }
 
     private ContentRevisionRow mustFindRevision(Long revisionId) {
-        ContentRevisionRow revision = contentMapper.findRevisionById(revisionId);
+        ContentRevisionRow revision = contentMapper.selectRevisionById(revisionId);
         if (revision == null) {
             throw new BusinessException(ErrorCode.CONTENT_REVISION_NOT_FOUND);
         }
@@ -592,54 +521,6 @@ public class ContentService {
                     "허용되지 않은 워크플로 전이입니다: " + from + " -> " + to
             );
         }
-    }
-
-    private String resolveAndValidateSlugForCreate(String rawSlug, Long siteNodeId) {
-        String normalized = ContentSlug.normalize(rawSlug);
-        if (normalized == null) {
-            return null;
-        }
-        validateSlugForSave(normalized, null, siteNodeId);
-        return normalized;
-    }
-
-    private void validateSlugForSave(String normalized, Long excludeId, Long siteNodeId) {
-        if (normalized == null) {
-            return;
-        }
-        if (!ContentSlug.isValidFormat(normalized) || ContentSlug.isReservedPath(normalized)) {
-            throw new BusinessException(ErrorCode.CONTENT_SLUG_INVALID);
-        }
-        if (contentMapper.countBySlugAndSiteNodeExcludingId(normalized, siteNodeId, excludeId) > 0) {
-            throw new BusinessException(ErrorCode.CONTENT_SLUG_DUPLICATE);
-        }
-    }
-
-    private void evictPublishCacheBySlug(String slug) {
-        if (slug == null || slug.isBlank()) {
-            return;
-        }
-        Cache cache = cacheManager.getCache(RedisCacheConfig.CACHE_CONTENT);
-        if (cache != null) {
-            cache.evict(slug);
-        }
-    }
-
-    /**
-     * 리비전 메타데이터 JSON에 {@code contentTypeId}를 넣어 API/클라이언트 호환을 유지한다.
-     * 유형별 연결 수 집계는 {@code cms_content.content_type_id} 및
-     * {@code cms_content_revision.content_type_id}(최신 리비전) 컬럼을 사용한다.
-     */
-    private static Map<String, Object> revisionMetadataWithContentType(
-            Map<String, Object> baseMetadata,
-            Long contentTypeId) {
-        Map<String, Object> m = baseMetadata != null && !baseMetadata.isEmpty()
-                ? new HashMap<>(baseMetadata)
-                : new HashMap<>();
-        if (contentTypeId != null) {
-            m.put(METADATA_KEY_CONTENT_TYPE_ID, contentTypeId);
-        }
-        return m;
     }
 
 }

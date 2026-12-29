@@ -50,7 +50,7 @@ public class PublishAssetService {
         validateStorageUuid(storageUuid);
         String safeResource = sanitizeResourceName(resourcePath);
 
-        PublishAssetStorageRow row = publishAssetMapper.findByStorageUuid(storageUuid);
+        PublishAssetStorageRow row = publishAssetMapper.selectByStorageUuid(storageUuid);
         if (row == null || row.fileKey() == null || row.fileKey().isBlank()) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "자산을 찾을 수 없습니다.");
         }

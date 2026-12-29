@@ -1,8 +1,14 @@
 package com.sunset.cms.author.notification.service;
 
-import com.sunset.cms.author.notification.dto.entity.NotificationEntity;
+import com.sunset.cms.author.notification.dto.response.NotificationRecipientStatusResponse;
+
+import com.sunset.cms.author.notification.dto.response.NotificationResponse;
+
+import com.sunset.cms.author.notification.dto.response.NotificationInboxResponse;
+
+import com.sunset.cms.author.notification.dto.row.NotificationRow;
 import com.sunset.cms.author.notification.dto.params.NotificationParams;
-import com.sunset.cms.author.notification.dto.query.NotificationInboxListQuery;
+import com.sunset.cms.author.notification.dto.params.NotificationInboxListParams;
 import com.sunset.cms.author.notification.dto.row.NotificationInboxRow;
 import com.sunset.cms.author.notification.dto.row.NotificationRecipientStatusRow;
 import com.sunset.cms.author.notification.mapper.NotificationMapper;
@@ -43,61 +49,58 @@ public class NotificationQueryService {
     private final NotificationMapper notificationMapper;
 
     @Transactional(readOnly = true)
-    public SearchResult<NotificationInboxRow> listInbox(NotificationInboxListQuery raw, UserPrincipal principal) {
+    public SearchResult<NotificationInboxResponse> listInbox(NotificationInboxListParams raw, UserPrincipal principal) {
         if (principal == null || principal.userId() == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
-        NotificationInboxListQuery q = raw != null
+        NotificationInboxListParams q = raw != null
                 ? raw
-                : new NotificationInboxListQuery(null, null, null, null, null, null, null, null, 0, 20);
+                : new NotificationInboxListParams(null, null, null, null, null, null, null, null, 0, 20);
         int page = CommonUtil.normalizePage(q.page());
         int size = CommonUtil.normalizePageSize(q.size(), MAX_SIZE, 20);
         int offset = page * size;
 
-        NotificationParams p = new NotificationParams();
         String boxNorm = normalizeBox(q.box());
-        if (BOX_SENT.equals(boxNorm)) {
-            p.setSenderUserId(principal.userId());
-            p.setType(CommonUtil.blankToNull(q.type()));
-        } else {
-            p.setReceiverUserId(principal.userId());
-            p.setUnreadOnly(q.unreadOnly());
-            p.setReadStatus(resolveReadStatus(q.readStatus(), q.unreadOnly()));
-            p.setType(CommonUtil.blankToNull(q.type()));
-        }
-        p.setTemplateCode(CommonUtil.blankToNull(q.templateCode()));
-        p.setCounterpartyName(CommonUtil.blankToNull(q.counterpartyName()));
-        p.setFrom(q.from());
-        p.setTo(q.to());
-        p.setOffset(offset);
-        p.setLimit(size);
+        boolean sentBox = BOX_SENT.equals(boxNorm);
+        NotificationParams p = new NotificationParams(
+                sentBox ? null : principal.userId(),
+                sentBox ? principal.userId() : null,
+                sentBox ? null : q.unreadOnly(),
+                CommonUtil.blankToNull(q.type()),
+                CommonUtil.blankToNull(q.templateCode()),
+                CommonUtil.blankToNull(q.counterpartyName()),
+                sentBox ? null : resolveReadStatus(q.readStatus(), q.unreadOnly()),
+                q.from(),
+                q.to(),
+                offset,
+                size);
 
-        final List<NotificationInboxRow> items;
+        List<NotificationInboxRow> items;
         final long total;
-        if (BOX_SENT.equals(boxNorm)) {
+        if (sentBox) {
             items = notificationMapper.selectSentBoxList(p);
             total = notificationMapper.countSentBox(p);
         } else {
             items = notificationMapper.selectInboxList(p);
             total = notificationMapper.countInbox(p);
         }
-        CommonUtil.applyDescendingListNoBoxed(items, total, offset, NotificationInboxRow::setListNo);
-        return SearchResult.of(total, page, size, items == null ? List.of() : items);
+        items = CommonUtil.withDescendingListNo(items, total, offset, NotificationInboxRow::withListNo);
+        return SearchResult.of(total, page, size, NotificationInboxResponse.fromList(items == null ? List.of() : items));
     }
 
     @Transactional(readOnly = true)
-    public NotificationInboxRow getInbox(long id, UserPrincipal principal) {
+    public NotificationInboxResponse getInbox(long id, UserPrincipal principal) {
         if (principal == null || principal.userId() == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
         if (id <= 0) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
-        NotificationInboxRow row = notificationMapper.findInboxById(id, principal.userId());
+        NotificationInboxRow row = notificationMapper.selectInboxById(id, principal.userId());
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
-        return row;
+        return NotificationInboxResponse.from(row);
     }
 
     @Transactional
@@ -117,11 +120,18 @@ public class NotificationQueryService {
         if (principal == null || principal.userId() == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
-        NotificationParams q = new NotificationParams();
-        q.setReceiverUserId(principal.userId());
-        q.setType(CommonUtil.blankToNull(type));
-        q.setFrom(from);
-        q.setTo(to);
+        NotificationParams q = new NotificationParams(
+                principal.userId(),
+                null,
+                null,
+                CommonUtil.blankToNull(type),
+                null,
+                null,
+                null,
+                from,
+                to,
+                null,
+                null);
         return notificationMapper.markAllRead(q);
     }
 
@@ -134,7 +144,7 @@ public class NotificationQueryService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<NotificationEntity> listSent(
+    public SearchResult<NotificationResponse> listSent(
             String type,
             OffsetDateTime from,
             OffsetDateTime to,
@@ -148,28 +158,32 @@ public class NotificationQueryService {
         int s = CommonUtil.normalizePageSize(size, MAX_SIZE, 20);
         int offset = p * s;
 
-        NotificationParams q = new NotificationParams();
-        q.setSenderUserId(principal.userId());
-        q.setType(CommonUtil.blankToNull(type));
-        q.setFrom(from);
-        q.setTo(to);
-        q.setOffset(offset);
-        q.setLimit(s);
-
-        List<NotificationEntity> items = notificationMapper.selectSentList(q);
+        NotificationParams q = new NotificationParams(
+                null,
+                principal.userId(),
+                null,
+                CommonUtil.blankToNull(type),
+                null,
+                null,
+                null,
+                from,
+                to,
+                offset,
+                s);
+        List<NotificationRow> items = notificationMapper.selectSentList(q);
         long total = notificationMapper.countSent(q);
-        return SearchResult.of(total, p, s, items == null ? List.of() : items);
+        return SearchResult.of(total, p, s, NotificationResponse.fromList(items == null ? List.of() : items));
     }
 
     @Transactional(readOnly = true)
-    public List<NotificationRecipientStatusRow> recipientsStatus(long id, UserPrincipal principal) {
+    public List<NotificationRecipientStatusResponse> recipientsStatus(long id, UserPrincipal principal) {
         if (principal == null || principal.userId() == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
         if (id <= 0) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
-        return notificationMapper.selectRecipientsStatusForSender(id, principal.userId());
+        return NotificationRecipientStatusResponse.fromList(notificationMapper.selectRecipientsStatusForSender(id, principal.userId()));
     }
 
     private static String normalizeBox(String raw) {

@@ -3,7 +3,7 @@ package com.sunset.cms.publish.search.service;
 import com.sunset.cms.common.dto.response.SearchResult;
 import com.sunset.cms.common.util.CommonUtil;
 import com.sunset.cms.infra.elasticsearch.ElasticsearchIndexService;
-import java.util.Map;
+import com.sunset.cms.publish.search.dto.response.SearchHitResponse;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -23,10 +23,15 @@ public class SearchService {
         this.esIndexService = esIndexService;
     }
 
-    public SearchResult<Map<String, Object>> search(String query, int page, int size) {
+    public SearchResult<SearchHitResponse> search(String query, int page, int size) {
         page = CommonUtil.normalizePage(page);
         size = normalizePageSize(size);
-        return esIndexService.searchContent(query, page, size);
+        SearchResult<java.util.Map<String, Object>> result = esIndexService.searchContent(query, page, size);
+        return SearchResult.of(
+                result.total(),
+                result.page(),
+                result.size(),
+                result.items().stream().map(SearchHitResponse::from).toList());
     }
 
     /** 기존 컨트롤러와 동일: 비정상 size는 상한으로 맞춤. */

@@ -9,7 +9,7 @@
       - Else use the latest APPROVED cms_asset_version row (version_no DESC, id DESC) for that asset.
       - If no approved snapshot exists, fileKey is NULL and the service returns 404.
     -->
-    <select id="findByStorageUuid" resultType="com.sunset.cms.publish.asset.dto.row.PublishAssetStorageRow">
+    <select id="selectByStorageUuid" resultType="com.sunset.cms.publish.asset.dto.row.PublishAssetStorageRow">
         WITH base AS (
             SELECT id,
                    file_key,

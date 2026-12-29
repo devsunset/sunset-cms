@@ -255,9 +255,7 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
       </div>
 
       <a
-        href="https://www.sunset.com/"
-        target="_blank"
-        rel="noreferrer"
+        href="/"
         className="absolute right-4 top-4 inline-flex items-center text-white/95 hover:text-white sm:right-10 sm:top-6"
         title="SUNSET"
       >

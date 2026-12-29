@@ -1,5 +1,15 @@
 package com.sunset.cms.author.system.group.service;
 
+import com.sunset.cms.author.system.group.dto.response.TenantGroupPermissionCatalogResponse;
+
+import com.sunset.cms.author.system.group.dto.response.TenantGroupPermissionResponse;
+
+import com.sunset.cms.author.system.group.dto.response.TenantGroupCandidateResponse;
+
+import com.sunset.cms.author.system.group.dto.response.TenantGroupMemberResponse;
+
+import com.sunset.cms.author.system.group.dto.response.TenantGroupResponse;
+
 import com.sunset.cms.author.system.group.dto.params.TenantGroupInsertParams;
 import com.sunset.cms.author.system.group.dto.params.TenantGroupPatchParams;
 import com.sunset.cms.author.system.group.dto.request.TenantGroupCreateRequest;
@@ -71,9 +81,10 @@ public class TenantGroupService {
 
     private final TenantGroupMapper mapper;
     private final RbacPermissionService rbacPermissionService;
+    private final TenantGroupMemberService memberService;
 
     @Transactional(readOnly = true)
-    public SearchResult<TenantGroupRow> search(
+    public SearchResult<TenantGroupResponse> search(
             Boolean enabled, String searchText, String sortBy, String sortDir, int page, int size) {
         int safeSize = Math.clamp(size, MIN_PAGE_SIZE, MAX_PAGE_SIZE);
         int safePage = Math.max(page, 0);
@@ -83,16 +94,16 @@ public class TenantGroupService {
         long total = mapper.countGroups(enabled, st);
         List<TenantGroupRow> items = mapper.selectGroupsPaged(
                 enabled, st, safeSortBy, safeSortDir, safePage * safeSize, safeSize);
-        return SearchResult.of(total, safePage, safeSize, items);
+        return SearchResult.of(total, safePage, safeSize, TenantGroupResponse.fromList(items));
     }
 
     @Transactional(readOnly = true)
-    public TenantGroupRow get(long id) {
-        return findOrThrow(id);
+    public TenantGroupResponse get(long id) {
+        return TenantGroupResponse.from(findOrThrow(id));
     }
 
     @Transactional
-    public TenantGroupRow create(TenantGroupCreateRequest req) {
+    public TenantGroupResponse create(TenantGroupCreateRequest req) {
         String code = normalizeCode(req.code());
         String name = normalizeName(req.name());
         String description = CommonUtil.blankToNull(req.description());
@@ -112,11 +123,11 @@ public class TenantGroupService {
         if (createdId == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "그룹 생성 후 조회에 실패했습니다.");
         }
-        return findOrThrow(createdId);
+        return TenantGroupResponse.from(findOrThrow(createdId));
     }
 
     @Transactional
-    public TenantGroupRow patch(long id, TenantGroupPatchRequest req, UserPrincipal actor) {
+    public TenantGroupResponse patch(long id, TenantGroupPatchRequest req, UserPrincipal actor) {
         TenantGroupRow existing = findOrThrow(id);
         // 미사용 그룹을 다시 켜면 그룹 추가 권한이 즉시 되살아나므로 권한 관리자만 허용한다.
         if (!Boolean.TRUE.equals(existing.enabled()) && Boolean.TRUE.equals(req.enabled())) {
@@ -141,7 +152,7 @@ public class TenantGroupService {
         if (req.enabled() != null && !req.enabled().equals(existing.enabled())) {
             rbacPermissionService.evictGroupPermissionCache();
         }
-        return findOrThrow(id);
+        return TenantGroupResponse.from(findOrThrow(id));
     }
 
     @Transactional
@@ -193,213 +204,43 @@ public class TenantGroupService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<TenantGroupMemberRow> members(long id, String searchText, int page, int size) {
-        findOrThrow(id);
-        int safeSize = Math.clamp(size, MIN_PAGE_SIZE, MAX_PAGE_SIZE);
-        int safePage = Math.max(page, 0);
-        String st = escapeLike(CommonUtil.blankToNull(searchText));
-        long total = mapper.countMembers(id, st);
-        List<TenantGroupMemberRow> items = mapper.selectMembersPaged(id, st, safePage * safeSize, safeSize);
-        return SearchResult.of(total, safePage, safeSize, items);
+    public SearchResult<TenantGroupMemberResponse> members(long id, String searchText, int page, int size) {
+        return memberService.members(id, searchText, page, size);
     }
-
 
     @Transactional(readOnly = true)
-    public SearchResult<TenantGroupCandidateRow> candidates(
+    public SearchResult<TenantGroupCandidateResponse> candidates(
             long id, String searchText, int page, int size) {
-        findOrThrow(id);
-        int safeSize = Math.clamp(size, MIN_PAGE_SIZE, MAX_PAGE_SIZE);
-        int safePage = Math.max(page, 0);
-        String st = escapeLike(CommonUtil.blankToNull(searchText));
-        long total = mapper.countCandidates(id, st);
-        List<TenantGroupCandidateRow> items =
-                mapper.selectCandidatesPaged(id, st, safePage * safeSize, safeSize);
-        return SearchResult.of(total, safePage, safeSize, items);
+        return memberService.candidates(id, searchText, page, size);
     }
 
-    /**
-     * 구성원 일괄 추가. 사용 중인 그룹에만 추가할 수 있고(사용자 관리의
-     * 그룹 지정과 동일 규칙), 이미 소속인 사용자는 건너뛰어 개수로 알린다.
-     * 기본 그룹이 없는 사용자는 이 그룹이 기본 그룹이 되며,
-     * {@code makeDefault}면 기존 기본 그룹을 이 그룹으로 바꾼다.
-     */
     @Transactional
     public TenantGroupMemberChangeResponse addMembers(
             long id, TenantGroupMemberAddRequest req, UserPrincipal actor) {
-        TenantGroupRow group = findOrThrow(id);
-        requirePermissionAdminIfPrivileged(id, actor);
-        if (!Boolean.TRUE.equals(group.enabled())) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT,
-                    "미사용 그룹에는 구성원을 추가할 수 없습니다. 먼저 그룹을 사용으로 바꾸세요.");
-        }
-        List<String> userIds = normalizeUserIds(req.userIds());
-        requireExistingUsers(userIds);
-        boolean makeDefault = Boolean.TRUE.equals(req.makeDefault());
-        int added = 0;
-        int already = 0;
-        for (String userId : userIds) {
-            List<UserGroupMembershipRow> memberships = mapper.selectUserMemberships(userId);
-            Long legacyGroupId = mapper.selectUserLegacyGroupId(userId);
-            boolean member = memberships.stream().anyMatch(m -> m.groupId() == id)
-                    || (legacyGroupId != null && legacyGroupId == id);
-            if (member) {
-                already++;
-                // 레거시 소속만 있으면 멤버십 행으로 실체화해 이후 규칙을 일원화한다.
-                mapper.insertMembership(userId, id, false);
-                if (makeDefault) {
-                    normalizeDefaultGroup(userId, id);
-                }
-                continue;
-            }
-            mapper.insertMembership(userId, id, false);
-            added++;
-            boolean hasAnyGroup = !memberships.isEmpty() || legacyGroupId != null;
-            if (makeDefault || !hasAnyGroup) {
-                normalizeDefaultGroup(userId, id);
-            } else {
-                normalizeDefaultGroup(userId, null);
-            }
-        }
-        rbacPermissionService.evictGroupPermissionCache();
-        return new TenantGroupMemberChangeResponse(
-                id, added, already, 0, findOrThrow(id).memberCount());
+        return memberService.addMembers(id, req, actor);
     }
 
-    /**
-     * 구성원 제거. 미사용 그룹에서도 제거할 수 있다(정리 목적).
-     * 기본 그룹이었다면 남은 소속 중 그룹 정렬 순서가 가장 앞인 그룹이
-     * 기본 그룹으로 승격되고, 남은 소속이 없으면 기본 그룹이 비워진다.
-     */
     @Transactional
     public TenantGroupMemberChangeResponse removeMember(
             long id, String userId, UserPrincipal actor) {
-        findOrThrow(id);
-        requirePermissionAdminIfPrivileged(id, actor);
-        String target = normalizeUserId(userId);
-        requireExistingUsers(List.of(target));
-        List<UserGroupMembershipRow> memberships = mapper.selectUserMemberships(target);
-        Long legacyGroupId = mapper.selectUserLegacyGroupId(target);
-        boolean member = memberships.stream().anyMatch(m -> m.groupId() == id)
-                || (legacyGroupId != null && legacyGroupId == id);
-        if (!member) {
-            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "이 그룹의 소속 사용자가 아닙니다: " + target);
-        }
-        mapper.deleteMembership(target, id);
-        if (legacyGroupId != null && legacyGroupId == id) {
-            mapper.updateUserLegacyGroupId(target, null);
-        }
-        normalizeDefaultGroup(target, null);
-        rbacPermissionService.evictGroupPermissionCache();
-        return new TenantGroupMemberChangeResponse(
-                id, 0, 0, 1, findOrThrow(id).memberCount());
+        return memberService.removeMember(id, userId, actor);
     }
 
-    /** 구성원의 기본 그룹을 이 그룹으로 지정한다(사용 중인 그룹만). */
     @Transactional
     public TenantGroupMemberChangeResponse setDefaultMember(
             long id, String userId, UserPrincipal actor) {
-        TenantGroupRow group = findOrThrow(id);
-        requirePermissionAdminIfPrivileged(id, actor);
-        if (!Boolean.TRUE.equals(group.enabled())) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT,
-                    "미사용 그룹은 기본 그룹으로 지정할 수 없습니다. 먼저 그룹을 사용으로 바꾸세요.");
-        }
-        String target = normalizeUserId(userId);
-        requireExistingUsers(List.of(target));
-        List<UserGroupMembershipRow> memberships = mapper.selectUserMemberships(target);
-        Long legacyGroupId = mapper.selectUserLegacyGroupId(target);
-        boolean member = memberships.stream().anyMatch(m -> m.groupId() == id)
-                || (legacyGroupId != null && legacyGroupId == id);
-        if (!member) {
-            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
-                    "이 그룹의 소속 사용자가 아닙니다: " + target);
-        }
-        mapper.insertMembership(target, id, false);
-        normalizeDefaultGroup(target, id);
-        rbacPermissionService.evictGroupPermissionCache();
-        return new TenantGroupMemberChangeResponse(
-                id, 0, 0, 0, findOrThrow(id).memberCount());
+        return memberService.setDefaultMember(id, userId, actor);
     }
 
     @Transactional(readOnly = true)
     public TenantGroupPermissionsResponse permissions(long id) {
-        TenantGroupRow group = findOrThrow(id);
-        return new TenantGroupPermissionsResponse(
-                id,
-                group.code(),
-                Boolean.TRUE.equals(group.enabled()),
-                mapper.selectGroupPermissions(id),
-                mapper.selectPermissionCatalog());
+        return memberService.permissions(id);
     }
 
-    /**
-     * 그룹 추가 권한 전체 교체. 카탈로그(메뉴 ∪ 역할 권한 리소스)에 없는
-     * 리소스, 허용되지 않은 액션, 엑셀 미지원 리소스의 EXPORT_EXCEL,
-     * 중복 조합은 거부한다. READ 없이 다른 액션만 있는 리소스는
-     * READ를 함께 부여한다.
-     */
     @Transactional
     public TenantGroupPermissionsResponse replacePermissions(
             long id, TenantGroupPermissionsRequest req) {
-        TenantGroupRow group = findOrThrow(id);
-        if (req.permissions() == null) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "permissions는 필수입니다.");
-        }
-        if (req.permissions().size() > MAX_GROUP_PERMISSIONS) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT,
-                    "그룹 권한은 최대 " + MAX_GROUP_PERMISSIONS + "건까지 설정할 수 있습니다.");
-        }
-        Map<String, TenantGroupPermissionCatalogRow> catalog = new LinkedHashMap<>();
-        for (TenantGroupPermissionCatalogRow row : mapper.selectPermissionCatalog()) {
-            catalog.put(row.resourceCode(), row);
-        }
-        Set<String> keys = new LinkedHashSet<>();
-        for (TenantGroupPermissionsRequest.PermissionItem item : req.permissions()) {
-            if (item == null || item.resourceCode() == null || item.action() == null) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT, "권한 항목이 비어 있습니다.");
-            }
-            String resource = item.resourceCode().trim().toUpperCase(Locale.ROOT);
-            String action = item.action().trim().toUpperCase(Locale.ROOT);
-            TenantGroupPermissionCatalogRow catalogRow = catalog.get(resource);
-            if (catalogRow == null) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT,
-                        "부여할 수 없는 리소스입니다: " + resource);
-            }
-            if (!PERMISSION_ACTIONS.contains(action)) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT,
-                        "허용되지 않은 액션입니다: " + action);
-            }
-            if ("EXPORT_EXCEL".equals(action) && !Boolean.TRUE.equals(catalogRow.supportsExport())) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT,
-                        resource + " 리소스는 엑셀 다운로드를 지원하지 않아 EXPORT_EXCEL을 부여할 수 없습니다.");
-            }
-            if (!keys.add(resource + ":" + action)) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT,
-                        "중복된 권한 항목입니다: " + resource + ":" + action);
-            }
-        }
-        // 조회 없이 수정만 되는 반쪽 권한 방지: 액션이 있는 리소스는 READ를 함께 부여한다.
-        Set<String> resources = new HashSet<>();
-        for (String key : keys) {
-            resources.add(key.substring(0, key.indexOf(':')));
-        }
-        for (String resource : resources) {
-            keys.add(resource + ":READ");
-        }
-        mapper.deleteGroupPermissions(id);
-        List<String> sorted = keys.stream().sorted().toList();
-        for (String key : sorted) {
-            int colon = key.indexOf(':');
-            mapper.insertGroupPermission(id, key.substring(0, colon), key.substring(colon + 1));
-        }
-        rbacPermissionService.evictGroupPermissionCache();
-        return new TenantGroupPermissionsResponse(
-                id,
-                group.code(),
-                Boolean.TRUE.equals(group.enabled()),
-                mapper.selectGroupPermissions(id),
-                List.copyOf(catalog.values()));
+        return memberService.replacePermissions(id, req);
     }
 
     /**

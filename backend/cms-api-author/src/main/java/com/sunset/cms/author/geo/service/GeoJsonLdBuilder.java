@@ -1,6 +1,6 @@
 package com.sunset.cms.author.geo.service;
 
-import com.sunset.cms.author.geo.dto.response.GeoResponses.Issue;
+import com.sunset.cms.author.geo.dto.response.GeoIssueResponse;
 import com.sunset.cms.author.geo.service.GeoMetadataReader.Faq;
 import com.sunset.cms.author.geo.service.GeoMetadataReader.View;
 import java.util.ArrayList;
@@ -25,7 +25,7 @@ public final class GeoJsonLdBuilder {
     }
 
     /** 빌드 결과. */
-    public record Result(String schemaType, Map<String, Object> jsonLd, List<Issue> warnings, boolean valid) {
+    public record Result(String schemaType, Map<String, Object> jsonLd, List<GeoIssueResponse> warnings, boolean valid) {
     }
 
     /**
@@ -34,7 +34,7 @@ public final class GeoJsonLdBuilder {
      */
     public static Result build(GeoContentSnapshot snapshot, String siteBaseUrl, String publisherName) {
         View v = snapshot.view();
-        List<Issue> warnings = new ArrayList<>();
+        List<GeoIssueResponse> warnings = new ArrayList<>();
         String schemaType = resolveSchemaType(snapshot, v);
         String headline = firstNonBlank(v.seoTitle(), snapshot.title());
         String description = firstNonBlank(v.seoDescription(), v.aiSummary());
@@ -157,7 +157,7 @@ public final class GeoJsonLdBuilder {
 
     private static Map<String, Object> howTo(
             GeoContentSnapshot snapshot, View v, String headline, String description,
-            List<Issue> warnings) {
+            List<GeoIssueResponse> warnings) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("@type", "HowTo");
         putIfPresent(m, "name", headline);
@@ -194,8 +194,8 @@ public final class GeoJsonLdBuilder {
         return "";
     }
 
-    private static Issue warn(String code, String message) {
-        return new Issue(code, message, "WARN");
+    private static GeoIssueResponse warn(String code, String message) {
+        return new GeoIssueResponse(code, message, "WARN");
     }
 
     private static void putIfPresent(Map<String, Object> m, String key, String value) {

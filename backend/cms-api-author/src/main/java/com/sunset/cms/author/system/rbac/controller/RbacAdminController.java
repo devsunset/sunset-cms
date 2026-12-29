@@ -1,12 +1,11 @@
 package com.sunset.cms.author.system.rbac.controller;
 
-import com.sunset.cms.author.system.rbac.dto.row.CmsMenuRow;
+import com.sunset.cms.author.system.rbac.dto.response.CmsMenuResponse;
 import com.sunset.cms.author.system.rbac.dto.request.MenuDescriptionUpdateRequest;
 import com.sunset.cms.author.system.rbac.dto.request.MenuReorderRequest;
 import com.sunset.cms.author.system.rbac.dto.response.RbacMatrixResponse;
 import com.sunset.cms.author.system.rbac.dto.request.RoleMenuAccessPatchRequest;
 import com.sunset.cms.author.system.rbac.dto.request.RoleMenuActionPatchRequest;
-import com.sunset.cms.author.system.rbac.mapper.RbacMapper;
 import com.sunset.cms.author.system.rbac.service.RbacMatrixService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,14 +34,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class RbacAdminController {
 
-    private final RbacMapper rbacMapper;
     private final RbacMatrixService rbacMatrixService;
 
     @Operation(summary = "메뉴 목록(관리)", description = "cms_menu 전체 조회.")
     @GetMapping("/menus")
     @PreAuthorize("@perm.has('RBAC_ADMIN','READ')")
-    public ResponseEntity<ApiResponse<List<CmsMenuRow>>> listMenusForAdmin() {
-        List<CmsMenuRow> rows = rbacMapper.selectAllMenusForAdmin();
+    public ResponseEntity<ApiResponse<List<CmsMenuResponse>>> listMenusForAdmin() {
+        List<CmsMenuResponse> rows = rbacMatrixService.listMenusForAdmin();
         return ResponseEntity.ok(ApiResponse.ok(rows));
     }
 
@@ -56,7 +54,7 @@ public class RbacAdminController {
     @Operation(summary = "메뉴 접근(O/X) 수정", description = "cms_role_menu_access 및 cms_role_permission 동기화")
     @PatchMapping("/matrix/access")
     @PreAuthorize("@perm.has('RBAC_ADMIN','UPDATE')")
-    public ResponseEntity<ApiResponse<Void>> patchMatrixAccess(@RequestBody @Valid RoleMenuAccessPatchRequest body) {
+    public ResponseEntity<ApiResponse<Void>> updateMatrixAccess(@RequestBody @Valid RoleMenuAccessPatchRequest body) {
         rbacMatrixService.patchAccess(body);
         return ResponseEntity.ok(ApiResponse.ok());
     }
@@ -64,7 +62,7 @@ public class RbacAdminController {
     @Operation(summary = "메뉴별 세부 액션 수정", description = "cms_role_menu_action 및 cms_role_permission 동기화")
     @PatchMapping("/matrix/actions")
     @PreAuthorize("@perm.has('RBAC_ADMIN','UPDATE')")
-    public ResponseEntity<ApiResponse<Void>> patchMatrixActions(@RequestBody @Valid RoleMenuActionPatchRequest body) {
+    public ResponseEntity<ApiResponse<Void>> updateMatrixActions(@RequestBody @Valid RoleMenuActionPatchRequest body) {
         rbacMatrixService.patchActions(body);
         return ResponseEntity.ok(ApiResponse.ok());
     }

@@ -3,7 +3,7 @@ package com.sunset.cms.author.site.cache.controller;
 import com.sunset.cms.author.site.cache.dto.request.PublishCacheFlushRequest;
 import com.sunset.cms.author.site.cache.dto.response.PublishCacheFlushResponse;
 import com.sunset.cms.author.site.cache.dto.response.PublishCacheStatusResponse;
-import com.sunset.cms.author.site.cache.dto.row.PublishCacheFlushHistoryRow;
+import com.sunset.cms.author.site.cache.dto.response.PublishCacheFlushHistoryResponse;
 import com.sunset.cms.author.site.cache.service.PublishCacheAdminService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.infra.security.UserPrincipal;
@@ -46,7 +46,7 @@ public class PublishCacheAdminController {
     @Operation(summary = "Publish 캐시 무효화 이력", description = "최근 캐시 무효화 실행 이력을 조회한다.")
     @GetMapping("/history")
     @PreAuthorize("@perm.has('SITE_CACHE','READ')")
-    public ResponseEntity<ApiResponse<List<PublishCacheFlushHistoryRow>>> history(
+    public ResponseEntity<ApiResponse<List<PublishCacheFlushHistoryResponse>>> history(
             @RequestParam(required = false) Integer limit) {
         return ResponseEntity.ok(ApiResponse.ok(publishCacheAdminService.listHistory(limit)));
     }

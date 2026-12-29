@@ -1,5 +1,7 @@
 package com.sunset.cms.publish.content.mapper;
 
+import com.sunset.cms.common.dto.row.ContentRow;
+
 import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.publish.content.dto.row.ModuleMenuRow;
 import com.sunset.cms.publish.content.dto.row.SiteNodeRow;
@@ -17,13 +19,13 @@ import java.util.List;
 @Mapper
 public interface PublishMapper {
 
-    ContentResponse findPublishedBySlug(@Param("slug") String slug);
+    ContentRow selectPublishedBySlug(@Param("slug") String slug);
 
-    List<ContentResponse> findAllPublished(@Param("offset") int offset, @Param("limit") int limit);
+    List<ContentRow> selectAllPublished(@Param("offset") int offset, @Param("limit") int limit);
 
     long countAllPublished();
 
-    List<ContentResponse> findPublishedByPathPrefix(
+    List<ContentRow> selectPublishedByPathPrefix(
             @Param("pathPrefix") String pathPrefix,
             @Param("offset") int offset,
             @Param("limit") int limit
@@ -31,16 +33,16 @@ public interface PublishMapper {
 
     long countPublishedByPathPrefix(@Param("pathPrefix") String pathPrefix);
 
-    ContentResponse findPublishedBySiteNodeId(@Param("siteNodeId") Long siteNodeId);
+    ContentRow selectPublishedBySiteNodeId(@Param("siteNodeId") Long siteNodeId);
 
     /** 부모 노드 ID + 마지막 URL 세그먼트(slug)로 발행 콘텐츠 1건 */
-    ContentResponse findPublishedBySiteNodeIdAndSlug(
+    ContentRow selectPublishedBySiteNodeIdAndSlug(
             @Param("siteNodeId") Long siteNodeId,
             @Param("slug") String slug);
 
-    SiteNodeRow findSiteNodeByPath(@Param("path") String path);
+    SiteNodeRow selectSiteNodeByPath(@Param("path") String path);
 
-    List<ModuleMenuRow> findTopLevelModuleMenus();
+    List<ModuleMenuRow> selectTopLevelModuleMenus();
 
     /** {@code service_status = PUBLISHED} 인 콘텐츠만 1을 반환한다. */
     long countPublishedByContentId(@Param("contentId") long contentId);

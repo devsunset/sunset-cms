@@ -1,6 +1,6 @@
 package com.sunset.cms.author.system.request.controller;
 
-import com.sunset.cms.author.system.request.dto.params.AccountRequestListQuery;
+import com.sunset.cms.author.system.request.dto.params.AccountRequestListParams;
 import com.sunset.cms.author.system.request.dto.request.AccountRequestApproveRequest;
 import com.sunset.cms.author.system.request.dto.request.AccountRequestRejectRequest;
 import com.sunset.cms.author.system.request.dto.response.AccountRequestDetailResponse;
@@ -78,7 +78,7 @@ public class AccountRequestAdminController {
         return ResponseEntity.ok(
                 ApiResponse.ok(
                         accountRequestService.list(
-                                new AccountRequestListQuery(
+                                new AccountRequestListParams(
                                         status,
                                         requestedUserid,
                                         username,

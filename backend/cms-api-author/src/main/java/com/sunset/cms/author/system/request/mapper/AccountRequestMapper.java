@@ -1,7 +1,13 @@
 package com.sunset.cms.author.system.request.mapper;
 
+import com.sunset.cms.author.system.request.dto.row.PublicTenantGroupOptionRow;
+
+import com.sunset.cms.author.system.request.dto.row.AccountRequestDetailRow;
+
+import com.sunset.cms.author.system.request.dto.row.AccountRequestListItemRow;
+
 import com.sunset.cms.author.system.request.dto.params.AccountRequestInsertParams;
-import com.sunset.cms.author.system.request.dto.params.AccountRequestListFilters;
+import com.sunset.cms.author.system.request.dto.params.AccountRequestListFilterParams;
 import com.sunset.cms.author.system.request.dto.response.AccountRequestDetailResponse;
 import com.sunset.cms.author.system.request.dto.response.AccountRequestListItemResponse;
 import com.sunset.cms.author.system.request.dto.response.PublicTenantGroupOptionResponse;
@@ -18,7 +24,7 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface AccountRequestMapper {
 
-    int insert(AccountRequestInsertParams params);
+    Long insertAndReturnId(AccountRequestInsertParams params);
 
     int countPendingByRequestedUserid(@Param("requestedUserid") String requestedUserid);
 
@@ -26,16 +32,16 @@ public interface AccountRequestMapper {
 
     List<String> selectAccountRequestNotifierUserIds();
 
-    long countList(@Param("f") AccountRequestListFilters filters);
+    long countList(@Param("f") AccountRequestListFilterParams filters);
 
-    List<AccountRequestListItemResponse> selectList(
-            @Param("f") AccountRequestListFilters filters,
+    List<AccountRequestListItemRow> selectList(
+            @Param("f") AccountRequestListFilterParams filters,
             @Param("offset") int offset,
             @Param("limit") int limit);
 
-    AccountRequestDetailResponse selectDetailById(@Param("id") long id);
+    AccountRequestDetailRow selectDetailById(@Param("id") long id);
 
-    List<PublicTenantGroupOptionResponse> selectEnabledTenantGroupItems();
+    List<PublicTenantGroupOptionRow> selectEnabledTenantGroupItems();
 
     int updateApproved(
             @Param("id") long id,

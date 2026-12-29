@@ -10,5 +10,5 @@ import java.util.List;
  */
 public record DashboardUserBreakdownResponse(
         long totalUsers,
-        List<DashboardLabelCountRow> byAccountStatus,
-        List<DashboardLabelCountRow> byRoleName) {}
+        List<DashboardLabelCountResponse> byAccountStatus,
+        List<DashboardLabelCountResponse> byRoleName) {}

@@ -47,7 +47,7 @@ public class AdminPasswordResetService {
         if (actor == null || actor.userId() == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
-        AuthService.UserEntity user = authMapper.findByUserId(targetUserId);
+        AuthService.UserEntity user = authMapper.selectByUserId(targetUserId);
         if (user == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }

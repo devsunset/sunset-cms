@@ -1,5 +1,9 @@
 package com.sunset.cms.author.content.taxonomy.service;
 
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyNodeResponse;
+
+import com.sunset.cms.author.content.taxonomy.dto.response.ContentTaxonomyMapResponse;
+
 import com.sunset.cms.author.content.taxonomy.dto.request.ContentTaxonomyMapPutRequest;
 import com.sunset.cms.author.content.taxonomy.dto.row.ContentTaxonomyMapRow;
 import com.sunset.cms.author.content.taxonomy.mapper.ContentTaxonomyMapper;
@@ -28,9 +32,9 @@ public class ContentTaxonomyService {
     private final TaxonomyMapper taxonomyMapper;
 
     @Transactional(readOnly = true)
-    public List<ContentTaxonomyMapRow> listMappings(long contentId) {
+    public List<ContentTaxonomyMapResponse> listMappings(long contentId) {
         if (contentId <= 0) throw new BusinessException(ErrorCode.INVALID_INPUT, "contentId가 올바르지 않습니다.");
-        return mapper.selectMappingsByContentId(contentId);
+        return ContentTaxonomyMapResponse.fromList(mapper.selectMappingsByContentId(contentId));
     }
 
     /**

@@ -79,9 +79,7 @@ export function ChangePasswordForm() {
       </div>
 
       <a
-        href="https://www.sunset.com/"
-        target="_blank"
-        rel="noreferrer"
+        href="/"
         className="absolute right-4 top-4 sm:right-10 sm:top-6 inline-flex items-center text-white/95 hover:text-white"
         title="SUNSET"
       >

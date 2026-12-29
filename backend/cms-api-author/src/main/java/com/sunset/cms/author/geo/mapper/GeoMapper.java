@@ -1,14 +1,14 @@
 package com.sunset.cms.author.geo.mapper;
 
-import com.sunset.cms.author.geo.dto.row.GeoRows.AiGenerationRow;
-import com.sunset.cms.author.geo.dto.row.GeoRows.CitationDayStatRow;
-import com.sunset.cms.author.geo.dto.row.GeoRows.CitationEngineStatRow;
-import com.sunset.cms.author.geo.dto.row.GeoRows.CitationQueryRow;
-import com.sunset.cms.author.geo.dto.row.GeoRows.CitationRecordRow;
-import com.sunset.cms.author.geo.dto.row.GeoRows.GeoContentRow;
-import com.sunset.cms.author.geo.dto.row.GeoRows.ScoreHistoryRow;
-import com.sunset.cms.author.geo.dto.row.GeoRows.ScoreSummaryRow;
-import com.sunset.cms.author.geo.dto.row.GeoRows.SeoGeoConfigRow;
+import com.sunset.cms.author.geo.dto.row.AiGenerationRow;
+import com.sunset.cms.author.geo.dto.row.CitationDayStatRow;
+import com.sunset.cms.author.geo.dto.row.CitationEngineStatRow;
+import com.sunset.cms.author.geo.dto.row.CitationQueryRow;
+import com.sunset.cms.author.geo.dto.row.CitationRecordRow;
+import com.sunset.cms.author.geo.dto.row.GeoContentRow;
+import com.sunset.cms.author.geo.dto.row.ScoreHistoryRow;
+import com.sunset.cms.author.geo.dto.row.ScoreSummaryRow;
+import com.sunset.cms.author.geo.dto.row.SeoGeoConfigRow;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;

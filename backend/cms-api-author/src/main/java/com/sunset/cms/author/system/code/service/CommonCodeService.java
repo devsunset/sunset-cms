@@ -1,5 +1,11 @@
 package com.sunset.cms.author.system.code.service;
 
+import com.sunset.cms.author.system.code.dto.response.CommonCodeTreeResponse;
+
+import com.sunset.cms.author.system.code.dto.response.CommonCodeGroupResponse;
+
+import com.sunset.cms.author.system.code.dto.response.CommonCodeItemResponse;
+
 import com.sunset.cms.author.system.code.dto.request.CommonCodeGroupCreateRequest;
 import com.sunset.cms.author.system.code.dto.request.CommonCodeGroupPatchRequest;
 import com.sunset.cms.author.system.code.dto.request.CommonCodeIdReorderRequest;
@@ -55,28 +61,28 @@ public class CommonCodeService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<CommonCodeGroupRow> searchGroups(Boolean enabled, String searchText, int page, int size) {
+    public SearchResult<CommonCodeGroupResponse> searchGroups(Boolean enabled, String searchText, int page, int size) {
         int safeSize = Math.clamp(size, MIN_PAGE_SIZE, MAX_PAGE_SIZE);
         int safePage = Math.max(page, 0);
         String st = CommonUtil.blankToNull(searchText);
         long total = mapper.countGroups(enabled, st, includeSystemOnly());
         int offset = safePage * safeSize;
         List<CommonCodeGroupRow> items = mapper.selectGroupsPaged(enabled, st, includeSystemOnly(), offset, safeSize);
-        return SearchResult.of(total, safePage, safeSize, items);
+        return SearchResult.of(total, safePage, safeSize, CommonCodeGroupResponse.fromList(items));
     }
 
-    public CommonCodeGroupRow getGroup(long id) {
-        return findGroupOrThrow(id, includeSystemOnly());
+    public CommonCodeGroupResponse getGroup(long id) {
+        return CommonCodeGroupResponse.from(findGroupOrThrow(id, includeSystemOnly()));
     }
 
     @Transactional(readOnly = true)
-    public CommonCodeGroupRow getGroupByKey(String groupKey) {
+    public CommonCodeGroupResponse getGroupByKey(String groupKey) {
         String key = normalizeGroupKey(groupKey);
         CommonCodeGroupRow row = mapper.selectGroupByKey(key, includeSystemOnly());
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
-        return row;
+        return CommonCodeGroupResponse.from(row);
     }
 
     private CommonCodeGroupRow findGroupOrThrow(long id, boolean includeSystemOnly) {
@@ -88,7 +94,7 @@ public class CommonCodeService {
     }
 
     @Transactional
-    public CommonCodeGroupRow createGroup(CommonCodeGroupCreateRequest req) {
+    public CommonCodeGroupResponse createGroup(CommonCodeGroupCreateRequest req) {
         String codeDivision = normalizeCodeDivision(req.codeDivision());
         boolean systemOnly = DIV_SYSTEM.equals(codeDivision);
         if (systemOnly && !perm.isSuperAdmin()) throw new BusinessException(ErrorCode.ACCESS_DENIED);
@@ -105,11 +111,11 @@ public class CommonCodeService {
         if (created == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "생성 후 조회에 실패했습니다.");
         }
-        return created;
+        return CommonCodeGroupResponse.from(created);
     }
 
     @Transactional
-    public CommonCodeGroupRow patchGroup(long id, CommonCodeGroupPatchRequest req) {
+    public CommonCodeGroupResponse patchGroup(long id, CommonCodeGroupPatchRequest req) {
         CommonCodeGroupRow existing = findGroupOrThrow(id, includeSystemOnly());
         if (Boolean.TRUE.equals(existing.systemOnly()) && !perm.isSuperAdmin()) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
@@ -148,7 +154,7 @@ public class CommonCodeService {
         if (n == 0) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
-        return findGroupOrThrow(id, includeSystemOnly());
+        return CommonCodeGroupResponse.from(findGroupOrThrow(id, includeSystemOnly()));
     }
 
     @Transactional
@@ -174,14 +180,14 @@ public class CommonCodeService {
     }
 
     @Transactional(readOnly = true)
-    public List<CommonCodeItemRow> listChildren(long groupId, Long parentId, Boolean enabled) {
+    public List<CommonCodeItemResponse> listChildren(long groupId, Long parentId, Boolean enabled) {
         // 그룹 접근 통제(시스템 전용이면 일반 사용자에게 미노출)
         findGroupOrThrow(groupId, includeSystemOnly());
-        return mapper.selectItemsByParent(groupId, parentId, enabled, includeSystemOnly());
+        return CommonCodeItemResponse.fromList(mapper.selectItemsByParent(groupId, parentId, enabled, includeSystemOnly()));
     }
 
-    public CommonCodeItemRow getItem(long id) {
-        return findItemOrThrow(id, includeSystemOnly());
+    public CommonCodeItemResponse getItem(long id) {
+        return CommonCodeItemResponse.from(findItemOrThrow(id, includeSystemOnly()));
     }
 
     private CommonCodeItemRow findItemOrThrow(long id, boolean includeSystemOnly) {
@@ -193,7 +199,7 @@ public class CommonCodeService {
     }
 
     @Transactional
-    public CommonCodeItemRow createItem(CommonCodeItemCreateRequest req) {
+    public CommonCodeItemResponse createItem(CommonCodeItemCreateRequest req) {
         boolean systemOnly = req.systemOnly() != null && req.systemOnly();
         if (systemOnly && !perm.isSuperAdmin()) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
@@ -241,11 +247,11 @@ public class CommonCodeService {
         if (created == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "생성 후 조회에 실패했습니다.");
         }
-        return created;
+        return CommonCodeItemResponse.from(created);
     }
 
     @Transactional
-    public CommonCodeItemRow patchItem(long id, CommonCodeItemPatchRequest req) {
+    public CommonCodeItemResponse patchItem(long id, CommonCodeItemPatchRequest req) {
         CommonCodeItemRow existing = findItemOrThrow(id, includeSystemOnly());
         if (Boolean.TRUE.equals(existing.systemOnly()) && !perm.isSuperAdmin()) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
@@ -304,7 +310,7 @@ public class CommonCodeService {
         if (n == 0) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
-        return findItemOrThrow(id, includeSystemOnly());
+        return CommonCodeItemResponse.from(findItemOrThrow(id, includeSystemOnly()));
     }
 
     private record ParentPatch(Long parentId, boolean touched) {
@@ -408,9 +414,9 @@ public class CommonCodeService {
     }
 
     @Transactional(readOnly = true)
-    public List<CommonCodeTreeRow> tree(long groupId) {
+    public List<CommonCodeTreeResponse> tree(long groupId) {
         findGroupOrThrow(groupId, includeSystemOnly());
-        return mapper.selectTreeByGroup(groupId, includeSystemOnly());
+        return CommonCodeTreeResponse.fromList(mapper.selectTreeByGroup(groupId, includeSystemOnly()));
     }
 
     private static void validateOrderedIds(List<Long> orderedIds) {

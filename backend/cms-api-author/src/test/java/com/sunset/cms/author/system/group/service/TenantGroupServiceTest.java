@@ -17,6 +17,7 @@ import com.sunset.cms.author.system.group.dto.request.TenantGroupMemberAddReques
 import com.sunset.cms.author.system.group.dto.request.TenantGroupPatchRequest;
 import com.sunset.cms.author.system.group.dto.request.TenantGroupPermissionsRequest;
 import com.sunset.cms.author.system.group.dto.row.TenantGroupPermissionCatalogRow;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupResponse;
 import com.sunset.cms.author.system.group.dto.row.TenantGroupRow;
 import com.sunset.cms.author.system.group.dto.row.UserGroupMembershipRow;
 import com.sunset.cms.author.system.group.mapper.TenantGroupMapper;
@@ -33,7 +34,7 @@ class TenantGroupServiceTest {
 
     private final TenantGroupMapper mapper = mock(TenantGroupMapper.class);
     private final RbacPermissionService rbac = mock(RbacPermissionService.class);
-    private final TenantGroupService service = new TenantGroupService(mapper, rbac);
+    private final TenantGroupService service = new TenantGroupService(mapper, rbac, new TenantGroupMemberService(mapper, rbac));
 
     private static final UserPrincipal SUPER =
             new UserPrincipal("admin", "관리자", "ROLE_SUPER_ADMIN", "SUPER_ADMIN", false);
@@ -56,7 +57,7 @@ class TenantGroupServiceTest {
         when(mapper.selectNextSortOrder("TENANT_GROUP")).thenReturn(5);
         when(mapper.selectGroupById(7L)).thenReturn(row(0, 0));
 
-        TenantGroupRow created = service.create(
+        TenantGroupResponse created = service.create(
                 new TenantGroupCreateRequest(" sales ", "영업", "영업 그룹", null, null));
 
         assertThat(created.code()).isEqualTo("SALES");

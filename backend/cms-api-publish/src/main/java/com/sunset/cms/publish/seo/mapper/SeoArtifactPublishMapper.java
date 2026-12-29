@@ -14,19 +14,19 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface SeoArtifactPublishMapper {
 
-    SeoArtifactRow findBySiteKeyAndType(
+    SeoArtifactRow selectBySiteKeyAndType(
             @Param("siteKey") String siteKey,
             @Param("artifactType") String artifactType);
 
-    SeoArtifactRow findBySiteKeyTypeAndKey(
+    SeoArtifactRow selectBySiteKeyTypeAndKey(
             @Param("siteKey") String siteKey,
             @Param("artifactType") String artifactType,
             @Param("artifactKey") String artifactKey);
 
-    List<SeoArtifactRow> findBySiteKeyAndTypeAllKeys(
+    List<SeoArtifactRow> selectBySiteKeyAndTypeAllKeys(
             @Param("siteKey") String siteKey,
             @Param("artifactType") String artifactType);
 
-    List<SeoArtifactRow> findBySiteKey(@Param("siteKey") String siteKey);
+    List<SeoArtifactRow> selectBySiteKey(@Param("siteKey") String siteKey);
 }
 
