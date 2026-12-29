@@ -82,7 +82,7 @@
 | `CMS_BOOTSTRAP_ADMIN_USERID` | 아니오 | 최초 관리자 ID, 기본 `admin` |
 | `CMS_BOOTSTRAP_ADMIN_PASSWORD` | 신규 설치 시 필수 | 최초 관리자 비밀번호(12자 이상). 생성 후 환경에서 제거 |
 | `CMS_BOOTSTRAP_ADMIN_EMAIL` | 아니오 | 최초 관리자 이메일. 주면 계정 생성 시 함께 등록 |
-| `CMS_APPROVAL_PREVENT_SELF_APPROVAL` | 아니오 | 요청자 자기 승인 방지, 기본 `true`. 승인자가 한 명뿐인 운영에서는 두 번째 승인자를 두거나 `false`로 끈다 |
+| `CMS_APPROVAL_PREVENT_SELF_APPROVAL` | 아니오 | 요청자 자기 승인 방지, 기본 `true`. 부트스트랩 단일 관리자의 기본 결재 라인은 본인뿐이라 이 상태에서는 발행 신청이 안내와 함께 거부된다. 발행 결재 권한이 있는 두 번째 승인자를 추가해 결재 라인에 지정하거나, 단일 관리자 운영이면 `false`로 끄고 재기동한다 |
 | `CMS_SECURITY_RATE_LIMIT_ENABLED` | 아니오 | 공개 쓰기(계정 신청·로그인·조회수·배너 이벤트·서명 업로드) IP rate limit, 기본 `true`. author·publish 공통 |
 | `CMS_SECURITY_RATE_LIMIT_TRUST_FORWARDED_FOR` | 아니오 | `X-Forwarded-For`를 클라이언트 IP로 신뢰, 기본 `false`. 신뢰 프록시가 헤더를 덮어쓰는 환경에서만 `true` |
 | `CMS_CONTENT_TRASH_RETENTION_DAYS` | 아니오 | 콘텐츠 휴지통 보존 일수(worker 전용), 기본 `30`. 경과 시 자동 영구 삭제, `0` 이하면 자동 삭제 비활성 |

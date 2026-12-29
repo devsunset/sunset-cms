@@ -72,7 +72,14 @@ class DeployServiceCreateScheduleTest {
 
     @BeforeEach
     void setUp() {
-        deployService = new DeployService(deployMapper, approvalLineMapper, geoPublishReadinessService, new DeployQueueQueryService(deployMapper), new DeployNotificationService(deployMapper, notificationFacade), new DeployApprovalLineService(deployMapper, approvalLineMapper), new com.sunset.cms.infra.approval.SelfApprovalGuard(new com.sunset.cms.infra.approval.ApprovalPolicyProperties()));
+        deployService = newDeployService(true);
+    }
+
+    private DeployService newDeployService(boolean preventSelfApproval) {
+        com.sunset.cms.infra.approval.ApprovalPolicyProperties properties =
+                new com.sunset.cms.infra.approval.ApprovalPolicyProperties();
+        properties.setPreventSelfApproval(preventSelfApproval);
+        return new DeployService(deployMapper, approvalLineMapper, geoPublishReadinessService, new DeployQueueQueryService(deployMapper), new DeployNotificationService(deployMapper, notificationFacade), new DeployApprovalLineService(deployMapper, approvalLineMapper), new com.sunset.cms.infra.approval.SelfApprovalGuard(properties));
     }
 
     /** 상신 성공 경로 공통 스텁: 콘텐츠 존재, 2단계 결재 라인(1단계 ANY 1명, 2단계 ALL 2명), ID 발급. */
@@ -198,6 +205,55 @@ class DeployServiceCreateScheduleTest {
 
         verify(deployMapper, never()).insertDeployRequestAndReturnId(
                 any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void createWithSelfOnlyApprovalLineIsRejectedWithGuidance() {
+        // 부트스트랩 단일 관리자 기본 라인(본인만 결재자): 승인 단계에서 막히는
+        // 신청을 만들지 않고, 신청 시점에 해결 방법을 안내한다.
+        when(deployMapper.countContentIds(anyList())).thenReturn(1L);
+        when(approvalLineMapper.selectUserDefaultLineFlat(ACTOR)).thenReturn(List.of(
+                new ApprovalLineStageApproverFlatRow(50L, 501L, 1, "ANY", ACTOR, ACTOR, "작성자", 0)));
+
+        assertThatThrownBy(() -> deployService.create(ACTOR, "작성자",
+                new DeployCreateRequest("DEPLOY", "NORMAL", null, null, List.of(1L))))
+                .isInstanceOfSatisfying(BusinessException.class, e -> {
+                    assertThat(e.getErrorCode()).isEqualTo(ErrorCode.SELF_APPROVAL_NOT_ALLOWED);
+                    assertThat(e.getMessage()).contains("본인 외 승인자")
+                            .contains("CMS_APPROVAL_PREVENT_SELF_APPROVAL=false");
+                });
+
+        verify(deployMapper, never()).insertDeployRequestAndReturnId(
+                any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void createWithAllRuleStageIncludingSelfIsRejected() {
+        // ALL 단계에 본인이 포함되면 본인 승인 없이는 단계를 완료할 수 없다.
+        when(deployMapper.countContentIds(anyList())).thenReturn(1L);
+        when(approvalLineMapper.selectUserDefaultLineFlat(ACTOR)).thenReturn(List.of(
+                new ApprovalLineStageApproverFlatRow(50L, 501L, 1, "ALL", ACTOR, ACTOR, "작성자", 0),
+                new ApprovalLineStageApproverFlatRow(50L, 501L, 1, "ALL", "approver1", "approver1", "결재자1", 1)));
+
+        assertThatThrownBy(() -> deployService.create(ACTOR, "작성자",
+                new DeployCreateRequest("DEPLOY", "NORMAL", null, null, List.of(1L))))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.SELF_APPROVAL_NOT_ALLOWED));
+
+        verify(deployMapper, never()).insertDeployRequestAndReturnId(
+                any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void createWithSelfOnlyLineIsAllowedWhenSelfApprovalPreventionOff() {
+        stubCreateSuccess(1L);
+        when(approvalLineMapper.selectUserDefaultLineFlat(ACTOR)).thenReturn(List.of(
+                new ApprovalLineStageApproverFlatRow(50L, 501L, 1, "ANY", ACTOR, ACTOR, "작성자", 0)));
+
+        DeployCreateResponse response = newDeployService(false).create(ACTOR, "작성자",
+                new DeployCreateRequest("DEPLOY", "NORMAL", null, null, List.of(1L)));
+
+        assertThat(response.status()).isEqualTo("SUBMITTED");
     }
 
     @Test

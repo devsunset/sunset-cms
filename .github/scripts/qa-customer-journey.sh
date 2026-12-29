@@ -8,9 +8,11 @@
 # 비밀값은 환경 변수로만 받으며 출력하지 않는다.
 #
 # 기존 qa-e2e(core)와의 차이: 프론트 화면 실제 렌더링, 강제 변경 후
-# 로그아웃/구 비밀번호 거부/재로그인, 결재 라인 수동 설정 없이 발행,
-# 공개 HTML 안 JSON-LD·메타 삽입, GEO 점수 값 검증, ES 가동 상태 검색,
-# sitemap 반영까지 확인한다.
+# 로그아웃/구 비밀번호 거부/재로그인, 공개 HTML 안 JSON-LD·메타 삽입,
+# GEO 점수 값 검증, ES 가동 상태 검색, sitemap 반영까지 확인한다.
+# 자기 승인 방지 기본 ON이라 단일 관리자는 발행할 수 없다. 본인뿐인 기본
+# 라인의 신청 거부 안내를 확인한 뒤 두 번째 승인자(qa-approver, 관리자 해시
+# 복사 CI 전용 시드)를 결재 라인에 지정해 승인하는 실제 고객 순서로 진행한다.
 set -u
 
 AUTHOR="${AUTHOR_URL:-http://127.0.0.1:8081}"
@@ -47,6 +49,36 @@ expect_contains() { # <설명> <문자열>
 login() { # <jar> <pw>
   req POST "$AUTHOR/api/auth/login" "$1" \
     "$(jq -n --arg u "$ADMIN_ID" --arg p "$2" '{userId:$u,password:$p,force:true}')"
+}
+login_as() { # <jar> <userId> <pw>
+  req POST "$AUTHOR/api/auth/login" "$1" \
+    "$(jq -n --arg u "$2" --arg p "$3" '{userId:$u,password:$p,force:true}')"
+}
+APPROVER_ID='qa-approver'
+APPROVER_JAR=/tmp/qa-journey-approver.jar
+# 두 번째 승인자 시드(관리자 해시 복사, CI 전용). compose 스택은 podman exec,
+# 로컬 스택은 psql로 접근한다. 관리자 비밀번호 변경 뒤에 호출해야 해시가 맞는다.
+seed_second_approver() {
+  local sql="INSERT INTO cms_user (userid, username, password, account_status, must_change_password, role_id, group_id, created_by, updated_by)
+SELECT '$APPROVER_ID', 'QA 승인자', password, 'ACTIVE', false, 'SUPER_ADMIN',
+       (SELECT i.id FROM cms_common_code_item i
+          JOIN cms_common_code_group g ON g.id = i.group_id
+         WHERE g.group_key = 'TENANT_GROUP' AND i.code = 'ALPHA'),
+       userid, userid FROM cms_user WHERE userid = '$ADMIN_ID'
+ON CONFLICT (userid) DO UPDATE SET password = EXCLUDED.password,
+  account_status = 'ACTIVE', must_change_password = false, role_id = 'SUPER_ADMIN',
+  group_id = COALESCE(cms_user.group_id, EXCLUDED.group_id);"
+  if [ -n "${QA_PG_CONTAINER:-}" ] && command -v podman >/dev/null 2>&1; then
+    podman exec "$QA_PG_CONTAINER" psql -U "${QA_DB_USER:-cms_user}" -d "${QA_DB_NAME:-sunset-cms}" \
+      -v ON_ERROR_STOP=1 -q -c "$sql"
+  elif command -v psql >/dev/null 2>&1; then
+    PGPASSWORD="${SPRING_DATASOURCE_PASSWORD:-}" psql -h localhost \
+      -U "${SPRING_DATASOURCE_USERNAME:-cms_user}" -d "${QA_DB_NAME:-sunset-cms}" \
+      -v ON_ERROR_STOP=1 -q -c "$sql"
+  else
+    echo "FAIL: 두 번째 승인자 시드 수단 없음(QA_PG_CONTAINER 또는 psql 필요)"
+    return 1
+  fi
 }
 
 JAR=/tmp/qa-journey.jar
@@ -92,7 +124,7 @@ MCP="$(echo "$BODY" | jq -r '.data.mustChangePassword')"
 req GET "$AUTHOR/api/content/contents" "$JAR" -
 expect_code "재로그인 후 일반 API 허용" "200"
 
-# 5) 결재 라인: 수동 설정 없이 기본 라인이 있어야 한다(빈 설치 고객 여정)
+# 5) 결재 라인: 수동 설정 없이 기본 라인(본인뿐)이 있어야 한다(빈 설치 고객 여정)
 req GET "$AUTHOR/api/admin/content/approval-lines/me" "$JAR" -
 expect_code "내 결재 라인 조회" "200"
 STAGES="$(echo "$BODY" | jq -r '.data.stages | length' 2>/dev/null)"
@@ -123,16 +155,36 @@ expect_code "콘텐츠 작성" "200 201"
 CONTENT_ID="$(echo "$BODY" | jq -r '.data.id // empty')"
 [ -n "$CONTENT_ID" ] && pass "콘텐츠 ID 발급($CONTENT_ID)" || { fail "콘텐츠 ID 없음"; echo "qa-customer-journey checks=$CHECKS failures=$FAILURES"; exit 1; }
 
-# 7) 배포 전 검사 -> 승인 요청 -> 승인 -> 워커 게시
+# 7) 배포 전 검사 -> 본인뿐인 라인 신청 거부 안내 -> 두 번째 승인자 지정
+#    -> 승인 요청 -> 본인 승인 거부 -> 승인자 승인 -> 워커 게시
 req POST "$AUTHOR/api/admin/content/deploy/check" "$JAR" \
   "$(jq -n --argjson id "$CONTENT_ID" '{contentIds:[$id]}')"
 expect_code "배포 전 검사" "200"
 req POST "$AUTHOR/api/admin/content/deploy" "$JAR" \
+  "$(jq -n --argjson id "$CONTENT_ID" '{requestType:"DEPLOY",priority:"NORMAL",message:"고객 여정 본인뿐인 라인",contentIds:[$id]}')"
+expect_code "본인뿐인 결재 라인 배포 신청 거부" "403"
+expect_contains "본인뿐인 라인 거부 안내(AUTH-008)" "AUTH-008"
+expect_contains "본인뿐인 라인 해결 방법 안내" "CMS_APPROVAL_PREVENT_SELF_APPROVAL"
+if seed_second_approver; then
+  pass "두 번째 승인자 시드($APPROVER_ID)"
+else
+  fail "두 번째 승인자 시드 실패"
+fi
+req PUT "$AUTHOR/api/admin/content/approval-lines/me" "$JAR" \
+  "$(jq -n --arg a "$APPROVER_ID" '{stages:[{stageNo:1, rule:"ANY", approverUserIds:[$a]}]}')"
+expect_code "결재 라인에 두 번째 승인자 지정" "200"
+rm -f "$APPROVER_JAR"
+login_as "$APPROVER_JAR" "$APPROVER_ID" "$NEW_PW"
+expect_code "두 번째 승인자 로그인" "200"
+req POST "$AUTHOR/api/admin/content/deploy" "$JAR" \
   "$(jq -n --argjson id "$CONTENT_ID" '{requestType:"DEPLOY",priority:"NORMAL",message:"고객 여정 발행",contentIds:[$id]}')"
 expect_code "승인 요청(배포 신청)" "200 201"
 DEPLOY_ID="$(echo "$BODY" | jq -r '.data.id // empty')"
-req POST "$AUTHOR/api/admin/content/deploy/$DEPLOY_ID/approve" "$JAR" '{"comment":"고객 여정 승인"}'
-expect_code "승인(결재)" "200"
+req POST "$AUTHOR/api/admin/content/deploy/$DEPLOY_ID/approve" "$JAR" '{"comment":"고객 여정 자기 승인 시도"}'
+expect_code "요청자 본인 승인 거부(자기 승인 방지)" "403"
+expect_contains "자기 승인 거부 코드 AUTH-008" "AUTH-008"
+req POST "$AUTHOR/api/admin/content/deploy/$DEPLOY_ID/approve" "$APPROVER_JAR" '{"comment":"고객 여정 승인"}'
+expect_code "승인(두 번째 승인자 결재)" "200"
 
 WAITED=0
 while [ "$WAITED" -lt 180 ]; do

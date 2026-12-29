@@ -70,7 +70,9 @@ lookup_id() { # <목록URL> <필드> <값>
 }
 
 AJAR=/tmp/qa-api-admin.jar; VJAR=/tmp/qa-api-viewer.jar; AUJAR=/tmp/qa-api-author.jar
-rm -f "$AJAR" "$VJAR" "$AUJAR"
+# 자기 승인 방지 기본 ON: 자산 심의 승인은 두 번째 승인자(qa-approver)가 한다.
+APJAR=/tmp/qa-api-approver.jar
+rm -f "$AJAR" "$VJAR" "$AUJAR" "$APJAR"
 login "$AJAR" "$ADMIN_ID" "$NEW_PW"
 if [ "$CODE" != "200" ]; then
   login "$AJAR" "$ADMIN_ID" "$BOOT_PW"
@@ -99,12 +101,23 @@ SELECT 'qa-author', 'QA 작성자', password, 'ACTIVE', false, 'AUTHOR',
          WHERE g.group_key = 'TENANT_GROUP' AND i.code = 'ALPHA'),
        userid, userid FROM cms_user WHERE userid = '$ADMIN_ID'
 ON CONFLICT (userid) DO UPDATE SET group_id = COALESCE(cms_user.group_id, EXCLUDED.group_id);
+INSERT INTO cms_user (userid, username, password, account_status, must_change_password, role_id, group_id, created_by, updated_by)
+SELECT 'qa-approver', 'QA 승인자', password, 'ACTIVE', false, 'SUPER_ADMIN',
+       (SELECT i.id FROM cms_common_code_item i
+          JOIN cms_common_code_group g ON g.id = i.group_id
+         WHERE g.group_key = 'TENANT_GROUP' AND i.code = 'ALPHA'),
+       userid, userid FROM cms_user WHERE userid = '$ADMIN_ID'
+ON CONFLICT (userid) DO UPDATE SET password = EXCLUDED.password,
+  account_status = 'ACTIVE', must_change_password = false, role_id = 'SUPER_ADMIN',
+  group_id = COALESCE(cms_user.group_id, EXCLUDED.group_id);
 SQL
 fi
 login "$VJAR" qa-viewer "$NEW_PW"
 expect "VIEWER 로그인" "200"
 login "$AUJAR" qa-author "$NEW_PW"
 expect "AUTHOR 로그인" "200"
+login "$APJAR" qa-approver "$NEW_PW"
+expect "두 번째 승인자 로그인" "200"
 
 # ---------------------------------------------------------------------------
 # 큐레이션 정상 쓰기: 생성 -> 조회 -> (삭제는 전수 루프 뒤 정리 단계)
@@ -282,8 +295,15 @@ if [ -n "$UPLOAD_URL" ] && [ -n "$FILE_KEY" ]; then
   expect "자산 수정" "200"
   req POST "$AUTHOR/api/assets/$ASSET_ID/workflow/submit" "$AJAR" -
   expect "자산 심의 상신" "200"
+  # 자기 승인 방지 기본 ON: 상신자 본인 승인은 AUTH-008로 거부돼야 한다.
   req POST "$AUTHOR/api/assets/$ASSET_ID/workflow/approve" "$AJAR" -
-  expect "자산 심의 승인" "200"
+  expect "자산 심의 자기 승인 거부" "403"
+  case "$BODY" in
+    *AUTH-008*) pass ;;
+    *) fail "자산 심의 자기 승인 거부 코드가 AUTH-008이 아님 body=$(echo "$BODY" | head -c 200)" ;;
+  esac
+  req POST "$AUTHOR/api/assets/$ASSET_ID/workflow/approve" "$APJAR" -
+  expect "자산 심의 승인(두 번째 승인자)" "200"
   req GET "$AUTHOR/api/assets/$ASSET_ID/workflow/logs" "$AJAR" -
   expect "자산 심의 로그(AssetApprovalLogRow 매핑)" "200"
   req GET "$AUTHOR/api/assets/export" "$AJAR" -

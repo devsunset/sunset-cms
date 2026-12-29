@@ -28,6 +28,8 @@ import org.springframework.stereotype.Component;
  * V1 마이그레이션의 결재 라인 시드는 관리자 계정이 생기기 전에 실행돼 빈 설치에서는
  * 아무것도 심지 못하므로, 결재 라인이 없으면 첫 발행 신청이 "결재 라인이 설정되지
  * 않았습니다"로 막힌다. 이미 단계가 설정된 라인은 건드리지 않는다.
+ * 자기 승인 방지(기본 ON)에서는 본인뿐인 기본 라인으로 발행할 수 없으므로,
+ * 기본 라인을 만들 때 두 번째 승인자 추가 또는 설정 해제 방법을 경고 로그로 안내한다.
  */
 @Component
 @Order(100)
@@ -41,6 +43,7 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
     private final String bootstrapUserId;
     private final String bootstrapPassword;
     private final String bootstrapEmail;
+    private final boolean preventSelfApproval;
 
     public BootstrapAdminInitializer(
             JdbcTemplate jdbcTemplate,
@@ -50,12 +53,15 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
             @Value("${cms.bootstrap.admin-password:${CMS_BOOTSTRAP_ADMIN_PASSWORD:}}")
                     String bootstrapPassword,
             @Value("${cms.bootstrap.admin-email:${CMS_BOOTSTRAP_ADMIN_EMAIL:}}")
-                    String bootstrapEmail) {
+                    String bootstrapEmail,
+            @Value("${cms.approval.prevent-self-approval:${CMS_APPROVAL_PREVENT_SELF_APPROVAL:true}}")
+                    boolean preventSelfApproval) {
         this.jdbcTemplate = jdbcTemplate;
         this.passwordEncoder = passwordEncoder;
         this.bootstrapUserId = bootstrapUserId;
         this.bootstrapPassword = bootstrapPassword;
         this.bootstrapEmail = bootstrapEmail;
+        this.preventSelfApproval = preventSelfApproval;
     }
 
     @Override
@@ -151,5 +157,12 @@ public class BootstrapAdminInitializer implements ApplicationRunner {
                 stageId,
                 userId);
         log.info("Default approval line ensured for bootstrap administrator: userid={}", userId);
+        if (preventSelfApproval) {
+            log.warn(
+                    "Default approval line approver is the bootstrap administrator only, and"
+                            + " self-approval prevention is ON: publishing will be blocked until a second"
+                            + " approver is added and set on the approval line, or"
+                            + " CMS_APPROVAL_PREVENT_SELF_APPROVAL=false is set for single-administrator operation.");
+        }
     }
 }

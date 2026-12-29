@@ -10,6 +10,7 @@ import com.sunset.cms.author.content.approval.mapper.ApprovalLineMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.AuthUtil;
+import com.sunset.cms.infra.approval.SelfApprovalGuard;
 import com.sunset.cms.infra.security.UserPrincipal;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -35,12 +36,12 @@ import org.springframework.transaction.annotation.Transactional;
  */
 public class ApprovalLineService {
 
-    private static final String ROLE_SUPER_ADMIN = "ROLE_SUPER_ADMIN";
-
     private final ApprovalLineMapper approvalLineMapper;
+    private final SelfApprovalGuard selfApprovalGuard;
 
-    public ApprovalLineService(ApprovalLineMapper approvalLineMapper) {
+    public ApprovalLineService(ApprovalLineMapper approvalLineMapper, SelfApprovalGuard selfApprovalGuard) {
         this.approvalLineMapper = approvalLineMapper;
+        this.selfApprovalGuard = selfApprovalGuard;
     }
 
     @Transactional(readOnly = true)
@@ -52,7 +53,9 @@ public class ApprovalLineService {
     @Transactional
     public ApprovalLineMeResponse putMe(ApprovalLineMePutRequest request, Authentication authentication) {
         UserPrincipal principal = AuthUtil.requirePrincipal(authentication, UserPrincipal.class, "인증 정보를 확인할 수 없습니다.");
-        boolean allowSelfApprover = ROLE_SUPER_ADMIN.equals(principal.role());
+        // 자기 승인 방지(기본 ON)에서는 최고 관리자도 본인을 결재자로 지정할 수 없다.
+        // 본인만 결재자인 라인은 승인 단계에서 AUTH-008로 막혀 발행이 진행되지 않기 때문이다.
+        boolean allowSelfApprover = !selfApprovalGuard.isPreventSelfApproval();
         return saveMyUserDefaultLineInternal(principal.userId(), request, allowSelfApprover);
     }
 
@@ -184,7 +187,10 @@ public class ApprovalLineService {
     private static void validateApproverIdNotSelf(
             String ownerUserId, String approverUserId, boolean allowSelfApprover) {
         if (!allowSelfApprover && Objects.equals(approverUserId, ownerUserId)) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "본인은 결재자로 지정할 수 없습니다.");
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "자기 승인 방지(기본 ON)에서는 본인을 결재자로 지정할 수 없습니다."
+                            + " 발행 결재 권한이 있는 다른 사용자를 지정하거나, 단일 관리자 운영이면"
+                            + " CMS_APPROVAL_PREVENT_SELF_APPROVAL=false로 자기 승인 방지를 끄고 재기동하세요.");
         }
     }
 

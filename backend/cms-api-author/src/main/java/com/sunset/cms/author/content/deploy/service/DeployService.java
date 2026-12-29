@@ -96,6 +96,7 @@ public class DeployService {
         Map<Long, List<GeoCheckResult>> checksByContentId = evaluateDeployChecks(ids);
 
         DeploySupport.ResolvedApprovalLine line = deployApprovalLineService.resolveUserDefaultApprovalLine(actorUserId);
+        assertApprovalLineCompletable(actorUserId, line);
 
         Map<String, Object> requestIdHolder = new HashMap<>();
         deployMapper.insertDeployRequestAndReturnId(
@@ -141,6 +142,39 @@ public class DeployService {
                 scheduleAt,
                 ids
         );
+    }
+
+    /**
+     * 자기 승인 방지(기본 ON)에서는 승인할 수 없는 결재 라인으로 신청을 만들지 않는다.
+     *
+     * <p>부트스트랩 단일 관리자의 기본 라인은 결재자가 본인뿐이라, 신청을 받아 두면
+     * 승인 단계에서 AUTH-008로 막혀 발행이 영원히 진행되지 않는다. 신청 시점에
+     * 해결 방법을 안내해 막다른 신청이 쌓이지 않게 한다. ANY 단계는 본인 외
+     * 결재자가 한 명이라도 있으면, ALL 단계는 본인이 결재자에 포함되지 않으면
+     * 완료할 수 있다.</p>
+     */
+    private void assertApprovalLineCompletable(
+            String actorUserId, DeploySupport.ResolvedApprovalLine line) {
+        if (!selfApprovalGuard.isPreventSelfApproval()) {
+            return;
+        }
+        for (DeploySupport.ResolvedStage stage : line.stages()) {
+            boolean includesActor = stage.approverUserIds().stream()
+                    .anyMatch(id -> id != null && id.trim().equals(actorUserId));
+            boolean hasOtherApprover = stage.approverUserIds().stream()
+                    .anyMatch(id -> id != null && !id.isBlank() && !id.trim().equals(actorUserId));
+            boolean completable = DeploySupport.RULE_ALL.equals(stage.rule())
+                    ? !includesActor
+                    : hasOtherApprover;
+            if (!completable) {
+                throw new BusinessException(
+                        ErrorCode.SELF_APPROVAL_NOT_ALLOWED,
+                        "결재 라인 " + stage.stageNo() + "단계에 본인 외 승인자가 없어 발행할 수 없습니다"
+                                + "(자기 승인 방지 기본 ON). 발행 결재 권한이 있는 다른 사용자를 추가해"
+                                + " 결재 라인에 지정하거나, 단일 관리자 운영이면"
+                                + " CMS_APPROVAL_PREVENT_SELF_APPROVAL=false로 자기 승인 방지를 끄고 재기동하세요.");
+            }
+        }
     }
 
     private void insertDeployRequestItemsWithSnapshots(
@@ -409,6 +443,10 @@ public class DeployService {
         String st = DeploySupport.normalizeEnum(header.status());
         boolean inProgress = DeploySupport.STATUS_SUBMITTED.equals(st) || DeploySupport.STATUS_IN_REVIEW.equals(st);
         boolean canCancel = inProgress && Objects.equals(actorUserId, header.requestedBy());
+        // 자기 승인 방지(기본 ON)에서는 요청자 본인에게 승인 액션을 활성화하지 않는다
+        // (눌러도 AUTH-008로 거부되는 버튼을 보여주지 않기 위함. 반려는 본인도 가능하다).
+        boolean selfApprovalBlocked = selfApprovalGuard.isPreventSelfApproval()
+                && Objects.equals(actorUserId, header.requestedBy());
         boolean canAct = inProgress && isCurrentStagePendingApprover(flat, header.currentStageNo(), actorUserId);
 
         return new DeployDetailResponse(
@@ -425,7 +463,7 @@ public class DeployService {
                 header.approvalLineId(),
                 items,
                 stages,
-                canAct,
+                canAct && !selfApprovalBlocked,
                 canAct,
                 canCancel);
     }

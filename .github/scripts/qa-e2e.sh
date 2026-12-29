@@ -5,6 +5,9 @@
 #       PostgreSQL/Redis 서비스 컨테이너가 떠 있으며, Elasticsearch는 없다
 #       (ES 중단 상태에서의 검색 실패·공개 조회 지속을 함께 검증한다).
 # 비밀값은 환경 변수로만 받으며 출력하지 않는다. CI 전용 더미 값만 사용한다.
+# 자기 승인 방지 기본 ON이므로 단일 관리자로는 발행할 수 없다. 두 번째 승인자
+# (qa-approver, 관리자 해시 복사 CI 전용 시드)를 만들어 결재 라인에 지정하고
+# 승인하게 하며, 본인 승인 거부(AUTH-008)와 본인뿐인 라인의 신청 거부도 검증한다.
 #
 # 사용법: qa-e2e.sh core | worker-recovery | redis-recovery
 set -u
@@ -17,6 +20,8 @@ BOOT_PW="${CMS_BOOTSTRAP_ADMIN_PASSWORD:-}"
 # core에서 bootstrap 비밀번호를 이 값으로 변경한다(CI 전용 더미, 정책 충족).
 NEW_PW='CiE2e!Passw0rd'
 SLUG_FILE="${QA_SLUG_FILE:-/tmp/qa-e2e-slug}"
+APPROVER_ID='qa-approver'
+APPROVER_JAR=/tmp/qa-approver.jar
 FAILURES=0
 
 pass() { echo "PASS: $1"; }
@@ -73,7 +78,36 @@ create_content() { # <jar> <slug> -> $CONTENT_ID
   CONTENT_ID=$(echo "$BODY" | jq -r '.data.id // empty' 2>/dev/null)
 }
 
-deploy_and_approve() { # <jar> <contentId>
+# 두 번째 승인자 시드(관리자 해시 복사, CI 전용) + 관리자 결재 라인 지정 + 승인자 로그인.
+# 관리자 비밀번호가 NEW_PW로 변경된 뒤에 호출해야 해시가 일치한다. 멱등하다.
+ensure_second_approver() { # <adminJar>
+  if ! command -v psql >/dev/null 2>&1; then
+    fail "psql 없음: 두 번째 승인자 시드 불가"
+    return 1
+  fi
+  PGPASSWORD="${SPRING_DATASOURCE_PASSWORD:-}" psql -h localhost -U "${SPRING_DATASOURCE_USERNAME:-cms_user}" \
+    -d "${QA_DB_NAME:-sunset-cms}" -v ON_ERROR_STOP=1 -q <<SQL
+INSERT INTO cms_user (userid, username, password, account_status, must_change_password, role_id, group_id, created_by, updated_by)
+SELECT '$APPROVER_ID', 'QA 승인자', password, 'ACTIVE', false, 'SUPER_ADMIN',
+       (SELECT i.id FROM cms_common_code_item i
+          JOIN cms_common_code_group g ON g.id = i.group_id
+         WHERE g.group_key = 'TENANT_GROUP' AND i.code = 'ALPHA'),
+       userid, userid FROM cms_user WHERE userid = '$ADMIN_ID'
+ON CONFLICT (userid) DO UPDATE SET password = EXCLUDED.password,
+  account_status = 'ACTIVE', must_change_password = false, role_id = 'SUPER_ADMIN',
+  group_id = COALESCE(cms_user.group_id, EXCLUDED.group_id);
+SQL
+  if [ $? -ne 0 ]; then fail "두 번째 승인자 시드 실패"; return 1; fi
+  pass "두 번째 승인자 시드($APPROVER_ID)"
+  req PUT "$AUTHOR/api/admin/content/approval-lines/me" "$1" \
+    "$(jq -n --arg a "$APPROVER_ID" '{stages:[{stageNo:1, rule:"ANY", approverUserIds:[$a]}]}')"
+  expect_code "결재 라인에 두 번째 승인자 지정" "200"
+  rm -f "$APPROVER_JAR"
+  login "$APPROVER_JAR" "$APPROVER_ID" "$NEW_PW"
+  expect_code "두 번째 승인자 로그인" "200"
+}
+
+deploy_and_approve() { # <requesterJar> <contentId> (승인은 $APPROVER_JAR)
   local payload deploy_id
   payload=$(jq -n --argjson id "$2" \
     '{requestType:"DEPLOY", priority:"NORMAL", message:"CI E2E 발행", contentIds:[$id]}')
@@ -81,8 +115,15 @@ deploy_and_approve() { # <jar> <contentId>
   expect_code "배포 신청 생성" "200 201"
   deploy_id=$(echo "$BODY" | jq -r '.data.id // empty' 2>/dev/null)
   [ -n "$deploy_id" ] || { fail "배포 신청 ID 없음"; return; }
-  req POST "$AUTHOR/api/admin/content/deploy/$deploy_id/approve" "$1" '{"comment":"CI E2E 승인"}'
-  expect_code "배포 승인(결재)" "200"
+  # 자기 승인 방지 기본 ON: 요청자 본인 승인은 AUTH-008로 거부돼야 한다.
+  req POST "$AUTHOR/api/admin/content/deploy/$deploy_id/approve" "$1" '{"comment":"CI E2E 자기 승인 시도"}'
+  expect_code "요청자 본인 승인 거부(자기 승인 방지)" "403"
+  case "$BODY" in
+    *AUTH-008*) pass "자기 승인 거부 코드 AUTH-008" ;;
+    *) fail "자기 승인 거부 코드가 AUTH-008이 아님 body=$(echo "$BODY" | head -c 200)" ;;
+  esac
+  req POST "$AUTHOR/api/admin/content/deploy/$deploy_id/approve" "$APPROVER_JAR" '{"comment":"CI E2E 승인"}'
+  expect_code "배포 승인(두 번째 승인자 결재)" "200"
 }
 
 wait_published() { # <slug> <초>
@@ -142,6 +183,17 @@ core() {
   req POST "$AUTHOR/api/admin/content/deploy/check" "$jar" \
     "$(jq -n --argjson id "$content_id" '{contentIds:[$id]}')"
   expect_code "배포 전 검사" "200"
+  # 기본 라인은 본인뿐이라 자기 승인 방지(기본 ON)에서는 신청 시점에 안내와 함께
+  # 거부돼야 한다(승인 단계에서 막히는 신청이 쌓이면 안 된다).
+  req POST "$AUTHOR/api/admin/content/deploy" "$jar" \
+    "$(jq -n --argjson id "$content_id" \
+      '{requestType:"DEPLOY", priority:"NORMAL", message:"CI E2E 본인뿐인 라인", contentIds:[$id]}')"
+  expect_code "본인뿐인 결재 라인 배포 신청 거부" "403"
+  case "$BODY" in
+    *AUTH-008*CMS_APPROVAL_PREVENT_SELF_APPROVAL*) pass "본인뿐인 라인 거부 안내(AUTH-008+해결 방법)" ;;
+    *) fail "본인뿐인 라인 거부 안내 없음 body=$(echo "$BODY" | head -c 300)" ;;
+  esac
+  ensure_second_approver "$jar"
   deploy_and_approve "$jar" "$content_id"
   wait_published "$slug" 180
 
@@ -226,6 +278,7 @@ worker_recovery() {
 
   login "$jar" "$ADMIN_ID" "$NEW_PW"
   expect_code "워커 중단 중 관리자 로그인" "200"
+  ensure_second_approver "$jar"
   create_content "$jar" "$slug"
   expect_code "워커 중단 중 콘텐츠 작성" "200 201"
   deploy_and_approve "$jar" "$CONTENT_ID"
