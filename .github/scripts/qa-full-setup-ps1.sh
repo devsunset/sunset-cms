@@ -16,6 +16,8 @@
 #      머신 재시작 -> 파이프 복구 -> 성공. 다른 프로젝트 컨테이너는 미종료.
 #   6) 파이프 복구 실패 -> podman-compose 자동 설치(pip) -> 우회 성공.
 #      시나리오 3은 자동 설치까지 실패해 안내 후 중단되는 경우다.
+#   7) PATH에 podman이 없음(설치 직후 PATH 미갱신) -> 전체 경로를 확정해
+#      PATH와 podman-compose --podman-path로 전달 -> 우회 기동 성공.
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -144,7 +146,7 @@ echo "podman-compose $*" >> "$STATE/log"
 sub=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    -f|--env-file) shift 2 ;;
+    -f|--env-file|--podman-path) shift 2 ;;
     *) sub="$1"; shift; break ;;
   esac
 done
@@ -388,6 +390,27 @@ if log_has "^podman compose -f .* build"; then
   fail "우회 후에도 docker-compose 제공자로 빌드함"
 else
   pass "우회 후 docker-compose 제공자 미사용"
+fi
+
+# --- 7) PATH에 podman 없음: 전체 경로 확정 후 --podman-path 전달 ---
+# 설치 직후 PATH가 갱신 안 된 세션 재현. podman은 PATH에 없고
+# FULL_SETUP_PODMAN_EXE로만 찾을 수 있다. 스크립트가 그 폴더를 PATH에
+# 넣고 podman-compose에는 --podman-path로 전체 경로를 전달해야 한다.
+reset_state absent
+mkdir -p "$WORK/bin-nopodman"
+cp "$WORK/bin/wsl" "$WORK/bin/py" "$WORK/bin/python" \
+  "$WORK/bin/pip" "$WORK/bin/pip3" "$WORK/bin-nopodman/"
+OUT="$(cd "$WORK/repo" && QA_STUB_PIPE_RECOVER=0 QA_STUB_PIP_INSTALL=1 \
+  FULL_SETUP_PODMAN_EXE="$WORK/bin/podman" \
+  PATH="$WORK/bin-nopodman:$PATH" \
+  pwsh -NoProfile -File ./scripts/full-setup.ps1 -Yes </dev/null 2>&1)"
+CODE=$?
+check_code 0 "PATH에 podman 없어도 전체 경로 확정 후 전체 성공"
+check_contains "podman 실행 파일 경로 안내" "podman 실행 파일: $WORK/bin/podman"
+if log_has "podman-compose -f .* --podman-path $WORK/bin/podman up"; then
+  pass "기동 명령에 --podman-path 전체 경로 전달"
+else
+  fail "기동 명령에 --podman-path 없음"
 fi
 
 echo "qa-full-setup-ps1 checks=$CHECKS failures=$FAILURES"

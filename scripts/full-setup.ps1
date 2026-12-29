@@ -84,6 +84,8 @@ function Add-KnownToolPaths {
     $candidates = @(
         (Join-Path $env:ProgramFiles 'RedHat\Podman'),
         (Join-Path $env:LOCALAPPDATA 'Programs\RedHat\Podman'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\Podman'),
+        (Join-Path $env:ProgramFiles 'Podman'),
         (Join-Path $env:ProgramFiles 'Docker'),
         (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links')
     )
@@ -92,6 +94,46 @@ function Add-KnownToolPaths {
             if (($env:Path -split ';') -notcontains $dir) { $env:Path = "$dir;$env:Path" }
         }
     }
+}
+$script:PodmanExe = ''
+function Resolve-PodmanExe {
+    # podman-compose(Python)는 서브프로세스로 podman을 직접 실행한다.
+    # 설치 직후 PATH가 갱신 안 된 세션에서는 그 서브프로세스가
+    # FileNotFoundError [WinError 2]로 죽을 수 있어, podman 실행 파일의
+    # 전체 경로를 확정하고 설치 폴더를 PATH 맨 앞에 넣어 둔다.
+    # 확정된 경로는 compose 호출 시 --podman-path로도 명시 전달한다.
+    $candidate = ''
+    if ($env:FULL_SETUP_PODMAN_EXE -and (Test-Path $env:FULL_SETUP_PODMAN_EXE)) {
+        $candidate = $env:FULL_SETUP_PODMAN_EXE
+    } else {
+        $cmd = Get-Command 'podman' -ErrorAction SilentlyContinue
+        if ($cmd -and $cmd.Source) { $candidate = $cmd.Source }
+    }
+    if (-not $candidate) {
+        $dirs = @(
+            (Join-Path $env:ProgramFiles 'RedHat\Podman'),
+            (Join-Path $env:LOCALAPPDATA 'Programs\RedHat\Podman'),
+            (Join-Path $env:LOCALAPPDATA 'Programs\Podman'),
+            (Join-Path $env:ProgramFiles 'Podman'),
+            (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links')
+        )
+        foreach ($dir in $dirs) {
+            foreach ($exe in @('podman.exe', 'podman')) {
+                $path = Join-Path $dir $exe
+                if (Test-Path $path) { $candidate = $path; break }
+            }
+            if ($candidate) { break }
+        }
+    }
+    if ($candidate) {
+        $script:PodmanExe = $candidate
+        $dir = Split-Path -Parent $candidate
+        $sep = [System.IO.Path]::PathSeparator
+        if ($dir -and (($env:Path -split [regex]::Escape($sep)) -notcontains $dir)) {
+            $env:Path = "$dir$sep$env:Path"
+        }
+    }
+    return $script:PodmanExe
 }
 function Get-EnvValue($Text, $Key) {
     if ($Text -match "(?m)^$Key=(.*)$") { return $Matches[1].Trim() }
@@ -140,6 +182,7 @@ if ($wslOk) {
 Step '2/9 Podman 확인'
 Refresh-Path
 Add-KnownToolPaths
+Resolve-PodmanExe | Out-Null
 if (Test-Cmd 'podman') {
     Info "Podman 이미 설치됨: $(& podman --version)"
 } elseif ($DryRun) {
@@ -152,6 +195,7 @@ if (Test-Cmd 'podman') {
     & winget install --id RedHat.Podman -e --accept-source-agreements --accept-package-agreements
     Refresh-Path
     Add-KnownToolPaths
+    Resolve-PodmanExe | Out-Null
     if (-not (Test-Cmd 'podman')) {
         Die 3 'Podman 설치 후에도 podman 명령을 찾을 수 없습니다. 새 PowerShell 창을 열어 저장소 폴더에서 full-setup.bat 를 다시 실행하세요. 그래도 안 되면 Podman Desktop을 한 번 실행한 뒤 다시 시도하세요.'
     }
@@ -230,13 +274,28 @@ if (Test-PodmanCompose) {
         Die 4 'compose 제공자를 준비하지 못했습니다. 새 PowerShell 창을 열어 저장소 폴더에서 "podman compose version" 이 동작하는지 확인하고, 안 되면 docker-compose/podman-compose를 직접 설치한 뒤 full-setup.bat 를 다시 실행하세요.'
     }
 }
+function Test-ComposeIsPodmanCompose {
+    # 'podman compose'(docker-compose 위임)가 아니라 podman-compose를
+    # 직접 실행하는 경우. 이때만 --podman-path를 전달할 수 있다.
+    return ($Compose[0] -ne 'podman')
+}
+function Get-ComposeBaseArgs([string]$EnvFileOverride) {
+    if (-not $EnvFileOverride) { $EnvFileOverride = $EnvFile }
+    # 호출 직전마다 경로를 다시 확정해 서브프로세스 PATH에도 반영한다.
+    Resolve-PodmanExe | Out-Null
+    $base = @()
+    if ($Compose.Count -gt 1) { $base += @($Compose[1..($Compose.Count - 1)]) }
+    $base += @('-f', $ComposeFile, '--env-file', $EnvFileOverride)
+    if ((Test-ComposeIsPodmanCompose) -and $script:PodmanExe) {
+        $base += @('--podman-path', $script:PodmanExe)
+    }
+    return $base
+}
 function Invoke-Compose {
     param([string[]]$ComposeArgs, [string]$EnvFileOverride)
-    if (-not $EnvFileOverride) { $EnvFileOverride = $EnvFile }
     # Out-Host로 흘려보내지 않으면 명령 출력이 반환값에 섞인다.
-    $prefix = @()
-    if ($Compose.Count -gt 1) { $prefix = @($Compose[1..($Compose.Count - 1)]) }
-    & $Compose[0] @prefix -f $ComposeFile --env-file $EnvFileOverride @ComposeArgs | Out-Host
+    $baseArgs = @(Get-ComposeBaseArgs $EnvFileOverride)
+    & $Compose[0] @baseArgs @ComposeArgs | Out-Host
     return $LASTEXITCODE
 }
 
@@ -711,9 +770,15 @@ Step '8/9 전체 스택 기동 (처음에는 수 분 걸릴 수 있습니다)'
 if ($DryRun) {
     Info "[dry-run] $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile up -d"
 } else {
+    Resolve-PodmanExe | Out-Null
+    if ($script:PodmanExe) {
+        Info "podman 실행 파일: $script:PodmanExe"
+    } else {
+        Warn 'podman 실행 파일 전체 경로를 확정하지 못했습니다. compose 서브프로세스가 podman을 찾지 못할 수 있습니다.'
+    }
     $code = Invoke-Compose @('up', '-d')
     if ($code -ne 0) {
-        Die 6 "기동에 실패했습니다(종료 코드 $code). $script:DockerApiHint 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs --tail 100 을 실행하세요. (포트 $FePublishPort/$FeAuthorPort/$ApiAuthorPort/$ApiPublishPort 사용 여부와 Podman 머신 메모리 8GB 이상인지 확인하세요)"
+        Die 6 "기동에 실패했습니다(종료 코드 $code). 오류 구분: FileNotFoundError 또는 [WinError 2]가 보이면 compose가 podman 실행 파일을 찾지 못한 것입니다. 새 PowerShell 창에서 'podman --version'과 'where.exe podman'으로 설치 경로를 확인하고, 그 폴더가 PATH에 있는지 보세요. 'failed to connect to the docker API' 또는 npipe가 보이면 Docker API 파이프(win-sshproxy) 문제입니다. 로그 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile logs --tail 100 을 실행하세요. (포트 $FePublishPort/$FeAuthorPort/$ApiAuthorPort/$ApiPublishPort 사용 여부와 Podman 머신 메모리 8GB 이상인지 확인하세요)"
     }
 }
 
@@ -751,9 +816,8 @@ if ($DryRun) {
     $pgUser = Get-EnvValue $envText 'POSTGRES_USER'
     if ($pgUser -eq '') { $pgUser = 'cms_user' }
     function Invoke-Psql($Query) {
-        $prefix = @()
-        if ($Compose.Count -gt 1) { $prefix = @($Compose[1..($Compose.Count - 1)]) }
-        $out = & $Compose[0] @prefix -f $ComposeFile --env-file $EnvFile exec -T postgres psql -U $pgUser -d sunset-cms -tAc $Query 2>$null
+        $baseArgs = @(Get-ComposeBaseArgs $EnvFile)
+        $out = & $Compose[0] @baseArgs exec -T postgres psql -U $pgUser -d sunset-cms -tAc $Query 2>$null
         if ($LASTEXITCODE -ne 0) { return '' }
         return ("$out").Trim()
     }
