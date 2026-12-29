@@ -16,7 +16,7 @@ import lombok.Setter;
 public class CmsMailProperties {
 
     /**
-     * true일 때 실제 외부 발송을 시도한다. {@link com.sunset.cms.author.system.mail.config.MailConfiguration}에서
+     * true일 때 실제 외부 발송을 시도한다. {@link com.sunset.cms.common.mail.config.MailConfiguration}에서
      * SMTP 가능 여부({@link org.springframework.mail.javamail.JavaMailSender})와 함께 판단한다.
      * HTTP API 전용 구현으로 바꾼 뒤에는 “API 설정이 유효한지”를 이 플래그와 함께 묶으면 된다.
      */
