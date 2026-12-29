@@ -48,7 +48,7 @@ public record AccountRequestDetailResponse(
     }
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
     public static AccountRequestDetailResponse from(AccountRequestDetailRow row) {
-        return row == null ? null : new AccountRequestDetailResponse(row.id(), row.status(), row.requestedUserid(), row.username(), row.email(), row.phone(), row.reason(), row.requestedRoleId(), row.requestedRoleLabel(), row.requestedRoleName(), row.departmentId(), row.validFrom(), row.validUntil(), row.groupIds(), row.defaultGroupId(), row.requestedGroupMembershipJson(), row.createdUserId(), row.rejectReason(), row.createdAt(), row.updatedAt(), row.processedAt(), row.processedBy(), row.processedByUserid());
+        return row == null ? null : new AccountRequestDetailResponse(row.id(), row.status(), row.requestedUserid(), row.username(), row.email(), row.phone(), row.reason(), row.requestedRoleId(), row.requestedRoleLabel(), row.requestedRoleName(), row.departmentId(), row.validFrom(), row.validUntil(), null, null, row.requestedGroupMembershipJson(), row.createdUserId(), row.rejectReason(), row.createdAt(), row.updatedAt(), row.processedAt(), row.processedBy(), row.processedByUserid());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */

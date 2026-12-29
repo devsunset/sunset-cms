@@ -1,7 +1,6 @@
 package com.sunset.cms.author.system.request.dto.row;
 
 import java.time.OffsetDateTime;
-import java.util.List;
 
 /**
  * AccountRequestDetailRow 레코드.
@@ -22,8 +21,6 @@ public record AccountRequestDetailRow(
         Long departmentId,
         OffsetDateTime validFrom,
         OffsetDateTime validUntil,
-        List<Long> groupIds,
-        Long defaultGroupId,
         String requestedGroupMembershipJson,
         String createdUserId,
         String rejectReason,

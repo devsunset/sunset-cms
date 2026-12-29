@@ -68,6 +68,11 @@ function Die($code, $msg) {
     exit $code
 }
 function Test-Cmd($name) { return [bool](Get-Command $name -ErrorAction SilentlyContinue) }
+function Join-EnvPath($base, $child) {
+    # 환경 변수가 비어 있으면 Join-Path가 오류를 내며 후보 배열 전체가 비므로 건너뛴다.
+    if (-not $base) { return '' }
+    return Join-Path $base $child
+}
 function Refresh-Path {
     # $env:PATH 대문자로 쓴다: Windows는 대소문자 구분이 없지만
     # Linux pwsh(스텁 검증)에서는 $env:Path가 별도 변수가 된다.
@@ -86,15 +91,15 @@ function Refresh-Path {
 function Add-KnownToolPaths {
     # PATH 등록이 늦거나 누락된 설치를 알려진 설치 폴더로 보완한다.
     $candidates = @(
-        (Join-Path $env:ProgramFiles 'RedHat\Podman'),
-        (Join-Path $env:LOCALAPPDATA 'Programs\RedHat\Podman'),
-        (Join-Path $env:LOCALAPPDATA 'Programs\Podman'),
-        (Join-Path $env:ProgramFiles 'Podman'),
-        (Join-Path $env:ProgramFiles 'Docker'),
-        (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links')
+        (Join-EnvPath $env:ProgramFiles 'RedHat\Podman'),
+        (Join-EnvPath $env:LOCALAPPDATA 'Programs\RedHat\Podman'),
+        (Join-EnvPath $env:LOCALAPPDATA 'Programs\Podman'),
+        (Join-EnvPath $env:ProgramFiles 'Podman'),
+        (Join-EnvPath $env:ProgramFiles 'Docker'),
+        (Join-EnvPath $env:LOCALAPPDATA 'Microsoft\WinGet\Links')
     )
     $sep = [System.IO.Path]::PathSeparator
-    foreach ($dir in $candidates) {
+    foreach ($dir in @($candidates | Where-Object { $_ })) {
         if ((Test-Path (Join-Path $dir 'podman.exe')) -or (Test-Path (Join-Path $dir 'docker-compose.exe'))) {
             if (($env:PATH -split [regex]::Escape($sep)) -notcontains $dir) { $env:PATH = "$dir$sep$env:PATH" }
         }
@@ -116,13 +121,13 @@ function Resolve-PodmanExe {
     }
     if (-not $candidate) {
         $dirs = @(
-            (Join-Path $env:ProgramFiles 'RedHat\Podman'),
-            (Join-Path $env:LOCALAPPDATA 'Programs\RedHat\Podman'),
-            (Join-Path $env:LOCALAPPDATA 'Programs\Podman'),
-            (Join-Path $env:ProgramFiles 'Podman'),
-            (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links')
+            (Join-EnvPath $env:ProgramFiles 'RedHat\Podman'),
+            (Join-EnvPath $env:LOCALAPPDATA 'Programs\RedHat\Podman'),
+            (Join-EnvPath $env:LOCALAPPDATA 'Programs\Podman'),
+            (Join-EnvPath $env:ProgramFiles 'Podman'),
+            (Join-EnvPath $env:LOCALAPPDATA 'Microsoft\WinGet\Links')
         )
-        foreach ($dir in $dirs) {
+        foreach ($dir in @($dirs | Where-Object { $_ })) {
             foreach ($exe in @('podman.exe', 'podman')) {
                 $path = Join-Path $dir $exe
                 if (Test-Path $path) { $candidate = $path; break }
@@ -265,13 +270,13 @@ function Resolve-DockerComposeExe {
     $cmd = Get-Command 'docker-compose' -ErrorAction SilentlyContinue
     if ($cmd -and $cmd.Source) { return $cmd.Source }
     $dirs = @(
-        (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links'),
-        (Join-Path $env:LOCALAPPDATA 'Programs\Docker'),
-        (Join-Path $env:ProgramFiles 'Docker\Docker\resources\bin'),
-        (Join-Path $env:ProgramFiles 'Docker'),
-        (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps')
+        (Join-EnvPath $env:LOCALAPPDATA 'Microsoft\WinGet\Links'),
+        (Join-EnvPath $env:LOCALAPPDATA 'Programs\Docker'),
+        (Join-EnvPath $env:ProgramFiles 'Docker\Docker\resources\bin'),
+        (Join-EnvPath $env:ProgramFiles 'Docker'),
+        (Join-EnvPath $env:LOCALAPPDATA 'Microsoft\WindowsApps')
     )
-    foreach ($dir in $dirs) {
+    foreach ($dir in @($dirs | Where-Object { $_ })) {
         foreach ($exe in @('docker-compose.exe', 'docker-compose')) {
             $path = Join-Path $dir $exe
             if (Test-Path $path) {
@@ -298,7 +303,7 @@ function Find-PodmanComposeEarly {
         if ($base) { $dirs += (Join-Path $base 'Scripts') }
     }
     if ($env:APPDATA) {
-        foreach ($dir in @(Get-ChildItem (Join-Path $env:APPDATA 'Python') -Directory -ErrorAction SilentlyContinue)) {
+        foreach ($dir in @(Get-ChildItem (Join-EnvPath $env:APPDATA 'Python') -Directory -ErrorAction SilentlyContinue)) {
             $dirs += (Join-Path $dir.FullName 'Scripts')
         }
     }
@@ -462,7 +467,7 @@ function Get-PythonScriptsDirs {
         if ($base) { $dirs += (Join-Path $base 'Scripts') }
     }
     if ($env:APPDATA) {
-        foreach ($dir in @(Get-ChildItem (Join-Path $env:APPDATA 'Python') -Directory -ErrorAction SilentlyContinue)) {
+        foreach ($dir in @(Get-ChildItem (Join-EnvPath $env:APPDATA 'Python') -Directory -ErrorAction SilentlyContinue)) {
             $dirs += (Join-Path $dir.FullName 'Scripts')
         }
     }

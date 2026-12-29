@@ -10,7 +10,7 @@
             <arg column="download_mode" javaType="java.lang.String" />
             <arg column="reason" javaType="java.lang.String" />
             <arg column="file_format" javaType="java.lang.String" />
-            <arg column="row_count" javaType="long" />
+            <arg column="row_count" javaType="_long" />
             <arg column="threshold_used" javaType="java.lang.Integer" />
             <arg column="filter_snapshot_json" javaType="java.lang.String" />
             <arg column="page_index" javaType="java.lang.Integer" />
@@ -26,7 +26,7 @@
             <arg column="user_agent" javaType="java.lang.String" />
             <arg column="created_at" javaType="java.time.OffsetDateTime" />
             <arg column="duration_ms" javaType="java.lang.Long" />
-            <arg column="success" javaType="boolean" />
+            <arg column="success" javaType="_boolean" />
             <arg column="error_message" javaType="java.lang.String" />
         </constructor>
     </resultMap>
