@@ -58,7 +58,7 @@ public class DeployService {
      */
     @Transactional(readOnly = true)
     public List<DeployCheckResponse> checkMetadata(DeployCheckRequest req) {
-        List<Long> ids = deployApprovalLineService.normalizeIds(req.contentIds());
+        List<Long> ids = DeployApprovalLineService.normalizeIds(req.contentIds());
         deployApprovalLineService.assertAllContentsExist(ids);
         List<DeployCheckResponse> out = new ArrayList<>();
         for (Long id : ids) {
@@ -72,7 +72,7 @@ public class DeployService {
 
     @Transactional
     public DeployCreateResponse create(String actorUserId, String actorUsername, DeployCreateRequest req) {
-        List<Long> ids = deployApprovalLineService.normalizeIds(req.contentIds());
+        List<Long> ids = DeployApprovalLineService.normalizeIds(req.contentIds());
         deployApprovalLineService.assertAllContentsExist(ids);
 
         String requestType = DeploySupport.normalizeEnum(req.requestType());
@@ -80,7 +80,7 @@ public class DeployService {
         OffsetDateTime scheduleAt = req.scheduleAt();
         String message = CommonUtil.blankToNull(req.message());
 
-        deployApprovalLineService.validateRequestTypeSchedule(requestType, scheduleAt);
+        DeployApprovalLineService.validateRequestTypeSchedule(requestType, scheduleAt);
         deployApprovalLineService.validateCancelTargetsIfNeeded(requestType, ids);
 
         // 배포 검사(SEO/GEO 경고)를 신청 생성 전에 평가해 결과로 기록한다.
@@ -277,7 +277,7 @@ public class DeployService {
 
     @Transactional(readOnly = true)
     public List<DeployLatestRequestByContentResponse> latestRequestsByContentIds(DeployRequestsByContentRequest req) {
-        List<Long> ids = deployApprovalLineService.normalizeIds(req.contentIds());
+        List<Long> ids = DeployApprovalLineService.normalizeIds(req.contentIds());
         // 콘텐츠 존재 검증은 check/create와 동일하게 유지 (유효하지 않은 ID 혼입 방지)
         deployApprovalLineService.assertAllContentsExist(ids);
         return DeployLatestRequestByContentResponse.fromList(deployMapper.selectLatestRequestsByContentIds(ids));
