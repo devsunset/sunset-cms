@@ -124,7 +124,7 @@ class DeployServiceCreateScheduleTest {
         assertThat(response.scheduleAt()).isNull();
         assertThat(response.contentIds()).containsExactly(1L, 2L);
 
-        verify(deployMapper, times(2)).insertDeployRequestItem(eq(NEW_REQUEST_ID), anyLong(), isNull(), any());
+        verify(deployMapper, times(2)).insertDeployRequestItem(eq(NEW_REQUEST_ID), anyLong(), anyLong(), any());
         // 검사 코드 4종(SEO/GEO)이 코드별 최악 상태로 합쳐져 적재된다.
         verify(deployMapper, times(4)).insertCheckResult(eq(NEW_REQUEST_ID), anyString(), eq("PASS"), isNull());
         verify(deployMapper).insertStageAndReturnId(eq(NEW_REQUEST_ID), eq(1), eq("ANY"), anyMap());

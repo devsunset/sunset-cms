@@ -127,4 +127,22 @@ public class AuthService {
         }
         return safe.size();
     }
+
+    /** 현재 세션만 남기고 같은 사용자의 다른 세션을 모두 끊는다(비밀번호 변경 시 본인 세션 유지). */
+    public int invalidateOtherSessionsByUsername(String username, String keepSessionId) {
+        if (username == null || username.isBlank()) {
+            return 0;
+        }
+        Map<String, ? extends Session> sessions = sessionRepository.findByIndexNameAndIndexValue(
+                FindByIndexNameSessionRepository.PRINCIPAL_NAME_INDEX_NAME, username);
+        Map<String, ? extends Session> safe = sessions != null ? sessions : Collections.emptyMap();
+        int removed = 0;
+        for (String sessionId : safe.keySet()) {
+            if (!sessionId.equals(keepSessionId)) {
+                sessionRepository.deleteById(sessionId);
+                removed++;
+            }
+        }
+        return removed;
+    }
 }

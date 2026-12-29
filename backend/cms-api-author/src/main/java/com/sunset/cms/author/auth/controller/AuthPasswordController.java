@@ -42,8 +42,10 @@ public class AuthPasswordController {
             HttpServletResponse httpResponse,
             Authentication authentication) {
         UserPrincipal principal = AuthUtil.requirePrincipal(authentication, UserPrincipal.class);
+        String keepSessionId = httpRequest.getSession(false) == null
+                ? null : httpRequest.getSession(false).getId();
         authPasswordChangeService.changePassword(
-                principal.userId(), body.currentPassword(), body.newPassword());
+                principal.userId(), body.currentPassword(), body.newPassword(), keepSessionId);
 
         UserPrincipal updated =
                 new UserPrincipal(principal.userId(), principal.displayName(), principal.role(), principal.roleId(), false);
