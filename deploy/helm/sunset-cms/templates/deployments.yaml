@@ -39,6 +39,16 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       {{- include "sunset.podSecurity" $root | nindent 6 }}
+      {{- if or (eq $name "fe-publish") (eq $name "publish-proxy") }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: {{ $root.Release.Name }}
+              app.kubernetes.io/component: {{ $name }}
+      {{- end }}
       containers:
         - name: {{ $name }}
           image: {{ include "sunset.image" (list $root $def.svc) }}

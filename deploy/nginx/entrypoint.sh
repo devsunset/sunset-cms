@@ -11,14 +11,16 @@ TLS_LISTEN_PORT="${NGINX_TLS_LISTEN_PORT:-8443}"
 TLS_CERT="${NGINX_TLS_CERT:-}"
 TLS_KEY="${NGINX_TLS_KEY:-}"
 TEMPLATE=/etc/nginx/nginx.conf.template
+RESOLVER="$(awk '/^nameserver/{print $2; exit}' /etc/resolv.conf 2>/dev/null || true)"
+[ -n "$RESOLVER" ] || RESOLVER=127.0.0.11
 CONFIG=/tmp/nginx.conf
 
 : > /tmp/brotli-modules.conf
 : > /tmp/brotli-directives.conf
 if [ -f /usr/lib/nginx/modules/ngx_http_brotli_filter_module.so ]; then
     cat > /tmp/brotli-modules.conf <<'EOF'
-load_module /usr/lib/nginx/modules/ngx_http_brotli_static_module.so;
 load_module /usr/lib/nginx/modules/ngx_http_brotli_filter_module.so;
+load_module /usr/lib/nginx/modules/ngx_http_brotli_static_module.so;
 EOF
     cat > /tmp/brotli-directives.conf <<'EOF'
     brotli on;
@@ -55,13 +57,14 @@ EOF
 fi
 
 sed -e "s|__UPSTREAM__|${UPSTREAM}|g" \
+    -e "s|__RESOLVER__|${RESOLVER}|g" \
     -e "s|__LISTEN_PORT__|${LISTEN_PORT}|g" \
-    -e "/__BROTLI_MODULES__/r /tmp/brotli-modules.conf" \
-    -e "/__BROTLI_MODULES__/d" \
-    -e "/__BROTLI_DIRECTIVES__/r /tmp/brotli-directives.conf" \
-    -e "/__BROTLI_DIRECTIVES__/d" \
-    -e "/__TLS_SERVER__/r /tmp/tls-server.conf" \
-    -e "/__TLS_SERVER__/d" \
+    -e "/^__BROTLI_MODULES__$/r /tmp/brotli-modules.conf" \
+    -e "/^__BROTLI_MODULES__$/d" \
+    -e "/^__BROTLI_DIRECTIVES__$/r /tmp/brotli-directives.conf" \
+    -e "/^__BROTLI_DIRECTIVES__$/d" \
+    -e "/^__TLS_SERVER__$/r /tmp/tls-server.conf" \
+    -e "/^__TLS_SERVER__$/d" \
     "$TEMPLATE" > "$CONFIG"
 
 mkdir -p /tmp/nginx-cache /tmp/client_temp /tmp/proxy_temp \

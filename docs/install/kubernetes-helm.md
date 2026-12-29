@@ -89,6 +89,11 @@ kubectl -n sunset-customer1 get pods,svc,ingress
 - 공개 트래픽은 Ingress → publish-proxy(nginx 캐시·압축·보안 헤더) →
   fe-publish 순으로 흐릅니다. 검색·개인화·A/B·API 응답은 캐시하지
   않습니다.
+- 이중화: publish-proxy와 fe-publish 모두 기본 2 replica + HPA + PDB로
+  뜨고, 노드 분산(topology spread)이 적용됩니다. nginx는 업스트림 DNS를
+  주기적으로 다시 해석하고 오류 시 다른 replica로 우회합니다.
+  스탠드얼론 compose/Quadlet은 단일 구성으로 기동되며, 헬스체크와
+  자동 재시작으로 복구합니다.
 - TLS는 Ingress에서 종단합니다. nginx 자체 TLS가 필요하면
   `services.publishProxy.tlsSecretName`에 인증서 Secret을 지정하세요. 백엔드 자체 TLS가 필요하면 키스토어를
   마운트하고 `config.serverSslEnabled=true`와 포트 설정을 조정하세요.
