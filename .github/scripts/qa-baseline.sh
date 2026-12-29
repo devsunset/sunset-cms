@@ -53,7 +53,7 @@ expect_db "템플릿 블록 등록" \
 
 # 3) 공개 메뉴 이름과 기본 페이지 10건 PUBLISHED + MERGED 리비전 연결
 expect_db "공개 메뉴 기본형 이름" \
-  "SELECT string_agg(name, ',' ORDER BY sort_order) FROM cms_site_node WHERE parent_id IS NOT NULL" \
+  "SELECT string_agg(name, ',' ORDER BY sort_order) FROM cms_site_node WHERE parent_id = (SELECT id FROM cms_site_node WHERE parent_id IS NULL)" \
   "소개,공지사항,가이드,FAQ,자료실"
 expect_db "기본 페이지 10건 발행·활성 리비전 연결" \
   "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets')" "10"
