@@ -25,7 +25,7 @@ public record AssetUpdateRequest(
         String approvalStatus,
         String processingState,
         Map<String, Object> customMetadata,
-        /** 지정할 자산 분류 ID. null이면 기존 분류 유지(clearCategory가 true면 해제). */
+        // 지정할 자산 분류 ID. null이면 기존 분류 유지(clearCategory가 true면 해제).
         Long categoryId,
         Boolean clearCategory
 ) {}

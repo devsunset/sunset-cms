@@ -23,25 +23,25 @@ public record ContentResponse(
         String workflowStatus,
         String authorId,
         Long siteNodeId,
-        /** 작성 시 선택한 콘텐츠 유형 ID(없으면 null). 유형 템플릿 변경과 본문은 무관. */
+        // 작성 시 선택한 콘텐츠 유형 ID(없으면 null). 유형 템플릿 변경과 본문은 무관.
         Long contentTypeId,
         Integer version,
         LocalDateTime publishedAt,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
-        /** 연결된 사이트 노드 공개 경로(선행 슬래시 없음·루트는 빈 문자열). Publish 목록에서 전체 URL 조합용. */
+        // 연결된 사이트 노드 공개 경로(선행 슬래시 없음·루트는 빈 문자열). Publish 목록에서 전체 URL 조합용.
         String siteNodePath,
-        /** 사이트 노드 표시명 전체 경로(예: MENU1 > TEST). Author 목록 그리드 표시용. */
+        // 사이트 노드 표시명 전체 경로(예: MENU1 > TEST). Author 목록 그리드 표시용.
         String siteNodeNamePath,
-        /** 서비스 상태 변경 행위자 표시명(없으면 null). 목록 그리드 표시용. */
+        // 서비스 상태 변경 행위자 표시명(없으면 null). 목록 그리드 표시용.
         String serviceStatusActorUsername,
-        /** 워크플로우 상태 변경 행위자 표시명(없으면 null). 목록 그리드 표시용. */
+        // 워크플로우 상태 변경 행위자 표시명(없으면 null). 목록 그리드 표시용.
         String workflowStatusActorUsername,
-        /** 발행 만료 시각(없으면 null). 지나면 공개 조회 제외·자동 아카이브 대상. */
+        // 발행 만료 시각(없으면 null). 지나면 공개 조회 제외·자동 아카이브 대상.
         LocalDateTime expiresAt,
-        /** 휴지통 이동 시각(휴지통 목록에서만 non-null). */
+        // 휴지통 이동 시각(휴지통 목록에서만 non-null).
         LocalDateTime deletedAt,
-        /** 휴지통으로 보낸 사용자 ID(휴지통 목록에서만 non-null). */
+        // 휴지통으로 보낸 사용자 ID(휴지통 목록에서만 non-null).
         String deletedBy
 ) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */

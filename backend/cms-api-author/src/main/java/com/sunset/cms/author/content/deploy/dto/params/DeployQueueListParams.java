@@ -20,9 +20,9 @@ public record DeployQueueListParams(
         String contentTitleQuery,
         String approverNameQuery,
         Integer stageNo,
-        /** 서버에서만 세팅(본인 기준 스코프). */
+        // 서버에서만 세팅(본인 기준 스코프).
         String requestedByUserId,
-        /** 서버에서만 세팅(본인 기준 스코프: 현재 결재 단계 승인자). */
+        // 서버에서만 세팅(본인 기준 스코프: 현재 결재 단계 승인자).
         String currentApproverUserId,
         String sortBy,
         String sortDir) {

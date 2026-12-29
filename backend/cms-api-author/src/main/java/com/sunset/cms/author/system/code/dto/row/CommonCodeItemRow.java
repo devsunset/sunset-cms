@@ -28,7 +28,7 @@ public record CommonCodeItemRow(
         Integer sortOrder,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt,
-        /** 직접 자식 코드 개수 (목록/단건 조회 시 계산) */
+        // 직접 자식 코드 개수 (목록/단건 조회 시 계산)
         Long childCount) {
 }
 

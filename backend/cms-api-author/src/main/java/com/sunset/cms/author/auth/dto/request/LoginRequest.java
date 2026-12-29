@@ -16,6 +16,6 @@ public record LoginRequest(
         @NotBlank(message = "비밀번호는 필수입니다.")
         @Size(max = 200, message = "비밀번호가 너무 깁니다.")
         String password,
-        /** 기존 로그인 세션이 있어도 강제 로그인(기존 세션 무효화 후 로그인) */
+        // 기존 로그인 세션이 있어도 강제 로그인(기존 세션 무효화 후 로그인)
         Boolean force
 ) {}

@@ -20,11 +20,11 @@ public record DeployListRow(
         OffsetDateTime scheduleAt,
         long itemCount,
         Integer currentStageNo,
-        /** 요청 항목 중 {@code cms_deploy_request_item.id} 최소(먼저 등록) 콘텐츠의 제목. */
+        // 요청 항목 중 {@code cms_deploy_request_item.id} 최소(먼저 등록) 콘텐츠의 제목.
         String firstContentTitle,
-        /** 현재 결재 단계의 첫 승인자 표시명({@code cms_user.username}, {@code sort_order}·id 순). */
+        // 현재 결재 단계의 첫 승인자 표시명({@code cms_user.username}, {@code sort_order}·id 순).
         String firstApproverUsername,
-        /** 현재 결재 단계에 배정된 승인자 수. */
+        // 현재 결재 단계에 배정된 승인자 수.
         long currentStageApproverCount
 ) {
 }

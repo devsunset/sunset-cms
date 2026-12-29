@@ -13,7 +13,7 @@ import java.util.List;
 
 public record ApprovalLineStageWriteRequest(
         @Min(1) int stageNo,
-        /** ALL | ANY */
+        // ALL | ANY
         @NotBlank String rule,
         @NotEmpty List<@NotBlank String> approverUserIds
 ) {

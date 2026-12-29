@@ -26,7 +26,7 @@ public record ContentUpdateRequest(
 
         Long siteNodeId,
 
-        /** 선택한 콘텐츠 유형(미전송 시 기존 마스터·활성 리비전·metadata 순으로 유지). */
+        // 선택한 콘텐츠 유형(미전송 시 기존 마스터·활성 리비전·metadata 순으로 유지).
         @JsonProperty("contentTypeId")
         @JsonAlias("content_type_id")
         Long contentTypeId,
@@ -37,12 +37,12 @@ public record ContentUpdateRequest(
         )
         String status,
 
-        /** status=SCHEDULED일 때 필수인 예약 발행 시각(미래 시각). */
+        // status=SCHEDULED일 때 필수인 예약 발행 시각(미래 시각).
         LocalDateTime scheduledPublishAt,
 
-        /** 발행 만료 시각(미래 시각). null이면 기존 값 유지, 해제는 clearExpiresAt=true. */
+        // 발행 만료 시각(미래 시각). null이면 기존 값 유지, 해제는 clearExpiresAt=true.
         LocalDateTime expiresAt,
 
-        /** true이면 만료 시각을 해제한다(expiresAt보다 우선). */
+        // true이면 만료 시각을 해제한다(expiresAt보다 우선).
         Boolean clearExpiresAt
 ) {}

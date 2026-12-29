@@ -20,7 +20,7 @@ public record NotificationTemplateRow(
         String updatedBy,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt,
-        /** 목록 조회 시 SELECT에서 계산한 표시 번호(ROW_NUMBER 등). 단건 조회 시 null. */
+        // 목록 조회 시 SELECT에서 계산한 표시 번호(ROW_NUMBER 등). 단건 조회 시 null.
         Long listNo
 ) {
 

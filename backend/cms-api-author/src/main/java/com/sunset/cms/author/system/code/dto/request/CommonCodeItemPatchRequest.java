@@ -9,7 +9,7 @@ package com.sunset.cms.author.system.code.dto.request;
 public record CommonCodeItemPatchRequest(
         Long groupId,
         Long parentId,
-        /** true면 parentId를 NULL로 초기화(루트로 이동) */
+        // true면 parentId를 NULL로 초기화(루트로 이동)
         Boolean clearParent,
         String code,
         String name,

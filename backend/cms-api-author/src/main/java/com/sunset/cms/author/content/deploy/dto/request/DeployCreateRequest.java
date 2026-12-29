@@ -13,9 +13,9 @@ import java.util.List;
  */
 
 public record DeployCreateRequest(
-        /** DEPLOY | CANCEL | SCHEDULE_DEPLOY | SCHEDULE_CANCEL */
+        // DEPLOY | CANCEL | SCHEDULE_DEPLOY | SCHEDULE_CANCEL
         @NotBlank String requestType,
-        /** NORMAL | URGENT */
+        // NORMAL | URGENT
         @NotBlank String priority,
         OffsetDateTime scheduleAt,
         String message,

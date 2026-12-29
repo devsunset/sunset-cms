@@ -42,6 +42,6 @@ public record AssetVersionCompleteRequest(
 
         Boolean makeCurrent,
 
-        /** 현재 버전으로 반영 시 비동기 WebP 파생 생성 여부. 기본 {@code null}/{@code false}. */
+        // 현재 버전으로 반영 시 비동기 WebP 파생 생성 여부. 기본 {@code null}/{@code false}.
         Boolean saveWebpDerivative
 ) {}

@@ -39,6 +39,6 @@ public record AssetCreateRequest(
         String creatorTool,
         Map<String, Object> technicalMetadata,
         Map<String, Object> customMetadata,
-        /** {@code true}이면 비동기로 동일 폴더에 {@code {basename}.webp} 파생을 생성한다. 기본 {@code null}/{@code false}. */
+        // {@code true}이면 비동기로 동일 폴더에 {@code {basename}.webp} 파생을 생성한다. 기본 {@code null}/{@code false}.
         Boolean saveWebpDerivative
 ) {}

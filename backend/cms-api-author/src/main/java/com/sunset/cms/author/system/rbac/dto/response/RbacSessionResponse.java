@@ -11,6 +11,6 @@ import java.util.List;
 public record RbacSessionResponse(
         List<RbacMenuItemResponse> menus,
         List<String> permissionKeys,
-        /** Spring Security 역할이 {@code ROLE_SUPER_ADMIN} 인지 */
+        // Spring Security 역할이 {@code ROLE_SUPER_ADMIN} 인지
         boolean superAdmin) {
 }
