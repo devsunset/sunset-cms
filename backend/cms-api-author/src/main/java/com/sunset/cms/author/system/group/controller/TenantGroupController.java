@@ -35,15 +35,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * TenantGroupController 클래스.
- *
- * 그룹(테넌트) 관리 API 진입점이다. 공통 코드 {@code TENANT_GROUP} 항목과
- * 자산 저장소 그룹 {@code ASSET_TENANT_GROUP} 동일 코드 항목을 서비스가
- * 한 쌍으로 동기화하므로, 화면은 이 API만으로 그룹을 완결되게 관리한다.
- * 구성원 추가·제거는 GROUP_COMPANY UPDATE, 그룹 추가 권한 설정은
- * GROUP_COMPANY UPDATE와 RBAC_ADMIN UPDATE를 함께 요구한다(권한 상승 방지).
- */
 @Tag(name = "Tenant group admin", description = "그룹(테넌트) 관리 API")
 @RestController
 @RequestMapping("/api/admin/system/groups")

@@ -23,13 +23,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * PublicSiteController 클래스.
- *
- * 배너·팝업 공개 조회 API. 활성 + 노출 기간 내 항목만 반환하며,
- * 기존 publish 공개 조회와 동일하게 인증 없이 호출 가능하다
- * (SecurityConfig의 allow-public-content-read 규칙 적용).
- */
 @Tag(name = "Publish Site", description = "배너·팝업 공개 조회 API (View 전용)")
 @RestController
 @RequestMapping("/api/site")

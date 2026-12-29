@@ -25,18 +25,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriUtils;
 
-/**
- * PublicSiteService 클래스.
- *
- * 배너·팝업 공개 조회. 백엔드에는 HTML 정제기(jsoup 등)가 없어 bodyHtml 원문을
- * 공개 API로 내보내지 않고 태그를 제거한 텍스트(bodyText)로 제한한다.
- * 이미지·링크는 http/https 또는 사이트 내부 경로만 통과시켜 javascript: 등
- * 위험 스킴이 공개 화면에 닿지 않게 한다.
- * 과거 자산 선택이 저장한 Author 프록시 경로(/api/admin/assets/{id}/original)는
- * 공개 화면에서 열리지 않으므로 자산 file_key를 조회해 공개 경로
- * (/assets/{storageUuid}/{파일명})로 바꿔 내보낸다. 변환할 수 없으면 이미지를
- * 내보내지 않는다(깨진 이미지·관리자 경로 노출 방지).
- */
 @Service
 @RequiredArgsConstructor
 public class PublicSiteService {

@@ -20,12 +20,6 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Component;
 
-/**
- * CmsAuthenticationProvider 클래스.
- *
- * 백엔드 모듈에서 핵심 책임을 수행하는 구성 요소이다.
- * 도메인 규칙과 기술 정책 사이의 경계를 명확히 유지하도록 설계되었다.
- */
 @Component
 @RequiredArgsConstructor
 public class CmsAuthenticationProvider implements AuthenticationProvider {

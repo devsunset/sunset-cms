@@ -24,13 +24,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * AssetCategoryController 클래스.
- *
- * 자산 분류 CRUD API 진입점이다. 목록 조회는 자산 상세의 분류 선택·목록 필터에서도
- * 쓰이므로 ASSET_LIST READ 보유자에게도 허용하고, 등록·수정·삭제는
- * ASSET_CATEGORY 권한으로 제한한다.
- */
 @RestController
 @Validated
 @RequiredArgsConstructor

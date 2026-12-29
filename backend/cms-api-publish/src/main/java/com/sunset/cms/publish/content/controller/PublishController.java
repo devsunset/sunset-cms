@@ -23,12 +23,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * PublishController 클래스.
- *
- * HTTP 요청을 받아 입력값을 확인하고 서비스 계층으로 위임하는 API 진입점이다.
- * 권한 정책(@PreAuthorize)과 응답 규약(ApiResponse) 적용 여부를 이 계층에서 명확히 드러낸다.
- */
 @Tag(name = "Publish", description = "발행된 콘텐츠 조회 API (View 전용)")
 @RestController
 @RequestMapping("/api/content/contents")
