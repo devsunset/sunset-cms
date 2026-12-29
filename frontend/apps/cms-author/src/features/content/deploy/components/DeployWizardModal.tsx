@@ -53,7 +53,7 @@ function StepHeader({ mode, step }: Readonly<{ mode: WizardMode; step: 1 | 2 | 3
   if (mode === 'CANCEL') {
     return (
       <div className="flex items-center gap-3 text-xs font-semibold text-slate-600">
-        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary text-white">1</span>
+        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground">1</span>
         <span className="text-slate-900">발행 취소 정보 입력</span>
       </div>
     );
@@ -63,7 +63,7 @@ function StepHeader({ mode, step }: Readonly<{ mode: WizardMode; step: 1 | 2 | 3
       <span
         className={cn(
           'inline-flex h-7 w-7 items-center justify-center rounded-full',
-          step === 1 ? 'bg-primary text-white' : 'bg-slate-100 text-slate-500',
+          step === 1 ? 'bg-primary text-primary-foreground' : 'bg-slate-100 text-slate-500',
         )}
       >
         1
@@ -73,7 +73,7 @@ function StepHeader({ mode, step }: Readonly<{ mode: WizardMode; step: 1 | 2 | 3
       <span
         className={cn(
           'inline-flex h-7 w-7 items-center justify-center rounded-full',
-          step === 2 ? 'bg-primary text-white' : 'bg-slate-100 text-slate-500',
+          step === 2 ? 'bg-primary text-primary-foreground' : 'bg-slate-100 text-slate-500',
         )}
       >
         2

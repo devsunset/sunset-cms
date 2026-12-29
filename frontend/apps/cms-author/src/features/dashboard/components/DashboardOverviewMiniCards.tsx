@@ -21,7 +21,7 @@ export function DashboardOverviewMiniCards(
   if (props.isLoading && props.cards.every((c) => c.value == null)) {
     return (
       <div className="flex min-h-[96px] items-center justify-center rounded-lg border border-border bg-card p-4">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-400" aria-hidden />
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-hidden />
       </div>
     );
   }

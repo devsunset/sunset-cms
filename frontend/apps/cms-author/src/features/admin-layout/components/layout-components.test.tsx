@@ -13,6 +13,11 @@ vi.mock('next-auth/react', () => ({
   getSession: async () => null,
   useSession: () => ({ data: null, status: 'unauthenticated' }),
 }));
+vi.mock('@/shared/lib/skin-preference', () => ({
+  saveSkin: vi.fn(async (skin: string) => skin),
+  applySavedSkin: vi.fn(async () => null),
+  fetchSavedSkin: vi.fn(async () => null),
+}));
 
 import {
   DocumentTypeIcon,
@@ -20,6 +25,7 @@ import {
 } from '@/features/assets/components/DocumentTypeIcon';
 import { MetadataJsonDiff } from '@/features/content/diff/components/MetadataJsonDiff';
 import { DatetimeLocalField } from '@/shared/components/DatetimeLocalPopoverField';
+import { ToastProvider } from '@/shared/components/toast/ToastProvider';
 
 import { AdminHeaderUserMenu } from './AdminHeaderUserMenu';
 import { ThemeToggleButton } from './ThemeToggleButton';
@@ -28,20 +34,31 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 describe('layout & misc components', () => {
-  it('테마 토글이 다크/라이트를 전환하고 저장한다', async () => {
+  it('스킨 메뉴에서 다크/라이트/선셋을 전환하고 현재 선택을 표시한다', async () => {
     window.localStorage.clear();
     document.documentElement.classList.remove('dark');
-    render(<ThemeToggleButton />);
-    const button = screen.getByRole('button', { name: /다크 모드로 전환/ });
-    await userEvent.click(button);
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(
-      screen.getByRole('button', { name: /라이트 모드로 전환/ }),
-    ).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole('button', { name: /라이트 모드로 전환/ }),
+    delete document.documentElement.dataset.skin;
+    render(
+      <ToastProvider>
+        <ThemeToggleButton />
+      </ToastProvider>,
     );
+    await userEvent.click(screen.getByRole('button', { name: /스킨:/ }));
+    await userEvent.click(screen.getByRole('menuitemradio', { name: /다크/ }));
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: /스킨: 다크/ }));
+    expect(screen.getByRole('menuitemradio', { name: /다크/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await userEvent.click(screen.getByRole('menuitemradio', { name: /선셋/ }));
     expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(document.documentElement.dataset.skin).toBe('sunset');
+    await userEvent.click(screen.getByRole('button', { name: /스킨: 선셋/ }));
+    await userEvent.click(
+      screen.getByRole('menuitemradio', { name: /라이트/ }),
+    );
+    expect(document.documentElement.dataset.skin).toBeUndefined();
   });
 
   it('사용자 메뉴 열기/닫기', async () => {

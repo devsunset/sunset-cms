@@ -283,13 +283,13 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
         />
       </a>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 items-center justify-center px-4 pt-20 pb-8 sm:py-10">
-        <div className="mx-auto grid w-full max-w-[980px] grid-cols-1 items-stretch overflow-hidden rounded-lg border border-white/10 bg-white/[0.03] lg:grid-cols-[1.1fr_0.9fr]">
-          <section className="p-8 lg:p-10">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-1 items-center justify-center px-4 pt-16 pb-8 sm:py-10">
+        <div className="mx-auto grid w-full max-w-[920px] grid-cols-1 items-stretch overflow-hidden rounded-lg border border-white/10 bg-white/[0.03] lg:grid-cols-[1.05fr_0.95fr]">
+          <section className="border-b border-white/10 p-6 sm:p-8 lg:border-b-0 lg:border-r lg:p-10">
             <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/50">
               SUNSET CMS · 관리자 콘솔
             </p>
-            <h1 className="mt-4 max-w-[20ch] text-[28px] leading-[1.2] font-semibold tracking-tight text-white sm:text-[32px]">
+            <h1 className="mt-3 max-w-[20ch] text-2xl leading-[1.25] font-semibold tracking-tight text-white sm:mt-4 sm:text-[32px] sm:leading-[1.2]">
               SUNSET에 오신 것을
               <br />
               환영합니다
@@ -297,7 +297,7 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
             <p className="mt-4 text-sm leading-relaxed text-white/60">
               생성형 엔진 최적화(GEO)에 맞춘 콘텐츠 관리 시스템입니다.
             </p>
-            <ul className="mt-8 space-y-2.5 text-[13px] text-white/80">
+            <ul className="mt-6 hidden space-y-2.5 text-[13px] text-white/80 sm:mt-8 sm:block">
               {['콘텐츠 작성·승인·발행 워크플로', '자산·템플릿·분류 통합 관리', '통계와 GEO 점검 대시보드'].map(
                 (item) => (
                   <li key={item} className="flex items-center gap-2.5">
@@ -309,8 +309,8 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
             </ul>
           </section>
 
-          <section className="flex h-full min-h-0 flex-col items-center bg-card p-8 text-foreground lg:p-10">
-            <div className="mb-5 w-full max-w-[18rem] shrink-0">
+          <section className="flex h-full min-h-0 flex-col items-center bg-card p-6 text-foreground sm:p-8 lg:p-10">
+            <div className="mb-5 w-full max-w-[20rem] shrink-0">
               <p className="text-xl font-semibold tracking-tight text-foreground">
                 로그인
               </p>
@@ -323,7 +323,7 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
               onSubmit={handleSubmit(onSubmit)}
               className="flex min-h-0 w-full flex-1 flex-col items-center gap-2"
             >
-              <div className="w-full max-w-[18rem] min-w-0 space-y-3">
+              <div className="w-full max-w-[20rem] min-w-0 space-y-3">
                 <div>
                   <label
                     htmlFor="username"
@@ -379,7 +379,7 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                   </Button>
                 </div>
               </div>
-              <div className="mt-auto w-full max-w-[18rem] shrink-0 pt-6 pb-1">
+              <div className="mt-6 w-full max-w-[20rem] shrink-0 border-t border-border pt-5">
                 <Button
                   asChild
                   variant="outline"

@@ -2,7 +2,7 @@
 
 /**
  * GEO 화면 공용 UI 조각 — 커스텀 드롭다운(네이티브 select 금지),
- * 섹션 카드, 로딩/빈/오류 상태, 버튼. 기존 디자인 토큰(slate/blue, rounded-xl)을 따른다.
+ * 섹션 카드, 로딩/빈/오류 상태, 버튼. 관리자 디자인 토큰(뉴트럴+헤어라인)을 따른다.
  */
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -23,12 +23,12 @@ export function SectionCard({
   children: ReactNode;
 }>) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section className="rounded-lg border border-border bg-card p-4">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
           {description ? (
-            <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
           ) : null}
         </div>
         {actions ? (
@@ -44,9 +44,9 @@ export function LoadingState({
   label = '불러오는 중...',
 }: Readonly<{ label?: string }>) {
   return (
-    <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-sm text-slate-500">
+    <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-muted/50 px-4 py-10 text-sm text-muted-foreground">
       <span
-        className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-foreground"
+        className="h-4 w-4 animate-spin rounded-full border-2 border-border border-t-foreground"
         aria-hidden
       />
       {label}
@@ -59,10 +59,10 @@ export function EmptyState({
   description,
 }: Readonly<{ title: string; description?: string }>) {
   return (
-    <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center">
-      <p className="text-sm font-medium text-slate-700">{title}</p>
+    <div className="rounded-lg border border-dashed border-border bg-muted/50 px-4 py-10 text-center">
+      <p className="text-sm font-medium text-foreground">{title}</p>
       {description ? (
-        <p className="mt-1 text-xs text-slate-500">{description}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{description}</p>
       ) : null}
     </div>
   );
@@ -81,7 +81,7 @@ export function ErrorState({
       {onRetry ? (
         <button
           type="button"
-          className="mt-3 inline-flex h-9 items-center justify-center rounded-lg border border-border bg-white px-4 text-sm font-semibold text-rose-700 hover:bg-muted"
+          className="mt-3 inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-[13px] font-medium text-destructive hover:bg-accent"
           onClick={onRetry}
         >
           다시 시도
@@ -111,13 +111,13 @@ function buttonVariantClass(
 ): string {
   switch (variant) {
     case 'primary':
-      return 'bg-primary text-white hover:bg-accent disabled:bg-border';
+      return 'bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-border';
     case 'danger':
-      return 'border border-border bg-white text-rose-700 hover:bg-muted';
+      return 'border border-input bg-card text-destructive hover:bg-accent';
     case 'ghost':
-      return 'text-slate-600 hover:bg-slate-100';
+      return 'text-muted-foreground hover:bg-accent hover:text-foreground';
     default:
-      return 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50';
+      return 'border border-input bg-card text-foreground hover:bg-accent';
   }
 }
 
@@ -218,7 +218,7 @@ export function GeoDropdown({
 
   return (
     <div ref={rootRef} className="relative flex flex-col gap-0.5 text-xs">
-      <span className="font-medium text-slate-600">
+      <span className="font-medium text-muted-foreground">
         {label}
         {required ? <span className="ml-0.5 text-orange-500">*</span> : null}
       </span>
@@ -228,8 +228,8 @@ export function GeoDropdown({
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          'flex w-full items-center justify-between gap-2 rounded-md border border-slate-200 bg-white px-2 py-1 text-left text-sm text-slate-900 shadow-sm',
-          disabled && 'cursor-not-allowed bg-slate-50 text-slate-500',
+          'flex w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-2.5 py-1.5 text-left text-[13px] text-foreground',
+          disabled && 'cursor-not-allowed bg-muted text-muted-foreground',
         )}
         onClick={() => setOpen((prev) => !prev)}
       >
@@ -238,7 +238,7 @@ export function GeoDropdown({
         </span>
         <IconChevronDown
           className={cn(
-            'h-4 w-4 shrink-0 text-slate-400 transition-transform',
+            'h-4 w-4 shrink-0 text-muted-foreground transition-transform',
             open && 'rotate-180',
           )}
         />
@@ -247,7 +247,7 @@ export function GeoDropdown({
         <ul
           role="listbox"
           aria-label={label}
-          className="absolute inset-x-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+          className="absolute inset-x-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-md"
         >
           {options.map((option) => (
             <li key={option.value}>
@@ -256,10 +256,10 @@ export function GeoDropdown({
                 role="option"
                 aria-selected={option.value === value}
                 className={cn(
-                  'flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm hover:bg-slate-50',
+                  'flex w-full items-center justify-between gap-2 rounded px-2.5 py-1.5 text-left text-[13px] hover:bg-accent',
                   option.value === value
                     ? 'font-semibold text-foreground'
-                    : 'text-slate-700',
+                    : 'text-muted-foreground',
                 )}
                 onClick={() => {
                   onChange(option.value);
@@ -297,13 +297,13 @@ export function GeoToggle({
       role="switch"
       aria-checked={checked}
       disabled={disabled}
-      className="inline-flex items-center gap-2 text-sm text-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+      className="inline-flex items-center gap-2 text-[13px] text-foreground disabled:cursor-not-allowed disabled:opacity-60"
       onClick={() => onChange(!checked)}
     >
       <span
         className={cn(
           'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors',
-          checked ? 'bg-primary' : 'bg-slate-300',
+          checked ? 'bg-primary' : 'bg-input',
         )}
         aria-hidden
       >

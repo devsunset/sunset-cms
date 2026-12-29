@@ -438,7 +438,7 @@ export function buildContentColumns(params: {
       id: 'serviceStatusActor',
       accessorFn: (row) => row.serviceStatusActorUsername ?? '',
       header: '발행 상태 작성자',
-      size: 150,
+      size: 164,
       meta: { align: 'center' },
       cell: ({ row }) => (
         <span className="text-sm text-slate-700">
@@ -531,7 +531,7 @@ export function buildContentColumns(params: {
       id: 'workflowStatusActor',
       accessorFn: (row) => row.workflowStatusActorUsername ?? '',
       header: '워크플로우 상태 작성자',
-      size: 160,
+      size: 176,
       meta: { align: 'center' },
       cell: ({ row }) => (
         <span className="text-sm text-slate-700">

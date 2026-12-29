@@ -59,7 +59,7 @@ export function handleFilterPanelEnterAsSearch(e: globalThis.KeyboardEvent, onSe
   }
 }
 
-/** 시스템 관리: 슬레이트 헤더(~#334155) + 흰색 본문. 헤더 우측에서 본문 접기/펼치기 */
+/** 검색 조건 패널: 카드 표면 + 헤어라인. 헤더 우측에서 본문 접기/펼치기 */
 export function SystemFilterPanel({
   title = '검색 조건',
   children,
@@ -95,13 +95,13 @@ export function SystemFilterPanel({
       {hasTitle ? (
         <div
           className={cn(
-            'flex items-center justify-between gap-3 border-b border-border bg-muted px-3.5 py-2 text-foreground',
+            'flex items-center justify-between gap-3 border-b border-border bg-card px-3.5 py-2 text-foreground',
             panelOpen ? 'rounded-t-lg' : 'rounded-lg',
           )}
         >
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <IconSearch className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-            <span className="text-[13px] font-medium tracking-tight">{title}</span>
+            <span className="text-[13px] font-semibold tracking-tight">{title}</span>
             {titleExtra}
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -109,8 +109,8 @@ export function SystemFilterPanel({
             <button
               type="button"
               className={cn(
-                'inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md border border-input bg-card px-2 text-xs font-medium text-foreground',
-                'transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
+                'inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground',
+                'transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
               )}
               aria-expanded={panelOpen}
               aria-label={panelOpen ? '검색 조건 접기' : '검색 조건 펼치기'}

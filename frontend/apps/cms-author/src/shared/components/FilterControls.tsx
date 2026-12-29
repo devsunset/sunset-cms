@@ -84,7 +84,7 @@ export function TextField({
     <label className={cn('flex flex-col gap-0.5 text-xs', labelClassName)}>
       <span className="flex items-start gap-1.5">
         <RequiredMarker required={required} size="xs" />
-        <span className={cn('min-w-0 flex-1 font-medium text-slate-600', labelSpanClassName)}>{label}</span>
+        <span className={cn('min-w-0 flex-1 font-medium text-muted-foreground', labelSpanClassName)}>{label}</span>
       </span>
       <div className="relative isolate">
         <input
@@ -128,7 +128,7 @@ export function SelectField({
     <label className="flex flex-col gap-0.5 text-xs">
       <span className="flex items-start gap-1.5">
         <RequiredMarker required={required} size="xs" />
-        <span className="min-w-0 flex-1 font-medium text-slate-600">{label}</span>
+        <span className="min-w-0 flex-1 font-medium text-muted-foreground">{label}</span>
       </span>
       <Select
         className={cn(controlClass, disabled && 'cursor-not-allowed bg-slate-50 text-slate-600')}

@@ -1,3 +1,6 @@
+import type { ListStyle } from '../../../lib/binding-params';
+import type { ScreenBindingParams } from '../../../types';
+
 export type DefaultContentItem = Readonly<{
   id: number;
   title: string;
@@ -16,4 +19,11 @@ export type DefaultNodeContentsProps = Readonly<{
   total: number;
   listError?: string;
   contents: DefaultContentItem[];
+  /** 사이트 노드 binding_params(제목·설명·목록 형태·페이지 크기 등). */
+  bindingParams?: ScreenBindingParams;
+  /** 템플릿 키가 정한 목록 형태. binding_params.listStyle이 우선한다. */
+  listStyle?: ListStyle;
+  /** 0부터 시작하는 현재 페이지. */
+  page?: number;
+  pageSize?: number;
 }>;

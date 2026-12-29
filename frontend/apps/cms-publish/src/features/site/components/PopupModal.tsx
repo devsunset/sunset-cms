@@ -64,6 +64,25 @@ export function PopupModal() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         closeCurrent(false);
+        return;
+      }
+      // 포커스 트랩: Tab이 모달 밖으로 나가지 않게 순환시킨다.
+      if (event.key === 'Tab') {
+        const dialog = closeButtonRef.current?.closest('[role="dialog"]');
+        if (!dialog) return;
+        const focusables = dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled])',
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
     document.addEventListener('keydown', onKeyDown);
@@ -119,6 +138,11 @@ export function PopupModal() {
             title={current.title}
           >
             {current.title}
+            {queue.length > 1 ? (
+              <span className="text-muted-foreground ml-2 text-xs font-medium tabular-nums">
+                1 / {queue.length}
+              </span>
+            ) : null}
           </h2>
           <button
             ref={closeButtonRef}

@@ -248,7 +248,11 @@ public class SecurityConfig {
     private boolean isAuthenticated(java.util.function.Supplier<? extends org.springframework.security.core.Authentication> authenticationSupplier) {
         try {
             org.springframework.security.core.Authentication a = authenticationSupplier.get();
-            return a != null && a.isAuthenticated();
+            // AnonymousAuthenticationToken도 isAuthenticated()가 true다. 익명을 인증으로
+            // 세면 allow-public-*=false 운영에서도 공개 읽기가 열리므로 명시적으로 제외한다.
+            return a != null
+                    && a.isAuthenticated()
+                    && !(a instanceof org.springframework.security.authentication.AnonymousAuthenticationToken);
         } catch (RuntimeException ignored) {
             return false;
         }

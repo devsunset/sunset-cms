@@ -21,6 +21,7 @@ import { ContentArticleView } from '@sunset/cms-blocks';
 import {
   type DefaultContentItem,
   isPathPrefixAppScreenKey,
+  parseBindingParams,
   renderPathPrefixNodeScreen,
   withPublicPathSuffix,
 } from '@sunset/cms-pages';
@@ -40,7 +41,6 @@ export async function generateMetadata({
     return { title: resolved.nodeName?.trim() ? resolved.nodeName : '이동' };
   }
   if (
-    resolved.nodeRole === 'LEAF_MODULE' &&
     resolved.bindingType === 'APP_SCREEN' &&
     isPathPrefixAppScreenKey(resolved.bindingRef)
   ) {
@@ -59,8 +59,14 @@ export async function generateMetadata({
 
 export default async function ResolvedPathPage({
   params,
-}: Readonly<{ params: Promise<{ slug: string[] }> }>) {
+  searchParams,
+}: Readonly<{
+  params: Promise<{ slug: string[] }>;
+  searchParams: Promise<{ page?: string }>;
+}>) {
   const { slug } = await params;
+  const { page: pageParam } = await searchParams;
+  const page = Math.max(0, (Number.parseInt(pageParam ?? '1', 10) || 1) - 1);
   const path = `/${slug.join('/')}`;
   const { resolved, error } = await resolvePublishedPath(path);
   if (error) {
@@ -91,20 +97,24 @@ export default async function ResolvedPathPage({
   }
 
   const pathPrefixScreenRef = resolved.bindingRef;
+  // 목록·섹션 템플릿은 LEAF_MODULE뿐 아니라 FOLDER 섹션 노드에서도 동작한다.
   if (
-    resolved.nodeRole === 'LEAF_MODULE' &&
     resolved.bindingType === 'APP_SCREEN' &&
     isPathPrefixAppScreenKey(pathPrefixScreenRef)
   ) {
+    const pageSize = parseBindingParams(resolved.bindingParams).pageSize ?? 20;
     const {
       contents,
       total,
       error: listError,
-    } = await getPublishedContentsByPathPrefix(path, 0, 30);
+    } = await getPublishedContentsByPathPrefix(path, page, pageSize);
     return renderPathPrefixNodeScreen(pathPrefixScreenRef, {
       path,
       nodeName: resolved.nodeName,
       total,
+      page,
+      pageSize,
+      bindingParams: resolved.bindingParams,
       listError: listError ?? undefined,
       contents: contents.map((item): DefaultContentItem => ({
         id: item.id,
@@ -186,6 +196,7 @@ export default async function ResolvedPathPage({
             }
             prev={prev}
             next={next}
+            title={content.title}
           />
         }
         beforeCard={

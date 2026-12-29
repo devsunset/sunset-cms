@@ -10,6 +10,7 @@ import { getPublishedContents } from '../services/content';
 
 import {
   buildPublishedContentListHref,
+  ListPagination,
   withPublicPathSuffix,
 } from '@sunset/cms-pages';
 
@@ -18,8 +19,17 @@ import {
  * 킥커·제목·요약·날짜 순으로 읽히고, ogImage가 있을 때만 썸네일을 붙인다.
  * 카테고리는 칩이 아니라 텍스트 탭으로 표시한다.
  */
-export async function ContentsPage() {
-  const { contents, error } = await getPublishedContents(0, 50);
+const PAGE_SIZE = 20;
+
+export async function ContentsPage({
+  searchParams,
+}: Readonly<{ searchParams?: Promise<{ page?: string }> }> = {}) {
+  const { page: pageParam } = (await searchParams) ?? {};
+  const page = Math.max(0, (Number.parseInt(pageParam ?? '1', 10) || 1) - 1);
+  const { contents, total, error } = await getPublishedContents(
+    page,
+    PAGE_SIZE,
+  );
   const hasContents = contents.length > 0;
   const showEmpty = !error && !hasContents;
   const categories = [
@@ -72,7 +82,7 @@ export async function ContentsPage() {
               aria-current="page"
               className="text-foreground -mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 border-[hsl(var(--sunset-amber))] text-[15px] font-semibold whitespace-nowrap"
             >
-              전체 {contents.length}건
+              전체 {total}건
             </span>
             {categories.map((category) => (
               <Link
@@ -142,6 +152,12 @@ export async function ContentsPage() {
               );
             })}
           </ol>
+          <ListPagination
+            basePath="/contents"
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={total}
+          />
         </>
       )}
 

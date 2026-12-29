@@ -122,9 +122,9 @@ export function ContentsPageViewPrimaryView({
       />
 
       <div className="space-y-3">
-        <div className="rounded-xl border border-[#22313f] bg-[#2c3e50] px-3 py-2.5 text-sm text-white shadow-sm">
+        <div className="rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground">
           <div className="flex min-w-0 flex-nowrap items-center gap-3">
-            <h3 className="shrink-0 text-sm leading-none font-semibold text-white">
+            <h3 className="shrink-0 text-sm leading-none font-semibold text-foreground">
               콘텐츠 제작
             </h3>
             <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
@@ -132,7 +132,7 @@ export function ContentsPageViewPrimaryView({
                 selectedNode={selectedNode}
                 selectedNodePath={selectedNodePath}
               />
-              <span className="shrink-0 text-xs text-white/80">
+              <span className="shrink-0 text-xs text-muted-foreground">
                 {includeDescendantsText}
               </span>
             </div>

@@ -1,7 +1,16 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+
+import {
+  findCurrentSection,
+  normalizeNodePath,
+  type SiteMenuNode,
+} from '../lib/site-tree';
+
+export type { SiteMenuNode };
 
 /*
  * 공개 사이트 헤더·푸터 (클라이언트).
@@ -9,6 +18,8 @@ import { usePathname } from 'next/navigation';
  * 내비게이션(Link 이동)에서 다시 렌더되지 않으므로, 서버 헤더(x-pathname)로
  * 판정하면 처음 연 페이지의 메뉴가 계속 선택된 것으로 남는다.
  * 흰 배경 + 잉크 + 앰버 1색. 활성 메뉴는 잉크 글자 + 앰버 밑줄.
+ * 메뉴 트리(menuTree)가 있으면 GNB 메가메뉴(2~3단계)·섹션 LNB·모바일
+ * 아코디언·푸터 사이트맵을 구성하고, 없으면 1단계 메뉴만으로 동작한다.
  */
 const SHELL = 'mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-8';
 const FOOTER_LINK =
@@ -104,12 +115,25 @@ export function SiteHeader({
   todayLabel,
   contentsHref,
   searchHref,
+  menuTree = [],
+  sitemapHref = '/sitemap',
 }: Readonly<{
   gnbItems: readonly SiteMenuItem[];
   todayLabel: string;
   contentsHref: string;
   searchHref: string;
+  menuTree?: readonly SiteMenuNode[];
+  sitemapHref?: string;
 }>) {
+  const pathname = usePathname() ?? '/';
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const currentSection = findCurrentSection(menuTree, pathname);
+  const currentPath = normalizeNodePath(
+    pathname.endsWith('.html') ? pathname.slice(0, -'.html'.length) : pathname,
+  );
+  const treeBySegment = new Map(
+    menuTree.map((node) => [node.path.split('/')[0] ?? '', node]),
+  );
   const currentSegment = useCurrentSegment();
   const isUtilityCurrent = (segment: string) => currentSegment === segment;
   const gnbItems = rawItems.map((item) => ({
@@ -159,7 +183,7 @@ export function SiteHeader({
               className="bg-border hidden h-3 w-px sm:block"
             />
             <Link
-              href="/sitemap.xml"
+              href={sitemapHref}
               className="hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex"
             >
               사이트맵
@@ -251,54 +275,242 @@ export function SiteHeader({
                   </button>
                 </label>
               </form>
-              <nav aria-label="전체 메뉴" className="mt-2 grid grid-cols-2">
-                {gnbItems.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    aria-current={item.current ? 'page' : undefined}
-                    className={`text-muted-foreground hover:bg-muted hover:text-foreground inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-medium transition-colors ${item.current ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : ''}`}
-                  >
-                    {item.name}
-                  </Link>
-                ))}
+              <nav
+                aria-label="전체 메뉴"
+                className="mt-2 max-h-[70dvh] overflow-y-auto"
+              >
+                {gnbItems.map((item) => {
+                  const node = treeBySegment.get(item.segment);
+                  const children = node?.children ?? [];
+                  if (children.length === 0) {
+                    return (
+                      <Link
+                        key={item.id}
+                        href={item.href}
+                        aria-current={item.current ? 'page' : undefined}
+                        className={`text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors ${item.current ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : ''}`}
+                      >
+                        {item.name}
+                      </Link>
+                    );
+                  }
+                  return (
+                    <details
+                      key={item.id}
+                      className="group/item"
+                      open={item.current}
+                    >
+                      <summary className="text-foreground hover:bg-muted flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg px-3 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
+                        {item.name}
+                        <span
+                          aria-hidden="true"
+                          className="text-muted-foreground transition-transform group-open/item:rotate-180"
+                        >
+                          ▾
+                        </span>
+                      </summary>
+                      <ul className="border-border ml-3 border-l pl-2">
+                        <li>
+                          <Link
+                            href={item.href}
+                            className="text-primary flex min-h-11 items-center rounded-lg px-3 text-sm font-medium"
+                          >
+                            {item.name} 전체 보기
+                          </Link>
+                        </li>
+                        {children.map((child) => (
+                          <li key={child.id}>
+                            <Link
+                              href={child.href}
+                              aria-current={
+                                currentPath === child.path ? 'page' : undefined
+                              }
+                              className={`text-muted-foreground hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-sm transition-colors ${currentPath === child.path ? 'text-foreground font-semibold' : ''}`}
+                            >
+                              {child.name}
+                            </Link>
+                            {child.children.length > 0 ? (
+                              <ul className="ml-3">
+                                {child.children.map((grand) => (
+                                  <li key={grand.id}>
+                                    <Link
+                                      href={grand.href}
+                                      className="text-muted-foreground hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-sm transition-colors"
+                                    >
+                                      {grand.name}
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  );
+                })}
                 <Link
                   href={contentsHref}
                   aria-current={
                     isUtilityCurrent('contents') ? 'page' : undefined
                   }
-                  className={`text-muted-foreground hover:bg-muted hover:text-foreground inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-medium transition-colors ${isUtilityCurrent('contents') ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : ''}`}
+                  className={`text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors ${isUtilityCurrent('contents') ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : ''}`}
                 >
                   전체 콘텐츠
+                </Link>
+                <Link
+                  href={sitemapHref}
+                  className="text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors"
+                >
+                  사이트맵
                 </Link>
               </nav>
             </div>
           </details>
         </div>
       </div>
-      {/* GNB 행: 헤어라인 사이, 데스크톱 전용 */}
-      <div className="border-border hidden border-y lg:block">
+      {/* GNB 행: 헤어라인 사이, 데스크톱 전용. 하위 메뉴가 있으면 메가메뉴를 펼친다. */}
+      <div
+        className="border-border relative hidden border-y lg:block"
+        onMouseLeave={() => setOpenMenuId(null)}
+      >
         <nav aria-label="주 메뉴" className={`${SHELL} flex items-stretch`}>
-          {gnbItems.map((item) => (
-            <Link
-              key={item.id}
-              href={item.href}
-              aria-current={item.current ? 'page' : undefined}
-              className={`${GNB_LINK} ${item.current ? GNB_LINK_CURRENT : ''}`}
-            >
-              {item.name}
-            </Link>
-          ))}
+          {gnbItems.map((item) => {
+            const node = treeBySegment.get(item.segment);
+            const hasChildren = (node?.children.length ?? 0) > 0;
+            return (
+              <span
+                key={item.id}
+                className="flex"
+                onMouseEnter={() => setOpenMenuId(hasChildren ? item.id : null)}
+                onFocus={() => setOpenMenuId(hasChildren ? item.id : null)}
+              >
+                <Link
+                  href={item.href}
+                  aria-current={item.current ? 'page' : undefined}
+                  aria-haspopup={hasChildren ? 'true' : undefined}
+                  aria-expanded={
+                    hasChildren ? openMenuId === item.id : undefined
+                  }
+                  className={`${GNB_LINK} ${item.current ? GNB_LINK_CURRENT : ''}`}
+                >
+                  {item.name}
+                  {hasChildren ? (
+                    <span
+                      aria-hidden="true"
+                      className="text-muted-foreground ml-1 text-[10px]"
+                    >
+                      ▾
+                    </span>
+                  ) : null}
+                </Link>
+              </span>
+            );
+          })}
           <Link
             href={contentsHref}
             aria-current={isUtilityCurrent('contents') ? 'page' : undefined}
             className={`${GNB_LINK} ml-auto ${isUtilityCurrent('contents') ? GNB_LINK_CURRENT : ''}`}
+            onMouseEnter={() => setOpenMenuId(null)}
           >
             전체 콘텐츠
           </Link>
         </nav>
+        {gnbItems.map((item) => {
+          const node = treeBySegment.get(item.segment);
+          if (!node || node.children.length === 0 || openMenuId !== item.id) {
+            return null;
+          }
+          return (
+            <div
+              key={`mega-${item.id}`}
+              className="border-border bg-card absolute inset-x-0 top-full z-40 border-b shadow-[0_24px_48px_-24px_hsl(var(--sunset-shadow)/0.35)]"
+              onMouseEnter={() => setOpenMenuId(item.id)}
+            >
+              <div
+                className={`${SHELL} grid gap-10 py-8 lg:grid-cols-[220px_1fr]`}
+              >
+                <div>
+                  <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">
+                    {item.name}
+                  </p>
+                  <Link
+                    href={item.href}
+                    className="text-foreground mt-2 inline-flex min-h-11 items-center text-xl font-semibold tracking-tight underline-offset-4 hover:underline"
+                  >
+                    {item.name} 전체 보기
+                  </Link>
+                </div>
+                <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
+                  {node.children.map((child) => (
+                    <li key={child.id} className="min-w-0">
+                      <Link
+                        href={child.href}
+                        aria-current={
+                          currentPath === child.path ? 'page' : undefined
+                        }
+                        className={`text-foreground inline-flex min-h-11 items-center text-[15px] font-semibold tracking-tight underline-offset-4 hover:underline ${currentPath === child.path ? 'text-primary' : ''}`}
+                      >
+                        {child.name}
+                      </Link>
+                      {child.children.length > 0 ? (
+                        <ul>
+                          {child.children.map((grand) => (
+                            <li key={grand.id}>
+                              <Link
+                                href={grand.href}
+                                className="text-muted-foreground hover:text-foreground inline-flex min-h-9 items-center text-sm transition-colors"
+                              >
+                                {grand.name}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          );
+        })}
       </div>
-      <div className="border-border border-b lg:hidden" aria-hidden="true" />
+      {/* 섹션 LNB: 현재 1단계 메뉴에 하위 메뉴가 있을 때만 표시한다. */}
+      {currentSection && currentSection.children.length > 0 ? (
+        <div className="border-border bg-background border-b">
+          <nav
+            aria-label={`${currentSection.name} 하위 메뉴`}
+            className={`${SHELL} flex items-center gap-1 overflow-x-auto`}
+          >
+            <Link
+              href={currentSection.href}
+              aria-current={
+                currentPath === currentSection.path ? 'page' : undefined
+              }
+              className={`inline-flex h-11 shrink-0 items-center px-3 text-sm font-semibold whitespace-nowrap transition-colors ${currentPath === currentSection.path ? 'text-foreground shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              {currentSection.name} 전체
+            </Link>
+            {currentSection.children.map((child) => {
+              const active =
+                currentPath === child.path ||
+                currentPath.startsWith(`${child.path}/`);
+              return (
+                <Link
+                  key={child.id}
+                  href={child.href}
+                  aria-current={currentPath === child.path ? 'page' : undefined}
+                  className={`inline-flex h-11 shrink-0 items-center px-3 text-sm whitespace-nowrap transition-colors ${active ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : 'text-muted-foreground hover:text-foreground'}`}
+                >
+                  {child.name}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      ) : (
+        <div className="border-border border-b lg:hidden" aria-hidden="true" />
+      )}
     </header>
   );
 }
@@ -309,12 +521,16 @@ export function SiteFooter({
   year,
   contentsHref,
   searchHref,
+  menuTree = [],
+  sitemapHref = '/sitemap',
 }: Readonly<{
   menus: readonly SiteFooterMenu[];
   guideMenus: readonly SiteGuideMenu[];
   year: number;
   contentsHref: string;
   searchHref: string;
+  menuTree?: readonly SiteMenuNode[];
+  sitemapHref?: string;
 }>) {
   const currentSegment = useCurrentSegment();
   const isMenuCurrent = (segment: string) =>
@@ -322,6 +538,36 @@ export function SiteFooter({
   return (
     <footer className="border-border bg-background shrink-0 border-t">
       <div className={`${SHELL} pt-12`}>
+        {menuTree.some((node) => node.children.length > 0) ? (
+          <nav
+            aria-label="푸터 사이트맵"
+            className="border-border mb-12 border-b pb-10"
+          >
+            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+              {menuTree.map((node) => (
+                <div key={node.id} className="min-w-0">
+                  <Link
+                    href={node.href}
+                    className="text-foreground inline-flex min-h-11 items-center text-[15px] font-semibold tracking-tight underline-offset-4 hover:underline"
+                  >
+                    {node.name}
+                  </Link>
+                  {node.children.length > 0 ? (
+                    <ul>
+                      {node.children.map((child) => (
+                        <li key={child.id}>
+                          <Link href={child.href} className={FOOTER_LINK}>
+                            {child.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </nav>
+        ) : null}
         <div className="grid gap-10 pb-12 sm:grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
           <div>
             <Link
@@ -376,7 +622,7 @@ export function SiteFooter({
                 </Link>
               </li>
               <li>
-                <Link href="/sitemap.xml" className={FOOTER_LINK}>
+                <Link href={sitemapHref} className={FOOTER_LINK}>
                   사이트맵
                 </Link>
               </li>

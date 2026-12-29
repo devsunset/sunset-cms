@@ -142,7 +142,9 @@ public class LocalObjectStorage implements ObjectStorage {
         }
         Path root = rootPath();
         Path resolved = root.resolve(k).normalize();
-        if (!resolved.startsWith(root)) {
+        // 루트 자체(".")를 가리키는 키는 객체가 아니다. deleteByPrefix가 스토리지
+        // 전체를 지우거나 putObject가 루트 디렉터리에 쓰는 사고를 막는다.
+        if (!resolved.startsWith(root) || resolved.equals(root)) {
             return null;
         }
         return resolved;

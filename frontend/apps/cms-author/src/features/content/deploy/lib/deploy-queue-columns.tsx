@@ -132,7 +132,7 @@ export function buildDeployQueueColumns(
     {
       accessorKey: 'priority',
       header: '우선순위',
-      size: 76,
+      size: 96,
       minSize: 72,
       maxSize: 120,
       cell: ({ row }) =>
@@ -199,7 +199,7 @@ export function buildDeployQueueColumns(
     {
       accessorKey: 'currentStageNo',
       header: '결재 단계',
-      size: 80,
+      size: 96,
       minSize: 72,
       maxSize: 100,
       cell: ({ row }) => (
@@ -212,7 +212,7 @@ export function buildDeployQueueColumns(
     {
       accessorKey: 'itemCount',
       header: '대상 건수',
-      size: 84,
+      size: 96,
       minSize: 72,
       maxSize: 120,
       cell: ({ row }) => <TableCellText value={String(row.original.itemCount)} />,

@@ -18,14 +18,14 @@ export function NotificationBellButton({
   return (
     <button
       type="button"
-      className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+      className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
       aria-label={unreadCount > 0 ? `알림, 미확인 ${unreadCount}개` : '알림'}
       title={unreadCount > 0 ? `미확인 알림 ${unreadCount}개` : '알림'}
       onClick={onClick}
     >
       <span className="relative block">
         <svg
-          className="h-5 w-5"
+          className="h-[18px] w-[18px]"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -46,7 +46,6 @@ export function NotificationBellButton({
           </span>
         ) : null}
       </span>
-      <span className="hidden sm:inline">알림</span>
     </button>
   );
 }

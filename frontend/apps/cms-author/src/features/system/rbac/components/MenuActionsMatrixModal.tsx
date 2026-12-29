@@ -180,7 +180,7 @@ export function MenuActionsMatrixModal({
   }
 
   const th =
-    'border-b border-[#22313f] bg-[#2c3e50] px-2 py-2 text-center text-[11px] font-bold text-white';
+    'border-b border-border bg-muted px-2 py-2 text-center text-[11px] font-semibold text-muted-foreground';
   const td = 'border-b border-slate-100 px-1 py-1.5 text-center align-middle';
 
   return (

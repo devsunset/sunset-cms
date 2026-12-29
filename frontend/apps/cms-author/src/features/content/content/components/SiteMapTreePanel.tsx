@@ -292,27 +292,27 @@ export function SiteMapTreePanel({
   }, []);
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-md">
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
       <div
         className={[
-          'flex min-w-0 flex-wrap items-center justify-between gap-2 bg-[#2c3e50] px-3 py-2 text-white',
-          collapsed ? 'rounded-xl' : 'rounded-t-xl',
+          'flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 text-foreground',
+          collapsed ? 'border-b-0' : '',
         ].join(' ')}
       >
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h2 className="shrink-0 text-sm font-semibold tracking-tight text-white">
+          <h2 className="shrink-0 text-sm font-semibold tracking-tight text-foreground">
             사이트 구조
           </h2>
-          <span className="hidden whitespace-nowrap text-xs text-white/85 md:inline">
+          <span className="hidden whitespace-nowrap text-xs text-muted-foreground md:inline">
             - 항목을 더블 클릭하면 해당 경로 하위의 콘텐츠가 조회 됩니다.
           </span>
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <div className="inline-flex shrink-0 items-stretch gap-0 overflow-hidden rounded-md border border-white/20 bg-white/10">
+          <div className="inline-flex shrink-0 items-stretch gap-0 overflow-hidden rounded-md border border-border bg-card">
             <button
               type="button"
-              className="inline-flex size-7 items-center justify-center text-white/90 transition hover:bg-white/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex size-7 items-center justify-center text-muted-foreground transition hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
               title="모두 펼치기"
               aria-label="사이트 구조 모두 펼치기"
               disabled={
@@ -325,12 +325,12 @@ export function SiteMapTreePanel({
               <IconChevronsDown className="h-3 w-3" />
             </button>
             <span
-              className="w-px shrink-0 self-stretch bg-white/20"
+              className="w-px shrink-0 self-stretch bg-border"
               aria-hidden
             />
             <button
               type="button"
-              className="inline-flex size-7 items-center justify-center text-white/90 transition hover:bg-white/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex size-7 items-center justify-center text-muted-foreground transition hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
               title="모두 접기"
               aria-label="사이트 구조 모두 접기"
               disabled={collapsed || !hasAnyExpanded}
@@ -343,8 +343,8 @@ export function SiteMapTreePanel({
           <button
             type="button"
             className={[
-              'inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-white/20 bg-white/10 text-white',
-              'transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50',
+              'inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground',
+              'transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
             ].join(' ')}
             aria-label={collapsed ? '사이트 구조 펼치기' : '사이트 구조 접기'}
             title={collapsed ? '사이트 구조 펼치기' : '사이트 구조 접기'}
@@ -360,11 +360,11 @@ export function SiteMapTreePanel({
       </div>
 
       {collapsed ? null : (
-        <div className="rounded-b-xl bg-white p-3">
-          <div className="overflow-hidden rounded-md border border-slate-100">
-            <div className="divide-y divide-slate-100">
+        <div className="bg-card p-3">
+          <div className="overflow-hidden rounded-md border border-border">
+            <div className="divide-y divide-border">
               {visibleTree.length === 0 ? (
-                <div className="px-2 py-3 text-xs text-slate-500">
+                <div className="px-2 py-3 text-xs text-muted-foreground">
                   표시할 노드가 없습니다.
                 </div>
               ) : (

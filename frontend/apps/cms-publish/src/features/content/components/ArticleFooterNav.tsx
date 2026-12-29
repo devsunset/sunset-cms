@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { ArticleActions } from './ArticleActions';
+
 export type ArticleNeighbor = Readonly<{ title: string; href: string }>;
 
 /**
@@ -12,14 +14,17 @@ export function ArticleFooterNav({
   listLabel,
   prev,
   next,
+  title,
 }: Readonly<{
   listHref: string;
   listLabel: string;
   prev?: ArticleNeighbor | null;
   next?: ArticleNeighbor | null;
+  title?: string;
 }>) {
   return (
     <nav aria-label="글 이동" className="border-border mt-12 border-t">
+      {title ? <ArticleActions title={title} /> : null}
       <div className="divide-border border-border grid grid-cols-2 divide-x border-b">
         {prev ? (
           <Link href={prev.href} className="group block min-h-11 py-5 pr-5">

@@ -24,11 +24,11 @@ function SectionHeader(
   }>,
 ) {
   return (
-    <div className="mb-3.5 flex items-center justify-between gap-2 border-b border-border pb-2.5">
+    <div className="mb-3.5 flex items-baseline justify-between gap-2 border-b border-border pb-2.5">
       <h2 className="text-sm font-semibold tracking-tight text-foreground">
         {props.title}
       </h2>
-      <span className="inline-flex shrink-0 items-center rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+      <span className="shrink-0 text-xs text-muted-foreground">
         {props.criteria}
       </span>
     </div>

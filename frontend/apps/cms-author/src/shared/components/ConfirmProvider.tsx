@@ -7,7 +7,7 @@ import { ModalShell } from '@/shared/components/ModalShell';
 import { IconCheck, IconX } from '@/shared/components/ui-icons';
 import { setAlertRequester, setConfirmRequester } from '@/shared/lib/confirm-action';
 
-import { Button, cn } from '@sunset/ui';
+import { Button } from '@sunset/ui';
 
 type DialogKind = 'confirm' | 'alert';
 
@@ -129,7 +129,7 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
         open={open}
         onClose={close}
         ariaLabelledBy="confirm-action-title"
-        innerClassName="w-full max-w-[min(92vw,30rem)]"
+        innerClassName="w-full max-w-[min(92vw,26rem)]"
       >
         <div className="relative overflow-hidden rounded-lg border border-border bg-card shadow-lg">
           {kind === 'confirm' ? (
@@ -137,37 +137,30 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
               type="button"
               aria-label="닫기"
               onClick={close}
-              className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" />
             </button>
           ) : null}
 
-          <div className="px-6 pb-6 pt-6">
-            <div className="mx-auto flex w-full max-w-[28rem] flex-col items-center text-center">
-              <div className={`inline-flex h-10 w-10 items-center justify-center rounded-full border ${iconTone}`}>
-                <Icon className="h-5 w-5" aria-hidden />
+          <div className="px-5 pb-5 pt-5">
+            <div className="flex w-full items-start gap-3">
+              <div className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${iconTone}`}>
+                <Icon className="h-[18px] w-[18px]" aria-hidden />
               </div>
-              <h3
-                id="confirm-action-title"
-                className={cn(
-                  'mt-4 text-base font-semibold leading-snug text-foreground break-keep',
-                  // 닫기(X) 버튼이 오른쪽 상단에 떠 있으므로, 제목/본문에 동일한 여백을 줘서 시각적 기준선을 맞춘다.
-                  kind === 'confirm' ? 'px-10' : 'px-6',
-                )}
-              >
-                {titleLine}
-              </h3>
-              <p
-                className={cn(
-                  'mt-2 whitespace-pre-wrap break-keep text-[13px] leading-relaxed text-muted-foreground',
-                  kind === 'confirm' ? 'px-10' : 'px-6',
-                )}
-              >
-                {descriptionText}
-              </p>
-
-              <div className="mt-6 flex w-full items-center justify-center gap-2">
+              <div className="min-w-0 flex-1 pr-6">
+                <h3
+                  id="confirm-action-title"
+                  className="text-sm font-semibold leading-snug text-foreground break-keep"
+                >
+                  {titleLine}
+                </h3>
+                <p className="mt-1.5 whitespace-pre-wrap break-keep text-[13px] leading-relaxed text-muted-foreground">
+                  {descriptionText}
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 flex w-full items-center justify-end gap-2 border-t border-border pt-4">
                 {kind === 'confirm' ? (
                   <>
                     <Button
@@ -195,7 +188,6 @@ export function ConfirmProvider({ children }: Readonly<{ children: React.ReactNo
                     확인
                   </Button>
                 )}
-              </div>
             </div>
           </div>
         </div>

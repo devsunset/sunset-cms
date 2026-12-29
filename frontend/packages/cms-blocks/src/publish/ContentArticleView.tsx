@@ -151,6 +151,29 @@ export function articleReadingTime(
 }
 
 /** metadata.page.meta.tags — 문자열 태그만, 최대 6개. */
+/**
+ * 게시물 레이아웃 폭. metadata.page.meta.layout(narrow|wide|full)이 우선하고,
+ * 없으면 템플릿 종류로 정한다: 일반 페이지(PAGE)는 와이드, 나머지는 좁은 기사 폭.
+ */
+export type ArticleLayout = 'narrow' | 'wide' | 'full';
+
+export function articleLayout(
+  metadata: Record<string, unknown> | null | undefined,
+): ArticleLayout {
+  const raw = pageMeta(metadata)?.layout;
+  const value = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  if (value === 'narrow' || value === 'wide' || value === 'full') {
+    return value;
+  }
+  return articleContentType(metadata) === 'PAGE' ? 'wide' : 'narrow';
+}
+
+const ARTICLE_WIDTH_CLASS: Record<ArticleLayout, string> = {
+  narrow: 'max-w-[680px]',
+  wide: 'max-w-[960px]',
+  full: 'max-w-none',
+};
+
 export function articleTags(
   metadata: Record<string, unknown> | null | undefined,
 ): string[] {
@@ -352,6 +375,68 @@ async function guideBody(
   );
 }
 
+/**
+ * 긴 기사 목차: 소제목(HEADING)이 3개 이상이면 본문 위에 목차를 두고
+ * 각 소제목에 앵커를 붙인다(가이드 단계 목차와 같은 방식).
+ */
+async function tocBody(
+  blocks: readonly AnyContentBlock[],
+  sanitizeHtml: SanitizeHtmlFn,
+): Promise<ReactNode> {
+  const headings = blocks
+    .filter(
+      (block) => block.type === 'HEADING' && headingText(block).length > 0,
+    )
+    .map((block, index) => ({
+      id: block.id,
+      anchor: `article-heading-${index + 1}`,
+      label: headingText(block),
+    }));
+  if (headings.length < 3) return renderBlocks(blocks, sanitizeHtml);
+  const anchorById = new Map(headings.map((h) => [h.id, h.anchor]));
+  const body = await ContentBlockRenderer({
+    blocks: [...blocks],
+    sanitizeHtml,
+    wrapBlock: ({ block, children }) => {
+      const anchor = anchorById.get(block.id);
+      if (!anchor) return children;
+      return (
+        <div id={anchor} className="scroll-mt-24">
+          {children}
+        </div>
+      );
+    },
+  });
+  return (
+    <div className="space-y-8">
+      <nav aria-label="이 글의 목차" className="border-border border-y py-5">
+        <p className="text-foreground text-lg font-semibold tracking-tight">
+          이 글의 목차
+        </p>
+        <ol className="mt-3 grid gap-x-8 sm:grid-cols-2">
+          {headings.map((heading, index) => (
+            <li key={heading.id}>
+              <a
+                href={`#${heading.anchor}`}
+                className="text-foreground hover:text-primary inline-flex min-h-11 items-center gap-3 text-[15px] transition-colors"
+              >
+                <span
+                  aria-hidden="true"
+                  className="text-primary shrink-0 text-sm font-semibold tabular-nums"
+                >
+                  {index + 1}
+                </span>
+                {heading.label}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      {body}
+    </div>
+  );
+}
+
 async function articleBody(
   metadata: Record<string, unknown> | null | undefined,
   title: string,
@@ -369,7 +454,7 @@ async function articleBody(
   const type = articleContentType(metadata);
   if (type === 'FAQ') return faqBody(visible, sanitizeHtml);
   if (type === 'GUIDE') return guideBody(visible, sanitizeHtml);
-  return renderBlocks(visible, sanitizeHtml);
+  return tocBody(visible, sanitizeHtml);
 }
 
 async function articleBodyFromDraft(
@@ -488,11 +573,12 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
 
   const { title, metadata, beforeCard, afterCard } = props;
   const body = await articleBody(metadata, title, sanitize);
+  const widthClass = ARTICLE_WIDTH_CLASS[articleLayout(metadata)];
   const dateLabel = formatArticleDate(
     props.variant === 'page' ? props.publishedAt : props.createdAt,
   );
   return (
-    <article className="mx-auto w-full max-w-[680px]">
+    <article className={`mx-auto w-full ${widthClass}`}>
       {beforeCard}
       <ArticleHeader title={title} metadata={metadata} dateLabel={dateLabel} />
       <div className="sunset-article-body overflow-x-hidden py-8 sm:py-10">

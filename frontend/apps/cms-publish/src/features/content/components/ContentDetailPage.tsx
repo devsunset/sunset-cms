@@ -94,6 +94,7 @@ export async function ContentDetailPage({
             listLabel="목록으로 돌아가기"
             prev={prev}
             next={next}
+            title={content.title}
           />
         }
       />

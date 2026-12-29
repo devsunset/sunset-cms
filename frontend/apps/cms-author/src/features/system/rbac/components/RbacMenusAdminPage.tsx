@@ -38,7 +38,7 @@ import { apiFetchJson } from '@sunset/api-common';
 import { cn, EmptyState, ErrorState, Input, TableSkeleton } from '@sunset/ui';
 
 const th =
-  'whitespace-nowrap border-b border-[#22313f] bg-[#2c3e50] px-2 py-2.5 text-center text-xs font-bold text-white';
+  'whitespace-nowrap border-b border-border bg-muted px-2 py-2.5 text-center text-xs font-semibold text-muted-foreground';
 
 type GroupBlock = Readonly<{
   groupLabel: string;

@@ -87,7 +87,7 @@ export function GeoPage() {
               className={cn(
                 'min-h-10 rounded-lg px-1 py-2 text-xs font-semibold leading-tight transition-colors [word-break:keep-all] sm:px-2 sm:text-sm',
                 tab === t.value
-                  ? 'bg-primary text-white'
+                  ? 'bg-primary text-primary-foreground'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
               )}
               onClick={() => setTab(t.value)}

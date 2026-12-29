@@ -663,3 +663,191 @@
 }
 .admin-modal-panel { animation: admin-modal-in 150ms ease-out; }
 .admin-modal-backdrop { animation: admin-backdrop-in 150ms ease-out; }
+/**
+ * 관리자 디자인 규격 (GitHub/Directus/Linear 벤치마크).
+ * - 카드·모달 모서리는 8px 하나로 통일한다(rounded-xl/2xl의 12~16px는
+ *   소비자 앱처럼 보여 관리자 밀도와 맞지 않는다).
+ * - 그림자는 오버레이(모달·메뉴)에만 쓰고, 카드·버튼은 헤어라인 보더로 구분한다.
+ */
+.rounded-xl {
+  border-radius: 0.5rem;
+}
+.rounded-2xl {
+  border-radius: 0.625rem;
+}
+.rounded-t-xl {
+  border-top-left-radius: 0.5rem;
+  border-top-right-radius: 0.5rem;
+}
+.rounded-b-xl {
+  border-bottom-left-radius: 0.5rem;
+  border-bottom-right-radius: 0.5rem;
+}
+.shadow-sm {
+  box-shadow: none;
+}
+.shadow-md {
+  box-shadow: 0 4px 16px hsl(var(--sunset-shadow) / 0.14);
+}
+.shadow-lg {
+  box-shadow: 0 8px 24px hsl(var(--sunset-shadow) / 0.16);
+}
+.shadow-xl,
+.shadow-2xl {
+  box-shadow: 0 12px 32px hsl(var(--sunset-shadow) / 0.22);
+}
+
+/* 다크 재매핑 누락분 보강 (slate 하드코딩 유틸이 다크에서 튀지 않게) */
+.dark .bg-slate-50\/40,
+.dark .bg-slate-50\/50,
+.dark .bg-slate-50\/60,
+.dark .bg-slate-50\/70 {
+  background-color: hsl(215 15% 15%);
+}
+.dark .text-slate-400 {
+  color: hsl(212 9% 58%);
+}
+.dark .border-slate-700,
+.dark .border-slate-800 {
+  border-color: hsl(212 12% 21%);
+}
+.dark .hover\:bg-slate-50\/80:hover,
+.dark .hover\:bg-slate-200\/60:hover {
+  background-color: hsl(215 14% 18%);
+}
+.dark .hover\:text-slate-700:hover,
+.dark .hover\:text-slate-600:hover {
+  color: hsl(210 17% 92%);
+}
+.dark .ring-slate-200,
+.dark .ring-slate-200\/70,
+.dark .ring-slate-200\/80,
+.dark .ring-slate-300,
+.dark .ring-slate-300\/70,
+.dark .ring-slate-500\/15 {
+  --tw-ring-color: hsl(212 12% 24%);
+}
+.dark .bg-zinc-100,
+.dark .bg-zinc-300 {
+  background-color: hsl(215 14% 20%);
+}
+.dark .text-zinc-800 {
+  color: hsl(210 12% 84%);
+}
+
+/**
+ * 선셋 스킨 재매핑.
+ * 화면 다수가 slate/white 하드코딩이라, 토큰만 바꾸면 차가운 블루그레이가
+ * 따뜻한 종이 톤 위에 그대로 남는다. 다크 재매핑과 같은 방식으로
+ * 중립 팔레트를 선셋 뉴트럴로 옮긴다.
+ */
+[data-skin='sunset'] {
+  color-scheme: light;
+}
+[data-skin='sunset'] body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+[data-skin='sunset'] .bg-white,
+[data-skin='sunset'] .bg-white\/95,
+[data-skin='sunset'] .bg-white\/90,
+[data-skin='sunset'] .bg-white\/80,
+[data-skin='sunset'] .bg-white\/70,
+[data-skin='sunset'] .bg-white\/60,
+[data-skin='sunset'] .bg-white\/50 {
+  background-color: hsl(var(--card));
+}
+[data-skin='sunset'] .bg-slate-50,
+[data-skin='sunset'] .bg-slate-50\/40,
+[data-skin='sunset'] .bg-slate-50\/50,
+[data-skin='sunset'] .bg-slate-50\/60,
+[data-skin='sunset'] .bg-slate-50\/65,
+[data-skin='sunset'] .bg-slate-50\/70,
+[data-skin='sunset'] .bg-slate-50\/80,
+[data-skin='sunset'] .bg-slate-50\/90,
+[data-skin='sunset'] .bg-slate-100,
+[data-skin='sunset'] .bg-slate-100\/40,
+[data-skin='sunset'] .bg-slate-100\/80,
+[data-skin='sunset'] .bg-zinc-100,
+[data-skin='sunset'] .bg-stone-50,
+[data-skin='sunset'] .bg-stone-100 {
+  background-color: hsl(36 24% 91%);
+}
+[data-skin='sunset'] .bg-slate-200,
+[data-skin='sunset'] .bg-slate-200\/80,
+[data-skin='sunset'] .bg-slate-300,
+[data-skin='sunset'] .bg-zinc-300 {
+  background-color: hsl(36 20% 86%);
+}
+[data-skin='sunset'] .text-slate-950,
+[data-skin='sunset'] .text-slate-900 {
+  color: hsl(28 14% 13%);
+}
+[data-skin='sunset'] .text-slate-800,
+[data-skin='sunset'] .text-zinc-800 {
+  color: hsl(28 12% 22%);
+}
+[data-skin='sunset'] .text-slate-700 {
+  color: hsl(30 10% 32%);
+}
+[data-skin='sunset'] .text-slate-600 {
+  color: hsl(30 9% 40%);
+}
+[data-skin='sunset'] .text-slate-500 {
+  color: hsl(30 9% 46%);
+}
+[data-skin='sunset'] .text-slate-400 {
+  color: hsl(32 10% 56%);
+}
+[data-skin='sunset'] .border-slate-100,
+[data-skin='sunset'] .border-slate-200,
+[data-skin='sunset'] .border-slate-200\/80,
+[data-skin='sunset'] .border-slate-200\/90,
+[data-skin='sunset'] .border-slate-300 {
+  border-color: hsl(34 20% 84%);
+}
+[data-skin='sunset'] .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+[data-skin='sunset'] .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: hsl(34 20% 84%);
+}
+[data-skin='sunset'] .hover\:bg-slate-50:hover,
+[data-skin='sunset'] .hover\:bg-slate-50\/80:hover,
+[data-skin='sunset'] .hover\:bg-slate-50\/90:hover,
+[data-skin='sunset'] .hover\:bg-slate-100:hover,
+[data-skin='sunset'] .hover\:bg-slate-200\/60:hover,
+[data-skin='sunset'] .hover\:bg-white:hover {
+  background-color: hsl(36 26% 89%);
+}
+[data-skin='sunset'] .hover\:text-slate-900:hover,
+[data-skin='sunset'] .hover\:text-slate-800:hover,
+[data-skin='sunset'] .hover\:text-slate-700:hover,
+[data-skin='sunset'] .hover\:text-slate-600:hover {
+  color: hsl(28 14% 13%);
+}
+[data-skin='sunset'] .ring-slate-200,
+[data-skin='sunset'] .ring-slate-200\/70,
+[data-skin='sunset'] .ring-slate-200\/80,
+[data-skin='sunset'] .ring-slate-300,
+[data-skin='sunset'] .ring-slate-300\/70,
+[data-skin='sunset'] .ring-slate-500\/15 {
+  --tw-ring-color: hsl(34 18% 80%);
+}
+[data-skin='sunset'] input:not([type='checkbox']):not([type='radio']),
+[data-skin='sunset'] select,
+[data-skin='sunset'] textarea {
+  background-color: hsl(var(--card));
+  color: hsl(var(--foreground));
+}
+
+/* 전역 진행 바: 왼쪽에서 오른쪽으로 흐르는 비결정형 구간 */
+@keyframes admin-progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+.admin-progress-bar {
+  animation: admin-progress-slide 1.1s ease-in-out infinite;
+}

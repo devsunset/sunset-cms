@@ -60,7 +60,7 @@ function SortGlyph({ sorted }: { readonly sorted: false | 'asc' | 'desc' }) {
     return (
       <ArrowUp
         aria-hidden
-        className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-500"
+        className="h-3.5 w-3.5 shrink-0 text-foreground"
       />
     );
   }
@@ -68,7 +68,7 @@ function SortGlyph({ sorted }: { readonly sorted: false | 'asc' | 'desc' }) {
     return (
       <ArrowDown
         aria-hidden
-        className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-500"
+        className="h-3.5 w-3.5 shrink-0 text-foreground"
       />
     );
   }
@@ -202,7 +202,7 @@ export function SystemDataTable<TData extends RowData>({
   // 헤더는 회색(muted) 단일 표면. 다크 헤더·앰버 라인·지브라는 쓰지 않는다.
   /** 가로 정렬은 컬럼 `meta.align` · `resolveCellAlign`과 맞춤 */
   const thBase =
-    'h-9 overflow-hidden border-b border-border bg-muted/50 px-3 text-[13px] font-medium text-muted-foreground whitespace-nowrap';
+    'h-9 overflow-hidden border-b border-border bg-muted px-3 text-[13px] font-medium text-muted-foreground whitespace-nowrap';
   const thPosition = fillHeight ? 'sticky top-0 z-[1]' : 'relative';
   /** max-w-0: 셀 내 truncate/ellipsis가 컬럼 너비를 따르도록 (table-layout 고정과 함께 사용) */
   const leafColumnCount = Math.max(table.getVisibleLeafColumns().length, 1);
@@ -348,9 +348,9 @@ export function SystemDataTable<TData extends RowData>({
                               onTouchStart={header.getResizeHandler()}
                               className={cn(
                                 'absolute top-0 right-0 z-10 h-full w-1 cursor-col-resize touch-none select-none',
-                                'border-0 bg-transparent p-0 hover:bg-amber-600/40',
+                                'border-0 bg-transparent p-0 hover:bg-ring/40',
                                 header.column.getIsResizing() &&
-                                  'bg-amber-600/60',
+                                  'bg-ring/60',
                               )}
                             />
                           ) : null}
@@ -462,11 +462,12 @@ export function SystemDataTable<TData extends RowData>({
         >
           <span
             className={cn(
-              'bg-foreground text-background max-w-full rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
+              'inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-muted-foreground',
               !scrollHint.canRight && 'invisible',
             )}
           >
-            가로로 스크롤 →
+            가로로 스크롤
+            <span aria-hidden>→</span>
           </span>
         </div>
       ) : null}

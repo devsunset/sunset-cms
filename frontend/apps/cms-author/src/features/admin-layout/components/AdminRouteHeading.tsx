@@ -19,7 +19,7 @@ type AdminRouteHeadingProps = Readonly<{
 
 /** `/admin/content/contents/[id]` · `/admin/content/contents/studio/[id]` 편집(미리보기 등 하위 경로 제외) — 헤더 툴바 폭 */
 function isContentNumericEditPath(pathname: string): boolean {
-  return /^\/admin\/contents\/\d+$/.test(pathname) || /^\/admin\/contents\/studio\/\d+$/.test(pathname);
+  return /^\/admin\/content\/contents\/\d+$/.test(pathname) || /^\/admin\/content\/contents\/studio\/\d+$/.test(pathname);
 }
 
 export function AdminRouteHeading({ session, loading, error }: AdminRouteHeadingProps) {
@@ -55,42 +55,30 @@ export function AdminRouteHeading({ session, loading, error }: AdminRouteHeading
     return null;
   }
 
-  if (systemCompact) {
-    return (
-      <div className="mb-4 w-full max-w-full shrink-0 border-b border-slate-200 pb-3.5">
-        <PageTitle
-          title={meta.label}
-          description={meta.description}
-          actions={headerActionsSlot ?? undefined}
-          titleClassName="pr-2"
-        />
-      </div>
-    );
-  }
-
-  if (headerActionsSlot) {
-    return (
-      <div className="mb-5 w-full shrink-0">
-        <div
-          className={cn(
-            wideToolbar &&
-              'rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-[0_1px_2px_hsl(var(--sunset-shadow)/0.06)] sm:px-5',
-          )}
-        >
-          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-            <div className="min-w-0 flex-1">
-              <PageTitle title={meta.label} description={meta.description} />
-            </div>
-            <div className="flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-2">{headerActionsSlot}</div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+  // 전 메뉴 공통 페이지 헤더: 제목·설명 왼쪽, 액션 오른쪽, 아래 헤어라인.
+  // (시스템/일반/편집 화면이 서로 다른 헤더 모양을 쓰지 않게 하나로 통일한다.)
   return (
-    <div className="mb-5 max-w-5xl shrink-0">
-      <PageTitle title={meta.label} description={meta.description} />
+    <div
+      className={cn(
+        'mb-5 w-full shrink-0 border-b border-border pb-4',
+        systemCompact && 'mb-4 pb-3.5',
+        wideToolbar && 'pb-4',
+      )}
+    >
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1">
+          <PageTitle
+            title={meta.label}
+            description={meta.description}
+            titleClassName="pr-2"
+          />
+        </div>
+        {headerActionsSlot ? (
+          <div className="flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-2">
+            {headerActionsSlot}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

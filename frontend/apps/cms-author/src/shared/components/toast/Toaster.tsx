@@ -1,18 +1,39 @@
 'use client';
 
+import { CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
+
 import { useToast } from './ToastProvider';
 
-function stylesByVariant(variant: string) {
+/**
+ * 토스트: 우하단 카드. 성공/경고/오류는 아이콘과 왼쪽 액센트로 구분한다
+ * (예전에는 세 종류가 같은 모양이라 오류를 성공으로 오인할 수 있었다).
+ */
+function variantMeta(variant: string) {
   switch (variant) {
-    case 'success':
-      return 'border-border bg-muted text-foreground ring-1 ring-border';
-    case 'warning':
-      return 'border-border bg-muted text-foreground ring-1 ring-border';
     case 'destructive':
-      return 'border-border bg-muted text-foreground ring-1 ring-border';
+      return {
+        Icon: TriangleAlert,
+        accent: 'bg-destructive',
+        icon: 'text-destructive',
+      };
+    case 'warning':
+      return {
+        Icon: TriangleAlert,
+        accent: 'bg-amber-600',
+        icon: 'text-amber-700 dark:text-amber-500',
+      };
+    case 'success':
+      return {
+        Icon: CircleCheck,
+        accent: 'bg-emerald-600',
+        icon: 'text-emerald-700 dark:text-emerald-500',
+      };
     default:
-      // variant 누락/오용 시에도 "성공(연두)" 기본 스타일로 맞춘다.
-      return 'border-border bg-muted text-foreground ring-1 ring-border';
+      return {
+        Icon: Info,
+        accent: 'bg-muted-foreground',
+        icon: 'text-muted-foreground',
+      };
   }
 }
 
@@ -23,38 +44,53 @@ export function Toaster() {
     <div
       aria-live="polite"
       aria-relevant="additions removals"
-      className="fixed bottom-24 left-1/2 z-[140] flex w-[560px] max-w-[calc(100vw-1.25rem)] -translate-x-1/2 flex-col gap-3"
+      className="fixed right-4 bottom-4 z-[140] flex w-[min(22.5rem,calc(100vw-2rem))] flex-col gap-2"
     >
-      {toasts.map((t) => (
-        <output
-          key={t.id}
-          className={`rounded-md border px-4 py-3 shadow-sm ${stylesByVariant(
-            t.variant ?? 'success',
-          )}`}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="truncate text-[15px] font-semibold" title={t.title}>{t.title}</p>
-              {t.description && (
+      {toasts.map((t) => {
+        const meta = variantMeta(t.variant ?? 'success');
+        const Icon = meta.Icon;
+        return (
+          <output
+            key={t.id}
+            className="border-border bg-popover text-popover-foreground relative overflow-hidden rounded-md border py-3 pr-3 pl-4 shadow-lg"
+          >
+            <span
+              aria-hidden
+              className={`absolute inset-y-0 left-0 w-[3px] ${meta.accent}`}
+            />
+            <div className="flex items-start gap-2.5">
+              <Icon
+                className={`mt-px h-4 w-4 shrink-0 ${meta.icon}`}
+                aria-hidden
+              />
+              <div className="min-w-0 flex-1">
                 <p
-                  className="mt-1 line-clamp-3 text-[15px] leading-relaxed opacity-95"
-                  title={t.description}
+                  className="text-[13px] leading-snug font-semibold"
+                  title={t.title}
                 >
-                  {t.description}
+                  {t.title}
                 </p>
-              )}
+                {t.description ? (
+                  <p
+                    className="text-muted-foreground mt-0.5 line-clamp-3 text-[13px] leading-relaxed"
+                    title={t.description}
+                  >
+                    {t.description}
+                  </p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                onClick={() => dismiss(t.id)}
+                className="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex h-6 w-6 shrink-0 items-center justify-center rounded transition-colors"
+                aria-label="알림 닫기"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => dismiss(t.id)}
-              className="shrink-0 whitespace-nowrap rounded px-2 py-1 text-xs opacity-70 hover:opacity-100"
-              aria-label="알림 닫기"
-            >
-              닫기
-            </button>
-          </div>
-        </output>
-      ))}
+          </output>
+        );
+      })}
     </div>
   );
 }

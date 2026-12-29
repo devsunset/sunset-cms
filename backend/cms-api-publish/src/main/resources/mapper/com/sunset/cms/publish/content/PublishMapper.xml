@@ -230,6 +230,26 @@
         ORDER BY n.sort_order ASC, n.id ASC
     </select>
 
+    <resultMap id="siteTreeNodeRowResult" type="com.sunset.cms.publish.content.dto.row.SiteTreeNodeRow">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="parent_id" javaType="java.lang.Long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="path" javaType="java.lang.String"/>
+            <arg column="node_role" javaType="java.lang.String"/>
+            <arg column="binding_type" javaType="java.lang.String"/>
+            <arg column="binding_ref" javaType="java.lang.String"/>
+            <arg column="sort_order" javaType="java.lang.Integer"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectSiteTree" resultMap="siteTreeNodeRowResult">
+        SELECT id, parent_id, name, path, node_role, binding_type, binding_ref, sort_order
+        FROM cms_site_node
+        WHERE status = 'ACTIVE'
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
     <select id="countPublishedByContentId" resultType="long">
         SELECT COUNT(*)
         FROM cms_content

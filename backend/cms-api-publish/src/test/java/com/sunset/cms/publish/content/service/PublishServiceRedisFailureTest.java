@@ -11,7 +11,9 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.common.dto.row.ContentRow;
+import com.sunset.cms.publish.content.dto.row.SiteTreeNodeRow;
 import com.sunset.cms.publish.content.mapper.PublishMapper;
+import java.util.List;
 import java.time.Duration;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,6 +55,20 @@ class PublishServiceRedisFailureTest {
 
         assertThat(service.findPublishedBySlug("hello")).isEqualTo(ContentResponse.from(dbRow));
         verify(valueOps, never()).set(anyString(), anyString(), any(Duration.class));
+    }
+
+    @Test
+    void siteTreeMapsRowsToResponses() {
+        when(valueOps.get(anyString())).thenReturn(null);
+        when(publishMapper.selectSiteTree()).thenReturn(List.of(
+                new SiteTreeNodeRow(1L, null, "홈", "", "FOLDER", "APP_SCREEN", "HOME_MAIN", 0),
+                new SiteTreeNodeRow(2L, 1L, "서비스", "service", "FOLDER", "APP_SCREEN", "SECTION_HUB", 1)));
+
+        var tree = service.findSiteTree();
+
+        assertThat(tree).hasSize(2);
+        assertThat(tree.get(1).parentId()).isEqualTo(1L);
+        assertThat(tree.get(1).bindingRef()).isEqualTo("SECTION_HUB");
     }
 
     @Test

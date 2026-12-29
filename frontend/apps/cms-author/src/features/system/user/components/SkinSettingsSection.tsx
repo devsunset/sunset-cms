@@ -14,10 +14,11 @@ import {
 import { cn } from '@sunset/ui';
 
 /** 스킨 미리보기 색(레일/작업 영역/표면). 실제 토큰과 같은 값으로 맞춘다. */
+// 실제 토큰(--admin-rail/--admin-workspace/--admin-surface)과 같은 값.
 const SKIN_PREVIEW: Record<AdminSkin, { rail: string; workspace: string; surface: string }> = {
-  light: { rail: '#18181B', workspace: '#F4F4F5', surface: '#FFFFFF' },
-  dark: { rail: '#09090B', workspace: '#101012', surface: '#1C1C1F' },
-  sunset: { rail: '#241A12', workspace: '#F5EFE3', surface: '#FDFBF6' },
+  light: { rail: '#141A21', workspace: '#F6F8FA', surface: '#FFFFFF' },
+  dark: { rail: '#010409', workspace: '#0D1117', surface: '#161B22' },
+  sunset: { rail: '#201812', workspace: '#F5EFE3', surface: '#FDFBF6' },
 };
 
 /**
@@ -76,7 +77,7 @@ export function SkinSettingsSection() {
       <p className="mt-1 text-[13px] text-muted-foreground">
         선택하면 전체 화면에 바로 반영되고 내 계정에 저장됩니다.
       </p>
-      <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="관리자 스킨">
+      <div className="mt-3 grid grid-cols-1 gap-2 min-[480px]:grid-cols-3" role="radiogroup" aria-label="관리자 스킨">
         {SKIN_OPTIONS.map((option) => {
           const preview = SKIN_PREVIEW[option.value];
           const selected = skin === option.value;
@@ -111,7 +112,7 @@ export function SkinSettingsSection() {
                   aria-hidden
                   className={cn(
                     'h-1.5 w-1.5 rounded-full',
-                    selected ? 'bg-muted0' : 'bg-muted-foreground/40',
+                    selected ? 'bg-[hsl(var(--admin-indicator))]' : 'bg-muted-foreground/40',
                   )}
                 />
                 {option.label}

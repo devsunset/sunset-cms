@@ -94,7 +94,7 @@ export function AssetCard({
     <div className="group relative w-full">
       <button
         type="button"
-        className={`relative w-full cursor-pointer rounded-xl border border-slate-200/80 bg-white p-3 text-left shadow-sm outline-none transition hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring ${
+        className={`relative w-full cursor-pointer rounded-lg border border-border bg-card p-3 text-left outline-none transition-colors hover:border-input focus-visible:ring-2 focus-visible:ring-ring ${
           selected ? 'ring-2 ring-foreground/30' : ''
         }`}
         data-asset-id={asset.id}

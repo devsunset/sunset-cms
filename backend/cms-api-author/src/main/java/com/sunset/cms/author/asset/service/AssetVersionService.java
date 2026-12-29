@@ -15,6 +15,7 @@ import com.sunset.cms.author.asset.service.storage.AuthorStorageUrlIssuer;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.infra.security.UserPrincipal;
+import com.sunset.cms.infra.storage.ObjectStorage;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -37,6 +38,7 @@ public class AssetVersionService {
     private final ApplicationEventPublisher eventPublisher;
     private final AssetThumbnailService assetThumbnailService;
     private final AssetAccessService assetAccessService;
+    private final ObjectStorage objectStorage;
 
     /** 자산의 버전 이력 요약 목록. */
     @Transactional(readOnly = true)
@@ -118,6 +120,21 @@ public class AssetVersionService {
         return new AssetVersionUploadUrlResponse(url, key, next, comment, filename);
     }
 
+    /**
+     * 버전 완료 대상 fileKey가 이 자산의 루트({@link #createVersionUploadUrl} 발급 규칙)
+     * 하위이고 실제로 업로드된 객체인지 확인한다. 임의 fileKey를 허용하면 다른 자산·
+     * 그룹의 객체를 이 자산의 새 버전으로 바꿔치기할 수 있다.
+     */
+    private void validateUploadedVersionObject(AssetResponse existing, String safeKey) {
+        String root = AssetSupport.assetRootKey(existing.fileKey());
+        if (root == null || root.isBlank() || !safeKey.startsWith(root + "/")) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED, "버전 파일 경로가 자산 경로와 일치하지 않습니다.");
+        }
+        if (!objectStorage.objectExists(safeKey)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "업로드된 파일을 찾을 수 없습니다. 업로드를 먼저 완료하세요.");
+        }
+    }
+
     private static String requireStableOriginalName(AssetResponse existing) {
         String name = existing.originalName();
         if (name == null || name.isBlank()) {
@@ -160,6 +177,14 @@ public class AssetVersionService {
         if (normalizedVersionMime == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "mimeType이 필요합니다.");
         }
+        // 생성 경로와 동일하게 업로드 정책(MIME 허용 목록·크기 상한)을 강제한다.
+        if (!AssetUploadPolicy.isAllowedMime(normalizedVersionMime)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "지원하지 않는 mimeType 입니다.");
+        }
+        if (!AssetUploadPolicy.isFileSizeAllowed(normalizedVersionMime, request.fileSize())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "파일 용량 제한을 초과했거나 fileSize가 올바르지 않습니다.");
+        }
+        validateUploadedVersionObject(existing, safeKey);
         boolean wantUploadWebpDerivative =
                 Boolean.TRUE.equals(request.saveWebpDerivative())
                         && AssetUploadPolicy.requiresAsyncRendition(normalizedVersionMime);

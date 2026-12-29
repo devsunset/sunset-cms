@@ -1,8 +1,11 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 
+import { parseBindingParams } from '../../../lib/binding-params';
 import { withPublicPathSuffix } from '../../../lib/public-path-suffix';
 import { buildPublishedContentListHref } from '../../../lib/published-content-href';
 import type { ScreenProps } from '../../../types';
+import { StatBand } from '../../shared/components/CodedSections';
 import { useHomeScreenModel } from '../hooks/use-home-screen-model';
 import type { HomeContentItem } from '../types/home.types';
 
@@ -149,7 +152,21 @@ function ArticleRow({
   );
 }
 
-export function HomeScreen(_props: ScreenProps) {
+const HOME_SECTION_KEYS = [
+  'hero',
+  'quickMenu',
+  'stats',
+  'latest',
+  'features',
+  'cta',
+] as const;
+
+/**
+ * 홈 코딩 구성. 섹션 순서·표시는 루트 노드 binding_params.sections로,
+ * 지표는 binding_params.stats로 운영자가 바꾼다(없으면 기본 구성).
+ */
+export function HomeScreen(props: ScreenProps) {
+  const params = parseBindingParams(props.bindingParams);
   // 히어로 제목은 제품명으로 고정한다(기존 DB 바인딩 제목이 남아 있어도 동일하게 표시).
   const title = 'SUNSET CMS';
   const { contents, menus, hasContents, error } = useHomeScreenModel();
@@ -187,16 +204,36 @@ export function HomeScreen(_props: ScreenProps) {
     if (!menu) return '/contents';
     return menu.path.startsWith('/') ? menu.path : `/${menu.path}`;
   };
+  const homeFeatures =
+    params.features.length > 0
+      ? params.features.map((feature) => ({
+          title: feature.title,
+          description: feature.description,
+          slug: '',
+          fallbackMenu: '',
+          linkLabel: feature.label || '자세히 보기',
+          href: feature.href ?? '',
+        }))
+      : FEATURES.map((feature) => ({ ...feature, href: '' }));
   const hrefForSlug = (slug: string, fallbackMenu: string): string => {
     const item = contents.find((content) => content.slug === slug);
     if (item) return buildPublishedContentListHref(item);
     return withPublicPathSuffix(menuPathByName(fallbackMenu));
   };
+  const featureHref = (feature: (typeof homeFeatures)[number]): string => {
+    if (feature.href) {
+      return feature.href.startsWith('/')
+        ? withPublicPathSuffix(feature.href)
+        : feature.href;
+    }
+    if (feature.slug) return hrefForSlug(feature.slug, feature.fallbackMenu);
+    return withPublicPathSuffix('/search');
+  };
 
-  return (
-    <div className="space-y-16 sm:space-y-24">
-      {/* 히어로: 큰 타이포만으로 위계를 만드는 머리말 + 최신 소식 */}
-      <section className="pt-4 sm:pt-10">
+  const sections = new Map<string, ReactNode>([
+    [
+      'hero',
+      <section key="hero" className="pt-4 sm:pt-10">
         <div className="grid gap-12 lg:grid-cols-[1.25fr_0.75fr] lg:gap-16">
           <div className="min-w-0">
             <p className={KICKER}>Content Operations Platform</p>
@@ -282,10 +319,11 @@ export function HomeScreen(_props: ScreenProps) {
             </Link>
           </aside>
         </div>
-      </section>
-
-      {/* 퀵 메뉴: 아이콘 타일 없이 텍스트 인덱스로 */}
-      <section aria-label="빠른 메뉴">
+      </section>,
+    ],
+    [
+      'quickMenu',
+      <section key="quickMenu" aria-label="빠른 메뉴">
         <ul className="border-border border-t">
           {quickMenus.map((menu) => (
             <li key={menu.id} className="border-border border-b">
@@ -306,10 +344,11 @@ export function HomeScreen(_props: ScreenProps) {
             </li>
           ))}
         </ul>
-      </section>
-
-      {/* 최신 콘텐츠: 공통 기사 행 */}
-      <section>
+      </section>,
+    ],
+    [
+      'latest',
+      <section key="latest">
         <SectionHeader
           title="최신 콘텐츠"
           description="최근에 발행된 안내와 공지를 한눈에 확인하세요."
@@ -338,10 +377,11 @@ export function HomeScreen(_props: ScreenProps) {
             </p>
           )
         )}
-      </section>
-
-      {/* 핵심 기능: 번호 없이 헤어라인 칼럼 */}
-      <section>
+      </section>,
+    ],
+    [
+      'features',
+      <section key="features">
         <SectionHeader
           title="이렇게 운영합니다"
           description="작성에서 노출까지, 단계마다 필요한 도구가 준비되어 있습니다."
@@ -349,7 +389,7 @@ export function HomeScreen(_props: ScreenProps) {
           linkLabel="가이드 보기"
         />
         <div className="grid gap-x-8 gap-y-10 pt-8 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((feature) => (
+          {homeFeatures.map((feature) => (
             <article
               key={feature.title}
               className="border-border flex min-w-0 flex-col border-t pt-5"
@@ -361,11 +401,7 @@ export function HomeScreen(_props: ScreenProps) {
                 {feature.description}
               </p>
               <Link
-                href={
-                  feature.slug
-                    ? hrefForSlug(feature.slug, feature.fallbackMenu)
-                    : withPublicPathSuffix('/search')
-                }
+                href={featureHref(feature)}
                 className="text-primary mt-auto inline-flex min-h-11 items-center pt-4 text-sm font-medium underline-offset-4 hover:underline"
               >
                 {feature.linkLabel}
@@ -373,10 +409,14 @@ export function HomeScreen(_props: ScreenProps) {
             </article>
           ))}
         </div>
-      </section>
-
-      {/* 하단 CTA: 잉크 단색 밴드, 글로우 없음 */}
-      <section className="bg-[hsl(var(--sunset-ink))] px-6 py-12 text-white sm:px-12 sm:py-16">
+      </section>,
+    ],
+    [
+      'cta',
+      <section
+        key="cta"
+        className="bg-[hsl(var(--sunset-ink))] px-6 py-12 text-white sm:px-12 sm:py-16"
+      >
         <div className="grid items-center gap-8 lg:grid-cols-[1.3fr_0.7fr]">
           <div className="min-w-0">
             <p className="text-xs font-semibold tracking-[0.14em] text-[hsl(var(--sunset-amber))] uppercase">
@@ -405,7 +445,27 @@ export function HomeScreen(_props: ScreenProps) {
             </Link>
           </div>
         </div>
-      </section>
+      </section>,
+    ],
+    [
+      'stats',
+      params.stats.length > 0 ? <StatBand stats={params.stats} /> : null,
+    ],
+  ]);
+  const requested = params.sections?.filter((key) =>
+    (HOME_SECTION_KEYS as readonly string[]).includes(key),
+  );
+  const order =
+    requested && requested.length > 0
+      ? [...new Set(requested)]
+      : [...HOME_SECTION_KEYS];
+  return (
+    <div className="space-y-16 sm:space-y-24">
+      {order.map((key) => (
+        <div key={key} className="contents">
+          {sections.get(key)}
+        </div>
+      ))}
     </div>
   );
 }

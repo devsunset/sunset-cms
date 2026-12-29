@@ -17,13 +17,14 @@ export function AdminHeaderUserMenu({ userLabel }: AdminHeaderUserMenuProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const logout = useAuthorLogout();
   const label = userLabel?.trim() ? userLabel.trim() : '관리자';
-  // 아바타 이니셜: 한 글자만 보이지 않게 이름 앞 두 글자(공백 이름은 각 단어 첫 글자).
+  // 아바타 이니셜: 영문 이름은 앞 두 글자, 한글 이름은 첫 글자 하나.
+  // (공백으로 나눈 각 단어 첫 글자를 섞으면 "QA 최고관리자"가 "Q최"처럼 어색해진다.)
   const initials = (() => {
-    const parts = label.split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) {
-      return `${parts[0].slice(0, 1)}${parts[1].slice(0, 1)}`.toUpperCase();
+    const latin = /^[A-Za-z]{2,}/.exec(label);
+    if (latin) {
+      return latin[0].slice(0, 2).toUpperCase();
     }
-    return label.slice(0, 2).toUpperCase();
+    return label.slice(0, 1).toUpperCase();
   })();
 
   const handleLogout = async () => {
@@ -80,14 +81,20 @@ export function AdminHeaderUserMenu({ userLabel }: AdminHeaderUserMenuProps) {
       </button>
       {open ? (
         <div
-          className="absolute right-0 top-[calc(100%+0.25rem)] z-50 min-w-[11rem] rounded-md border border-border bg-popover p-1 shadow-md"
+          className="absolute right-0 top-[calc(100%+0.375rem)] z-50 w-56 rounded-md border border-border bg-popover p-1 shadow-md"
           role="menu"
           aria-labelledby="admin-header-user-trigger"
         >
+          <div className="border-b border-border px-2.5 pb-2 pt-2">
+            <p className="truncate text-[13px] font-semibold text-foreground" title={label}>
+              {label}
+            </p>
+            <p className="mt-0.5 text-xs text-muted-foreground">관리자 콘솔</p>
+          </div>
           <Link
             href="/admin/system/users/me"
             role="menuitem"
-            className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+            className="mt-1 flex items-center gap-2 rounded px-2.5 py-1.5 text-[13px] text-foreground transition-colors hover:bg-accent"
             onClick={() => setOpen(false)}
           >
             <svg
@@ -106,7 +113,7 @@ export function AdminHeaderUserMenu({ userLabel }: AdminHeaderUserMenuProps) {
           <button
             type="button"
             role="menuitem"
-            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[13px] text-foreground hover:bg-accent"
+            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[13px] text-foreground transition-colors hover:bg-accent"
             onClick={handleLogout}
           >
             <svg

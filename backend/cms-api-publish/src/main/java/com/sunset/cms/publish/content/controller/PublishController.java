@@ -7,6 +7,7 @@ import com.sunset.cms.common.util.ContentSlug;
 import com.sunset.cms.publish.content.service.PublishService;
 import com.sunset.cms.publish.content.dto.response.ModuleMenuItemResponse;
 import com.sunset.cms.publish.content.dto.response.ResolvedPathResponse;
+import com.sunset.cms.publish.content.dto.response.SiteTreeNodeResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
@@ -70,6 +71,13 @@ public class PublishController {
     @GetMapping("/modules/top-level")
     public ResponseEntity<ApiResponse<List<ModuleMenuItemResponse>>> getTopLevelModuleMenus() {
         return ResponseEntity.ok(ApiResponse.ok(publishService.findTopLevelModuleMenus()));
+    }
+
+    @Operation(summary = "공개 메뉴 트리 조회", description = "ACTIVE 사이트 노드 전체를 평면 목록으로 반환한다. 메가메뉴·LNB·사이트맵 구성용이며 인증 없이 호출 가능하다.")
+    @PreAuthorize("isAnonymous() or hasAnyRole('SUPER_ADMIN','EDITOR','REVIEWER','AUTHOR','VIEWER')")
+    @GetMapping("/modules/tree")
+    public ResponseEntity<ApiResponse<List<SiteTreeNodeResponse>>> getSiteTree() {
+        return ResponseEntity.ok(ApiResponse.ok(publishService.findSiteTree()));
     }
 
     @Operation(summary = "경로 해석", description = "사이트 노드 경로를 해석해 CMS 콘텐츠 또는 APP_SCREEN 바인딩을 반환한다.")

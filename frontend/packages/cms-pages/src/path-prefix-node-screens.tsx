@@ -2,12 +2,39 @@ import type { ReactElement } from 'react';
 
 import { DefaultNodeContentsScreen } from './features/default/components/DefaultNodeContentsScreen';
 import type { DefaultNodeContentsProps } from './features/default/types/default.types';
+import { SectionHubScreen } from './features/landing/components/SectionHubScreen';
+import type { ListStyle } from './lib/binding-params';
 import type { PathPrefixAppScreenKey } from './path-prefix-screen-keys';
 
-/** menu1~5와 DEFAULT는 같은 목록 화면을 쓴다(메뉴 차이는 경로 데이터가 만든다). */
+function listStyleForKey(key: PathPrefixAppScreenKey): ListStyle | undefined {
+  switch (key) {
+    case 'BOARD':
+      return 'board';
+    case 'CARD_LIST':
+      return 'card';
+    case 'GALLERY_LIST':
+      return 'gallery';
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * 경로 prefix 템플릿 렌더링. menu1~5와 DEFAULT는 기사 행 목록,
+ * BOARD/CARD_LIST/GALLERY_LIST는 목록 형태만 다르고,
+ * SECTION_HUB는 코딩 히어로 아래 목록을 붙인다.
+ */
 export function renderPathPrefixNodeScreen(
-  _key: PathPrefixAppScreenKey,
+  key: PathPrefixAppScreenKey,
   props: DefaultNodeContentsProps,
 ): ReactElement {
-  return <DefaultNodeContentsScreen {...props} />;
+  if (key === 'SECTION_HUB') {
+    return <SectionHubScreen {...props} />;
+  }
+  return (
+    <DefaultNodeContentsScreen
+      {...props}
+      listStyle={props.listStyle ?? listStyleForKey(key)}
+    />
+  );
 }

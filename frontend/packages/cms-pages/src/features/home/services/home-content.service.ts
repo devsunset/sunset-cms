@@ -69,7 +69,7 @@ export async function getLatestContents(
   try {
     const res = await fetch(
       `${getPublishApiOrigin()}/api/content/contents?page=0&size=${size}`,
-      { cache: 'no-store' },
+      { next: { revalidate: 60 } },
     );
     const json = (await res.json()) as {
       success?: boolean;
@@ -114,7 +114,7 @@ export async function getHomeMenus(): Promise<HomeMenuItem[]> {
   try {
     const res = await fetch(
       `${getPublishApiOrigin()}/api/content/contents/modules/top-level`,
-      { cache: 'no-store' },
+      { next: { revalidate: 60 } },
     );
     if (!res.ok) return [];
     const json = (await res.json()) as {

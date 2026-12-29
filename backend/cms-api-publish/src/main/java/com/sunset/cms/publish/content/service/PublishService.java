@@ -12,6 +12,8 @@ import com.sunset.cms.common.util.ContentSlug;
 import com.sunset.cms.publish.content.mapper.PublishMapper;
 import com.sunset.cms.publish.content.dto.response.ModuleMenuItemResponse;
 import com.sunset.cms.publish.content.dto.response.ResolvedPathResponse;
+import com.sunset.cms.publish.content.dto.response.SiteTreeNodeResponse;
+import com.sunset.cms.publish.content.dto.row.SiteTreeNodeRow;
 import com.sunset.cms.publish.content.dto.row.ModuleMenuRow;
 import com.sunset.cms.publish.content.dto.row.SiteNodeRow;
 import java.time.Duration;
@@ -51,6 +53,7 @@ public class PublishService {
     private static final String KEY_CONTENT_PATH = PUB_CACHE_PREFIX + "content:path:";
     private static final String KEY_LIST_PATH_PREFIX = PUB_CACHE_PREFIX + "list:pathPrefix:";
     private static final String KEY_MODULES_TOP = PUB_CACHE_PREFIX + "modules:top:DEFAULT";
+    private static final String KEY_SITE_TREE = PUB_CACHE_PREFIX + "site:tree:DEFAULT";
     private static final long LIST_CACHE_TTL_SECONDS = 300L;
     private static final long MODULE_CACHE_TTL_SECONDS = 180L;
 
@@ -147,6 +150,37 @@ public class PublishService {
                         ));
                     }
                     return menus;
+                });
+    }
+
+    /**
+     * 공개 메뉴 트리: ACTIVE 사이트 노드 전체를 평면 목록으로 반환한다.
+     * 메가메뉴(2~3단계)·LNB·사이트맵·브레드크럼은 프론트가 parentId로 조립한다.
+     */
+    @Transactional(readOnly = true)
+    public List<SiteTreeNodeResponse> findSiteTree() {
+        return readThrough(
+                KEY_SITE_TREE,
+                new TypeReference<>() {},
+                () -> {
+                    List<SiteTreeNodeRow> rows = publishMapper.selectSiteTree();
+                    if (rows == null || rows.isEmpty()) {
+                        return List.of();
+                    }
+                    List<SiteTreeNodeResponse> nodes = new ArrayList<>(rows.size());
+                    for (SiteTreeNodeRow row : rows) {
+                        nodes.add(new SiteTreeNodeResponse(
+                                row.id(),
+                                row.parentId(),
+                                row.name(),
+                                row.path(),
+                                row.nodeRole(),
+                                row.bindingType(),
+                                row.bindingRef(),
+                                row.sortOrder()
+                        ));
+                    }
+                    return nodes;
                 });
     }
 
@@ -290,7 +324,7 @@ public class PublishService {
         if (key.startsWith(KEY_LIST_PATH_PREFIX)) {
             return LIST_CACHE_TTL_SECONDS;
         }
-        if (KEY_MODULES_TOP.equals(key)) {
+        if (KEY_MODULES_TOP.equals(key) || KEY_SITE_TREE.equals(key)) {
             return MODULE_CACHE_TTL_SECONDS;
         }
         return Math.max(60L, contentCacheTtlMinutes * 60L);

@@ -25,7 +25,7 @@ export function sanitizeTiptapHtml(bodyHtml = ''): string {
 export async function getPublishedContents(
   page = 0,
   size = 50,
-): Promise<{ contents: ContentListItem[]; error?: string }> {
+): Promise<{ contents: ContentListItem[]; total: number; error?: string }> {
   try {
     const res = await fetch(
       `${getPublishApiOrigin()}/api/content/contents?page=${page}&size=${size}`,
@@ -36,6 +36,7 @@ export async function getPublishedContents(
     if (!res.ok) {
       return {
         contents: [],
+        total: 0,
         error: json.message ?? `연결 실패 (${res.status})`,
       };
     }
@@ -44,6 +45,9 @@ export async function getPublishedContents(
     const items = data?.items ?? (Array.isArray(data) ? data : []);
     return {
       contents: json.success ? (items as ContentListItem[]) : [],
+      total: json.success
+        ? (data?.total ?? (items as ContentListItem[]).length)
+        : 0,
       error: json.success
         ? undefined
         : (json.message ?? '목록을 불러올 수 없습니다.'),
@@ -51,6 +55,7 @@ export async function getPublishedContents(
   } catch (e) {
     return {
       contents: [],
+      total: 0,
       error: e instanceof Error ? e.message : '서버에 연결할 수 없습니다.',
     };
   }
@@ -58,7 +63,7 @@ export async function getPublishedContents(
 
 export async function getLatestContents(
   size = 6,
-): Promise<{ contents: ContentListItem[]; error?: string }> {
+): Promise<{ contents: ContentListItem[]; total: number; error?: string }> {
   return getPublishedContents(0, size);
 }
 
@@ -132,12 +137,16 @@ export async function resolvePublishedPath(
     if (!res.ok) {
       return {
         resolved: null,
-        error: (json as { message?: string }).message ?? `연결 실패 (${res.status})`,
+        error:
+          (json as { message?: string }).message ?? `연결 실패 (${res.status})`,
       };
     }
     return {
       resolved: json.success ? (json.data as ResolvedPathResult) : null,
-      error: json.success ? undefined : ((json as { message?: string }).message ?? '경로를 해석할 수 없습니다.'),
+      error: json.success
+        ? undefined
+        : ((json as { message?: string }).message ??
+          '경로를 해석할 수 없습니다.'),
     };
   } catch (e) {
     return {
@@ -157,7 +166,8 @@ function dedupeModuleMenus(menus: readonly ModuleMenuItem[]): ModuleMenuItem[] {
   const result: ModuleMenuItem[] = [];
   for (const menu of menus) {
     const normalizedPath = menu.path.trim().replace(/^\/+|\/+$/g, '');
-    const key = normalizedPath.length > 0 ? `path:${normalizedPath}` : `id:${menu.id}`;
+    const key =
+      normalizedPath.length > 0 ? `path:${normalizedPath}` : `id:${menu.id}`;
     if (seen.has(key)) {
       continue;
     }
@@ -167,9 +177,15 @@ function dedupeModuleMenus(menus: readonly ModuleMenuItem[]): ModuleMenuItem[] {
   return result;
 }
 
-export async function getTopLevelModuleMenus(): Promise<{ menus: ModuleMenuItem[]; error?: string }> {
+export async function getTopLevelModuleMenus(): Promise<{
+  menus: ModuleMenuItem[];
+  error?: string;
+}> {
   try {
-    const res = await fetch(`${getPublishApiOrigin()}/api/content/contents/modules/top-level`, FETCH_CACHE_MODULES);
+    const res = await fetch(
+      `${getPublishApiOrigin()}/api/content/contents/modules/top-level`,
+      FETCH_CACHE_MODULES,
+    );
     const json = await fetchJson<{
       success: boolean;
       data: ModuleMenuItem[];
@@ -183,7 +199,9 @@ export async function getTopLevelModuleMenus(): Promise<{ menus: ModuleMenuItem[
     }
     return {
       menus: json.success ? dedupeModuleMenus(json.data ?? []) : [],
-      error: json.success ? undefined : (json.message ?? '상단 메뉴를 불러올 수 없습니다.'),
+      error: json.success
+        ? undefined
+        : (json.message ?? '상단 메뉴를 불러올 수 없습니다.'),
     };
   } catch (e) {
     return {
@@ -193,7 +211,10 @@ export async function getTopLevelModuleMenus(): Promise<{ menus: ModuleMenuItem[
   }
 }
 
-export async function getRootNodeLabel(): Promise<{ label: string; error?: string }> {
+export async function getRootNodeLabel(): Promise<{
+  label: string;
+  error?: string;
+}> {
   const { resolved, error } = await resolvePublishedPath('/');
   if (resolved == null) {
     return {
@@ -233,7 +254,9 @@ export async function getPublishedContentsByPathPrefix(
     return {
       contents: json.success ? items : [],
       total: json.success ? total : 0,
-      error: json.success ? undefined : (json.message ?? '하위 콘텐츠를 불러올 수 없습니다.'),
+      error: json.success
+        ? undefined
+        : (json.message ?? '하위 콘텐츠를 불러올 수 없습니다.'),
     };
   } catch (e) {
     return {

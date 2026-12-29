@@ -16,7 +16,7 @@ export default function AdminLoading() {
         <Skeleton className="h-6 w-44" />
         <Skeleton className="h-3.5 w-72 max-w-full" />
       </div>
-      <div className="rounded-lg border border-slate-200/90 bg-white p-4 shadow-sm">
+      <div className="rounded-lg border border-border bg-card p-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="space-y-1.5">
@@ -26,9 +26,9 @@ export default function AdminLoading() {
           ))}
         </div>
       </div>
-      <div className="overflow-hidden rounded-lg border border-slate-200/90 bg-white shadow">
-        <div className="border-b-2 border-b-amber-500/70 bg-slate-800 px-4 py-3">
-          <Skeleton className="h-3 w-40 bg-white/25" />
+      <div className="overflow-hidden rounded-lg border border-border bg-card">
+        <div className="border-b border-border bg-muted px-4 py-3">
+          <Skeleton className="h-3 w-40" />
         </div>
         <TableSkeleton rows={7} columns={5} />
       </div>

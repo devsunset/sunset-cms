@@ -132,6 +132,7 @@ public class ContentDeployCacheSearchService {
         deleteByPattern(template, PUB_CACHE_PREFIX + "content:path:*");
         deleteByPattern(template, PUB_CACHE_PREFIX + "list:pathPrefix:*");
         deleteByPattern(template, PUB_CACHE_PREFIX + "modules:top:*");
+        deleteByPattern(template, PUB_CACHE_PREFIX + "site:tree:*");
     }
 
     private String resolveSlugForEvent(ContentDeployRow row) {

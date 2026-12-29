@@ -5,9 +5,9 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cn, Label } from '@sunset/ui';
 
 const markerCellSm =
-  'inline-flex w-3 shrink-0 justify-center self-start pt-0.5 text-sm font-semibold leading-none text-orange-500';
+  'inline-flex w-3 shrink-0 justify-center self-start pt-0.5 text-sm font-semibold leading-none text-destructive';
 const markerCellXs =
-  'inline-flex w-3 shrink-0 justify-center self-start pt-0.5 text-xs font-semibold leading-none text-orange-500';
+  'inline-flex w-3 shrink-0 justify-center self-start pt-0.5 text-xs font-semibold leading-none text-destructive';
 
 /** 필수일 때 주황 `*`, 아닐 때도 동일 너비로 입력 열 정렬 유지 */
 export function RequiredMarker({
@@ -55,7 +55,7 @@ export function FormFieldLabel({
   className?: string;
 }>) {
   return (
-    <span className={cn('flex items-start gap-1.5 text-xs font-medium text-slate-600', className)}>
+    <span className={cn('flex items-start gap-1.5 text-xs font-medium text-muted-foreground', className)}>
       <RequiredMarker required={required} size="xs" />
       <span className="min-w-0 flex-1">{children}</span>
     </span>

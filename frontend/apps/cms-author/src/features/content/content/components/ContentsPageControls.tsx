@@ -65,11 +65,11 @@ export function SelectedNodeSummary({
       : `${selectedNode.name} ${selectedNodePath}`.trim();
   return (
     <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2">
-      <span className="inline-flex shrink-0 items-center rounded-full bg-white/15 px-2 py-0.5 text-xs font-medium text-white ring-1 ring-white/25">
+      <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground ring-1 ring-border">
         선택 노드
       </span>
       <span
-        className="inline-flex min-w-0 max-w-full items-center rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-medium text-white/90 ring-1 ring-white/20"
+        className="inline-flex min-w-0 max-w-full items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground ring-1 ring-border"
         title={pathText}
       >
         <span className="truncate">{pathText}</span>

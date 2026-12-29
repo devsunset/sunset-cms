@@ -8,6 +8,8 @@ import {
 import { BannerSlot } from '@/features/site/components/BannerSlot';
 import { PopupModal } from '@/features/site/components/PopupModal';
 import { SiteFooter, SiteHeader } from '@/features/site/components/SiteChrome';
+import { buildSiteMenuTree } from '@/features/site/lib/site-tree';
+import { getSiteTree } from '@/features/site/services/site-server';
 import { BANNER_PLACEMENTS } from '@/features/site/types/site';
 
 import '../styles/globals.css';
@@ -52,11 +54,16 @@ function firstSegment(path: string): string {
 }
 
 export default async function RootLayout({ children }: RootLayoutProps) {
-  const [{ menus }, { label: rootLabel }, headerList] = await Promise.all([
-    getTopLevelModuleMenus(),
-    getRootNodeLabel(),
-    headers(),
-  ]);
+  const [{ menus }, { label: rootLabel }, headerList, siteTree] =
+    await Promise.all([
+      getTopLevelModuleMenus(),
+      getRootNodeLabel(),
+      headers(),
+      getSiteTree(),
+    ]);
+  // 메뉴 트리가 있으면 폴더 섹션까지 포함해 GNB를 구성한다(대형 사이트 구조).
+  // 트리 API가 없는 구버전 백엔드에서는 1단계 모듈 메뉴로 폴백한다.
+  const menuTree = buildSiteMenuTree(siteTree);
   // 루트(홈) 라벨이 메뉴명과 겹치면 같은 이름이 나란히 두 번 보이지 않게
   // 홈 진입점은 '홈'으로 표시하고, 그래도 겹치면 로고 링크가 대신한다.
   const menuNames = new Set(menus.map((menu) => menu.name.trim()));
@@ -72,23 +79,27 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   // 현재 메뉴 표시는 SiteChrome(클라이언트)이 usePathname으로 판정한다.
   // 서버에서 판정하면 소프트 내비게이션 때 레이아웃이 다시 렌더되지 않아
   // 처음 연 페이지의 메뉴가 계속 선택된 것으로 남는다.
+  const topMenus =
+    menuTree.length > 0
+      ? menuTree.map((node) => ({
+          id: node.id,
+          name: node.name,
+          href: node.href,
+          segment: firstSegment(node.path),
+        }))
+      : menus.map((menu) => ({
+          id: String(menu.id),
+          name: menu.name,
+          href: toMenuHref(menu.path),
+          segment: firstSegment(menu.path),
+        }));
   const gnbItems = [
     ...(showRootLink
       ? [{ id: 'root', name: rootDisplayLabel, href: '/', segment: '' }]
       : []),
-    ...menus.map((menu) => ({
-      id: String(menu.id),
-      name: menu.name,
-      href: toMenuHref(menu.path),
-      segment: firstSegment(menu.path),
-    })),
+    ...topMenus,
   ];
-  const footerMenus = menus.map((menu) => ({
-    id: String(menu.id),
-    name: menu.name,
-    href: toMenuHref(menu.path),
-    segment: firstSegment(menu.path),
-  }));
+  const footerMenus = topMenus;
 
   // 푸터 '이용 안내'는 실제 메뉴 데이터에서 시작 지점만 골라 링크한다.
   const guideLabelOf = (name: string): string => {
@@ -106,6 +117,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
 
   const contentsHref = withPublicPathSuffix('/contents');
   const searchHref = withPublicPathSuffix('/search');
+  const sitemapHref = withPublicPathSuffix('/sitemap');
 
   return (
     <html lang="ko" suppressHydrationWarning className="h-full">
@@ -129,11 +141,14 @@ export default async function RootLayout({ children }: RootLayoutProps) {
           >
             본문으로 바로가기
           </a>
+          <BannerSlot placement={BANNER_PLACEMENTS.topBar} variant="bar" />
           <SiteHeader
             gnbItems={gnbItems}
             todayLabel={todayLabel}
             contentsHref={contentsHref}
             searchHref={searchHref}
+            menuTree={menuTree}
+            sitemapHref={sitemapHref}
           />
           <div
             className="subtle-scrollbar bg-background min-h-0 flex-1 overflow-y-auto"
@@ -144,6 +159,9 @@ export default async function RootLayout({ children }: RootLayoutProps) {
                 <div className={`${SHELL} py-8 sm:py-12`}>
                   <BannerSlot placement={BANNER_PLACEMENTS.commonTop} />
                   {children}
+                  <div className="mt-16">
+                    <BannerSlot placement={BANNER_PLACEMENTS.commonBottom} />
+                  </div>
                 </div>
               </main>
               <PopupModal />
@@ -153,6 +171,8 @@ export default async function RootLayout({ children }: RootLayoutProps) {
                 year={year}
                 contentsHref={contentsHref}
                 searchHref={searchHref}
+                menuTree={menuTree}
+                sitemapHref={sitemapHref}
               />
             </div>
           </div>

@@ -295,7 +295,7 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
       {/* 아이콘 레일: 그룹 전환. 접힌 상태에서도 레일은 남는다. */}
       <aside
         aria-label="관리자 그룹"
-        className="hidden w-14 shrink-0 flex-col items-center bg-[hsl(var(--admin-rail))] py-3 text-[hsl(var(--admin-rail-foreground))] md:flex"
+        className="hidden w-14 shrink-0 flex-col items-center bg-[hsl(var(--admin-rail))] py-3 text-[hsl(var(--admin-rail-foreground))] lg:flex"
       >
         <Link href="/admin" title="SUNSET CMS 대시보드" aria-label="SUNSET CMS 대시보드">
           <SunsetMark className="h-9 w-9 ring-1 ring-white/10" />
@@ -355,14 +355,17 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
       {effectiveCollapsed ? null : (
         <aside
           id="admin-sidebar"
-          className="hidden w-52 shrink-0 flex-col border-r border-border bg-[hsl(var(--admin-panel))] md:flex"
+          className="hidden w-52 shrink-0 flex-col border-r border-border bg-[hsl(var(--admin-panel))] lg:flex"
         >
-          <div className="flex h-12 shrink-0 items-center border-b border-border px-4">
-            <SunsetLogo subtitle="관리자 콘솔" />
+          <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">
+            <span className="min-w-0 truncate text-sm font-semibold tracking-tight text-foreground">
+              {panelGroup?.title ?? '메뉴'}
+            </span>
+            <span className="shrink-0 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+              SUNSET CMS
+            </span>
           </div>
-          <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-            {panelGroup?.title ?? '메뉴'}
-          </p>
+          <div className="pt-2" />
           <nav
             id="admin-sidebar-nav"
             aria-label="관리자 메뉴"

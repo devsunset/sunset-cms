@@ -48,6 +48,9 @@ public class PublishAssetController {
         PublishAssetPayload payload = publishAssetService.load(storageUuid, resourcePath);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CACHE_CONTROL, "public, max-age=3600")
+                // SVG 등 스크립트를 품을 수 있는 자산을 직접 열어도 공개 도메인에서
+                // 실행되지 않도록 격리한다. <img> 임베드에는 영향이 없다.
+                .header("Content-Security-Policy", "sandbox")
                 .contentType(MediaType.parseMediaType(payload.contentType()))
                 .body(payload.data());
     }

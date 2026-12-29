@@ -191,7 +191,7 @@ function ContentTypeCard({
   onTrashClick,
 }: ContentTypeCardProps) {
   return (
-    <Card className="group overflow-hidden border-slate-200/90 bg-white shadow-sm transition-shadow hover:shadow-md">
+    <Card className="group overflow-hidden border-border bg-card transition-colors hover:border-input">
       <CardContent className="flex h-full flex-col p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">

@@ -12,6 +12,7 @@ import com.sunset.cms.author.asset.service.support.AssetTenantResolver;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.infra.security.UserPrincipal;
+import com.sunset.cms.infra.storage.ObjectStorage;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -38,6 +39,7 @@ public class AssetCreateService {
     private final AssetTenantResolver assetTenantResolver;
     private final AssetThumbnailService assetThumbnailService;
     private final AssetUpdateService assetUpdateService;
+    private final ObjectStorage objectStorage;
 
     /**
      * 스토리지에 업로드 완료된 오브젝트를 바탕으로 자산 마스터를 등록하고, 필요 시 v1 버전·렌디션 이벤트를 발행합니다.
@@ -53,6 +55,7 @@ public class AssetCreateService {
 
         String sanitizedFileKey = AssetSupport.sanitizeFileKey(request.fileKey());
         String resolvedGroupCode = resolveGroupCodeForCreate(tenant, request.groupCode());
+        validateUploadedObjectForCreate(sanitizedFileKey, resolvedGroupCode);
 
         List<String> tags = request.tags() != null ? request.tags() : List.of();
         LocalDate uploadedDateObj = resolveUploadedDateForCreate(request.uploadedDate());
@@ -104,6 +107,21 @@ public class AssetCreateService {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "지원하지 않는 mimeType 입니다.");
         }
         return normalizedMime;
+    }
+
+    /**
+     * 등록 대상 fileKey가 업로드 URL 발급 규칙({@code {groupCode}/...})대로 요청 그룹
+     * 접두사를 갖고, 실제로 업로드된 객체인지 확인한다. 클라이언트가 임의 fileKey를
+     * 보내면 다른 그룹의 객체를 자기 그룹 자산으로 등록하거나 존재하지 않는 객체를
+     * 자산으로 만들 수 있어 테넌트 격리가 우회된다.
+     */
+    private void validateUploadedObjectForCreate(String sanitizedFileKey, String resolvedGroupCode) {
+        if (!sanitizedFileKey.startsWith(resolvedGroupCode + "/")) {
+            throw new BusinessException(ErrorCode.ACCESS_DENIED, "업로드된 파일의 그룹이 요청 그룹과 일치하지 않습니다.");
+        }
+        if (!objectStorage.objectExists(sanitizedFileKey)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "업로드된 파일을 찾을 수 없습니다. 업로드를 먼저 완료하세요.");
+        }
     }
 
     private static long resolveFileSizeForCreate(AssetCreateRequest request) {

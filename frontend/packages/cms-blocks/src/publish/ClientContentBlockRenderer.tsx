@@ -42,17 +42,31 @@ function getLazyView(type: string) {
   return Lazy;
 }
 
-function LayoutRowClient({ block, sanitizeHtml, wrapBlock }: { readonly block: AnyContentBlock; readonly sanitizeHtml?: SanitizeHtmlFn; readonly wrapBlock?: WrapBlock }) {
+function LayoutRowClient({
+  block,
+  sanitizeHtml,
+  wrapBlock,
+}: {
+  readonly block: AnyContentBlock;
+  readonly sanitizeHtml?: SanitizeHtmlFn;
+  readonly wrapBlock?: WrapBlock;
+}) {
   const data: any = block.data ?? {};
   const ratio = normalizeLayoutRatio(data.ratio);
   const gap = normalizeLayoutGap(data.gap);
   const children: AnyContentBlock[] = layoutChildren<AnyContentBlock>(data);
 
   const node = (
-    <div className={`grid min-w-0 ${classNameForLayoutGap(gap)} ${classNameForLayoutRatio(ratio)}`}>
+    <div
+      className={`grid min-w-0 ${classNameForLayoutGap(gap)} ${classNameForLayoutRatio(ratio)}`}
+    >
       {children.map((child) => (
         <div key={child.id} className="min-w-0">
-          <BlockNode block={child} sanitizeHtml={sanitizeHtml} wrapBlock={wrapBlock} />
+          <BlockNode
+            block={child}
+            sanitizeHtml={sanitizeHtml}
+            wrapBlock={wrapBlock}
+          />
         </div>
       ))}
     </div>
@@ -70,7 +84,13 @@ function BlockNode({
   readonly wrapBlock?: WrapBlock;
 }) {
   if (block.type === 'LAYOUT_ROW') {
-    return <LayoutRowClient block={block} sanitizeHtml={sanitizeHtml} wrapBlock={wrapBlock} />;
+    return (
+      <LayoutRowClient
+        block={block}
+        sanitizeHtml={sanitizeHtml}
+        wrapBlock={wrapBlock}
+      />
+    );
   }
 
   const Lazy = getLazyView(block.type);
@@ -92,14 +112,18 @@ export function ClientContentBlockRenderer({
   readonly sanitizeHtml?: SanitizeHtmlFn;
   readonly wrapBlock?: WrapBlock;
 }) {
+  // 작성 미리보기도 공개 화면과 같은 본문 CSS(article.css)를 상속한다.
   return (
-    <div className="space-y-6">
+    <div className="sunset-article-body space-y-6">
       {blocks.map((b) => (
         <div key={b.id}>
-          <BlockNode block={b} sanitizeHtml={sanitizeHtml} wrapBlock={wrapBlock} />
+          <BlockNode
+            block={b}
+            sanitizeHtml={sanitizeHtml}
+            wrapBlock={wrapBlock}
+          />
         </div>
       ))}
     </div>
   );
 }
-
