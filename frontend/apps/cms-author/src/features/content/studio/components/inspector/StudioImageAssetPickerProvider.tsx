@@ -14,6 +14,7 @@ import { getAssetsList } from '@/features/assets/services/assets';
 import type { AssetResponse } from '@/features/assets/types/asset';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { IconChevronLeft, IconChevronRight, IconX } from '@/shared/components/ui-icons';
+import { assetPublishUrl } from '@/shared/lib/asset-publish-url';
 
 import {
   type StudioAssetKind,
@@ -50,17 +51,7 @@ const KIND_CONFIG: Readonly<
   },
 };
 
-/**
- * 자산 fileKey(`{group}/{storageUuid}/v1/{파일명}`)에서 공개 경로를 만든다.
- * 공개 앱 `/assets/[storageUuid]/[resource]`와 시드 데이터가 쓰는 규칙과 동일하다.
- */
-export function assetPublishUrl(fileKey: string): string | null {
-  const segments = fileKey.replaceAll('\\', '/').split('/').filter((seg) => seg.length > 0);
-  const uuid = segments.find((seg) => /^[a-f0-9]{32}$/i.test(seg))?.toLowerCase();
-  const fileName = segments.at(-1);
-  if (uuid == null || fileName == null || fileName === uuid) return null;
-  return `/assets/${uuid}/${encodeURIComponent(fileName)}`;
-}
+export { assetPublishUrl } from '@/shared/lib/asset-publish-url';
 
 function toPickedAsset(asset: AssetResponse): StudioPickedAsset | null {
   const publishUrl = assetPublishUrl(asset.fileKey);

@@ -1,9 +1,12 @@
 package com.sunset.cms.author.site.banner.dto.request;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.OffsetDateTime;
+import java.util.Map;
 /**
  * BannerUpsertRequest 레코드.
  *
@@ -21,4 +24,10 @@ public record BannerUpsertRequest(
         Integer sortOrder,
         OffsetDateTime exposeFrom,
         OffsetDateTime exposeTo,
-        Boolean active) {}
+        Boolean active,
+        @Size(max = 10) @Pattern(regexp = "[a-z]{2}(-[A-Z]{2})?", message = "locale 형식이 올바르지 않습니다.")
+        String locale,
+        Map<String, Object> targeting,
+        @Size(max = 80) String abGroup,
+        @Size(max = 20) String abVariant,
+        @Min(0) @Max(100) Integer abWeight) {}

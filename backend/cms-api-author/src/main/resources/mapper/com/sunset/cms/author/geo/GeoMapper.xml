@@ -50,10 +50,11 @@
                  LEFT JOIN cms_content_type ct ON ct.id = c.content_type_id
                  LEFT JOIN cms_content_revision r ON r.id = c.active_revision_id
         WHERE c.id = #{contentId}
+          AND c.deleted_at IS NULL
     </select>
 
     <select id="countContent" resultType="long">
-        SELECT COUNT(*) FROM cms_content WHERE id = #{contentId}
+        SELECT COUNT(*) FROM cms_content WHERE id = #{contentId} AND deleted_at IS NULL
     </select>
 
     <resultMap id="seoGeoConfigRow" type="com.sunset.cms.author.geo.dto.row.SeoGeoConfigRow">
@@ -342,6 +343,7 @@
             updated_by = #{updatedBy},
             updated_at = NOW()
         WHERE id = #{contentId}
+          AND deleted_at IS NULL
     </update>
 
 </mapper>

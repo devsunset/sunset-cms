@@ -28,7 +28,8 @@ class GeoDeployCheckTest {
             new com.sunset.cms.author.content.deploy.service.DeployNotificationService(
                     deployMapper, mock(NotificationFacade.class)),
             new com.sunset.cms.author.content.deploy.service.DeployApprovalLineService(
-                    deployMapper, mock(ApprovalLineMapper.class)));
+                    deployMapper, mock(ApprovalLineMapper.class)),
+            new com.sunset.cms.infra.approval.SelfApprovalGuard(new com.sunset.cms.infra.approval.ApprovalPolicyProperties()));
 
     @Test
     void checkMetadataReflectsRealGeoResults() {

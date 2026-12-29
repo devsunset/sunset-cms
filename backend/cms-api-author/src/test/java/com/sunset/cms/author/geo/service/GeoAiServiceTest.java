@@ -33,7 +33,7 @@ class GeoAiServiceTest {
 
     private final GeoMapper geoMapper = mock(GeoMapper.class);
     private final GeoAiProvider provider = mock(GeoAiProvider.class);
-    private final GeoAiService service = new GeoAiService(geoMapper, provider);
+    private final GeoAiService service = new GeoAiService(geoMapper, provider, new com.sunset.cms.infra.approval.SelfApprovalGuard(new com.sunset.cms.infra.approval.ApprovalPolicyProperties()));
 
     @Test
     void generateRejectedWhenNotConfigured() {

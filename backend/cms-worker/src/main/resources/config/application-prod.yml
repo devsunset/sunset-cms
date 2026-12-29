@@ -9,6 +9,16 @@ openapi:
   version: v1.0.0
 
 cms:
+  banner:
+    # A/B 승자 자동 적용(worker 실행·author 상태 표시가 같은 값을 봐야 한다).
+    # 기본 활성: 전 변형이 최소 노출 수에 도달하면 CTR 최고 변형을 가중치 100으로 고정한다.
+    ab-auto-winner:
+      enabled: ${CMS_BANNER_AB_AUTO_WINNER_ENABLED:true}
+      min-impressions: ${CMS_BANNER_AB_AUTO_WINNER_MIN_IMPRESSIONS:1000}
+  content:
+    trash:
+      # 휴지통 보존 일수. 지나면 worker가 영구 삭제한다(0 이하면 자동 삭제 비활성).
+      retention-days: ${CMS_CONTENT_TRASH_RETENTION_DAYS:30}
   worker:
     daemon:
       content-deploy:

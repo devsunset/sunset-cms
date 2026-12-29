@@ -2,6 +2,7 @@ package com.sunset.cms.author.site.banner.dto.response;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import com.sunset.cms.author.site.banner.dto.row.BannerRow;
 
 /**
@@ -22,11 +23,16 @@ public record BannerResponse(
         OffsetDateTime exposeFrom,
         OffsetDateTime exposeTo,
         Boolean active,
-        OffsetDateTime updatedAt) {
+        OffsetDateTime updatedAt,
+        String locale,
+        Map<String, Object> targeting,
+        String abGroup,
+        String abVariant,
+        Integer abWeight) {
 
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
     public static BannerResponse from(BannerRow row) {
-        return row == null ? null : new BannerResponse(row.id(), row.title(), row.placementCode(), row.imageUrl(), row.bodyHtml(), row.linkUrl(), row.targetWindow(), row.sortOrder(), row.exposeFrom(), row.exposeTo(), row.active(), row.updatedAt());
+        return row == null ? null : new BannerResponse(row.id(), row.title(), row.placementCode(), row.imageUrl(), row.bodyHtml(), row.linkUrl(), row.targetWindow(), row.sortOrder(), row.exposeFrom(), row.exposeTo(), row.active(), row.updatedAt(), row.locale(), row.targeting(), row.abGroup(), row.abVariant(), row.abWeight());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */

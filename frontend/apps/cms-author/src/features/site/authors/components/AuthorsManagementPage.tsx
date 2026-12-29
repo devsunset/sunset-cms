@@ -708,6 +708,7 @@ export function AuthorsManagementPage() {
         open={assetPickerOpen}
         onClose={() => setAssetPickerOpen(false)}
         onPick={(url) => setForm((p) => ({ ...p, profileImageUrl: url }))}
+        urlMode="publish"
       />
     </div>
   );

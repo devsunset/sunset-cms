@@ -1,5 +1,6 @@
 package com.sunset.cms.author.content.content.dto.request;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 
 /**
@@ -14,5 +15,6 @@ public record RevisionSnapshotUpdateRequest(
         String slug,
         Map<String, Object> metadata,
         Long contentTypeId,
-        String actorUserId
+        String actorUserId,
+        LocalDateTime expiresAt
 ) {}

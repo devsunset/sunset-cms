@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.worker.processing.banner.mapper.BannerAbWinnerMapper">
+    <select id="selectActiveAbVariantStats"
+            resultType="com.sunset.cms.worker.processing.banner.dto.row.BannerAbVariantStatsRow">
+        SELECT b.id AS bannerId, b.placement_code AS placementCode,
+               b.ab_group AS abGroup, b.ab_variant AS abVariant, b.ab_weight AS abWeight,
+               b.ab_winner_at AS abWinnerAt,
+               COUNT(e.id) FILTER (WHERE e.event_type = 'IMPRESSION') AS impressions,
+               COUNT(e.id) FILTER (WHERE e.event_type = 'CLICK') AS clicks
+        FROM cms_banner b
+        LEFT JOIN cms_banner_event e ON e.banner_id = b.id
+        WHERE b.active = true
+          AND b.ab_group IS NOT NULL
+          AND b.ab_variant IS NOT NULL
+        GROUP BY b.id, b.placement_code, b.ab_group, b.ab_variant, b.ab_weight, b.ab_winner_at, b.sort_order
+        ORDER BY b.placement_code ASC, b.ab_group ASC, b.sort_order ASC, b.id ASC
+    </select>
+    <update id="applyAbWinner">
+        UPDATE cms_banner
+        SET ab_weight = CASE WHEN id = #{winnerBannerId} THEN 100 ELSE 0 END,
+            ab_winner_at = NOW(),
+            updated_at = NOW()
+        WHERE placement_code = #{placementCode}
+          AND ab_group = #{abGroup}
+          AND active = true
+          AND ab_variant IS NOT NULL
+          AND ab_winner_at IS NULL
+    </update>
+</mapper>

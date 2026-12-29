@@ -36,6 +36,9 @@
             <arg column="site_node_name_path" javaType="java.lang.String"/>
             <arg column="service_status_actor_username" javaType="java.lang.String"/>
             <arg column="workflow_status_actor_username" javaType="java.lang.String"/>
+            <arg column="expires_at" javaType="java.time.LocalDateTime"/>
+            <arg column="deleted_at" javaType="java.time.LocalDateTime"/>
+            <arg column="deleted_by" javaType="java.lang.String"/>
         </constructor>
     </resultMap>
 
@@ -62,6 +65,7 @@
             <arg column="scheduled_publish_at" javaType="java.time.LocalDateTime"/>
             <arg column="created_at" javaType="java.time.LocalDateTime"/>
             <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+            <arg column="expires_at" javaType="java.time.LocalDateTime"/>
         </constructor>
     </resultMap>
 
@@ -83,7 +87,10 @@
         (SELECT sn.path FROM cms_site_node sn WHERE sn.id = c.site_node_id LIMIT 1) AS site_node_path,
         NULL::text AS site_node_name_path,
         NULL::text AS service_status_actor_username,
-        NULL::text AS workflow_status_actor_username
+        NULL::text AS workflow_status_actor_username,
+        COALESCE(ar.expires_at, c.expires_at)::timestamp AS expires_at,
+        c.deleted_at::timestamp AS deleted_at,
+        c.deleted_by
     </sql>
 
     <insert id="insert">
@@ -125,30 +132,36 @@
         FROM cms_content c
                  LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
         WHERE c.id = #{id}
+          AND c.deleted_at IS NULL
     </select>
 
     <select id="selectActiveRevisionIdByContentId" resultType="long">
         SELECT active_revision_id
         FROM cms_content
         WHERE id = #{contentId}
+          AND deleted_at IS NULL
     </select>
 
     <update id="updateContentServiceStatus">
         UPDATE cms_content
         SET service_status = #{serviceStatus}, updated_at = NOW()
         WHERE id = #{id}
+          AND deleted_at IS NULL
     </update>
 
     <select id="selectDueScheduledRevisions" resultMap="revisionResult">
-        SELECT id, content_id, title, slug, metadata, content_type_id, workflow_status, version,
-               scheduled_publish_at::timestamp AS scheduled_publish_at,
-               created_at::timestamp AS created_at,
-               updated_at::timestamp AS updated_at
-        FROM cms_content_revision
-        WHERE workflow_status = 'SCHEDULED'
-          AND scheduled_publish_at IS NOT NULL
-          <![CDATA[ AND scheduled_publish_at <= NOW() ]]>
-        ORDER BY scheduled_publish_at ASC
+        SELECT r.id, r.content_id, r.title, r.slug, r.metadata, r.content_type_id, r.workflow_status, r.version,
+               r.scheduled_publish_at::timestamp AS scheduled_publish_at,
+               r.created_at::timestamp AS created_at,
+               r.updated_at::timestamp AS updated_at,
+               r.expires_at::timestamp AS expires_at
+        FROM cms_content_revision r
+                 JOIN cms_content c ON c.id = r.content_id
+        WHERE r.workflow_status = 'SCHEDULED'
+          AND r.scheduled_publish_at IS NOT NULL
+          <![CDATA[ AND r.scheduled_publish_at <= NOW() ]]>
+          AND c.deleted_at IS NULL
+        ORDER BY r.scheduled_publish_at ASC
         LIMIT #{limit}
     </select>
 
@@ -156,7 +169,8 @@
         SELECT id, content_id, title, slug, metadata, content_type_id, workflow_status, version,
                scheduled_publish_at::timestamp AS scheduled_publish_at,
                created_at::timestamp AS created_at,
-               updated_at::timestamp AS updated_at
+               updated_at::timestamp AS updated_at,
+               expires_at::timestamp AS expires_at
         FROM cms_content_revision
         WHERE id = #{revisionId}
         FOR UPDATE
@@ -166,7 +180,8 @@
         SELECT id, content_id, title, slug, metadata, content_type_id, workflow_status, version,
                scheduled_publish_at::timestamp AS scheduled_publish_at,
                created_at::timestamp AS created_at,
-               updated_at::timestamp AS updated_at
+               updated_at::timestamp AS updated_at,
+               expires_at::timestamp AS expires_at
         FROM cms_content_revision
         WHERE id = #{revisionId}
     </select>
@@ -178,10 +193,12 @@
             metadata = #{metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             content_type_id = #{contentTypeId},
             service_status = #{serviceStatus},
+            expires_at = #{expiresAt},
             version = version + 1,
             published_at = NOW(),
             updated_at = NOW()
         WHERE id = #{id}
+          AND deleted_at IS NULL
     </update>
 
     <update id="updateRevisionWorkflow">
@@ -212,6 +229,7 @@
         SET active_revision_id = #{activeRevisionId},
             updated_at = NOW()
         WHERE id = #{id}
+          AND deleted_at IS NULL
     </update>
 
     <select id="selectDueApprovedDeployRequestsForUpdate" resultMap="approvedDeployRowResult">
@@ -248,5 +266,38 @@
         SET status = 'FAILED', updated_at = NOW()
         WHERE id = #{deployRequestId}
     </update>
+
+    <select id="selectExpiredPublishedContentIds" resultType="long">
+        SELECT id
+        FROM cms_content
+        WHERE service_status = 'PUBLISHED'
+          AND deleted_at IS NULL
+          AND expires_at IS NOT NULL
+          <![CDATA[ AND expires_at <= NOW() ]]>
+        ORDER BY expires_at ASC, id ASC
+        LIMIT #{limit}
+    </select>
+
+    <update id="updateArchiveExpiredContent">
+        UPDATE cms_content
+        SET service_status = 'ARCHIVED', updated_at = NOW()
+        WHERE id = #{id}
+          AND service_status = 'PUBLISHED'
+          AND deleted_at IS NULL
+          AND expires_at IS NOT NULL
+          <![CDATA[ AND expires_at <= NOW() ]]>
+    </update>
+
+    <delete id="deleteExpiredTrash">
+        DELETE FROM cms_content
+        WHERE id IN (
+            SELECT id
+            FROM cms_content
+            WHERE deleted_at IS NOT NULL
+              <![CDATA[ AND deleted_at < NOW() - (#{retentionDays} * INTERVAL '1 day') ]]>
+            ORDER BY deleted_at ASC
+            LIMIT #{limit}
+        )
+    </delete>
 
 </mapper>

@@ -4,11 +4,13 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { chromeStrings, type SiteLocale } from '../lib/locale';
 import {
   findCurrentSection,
   normalizeNodePath,
   type SiteMenuNode,
 } from '../lib/site-tree';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 export type { SiteMenuNode };
 
@@ -30,8 +32,6 @@ const GNB_LINK =
   'inline-flex h-12 items-center px-4 text-[15px] font-medium tracking-tight text-muted-foreground transition-colors hover:text-foreground xl:px-5';
 const GNB_LINK_CURRENT =
   'font-semibold text-foreground shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]';
-const UTILITY_LINK =
-  'inline-flex min-h-9 items-center whitespace-nowrap transition-colors hover:text-foreground';
 
 export type SiteMenuItem = Readonly<{
   id: string;
@@ -117,6 +117,7 @@ export function SiteHeader({
   searchHref,
   menuTree = [],
   sitemapHref = '/sitemap',
+  locale = 'ko',
 }: Readonly<{
   gnbItems: readonly SiteMenuItem[];
   todayLabel: string;
@@ -124,7 +125,9 @@ export function SiteHeader({
   searchHref: string;
   menuTree?: readonly SiteMenuNode[];
   sitemapHref?: string;
+  locale?: SiteLocale;
 }>) {
+  const strings = chromeStrings(locale);
   const pathname = usePathname() ?? '/';
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const currentSection = findCurrentSection(menuTree, pathname);
@@ -156,27 +159,27 @@ export function SiteHeader({
               className="bg-border hidden h-3 w-px md:block"
             />
             <span className="hidden truncate md:block">
-              작성부터 결재·발행·검색 노출까지, 콘텐츠 운영의 전 과정
+              {strings.tagline}
             </span>
           </p>
           <nav
-            aria-label="보조 메뉴"
+            aria-label={strings.utilityNav}
             className="flex shrink-0 items-center gap-4"
           >
             <Link
               href={contentsHref}
               aria-current={isUtilityCurrent('contents') ? 'page' : undefined}
-              className={`${UTILITY_LINK} ${isUtilityCurrent('contents') ? 'text-foreground font-semibold' : ''}`}
+              className={`hidden min-h-9 items-center whitespace-nowrap transition-colors hover:text-foreground sm:inline-flex ${isUtilityCurrent('contents') ? 'text-foreground font-semibold' : ''}`}
             >
-              전체 콘텐츠
+              {strings.allContents}
             </Link>
-            <span aria-hidden="true" className="bg-border h-3 w-px" />
+            <span aria-hidden="true" className="bg-border hidden h-3 w-px sm:block" />
             <Link
               href={searchHref}
               aria-current={isUtilityCurrent('search') ? 'page' : undefined}
-              className={`${UTILITY_LINK} ${isUtilityCurrent('search') ? 'text-foreground font-semibold' : ''}`}
+              className={`hidden min-h-9 items-center whitespace-nowrap transition-colors hover:text-foreground sm:inline-flex ${isUtilityCurrent('search') ? 'text-foreground font-semibold' : ''}`}
             >
-              통합검색
+              {strings.search}
             </Link>
             <span
               aria-hidden="true"
@@ -186,8 +189,10 @@ export function SiteHeader({
               href={sitemapHref}
               className="hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex"
             >
-              사이트맵
+              {strings.sitemap}
             </Link>
+            <span aria-hidden="true" className="bg-border hidden h-3 w-px sm:block" />
+            <LanguageSwitcher locale={locale} ariaLabel={strings.languageNav} />
           </nav>
         </div>
       </div>
@@ -196,7 +201,7 @@ export function SiteHeader({
         <Link
           href="/"
           className="flex min-h-11 shrink-0 items-center gap-3"
-          aria-label="SUNSET CMS 홈으로 이동"
+          aria-label={strings.homeAria}
         >
           <BrandMark className="h-9 w-9 lg:h-10 lg:w-10" />
           <span className="leading-none">
@@ -212,11 +217,11 @@ export function SiteHeader({
           className="ml-auto hidden shrink-0 lg:block"
         >
           <label className="border-input bg-background focus-within:border-foreground flex h-11 items-stretch overflow-hidden rounded-full border transition-colors">
-            <span className="sr-only">통합검색</span>
+            <span className="sr-only">{strings.search}</span>
             <input
               type="search"
               name="q"
-              placeholder="무엇을 찾으세요?"
+              placeholder={strings.searchPlaceholder}
               className="text-foreground placeholder:text-muted-foreground w-56 bg-transparent px-4 text-sm outline-none xl:w-64"
             />
             <button
@@ -224,14 +229,14 @@ export function SiteHeader({
               className="text-foreground hover:text-primary inline-flex shrink-0 items-center gap-1.5 px-4 text-sm font-medium transition-colors"
             >
               <SearchIcon className="h-4 w-4" />
-              검색
+              {strings.searchButton}
             </button>
           </label>
         </form>
         <div className="ml-auto flex shrink-0 items-center gap-2 lg:hidden">
           <Link
             href={searchHref}
-            aria-label="통합검색"
+            aria-label={strings.search}
             aria-current={isUtilityCurrent('search') ? 'page' : undefined}
             className="border-border text-foreground hover:border-foreground inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors"
           >
@@ -239,10 +244,10 @@ export function SiteHeader({
           </Link>
           <details className="group relative">
             <summary
-              aria-label="전체 메뉴 열기"
+              aria-label={strings.allMenuOpen}
               className="bg-foreground text-background hover:bg-primary hover:text-primary-foreground inline-flex h-11 cursor-pointer list-none items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden"
             >
-              전체메뉴
+              {strings.allMenu}
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -259,16 +264,16 @@ export function SiteHeader({
             <div className="border-border bg-card absolute top-[calc(100%+8px)] right-0 z-40 w-[min(320px,calc(100vw-2rem))] rounded-xl border p-3 shadow-lg">
               <form action={searchHref} method="get" role="search">
                 <label className="border-input bg-background focus-within:border-foreground flex h-11 items-stretch overflow-hidden rounded-full border">
-                  <span className="sr-only">통합검색</span>
+                  <span className="sr-only">{strings.search}</span>
                   <input
                     type="search"
                     name="q"
-                    placeholder="무엇을 찾으세요?"
+                    placeholder={strings.searchPlaceholder}
                     className="text-foreground placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent px-3.5 text-sm outline-none"
                   />
                   <button
                     type="submit"
-                    aria-label="검색"
+                    aria-label={strings.searchButton}
                     className="text-foreground hover:text-primary inline-flex w-11 shrink-0 items-center justify-center transition-colors"
                   >
                     <SearchIcon className="h-4 w-4" />
@@ -276,7 +281,7 @@ export function SiteHeader({
                 </label>
               </form>
               <nav
-                aria-label="전체 메뉴"
+                aria-label={strings.allMenu}
                 className="mt-2 max-h-[70dvh] overflow-y-auto"
               >
                 {gnbItems.map((item) => {
@@ -315,7 +320,7 @@ export function SiteHeader({
                             href={item.href}
                             className="text-primary flex min-h-11 items-center rounded-lg px-3 text-sm font-medium"
                           >
-                            {item.name} 전체 보기
+                            {strings.viewAll(item.name)}
                           </Link>
                         </li>
                         {children.map((child) => (
@@ -356,13 +361,13 @@ export function SiteHeader({
                   }
                   className={`text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors ${isUtilityCurrent('contents') ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : ''}`}
                 >
-                  전체 콘텐츠
+                  {strings.allContents}
                 </Link>
                 <Link
                   href={sitemapHref}
                   className="text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors"
                 >
-                  사이트맵
+                  {strings.sitemap}
                 </Link>
               </nav>
             </div>
@@ -374,7 +379,7 @@ export function SiteHeader({
         className="border-border relative hidden border-y lg:block"
         onMouseLeave={() => setOpenMenuId(null)}
       >
-        <nav aria-label="주 메뉴" className={`${SHELL} flex items-stretch`}>
+        <nav aria-label={strings.mainNav} className={`${SHELL} flex items-stretch`}>
           {gnbItems.map((item) => {
             const node = treeBySegment.get(item.segment);
             const hasChildren = (node?.children.length ?? 0) > 0;
@@ -413,7 +418,7 @@ export function SiteHeader({
             className={`${GNB_LINK} ml-auto ${isUtilityCurrent('contents') ? GNB_LINK_CURRENT : ''}`}
             onMouseEnter={() => setOpenMenuId(null)}
           >
-            전체 콘텐츠
+            {strings.allContents}
           </Link>
         </nav>
         {gnbItems.map((item) => {
@@ -438,7 +443,7 @@ export function SiteHeader({
                     href={item.href}
                     className="text-foreground mt-2 inline-flex min-h-11 items-center text-xl font-semibold tracking-tight underline-offset-4 hover:underline"
                   >
-                    {item.name} 전체 보기
+                    {strings.viewAll(item.name)}
                   </Link>
                 </div>
                 <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
@@ -479,7 +484,7 @@ export function SiteHeader({
       {currentSection && currentSection.children.length > 0 ? (
         <div className="border-border bg-background border-b">
           <nav
-            aria-label={`${currentSection.name} 하위 메뉴`}
+            aria-label={strings.sectionNav(currentSection.name)}
             className={`${SHELL} flex items-center gap-1 overflow-x-auto`}
           >
             <Link
@@ -489,7 +494,7 @@ export function SiteHeader({
               }
               className={`inline-flex h-11 shrink-0 items-center px-3 text-sm font-semibold whitespace-nowrap transition-colors ${currentPath === currentSection.path ? 'text-foreground shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : 'text-muted-foreground hover:text-foreground'}`}
             >
-              {currentSection.name} 전체
+              {strings.viewSectionAll(currentSection.name)}
             </Link>
             {currentSection.children.map((child) => {
               const active =
@@ -523,6 +528,7 @@ export function SiteFooter({
   searchHref,
   menuTree = [],
   sitemapHref = '/sitemap',
+  locale = 'ko',
 }: Readonly<{
   menus: readonly SiteFooterMenu[];
   guideMenus: readonly SiteGuideMenu[];
@@ -531,7 +537,9 @@ export function SiteFooter({
   searchHref: string;
   menuTree?: readonly SiteMenuNode[];
   sitemapHref?: string;
+  locale?: SiteLocale;
 }>) {
+  const strings = chromeStrings(locale);
   const currentSegment = useCurrentSegment();
   const isMenuCurrent = (segment: string) =>
     currentSegment !== '' && segment === currentSegment;
@@ -540,7 +548,7 @@ export function SiteFooter({
       <div className={`${SHELL} pt-12`}>
         {menuTree.some((node) => node.children.length > 0) ? (
           <nav
-            aria-label="푸터 사이트맵"
+            aria-label={strings.footerSitemap}
             className="border-border mb-12 border-b pb-10"
           >
             <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
@@ -573,7 +581,7 @@ export function SiteFooter({
             <Link
               href="/"
               className="flex min-h-11 items-center gap-3"
-              aria-label="SUNSET CMS 홈으로 이동"
+              aria-label={strings.homeAria}
             >
               <BrandMark className="h-9 w-9" />
               <span className="text-foreground text-xl font-semibold tracking-tight">
@@ -581,16 +589,15 @@ export function SiteFooter({
               </span>
             </Link>
             <p className="text-muted-foreground mt-4 max-w-xs text-sm leading-relaxed break-keep">
-              작성, 결재, 발행, 검색·AI 노출까지 콘텐츠 운영의 전 과정을 하나의
-              흐름으로 관리합니다.
+              {strings.footerIntro}
             </p>
           </div>
-          <nav aria-label="푸터 주 메뉴">
-            <h2 className={FOOTER_HEADING}>메뉴</h2>
+          <nav aria-label={strings.footerMainNav}>
+            <h2 className={FOOTER_HEADING}>{strings.menuHeading}</h2>
             <ul className="border-border mt-2 border-t pt-2">
               <li>
                 <Link href="/" className={FOOTER_LINK}>
-                  홈
+                  {strings.home}
                 </Link>
               </li>
               {menus.map((menu) => (
@@ -608,29 +615,29 @@ export function SiteFooter({
               ))}
             </ul>
           </nav>
-          <nav aria-label="푸터 바로가기">
-            <h2 className={FOOTER_HEADING}>바로가기</h2>
+          <nav aria-label={strings.footerShortcutNav}>
+            <h2 className={FOOTER_HEADING}>{strings.shortcutHeading}</h2>
             <ul className="border-border mt-2 border-t pt-2">
               <li>
                 <Link href={contentsHref} className={FOOTER_LINK}>
-                  전체 콘텐츠
+                  {strings.allContents}
                 </Link>
               </li>
               <li>
                 <Link href={searchHref} className={FOOTER_LINK}>
-                  통합검색
+                  {strings.search}
                 </Link>
               </li>
               <li>
                 <Link href={sitemapHref} className={FOOTER_LINK}>
-                  사이트맵
+                  {strings.sitemap}
                 </Link>
               </li>
             </ul>
           </nav>
           {guideMenus.length > 0 ? (
-            <nav aria-label="푸터 이용 안내">
-              <h2 className={FOOTER_HEADING}>이용 안내</h2>
+            <nav aria-label={strings.footerGuideNav}>
+              <h2 className={FOOTER_HEADING}>{strings.guideHeading}</h2>
               <ul className="border-border mt-2 border-t pt-2">
                 {guideMenus.map((menu) => (
                   <li key={menu.id}>
@@ -645,7 +652,7 @@ export function SiteFooter({
         </div>
         <div className="border-border text-muted-foreground flex flex-col items-start justify-between gap-2 border-t py-6 text-xs sm:flex-row sm:items-center">
           <p>&copy; {year} SUNSET CMS. All rights reserved.</p>
-          <p>게시된 콘텐츠의 저작권은 각 작성자와 운영 주체에 있습니다.</p>
+          <p>{strings.copyrightNote}</p>
         </div>
       </div>
     </footer>

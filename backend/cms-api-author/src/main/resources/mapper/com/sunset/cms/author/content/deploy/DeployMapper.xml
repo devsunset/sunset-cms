@@ -110,7 +110,8 @@
     <select id="countContentIds" resultType="long">
         SELECT COUNT(*)
         FROM cms_content
-        WHERE id IN
+        WHERE deleted_at IS NULL
+          AND id IN
         <foreach collection="ids" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
@@ -119,7 +120,8 @@
     <select id="selectPublishedContentIdsAmong" resultType="long">
         SELECT id
         FROM cms_content
-        WHERE id IN
+        WHERE deleted_at IS NULL
+          AND id IN
         <foreach collection="ids" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
@@ -418,7 +420,8 @@
     <select id="selectContentTitleSlugByIds" resultType="com.sunset.cms.author.content.deploy.dto.row.DeployContentTitleSlugRow">
         SELECT id AS contentId, title, slug
         FROM cms_content
-        WHERE id IN
+        WHERE deleted_at IS NULL
+          AND id IN
         <foreach collection="ids" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>

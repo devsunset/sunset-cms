@@ -20,6 +20,7 @@ import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.ContentSlug;
 import com.sunset.cms.common.config.RedisCacheConfig;
+import com.sunset.cms.infra.approval.SelfApprovalGuard;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CacheEvict;
@@ -29,6 +30,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -50,6 +52,7 @@ public class ContentService {
     private final ContentQueryService queryService;
     private final ContentSlugCacheSupport slugCacheSupport;
     private final ContentWorkflowService contentWorkflowService;
+    private final SelfApprovalGuard selfApprovalGuard;
 
     /** {@code @Lazy}는 생성자 파라미터에 둬야 self-프록시 순환이 끊긴다(Lombok 필드만으로는 누락될 수 있음). */
     public ContentService(
@@ -60,7 +63,8 @@ public class ContentService {
             @Lazy ContentService self,
             ContentQueryService queryService,
             ContentSlugCacheSupport slugCacheSupport,
-            ContentWorkflowService contentWorkflowService) {
+            ContentWorkflowService contentWorkflowService,
+            SelfApprovalGuard selfApprovalGuard) {
         this.contentMapper = contentMapper;
         this.contentTypesMapper = contentTypesMapper;
         this.contentDeployEventMapper = contentDeployEventMapper;
@@ -69,6 +73,7 @@ public class ContentService {
         this.queryService = queryService;
         this.slugCacheSupport = slugCacheSupport;
         this.contentWorkflowService = contentWorkflowService;
+        this.selfApprovalGuard = selfApprovalGuard;
     }
 
     @Transactional(readOnly = true)
@@ -86,6 +91,7 @@ public class ContentService {
     public ContentResponse create(ContentCreateRequest request, String authorId) {
         // 생성 시점에도 slug 규칙/중복을 강제해 동일 부모 경로(site_node_id) 내 충돌을 사전 차단한다.
         String slug = slugCacheSupport.resolveAndValidateSlugForCreate(request.slug(), request.siteNodeId());
+        ContentWorkflowService.assertExpiresAtInFuture(request.expiresAt());
         Long resolvedContentTypeId = resolveContentTypeIdForCreate(request);
         validateContentTypeForCreate(resolvedContentTypeId);
         Long createdId;
@@ -96,7 +102,8 @@ public class ContentService {
                     request.metadata(),
                     authorId,
                     request.siteNodeId(),
-                    resolvedContentTypeId
+                    resolvedContentTypeId,
+                    request.expiresAt()
             );
         } catch (DuplicateKeyException e) {
             throw new BusinessException(ErrorCode.CONTENT_SLUG_DUPLICATE, e);
@@ -115,7 +122,8 @@ public class ContentService {
                 ContentSupport.WORKFLOW_DRAFT,
                 1,
                 null,
-                authorId
+                authorId,
+                request.expiresAt()
         ));
         contentMapper.setActiveRevisionId(createdId, initial.id());
         return self.findById(createdId);
@@ -175,9 +183,10 @@ public class ContentService {
             Map<String, Object> metadata,
             String authorId,
             Long siteNodeId,
-            Long contentTypeId) {
+            Long contentTypeId,
+            LocalDateTime expiresAt) {
         Map<String, Object> idHolder = new HashMap<>();
-        contentMapper.insert(title, slug, metadata, authorId, siteNodeId, contentTypeId, idHolder);
+        contentMapper.insert(title, slug, metadata, authorId, siteNodeId, contentTypeId, expiresAt, idHolder);
         Object idRaw = idHolder.get("id");
         if (idRaw instanceof Number number) {
             return number.longValue();
@@ -251,8 +260,14 @@ public class ContentService {
 
         Long effectiveSiteNodeId = request.siteNodeId() != null ? request.siteNodeId() : existing.siteNodeId();
         slugCacheSupport.validateSlugForSave(nextSlug, id, effectiveSiteNodeId);
+        LocalDateTime nextExpiresAt = Boolean.TRUE.equals(request.clearExpiresAt())
+                ? null
+                : request.expiresAt() != null ? request.expiresAt() : active.expiresAt();
+        if (request.expiresAt() != null && !Boolean.TRUE.equals(request.clearExpiresAt())) {
+            ContentWorkflowService.assertExpiresAtInFuture(request.expiresAt());
+        }
         contentMapper.updateRevisionSnapshot(new RevisionSnapshotUpdateRequest(
-                active.id(), nextTitle, nextSlug, nextMetadata, nextContentTypeId, actorUserId));
+                active.id(), nextTitle, nextSlug, nextMetadata, nextContentTypeId, actorUserId, nextExpiresAt));
         contentMapper.updateMasterContentTypeId(id, nextContentTypeId);
         if (request.siteNodeId() != null) {
             contentMapper.updateMasterSiteNodeId(id, request.siteNodeId());
@@ -260,7 +275,7 @@ public class ContentService {
 
         if (request.status() != null) {
             // 워크플로 전이는 단일 진입점에서 검증/로깅해 상태 불일치를 방지한다.
-            contentWorkflowService.applyStatusRequest(id, active.id(), request.status(), actorUserId);
+            contentWorkflowService.applyStatusRequest(id, active.id(), request.status(), request.scheduledPublishAt(), actorUserId);
         }
 
         ContentResponse updated = self.findById(id);
@@ -280,7 +295,33 @@ public class ContentService {
         ContentResponse existing = self.findById(id);
         ContentRevisionRow active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
         ContentSupport.assertSlugPresent(active.slug());
+        // 승인 대기 작업본을 상신자 본인이 직접 발행으로 우회하는 것을 막는다.
+        contentWorkflowService.assertNotSelfApprovalIfPending(active, actorUserId);
+        ContentWorkflowService.assertExpiresAtInFuture(active.expiresAt());
         contentWorkflowService.mergeRevisionToMaster(id, active.id(), actorUserId, ContentSupport.SERVICE_PUBLISHED, ContentSupport.CONTENT_DEPLOY_EVENT_PUBLISHED);
+        return self.findById(id);
+    }
+
+    /** 예약 발행 등록·변경. 지정 시각에 worker가 발행한다. */
+    @Transactional
+    @CachePut(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
+    public ContentResponse schedule(Long id, LocalDateTime scheduledPublishAt, String actorUserId) {
+        ContentResponse existing = self.findById(id);
+        ContentRevisionRow active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
+        contentWorkflowService.scheduleRevision(id, active.id(), scheduledPublishAt, actorUserId);
+        return self.findById(id);
+    }
+
+    /** 예약 발행 취소. 작업본은 편집 가능 상태로 돌아간다. */
+    @Transactional
+    @CachePut(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
+    public ContentResponse cancelSchedule(Long id, String actorUserId) {
+        ContentResponse existing = self.findById(id);
+        ContentRevisionRow active = contentMapper.selectActiveRevisionByContentId(id);
+        if (active == null) {
+            throw new BusinessException(ErrorCode.CONTENT_WORKFLOW_TRANSITION_INVALID, "예약 발행 상태가 아닙니다.");
+        }
+        contentWorkflowService.cancelSchedule(id, active.id(), existing.serviceStatus(), actorUserId);
         return self.findById(id);
     }
 
@@ -313,6 +354,13 @@ public class ContentService {
             throw new BusinessException(ErrorCode.CONTENT_APPROVAL_PENDING_NOT_FOUND);
         }
         ContentSupport.assertSlugPresent(pending.slug());
+        // 직무 분리: 상신자 본인은 승인할 수 없다. 상신 이력이 없으면 콘텐츠 작성자를 요청자로 본다.
+        String submitter = contentMapper.selectLatestSubmitActorByRevisionId(pending.id());
+        if (submitter == null) {
+            submitter = self.findById(id).authorId();
+        }
+        selfApprovalGuard.assertNotSelfApproval(submitter, actorUserId);
+        ContentWorkflowService.assertExpiresAtInFuture(pending.expiresAt());
         contentWorkflowService.mergeRevisionToMaster(id, pending.id(), actorUserId, ContentSupport.SERVICE_PUBLISHED, ContentSupport.CONTENT_DEPLOY_EVENT_PUBLISHED);
         return self.findById(id);
     }
@@ -343,19 +391,6 @@ public class ContentService {
         payload.put("status", ContentSupport.SERVICE_ARCHIVED);
         contentDeployEventMapper.insert(ContentSupport.CONTENT_DEPLOY_SUBJECT_TYPE, id, "CONTENT_ARCHIVED", payload);
         return self.findById(id);
-    }
-
-    @Transactional
-    @CacheEvict(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
-    public void delete(Long id) {
-        ContentResponse content = self.findById(id);
-        slugCacheSupport.evictPublishCacheBySlug(content.slug());
-        Map<String, Object> payload = new HashMap<>();
-        payload.put(ContentSupport.PAYLOAD_KEY_CONTENT_ID, id);
-        payload.put("title", content.title());
-        payload.put("slug", content.slug());
-        contentDeployEventMapper.insert(ContentSupport.CONTENT_DEPLOY_SUBJECT_TYPE, id, "CONTENT_DELETED", payload);
-        contentMapper.delete(id);
     }
 
 }

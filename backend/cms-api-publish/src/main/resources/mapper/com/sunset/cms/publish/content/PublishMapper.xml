@@ -24,8 +24,21 @@
             <arg column="site_node_name_path" javaType="java.lang.String"/>
             <arg column="service_status_actor_username" javaType="java.lang.String"/>
             <arg column="workflow_status_actor_username" javaType="java.lang.String"/>
+            <arg column="expires_at" javaType="java.time.LocalDateTime"/>
+            <arg column="deleted_at" javaType="java.time.LocalDateTime"/>
+            <arg column="deleted_by" javaType="java.lang.String"/>
         </constructor>
     </resultMap>
+
+    <!-- 공개 조회 공통 조건: 휴지통·만료 콘텐츠는 worker 후처리 전에도 즉시 제외한다. -->
+    <sql id="publicVisibleWhere">
+        deleted_at IS NULL
+        AND (expires_at IS NULL OR expires_at > NOW())
+    </sql>
+    <sql id="publicVisibleWhereC">
+        c.deleted_at IS NULL
+        AND (c.expires_at IS NULL OR c.expires_at > NOW())
+    </sql>
 
     <select id="selectPublishedBySlug" resultMap="publishContentResult">
         SELECT id, title, slug, metadata,
@@ -42,9 +55,12 @@
                (SELECT n.path FROM cms_site_node n WHERE n.id = cms_content.site_node_id LIMIT 1) AS site_node_path,
                NULL::text AS site_node_name_path,
                NULL::text AS service_status_actor_username,
-               NULL::text AS workflow_status_actor_username
+               NULL::text AS workflow_status_actor_username,
+               expires_at::timestamp AS expires_at,
+               deleted_at::timestamp AS deleted_at,
+               deleted_by
         FROM cms_content
-        WHERE slug = #{slug} AND service_status = 'PUBLISHED'
+        WHERE slug = #{slug} AND service_status = 'PUBLISHED' AND <include refid="publicVisibleWhere"/>
     </select>
 
     <select id="selectAllPublished" resultMap="publishContentResult">
@@ -62,9 +78,12 @@
                (SELECT n.path FROM cms_site_node n WHERE n.id = cms_content.site_node_id LIMIT 1) AS site_node_path,
                NULL::text AS site_node_name_path,
                NULL::text AS service_status_actor_username,
-               NULL::text AS workflow_status_actor_username
+               NULL::text AS workflow_status_actor_username,
+               expires_at::timestamp AS expires_at,
+               deleted_at::timestamp AS deleted_at,
+               deleted_by
         FROM cms_content
-        WHERE service_status = 'PUBLISHED'
+        WHERE service_status = 'PUBLISHED' AND <include refid="publicVisibleWhere"/>
         ORDER BY updated_at DESC
         LIMIT #{limit} OFFSET #{offset}
     </select>
@@ -72,7 +91,7 @@
     <select id="countAllPublished" resultType="long">
         SELECT COUNT(*)
         FROM cms_content
-        WHERE service_status = 'PUBLISHED'
+        WHERE service_status = 'PUBLISHED' AND <include refid="publicVisibleWhere"/>
     </select>
 
     <select id="selectPublishedByPathPrefix" resultMap="publishContentResult">
@@ -93,10 +112,13 @@
                n.path AS site_node_path,
                NULL::text AS site_node_name_path,
                NULL::text AS service_status_actor_username,
-               NULL::text AS workflow_status_actor_username
+               NULL::text AS workflow_status_actor_username,
+               expires_at::timestamp AS expires_at,
+               deleted_at::timestamp AS deleted_at,
+               deleted_by
         FROM cms_content c
                  INNER JOIN cms_site_node n ON n.id = c.site_node_id
-        WHERE c.service_status = 'PUBLISHED'
+        WHERE c.service_status = 'PUBLISHED' AND <include refid="publicVisibleWhereC"/>
           AND n.status = 'ACTIVE'
           <choose>
             <!--
@@ -124,7 +146,7 @@
         SELECT COUNT(*)
         FROM cms_content c
                  INNER JOIN cms_site_node n ON n.id = c.site_node_id
-        WHERE c.service_status = 'PUBLISHED'
+        WHERE c.service_status = 'PUBLISHED' AND <include refid="publicVisibleWhereC"/>
           AND n.status = 'ACTIVE'
           <choose>
             <when test="pathPrefix == null or pathPrefix == ''">
@@ -156,10 +178,13 @@
                (SELECT n.path FROM cms_site_node n WHERE n.id = cms_content.site_node_id LIMIT 1) AS site_node_path,
                NULL::text AS site_node_name_path,
                NULL::text AS service_status_actor_username,
-               NULL::text AS workflow_status_actor_username
+               NULL::text AS workflow_status_actor_username,
+               expires_at::timestamp AS expires_at,
+               deleted_at::timestamp AS deleted_at,
+               deleted_by
         FROM cms_content
         WHERE site_node_id = #{siteNodeId}
-          AND service_status = 'PUBLISHED'
+          AND service_status = 'PUBLISHED' AND <include refid="publicVisibleWhere"/>
         ORDER BY updated_at DESC
         LIMIT 1
     </select>
@@ -180,11 +205,14 @@
                (SELECT n.path FROM cms_site_node n WHERE n.id = cms_content.site_node_id LIMIT 1) AS site_node_path,
                NULL::text AS site_node_name_path,
                NULL::text AS service_status_actor_username,
-               NULL::text AS workflow_status_actor_username
+               NULL::text AS workflow_status_actor_username,
+               expires_at::timestamp AS expires_at,
+               deleted_at::timestamp AS deleted_at,
+               deleted_by
         FROM cms_content
         WHERE site_node_id = #{siteNodeId}
           AND slug = #{slug}
-          AND service_status = 'PUBLISHED'
+          AND service_status = 'PUBLISHED' AND <include refid="publicVisibleWhere"/>
         LIMIT 1
     </select>
 
@@ -240,11 +268,13 @@
             <arg column="binding_type" javaType="java.lang.String"/>
             <arg column="binding_ref" javaType="java.lang.String"/>
             <arg column="sort_order" javaType="java.lang.Integer"/>
+            <arg column="name_i18n" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
         </constructor>
     </resultMap>
 
     <select id="selectSiteTree" resultMap="siteTreeNodeRowResult">
-        SELECT id, parent_id, name, path, node_role, binding_type, binding_ref, sort_order
+        SELECT id, parent_id, name, path, node_role, binding_type, binding_ref, sort_order, name_i18n
         FROM cms_site_node
         WHERE status = 'ACTIVE'
         ORDER BY sort_order ASC, id ASC
@@ -254,7 +284,7 @@
         SELECT COUNT(*)
         FROM cms_content
         WHERE id = #{contentId}
-          AND service_status = 'PUBLISHED'
+          AND service_status = 'PUBLISHED' AND <include refid="publicVisibleWhere"/>
     </select>
 
 </mapper>

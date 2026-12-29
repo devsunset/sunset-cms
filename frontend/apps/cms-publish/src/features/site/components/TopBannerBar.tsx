@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
+import { CHROME_STRINGS, type ChromeStrings } from '../lib/locale';
 import type { PublicBanner } from '../types/site';
 
 const DISMISS_KEY_PREFIX = 'sunset:top-banner-dismissed:';
@@ -12,7 +13,13 @@ const DISMISS_KEY_PREFIX = 'sunset:top-banner-dismissed:';
  */
 export function TopBannerBar({
   banners,
-}: Readonly<{ banners: readonly PublicBanner[] }>) {
+  strings = CHROME_STRINGS.ko,
+  onBannerClick,
+}: Readonly<{
+  banners: readonly PublicBanner[];
+  strings?: ChromeStrings;
+  onBannerClick?: (banner: PublicBanner) => void;
+}>) {
   const banner = banners[0] ?? null;
   const [visible, setVisible] = useState(false);
 
@@ -66,6 +73,7 @@ export function TopBannerBar({
                 ? 'noopener noreferrer'
                 : undefined
             }
+            onClick={() => onBannerClick?.(banner)}
             className="flex min-h-11 min-w-0 flex-1 items-center justify-center text-center text-sm underline-offset-4 hover:underline"
           >
             {text}
@@ -77,7 +85,7 @@ export function TopBannerBar({
         )}
         <button
           type="button"
-          aria-label="띠배너 닫기 (오늘 하루 보지 않기)"
+          aria-label={strings.topBannerClose}
           onClick={dismiss}
           className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-lg text-white/70 transition-colors hover:text-white"
         >

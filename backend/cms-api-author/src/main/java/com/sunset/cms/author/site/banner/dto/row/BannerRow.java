@@ -1,6 +1,7 @@
 package com.sunset.cms.author.site.banner.dto.row;
 
 import java.time.OffsetDateTime;
+import java.util.Map;
 /**
  * BannerRow 레코드.
  *
@@ -20,4 +21,9 @@ public record BannerRow(
         OffsetDateTime exposeFrom,
         OffsetDateTime exposeTo,
         Boolean active,
-        OffsetDateTime updatedAt) {}
+        OffsetDateTime updatedAt,
+        String locale,
+        Map<String, Object> targeting,
+        String abGroup,
+        String abVariant,
+        Integer abWeight) {}

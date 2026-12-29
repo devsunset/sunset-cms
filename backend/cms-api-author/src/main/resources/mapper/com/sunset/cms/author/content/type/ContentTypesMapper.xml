@@ -31,7 +31,8 @@
                ct.updated_at::timestamp AS updatedAt,
                (SELECT COUNT(*)::bigint
                 FROM cms_content c
-                WHERE c.content_type_id = ct.id
+                WHERE c.deleted_at IS NULL
+                  AND (c.content_type_id = ct.id
                    OR EXISTS (
                        SELECT 1
                        FROM cms_content_revision r
@@ -44,7 +45,7 @@
                                AND (r2.version > r.version
                                     OR (r2.version = r.version AND r2.id > r.id))
                          )
-                   )) AS linkedContentCount,
+                   ))) AS linkedContentCount,
                bt.blockTypes AS blockTypes,
                bt.blockCount AS blockCount
         FROM cms_content_type ct

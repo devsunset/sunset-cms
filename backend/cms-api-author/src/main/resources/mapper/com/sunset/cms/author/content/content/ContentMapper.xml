@@ -25,6 +25,9 @@
             <arg column="site_node_name_path" javaType="java.lang.String"/>
             <arg column="service_status_actor_username" javaType="java.lang.String"/>
             <arg column="workflow_status_actor_username" javaType="java.lang.String"/>
+            <arg column="expires_at" javaType="java.time.LocalDateTime"/>
+            <arg column="deleted_at" javaType="java.time.LocalDateTime"/>
+            <arg column="deleted_by" javaType="java.lang.String"/>
         </constructor>
     </resultMap>
 
@@ -43,6 +46,7 @@
             <arg column="scheduled_publish_at" javaType="java.time.LocalDateTime"/>
             <arg column="created_at" javaType="java.time.LocalDateTime"/>
             <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+            <arg column="expires_at" javaType="java.time.LocalDateTime"/>
         </constructor>
     </resultMap>
 
@@ -95,12 +99,16 @@
         COALESCE(
             (SELECT COALESCE(u.username, u.userid) FROM cms_user u WHERE u.userid = ar.updated_by LIMIT 1),
             (SELECT COALESCE(u.username, u.userid) FROM cms_user u WHERE u.userid = c.author_id LIMIT 1)
-        ) AS workflow_status_actor_username
+        ) AS workflow_status_actor_username,
+        <!-- 활성 리비전이 있으면 그 만료값이 기준이다. COALESCE면 리비전에서 해제한(null) 만료가 마스터 값으로 되살아난다. -->
+        (CASE WHEN ar.id IS NOT NULL THEN ar.expires_at ELSE c.expires_at END)::timestamp AS expires_at,
+        c.deleted_at::timestamp AS deleted_at,
+        c.deleted_by
     </sql>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="idHolder.id" keyColumn="id">
         INSERT INTO cms_content (
-            title, slug, metadata, author_id, site_node_id, content_type_id, service_status, version
+            title, slug, metadata, author_id, site_node_id, content_type_id, service_status, version, expires_at
         )
         VALUES (
             #{title},
@@ -110,7 +118,8 @@
             #{siteNodeId},
             #{contentTypeId},
             'UNPUBLISHED',
-            1
+            1,
+            #{expiresAt}
         )
         RETURNING id
     </insert>
@@ -118,7 +127,7 @@
     <select id="insertAndReturn" resultMap="contentResult">
         WITH inserted AS (
             INSERT INTO cms_content (
-                title, slug, metadata, author_id, site_node_id, content_type_id, service_status, version
+                title, slug, metadata, author_id, site_node_id, content_type_id, service_status, version, expires_at, expires_at
             )
             VALUES (
                 #{title},
@@ -128,7 +137,8 @@
                 #{siteNodeId},
                 #{contentTypeId},
                 'UNPUBLISHED',
-                1
+                1,
+                #{expiresAt}
             )
             RETURNING id
         )
@@ -137,6 +147,7 @@
         FROM cms_content c
                  LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
         WHERE c.id = (SELECT id FROM inserted)
+          AND c.deleted_at IS NULL
     </select>
 
     <select id="selectById" resultMap="contentResult">
@@ -145,6 +156,7 @@
         FROM cms_content c
                  LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
         WHERE c.id = #{id}
+          AND c.deleted_at IS NULL
     </select>
 
     <select id="selectBySlug" resultMap="contentResult">
@@ -153,6 +165,7 @@
         FROM cms_content c
                  LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
         WHERE COALESCE(ar.slug, c.slug) = #{slug}
+          AND c.deleted_at IS NULL
         ORDER BY c.updated_at DESC, c.id DESC
         LIMIT 1
     </select>
@@ -194,9 +207,13 @@
                 )
                 END AS site_node_name_path,
             NULL::text AS service_status_actor_username,
-            NULL::text AS workflow_status_actor_username
+            NULL::text AS workflow_status_actor_username,
+            c.expires_at::timestamp AS expires_at,
+            c.deleted_at::timestamp AS deleted_at,
+            c.deleted_by
         FROM cms_content c
         WHERE c.slug = #{slug}
+          AND c.deleted_at IS NULL
         ORDER BY c.updated_at DESC, c.id DESC
         LIMIT 1
     </select>
@@ -239,9 +256,13 @@
                 )
                 END AS site_node_name_path,
             NULL::text AS service_status_actor_username,
-            NULL::text AS workflow_status_actor_username
+            NULL::text AS workflow_status_actor_username,
+            c.expires_at::timestamp AS expires_at,
+            c.deleted_at::timestamp AS deleted_at,
+            c.deleted_by
         FROM cms_content c
         WHERE c.id = #{id}
+          AND c.deleted_at IS NULL
     </select>
 
     <select id="selectActiveRevisionBySlug" resultMap="contentResult">
@@ -300,10 +321,14 @@
                   AND l.to_status = ar.workflow_status
                 ORDER BY l.created_at DESC
                 LIMIT 1
-            ) AS workflow_status_actor_username
+            ) AS workflow_status_actor_username,
+            ar.expires_at::timestamp AS expires_at,
+            c.deleted_at::timestamp AS deleted_at,
+            c.deleted_by
         FROM cms_content c
                  JOIN cms_content_revision ar ON ar.id = c.active_revision_id
         WHERE ar.slug = #{slug}
+          AND c.deleted_at IS NULL
         ORDER BY ar.updated_at DESC, c.updated_at DESC, c.id DESC
         LIMIT 1
     </select>
@@ -365,10 +390,14 @@
                   AND l.to_status = ar.workflow_status
                 ORDER BY l.created_at DESC
                 LIMIT 1
-            ) AS workflow_status_actor_username
+            ) AS workflow_status_actor_username,
+            ar.expires_at::timestamp AS expires_at,
+            c.deleted_at::timestamp AS deleted_at,
+            c.deleted_by
         FROM cms_content c
                  JOIN cms_content_revision ar ON ar.id = c.active_revision_id
         WHERE c.id = #{contentId}
+          AND c.deleted_at IS NULL
         LIMIT 1
     </select>
 
@@ -379,6 +408,7 @@
                  LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
                  LEFT JOIN cms_user au ON au.userid = c.author_id
         <trim prefix="WHERE" prefixOverrides="AND">
+            AND c.deleted_at IS NULL
             <if test="f.id != null">
                 AND c.id = #{f.id}
             </if>
@@ -536,6 +566,7 @@
                  LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
                  LEFT JOIN cms_user au ON au.userid = c.author_id
         <trim prefix="WHERE" prefixOverrides="AND">
+            AND c.deleted_at IS NULL
             <if test="f.id != null">
                 AND c.id = #{f.id}
             </if>
@@ -669,6 +700,7 @@
     <!-- 승인 대기 검색 조건: 제목·슬러그·작성자·정확한 ID -->
     <sql id="pendingApprovalWhere">
         WHERE ar.workflow_status = 'PENDING_APPROVAL'
+            AND c.deleted_at IS NULL
             <if test="q != null and q != ''">
                 AND (
                     COALESCE(ar.title, c.title) ILIKE CONCAT('%', #{q}, '%')
@@ -729,6 +761,7 @@
         FROM cms_content c
                  LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
         WHERE COALESCE(ar.slug, c.slug) = #{slug}
+          AND c.deleted_at IS NULL
         <choose>
             <when test="siteNodeId != null">
                 AND c.site_node_id = #{siteNodeId}
@@ -749,10 +782,12 @@
             metadata = #{metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             content_type_id = #{contentTypeId},
             service_status = #{serviceStatus},
+            expires_at = #{expiresAt},
             version = version + 1,
             published_at = NOW(),
             updated_at = NOW()
         WHERE id = #{id}
+          AND deleted_at IS NULL
     </update>
 
     <update id="updateMasterServiceStatus">
@@ -760,6 +795,7 @@
         SET service_status = #{serviceStatus},
             updated_at = NOW()
         WHERE id = #{id}
+          AND deleted_at IS NULL
     </update>
 
     <update id="setActiveRevisionId">
@@ -767,6 +803,7 @@
         SET active_revision_id = #{activeRevisionId},
             updated_at = NOW()
         WHERE id = #{id}
+          AND deleted_at IS NULL
     </update>
 
     <update id="updateMasterSiteNodeId">
@@ -774,6 +811,7 @@
         SET site_node_id = #{siteNodeId},
             updated_at = NOW()
         WHERE id = #{id}
+          AND deleted_at IS NULL
     </update>
 
     <update id="updateMasterContentTypeId">
@@ -781,13 +819,15 @@
         SET content_type_id = #{contentTypeId},
             updated_at = NOW()
         WHERE id = #{id}
+          AND deleted_at IS NULL
     </update>
 
     <select id="selectRevisionById" resultMap="revisionResult">
         SELECT id, content_id, title, slug, metadata, content_type_id, workflow_status, version,
                scheduled_publish_at::timestamp AS scheduled_publish_at,
                created_at::timestamp AS created_at,
-               updated_at::timestamp AS updated_at
+               updated_at::timestamp AS updated_at,
+               expires_at::timestamp AS expires_at
         FROM cms_content_revision
         WHERE id = #{revisionId}
     </select>
@@ -796,15 +836,17 @@
         SELECT r.id, r.content_id, r.title, r.slug, r.metadata, r.content_type_id, r.workflow_status, r.version,
                r.scheduled_publish_at::timestamp AS scheduled_publish_at,
                r.created_at::timestamp AS created_at,
-               r.updated_at::timestamp AS updated_at
+               r.updated_at::timestamp AS updated_at,
+               r.expires_at::timestamp AS expires_at
         FROM cms_content c
                  JOIN cms_content_revision r ON r.id = c.active_revision_id
         WHERE c.id = #{contentId}
+          AND c.deleted_at IS NULL
     </select>
 
     <select id="insertRevisionAndReturn" resultMap="revisionResult">
         INSERT INTO cms_content_revision (
-            content_id, title, slug, metadata, content_type_id, workflow_status, version, scheduled_publish_at, updated_by
+            content_id, title, slug, metadata, content_type_id, workflow_status, version, scheduled_publish_at, updated_by, expires_at
         )
         VALUES (
             #{req.contentId},
@@ -815,12 +857,14 @@
             #{req.workflowStatus},
             #{req.version},
             #{req.scheduledPublishAt},
-            #{req.actorUserId}
+            #{req.actorUserId},
+            #{req.expiresAt}
         )
         RETURNING id, content_id, title, slug, metadata, content_type_id, workflow_status, version,
                   scheduled_publish_at::timestamp AS scheduled_publish_at,
                   created_at::timestamp AS created_at,
-                  updated_at::timestamp AS updated_at
+                  updated_at::timestamp AS updated_at,
+                  expires_at::timestamp AS expires_at
     </select>
 
     <update id="updateRevisionSnapshot">
@@ -829,6 +873,7 @@
             slug = #{req.slug},
             metadata = #{req.metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             content_type_id = #{req.contentTypeId},
+            expires_at = #{req.expiresAt},
             updated_by = #{req.actorUserId},
             updated_at = NOW()
         WHERE id = #{req.revisionId}
@@ -844,14 +889,17 @@
     </update>
 
     <select id="selectLatestPendingRevision" resultMap="revisionResult">
-        SELECT id, content_id, title, slug, metadata, content_type_id, workflow_status, version,
-               scheduled_publish_at::timestamp AS scheduled_publish_at,
-               created_at::timestamp AS created_at,
-               updated_at::timestamp AS updated_at
-        FROM cms_content_revision
-        WHERE content_id = #{contentId}
-          AND workflow_status = 'PENDING_APPROVAL'
-        ORDER BY updated_at DESC
+        SELECT r.id, r.content_id, r.title, r.slug, r.metadata, r.content_type_id, r.workflow_status, r.version,
+               r.scheduled_publish_at::timestamp AS scheduled_publish_at,
+               r.created_at::timestamp AS created_at,
+               r.updated_at::timestamp AS updated_at,
+               r.expires_at::timestamp AS expires_at
+        FROM cms_content_revision r
+                 JOIN cms_content c ON c.id = r.content_id
+        WHERE r.content_id = #{contentId}
+          AND r.workflow_status = 'PENDING_APPROVAL'
+          AND c.deleted_at IS NULL
+        ORDER BY r.updated_at DESC
         LIMIT 1
     </select>
 
@@ -878,6 +926,7 @@
             metadata = #{metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             updated_at = NOW()
         WHERE id = #{id}
+          AND deleted_at IS NULL
     </update>
 
     <select id="updateAndReturn" resultMap="contentResult">
@@ -892,6 +941,7 @@
                 END,
                 updated_at = NOW()
             WHERE id = #{id}
+              AND deleted_at IS NULL
             RETURNING id
         )
         SELECT
@@ -899,12 +949,14 @@
         FROM cms_content c
                  LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
         WHERE c.id = (SELECT id FROM updated)
+          AND c.deleted_at IS NULL
     </select>
 
     <update id="updateStatus">
         UPDATE cms_content
         SET service_status = #{status}, updated_at = NOW()
         WHERE id = #{id}
+          AND deleted_at IS NULL
     </update>
 
     <select id="updateStatusAndReturn" resultMap="contentResult">
@@ -912,6 +964,7 @@
             UPDATE cms_content
             SET service_status = #{status}, updated_at = NOW()
             WHERE id = #{id}
+              AND deleted_at IS NULL
             RETURNING id
         )
         SELECT
@@ -919,10 +972,111 @@
         FROM cms_content c
                  LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
         WHERE c.id = (SELECT id FROM updated)
+          AND c.deleted_at IS NULL
     </select>
 
     <delete id="delete">
-        DELETE FROM cms_content WHERE id = #{id}
+        DELETE FROM cms_content WHERE id = #{id} AND deleted_at IS NOT NULL
     </delete>
+
+    <select id="selectLatestSubmitActorByRevisionId" resultType="string">
+        SELECT actor_user_id
+        FROM cms_content_approval_log
+        WHERE revision_id = #{revisionId}
+          AND action = 'SUBMIT'
+        ORDER BY created_at DESC, id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectTrash" resultMap="contentResult">
+        SELECT
+            <include refid="contentProjection"/>
+        FROM cms_content c
+                 LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
+        WHERE c.deleted_at IS NOT NULL
+        <if test="q != null and q != ''">
+            AND (
+                COALESCE(ar.title, c.title) ILIKE CONCAT('%', #{q}, '%')
+                OR COALESCE(ar.slug, c.slug) ILIKE CONCAT('%', #{q}, '%')
+            )
+        </if>
+        ORDER BY c.deleted_at DESC, c.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countTrash" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_content c
+                 LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
+        WHERE c.deleted_at IS NOT NULL
+        <if test="q != null and q != ''">
+            AND (
+                COALESCE(ar.title, c.title) ILIKE CONCAT('%', #{q}, '%')
+                OR COALESCE(ar.slug, c.slug) ILIKE CONCAT('%', #{q}, '%')
+            )
+        </if>
+    </select>
+
+    <select id="selectTrashedById" resultMap="contentResult">
+        SELECT
+            <include refid="contentProjection"/>
+        FROM cms_content c
+                 LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
+        WHERE c.id = #{id}
+          AND c.deleted_at IS NOT NULL
+    </select>
+
+    <update id="updateSoftDelete">
+        UPDATE cms_content
+        SET deleted_at = NOW(),
+            deleted_by = #{deletedBy},
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateRestoreFromTrash">
+        UPDATE cms_content
+        SET deleted_at = NULL,
+            deleted_by = NULL,
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND deleted_at IS NOT NULL
+    </update>
+
+    <select id="selectRevisionsByContentId" resultMap="revisionResult">
+        SELECT id, content_id, title, slug, metadata, content_type_id, workflow_status, version,
+               scheduled_publish_at::timestamp AS scheduled_publish_at,
+               created_at::timestamp AS created_at,
+               updated_at::timestamp AS updated_at,
+               expires_at::timestamp AS expires_at
+        FROM cms_content_revision
+        WHERE content_id = #{contentId}
+        ORDER BY version DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countRevisionsByContentId" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_content_revision
+        WHERE content_id = #{contentId}
+    </select>
+
+    <select id="selectRevisionByContentAndId" resultMap="revisionResult">
+        SELECT id, content_id, title, slug, metadata, content_type_id, workflow_status, version,
+               scheduled_publish_at::timestamp AS scheduled_publish_at,
+               created_at::timestamp AS created_at,
+               updated_at::timestamp AS updated_at,
+               expires_at::timestamp AS expires_at
+        FROM cms_content_revision
+        WHERE content_id = #{contentId}
+          AND id = #{revisionId}
+    </select>
+
+    <select id="selectMaxRevisionVersion" resultType="int">
+        SELECT COALESCE(MAX(version), 0)
+        FROM cms_content_revision
+        WHERE content_id = #{contentId}
+    </select>
 
 </mapper>

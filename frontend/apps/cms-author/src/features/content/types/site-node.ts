@@ -2,12 +2,15 @@ export type SiteNode = Readonly<{
   id: number;
   parentId: number | null;
   name: string;
-  slugSegment: string;
+  /** 홈 루트 노드는 slug가 없다(null) */
+  slugSegment: string | null;
   path: string;
   nodeRole: string;
   bindingType: string;
   bindingRef: string | null;
   bindingParams: Record<string, unknown> | null;
+  /** 언어별 메뉴 이름 {"en": "About"}. 없으면 name을 쓴다. */
+  nameI18n: Record<string, unknown> | null;
   status: string;
   sortOrder: number;
   createdAt: string;
@@ -22,6 +25,7 @@ export type SiteNodeUpsertRequest = Readonly<{
   bindingType: 'NONE' | 'CMS_CONTENT' | 'APP_SCREEN';
   bindingRef: string | null;
   bindingParams: Record<string, unknown> | null;
+  nameI18n: Record<string, unknown> | null;
   status: 'ACTIVE' | 'INACTIVE';
   sortOrder: number;
 }>;

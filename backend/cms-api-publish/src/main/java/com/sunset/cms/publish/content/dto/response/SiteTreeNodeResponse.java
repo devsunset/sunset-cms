@@ -1,4 +1,6 @@
 package com.sunset.cms.publish.content.dto.response;
+
+import java.util.Map;
 /**
  * SiteTreeNodeResponse 레코드.
  *
@@ -13,6 +15,7 @@ public record SiteTreeNodeResponse(
         String nodeRole,
         String bindingType,
         String bindingRef,
-        Integer sortOrder
+        Integer sortOrder,
+        Map<String, Object> nameI18n
 ) {
 }

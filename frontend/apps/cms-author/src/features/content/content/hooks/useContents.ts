@@ -8,6 +8,8 @@ import {
 import type {
   ContentCreateRequest,
   ContentResponse,
+  ContentRevisionDiffResponse,
+  ContentRevisionResponse,
   ContentUpdateRequest,
 } from '@/features/content/types/content';
 import type { SearchResult } from '@/shared/types/search-result';
@@ -232,6 +234,70 @@ export function useDeleteContent() {
       await qc.cancelQueries({ queryKey: ['author-content', id] });
       qc.removeQueries({ queryKey: ['author-content', id] });
       await qc.invalidateQueries({ queryKey: ['author-contents'] });
+      await qc.invalidateQueries({ queryKey: ['author-contents-trash'] });
     },
+  });
+}
+
+/** 휴지통 목록(삭제 최신순). q는 제목·슬러그 검색. */
+export function useContentTrash(page = 0, size = 20, q = '') {
+  const qp = new URLSearchParams();
+  qp.set('page', String(page));
+  qp.set('size', String(size));
+  const keyword = q.trim();
+  if (keyword.length > 0) qp.set('q', keyword);
+  return useQuery({
+    queryKey: ['author-contents-trash', page, size, keyword],
+    queryFn: () =>
+      apiFetchJson<SearchResult<ContentResponse>>(
+        `/api/admin/content/contents/trash?${qp.toString()}`,
+      ),
+    staleTime: 0,
+  });
+}
+
+/** 리비전 이력(버전 최신순). enabled=false면 조회하지 않는다(모달 닫힘). */
+export function useContentRevisions(
+  id: number,
+  page = 0,
+  size = 20,
+  options?: Readonly<{ enabled?: boolean }>,
+) {
+  const qp = new URLSearchParams();
+  qp.set('page', String(page));
+  qp.set('size', String(size));
+  return useQuery({
+    queryKey: ['author-content-revisions', id, page, size],
+    queryFn: () =>
+      apiFetchJson<SearchResult<ContentRevisionResponse>>(
+        `/api/admin/content/contents/${id}/revisions?${qp.toString()}`,
+      ),
+    enabled: id > 0 && (options?.enabled ?? true),
+    staleTime: 0,
+  });
+}
+
+/** 두 리비전 비교 스냅샷. 두 ID가 모두 있을 때만 조회한다. */
+export function useContentRevisionDiff(
+  id: number,
+  fromRevisionId: number | null,
+  toRevisionId: number | null,
+) {
+  const qp = new URLSearchParams();
+  if (fromRevisionId != null) qp.set('fromRevisionId', String(fromRevisionId));
+  if (toRevisionId != null) qp.set('toRevisionId', String(toRevisionId));
+  return useQuery({
+    queryKey: [
+      'author-content-revision-diff',
+      id,
+      fromRevisionId ?? 0,
+      toRevisionId ?? 0,
+    ],
+    queryFn: () =>
+      apiFetchJson<ContentRevisionDiffResponse>(
+        `/api/admin/content/contents/${id}/revisions/diff?${qp.toString()}`,
+      ),
+    enabled: id > 0 && fromRevisionId != null && toRevisionId != null,
+    staleTime: 0,
   });
 }

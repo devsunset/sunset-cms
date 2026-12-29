@@ -1,3 +1,14 @@
+/** 개인화 노출 규칙. 조건이 없으면 모두에게 노출한다(클라이언트 판정). */
+export type BannerTargeting = Readonly<{
+  visitor?: 'NEW' | 'RETURNING';
+  device?: 'MOBILE' | 'TABLET' | 'DESKTOP';
+  /** 방문자 현지 시각 0~23. hourFrom>hourTo면 자정을 넘는 구간. */
+  hourFrom?: number;
+  hourTo?: number;
+  /** 0(일)~6(토) */
+  weekdays?: readonly number[];
+}>;
+
 /** 공개 배너 (GET /api/site/banners). bodyText는 서버에서 태그를 제거한 텍스트다. */
 export type PublicBanner = Readonly<{
   id: number;
@@ -8,6 +19,13 @@ export type PublicBanner = Readonly<{
   linkUrl: string | null;
   targetWindow: 'SELF' | 'BLANK' | string;
   sortOrder: number;
+  /** 노출 언어(ko/en). null이면 모든 언어. */
+  locale?: string | null;
+  targeting?: BannerTargeting | null;
+  /** A/B 테스트 그룹·변형·가중치(0~100). 같은 슬롯+그룹 중 하나만 노출. */
+  abGroup?: string | null;
+  abVariant?: string | null;
+  abWeight?: number | null;
 }>;
 
 export type PopupDismissPolicy = 'NONE' | 'ONE_DAY' | 'DAYS' | 'UNTIL_END';

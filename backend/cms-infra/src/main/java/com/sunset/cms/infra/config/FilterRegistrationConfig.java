@@ -3,6 +3,7 @@ package com.sunset.cms.infra.config;
 import com.sunset.cms.infra.audit.AuditRequestContentCachingFilter;
 import com.sunset.cms.infra.security.CrlfFilter;
 import com.sunset.cms.infra.security.JsonBodyXssFilter;
+import com.sunset.cms.infra.security.PublicWriteRateLimitFilter;
 import com.sunset.cms.infra.security.SqlInjectionRequestFilter;
 import com.sunset.cms.infra.security.XssParameterFilter;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -54,6 +55,14 @@ public class FilterRegistrationConfig {
     @Bean
     public FilterRegistrationBean<CrlfFilter> crlfFilterRegistration(CrlfFilter filter) {
         FilterRegistrationBean<CrlfFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    public FilterRegistrationBean<PublicWriteRateLimitFilter> publicWriteRateLimitFilterRegistration(
+            PublicWriteRateLimitFilter filter) {
+        FilterRegistrationBean<PublicWriteRateLimitFilter> registration = new FilterRegistrationBean<>(filter);
         registration.setEnabled(false);
         return registration;
     }

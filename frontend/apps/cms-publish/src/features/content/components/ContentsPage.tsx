@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import {
   contentCategory,
+  contentLanguage,
   contentOgImage,
   contentSummary,
   formatPublicDate,
@@ -101,6 +102,7 @@ export async function ContentsPage({
               const href = buildPublishedContentListHref(content);
               const summary = contentSummary(content.metadata);
               const category = contentCategory(content.metadata);
+              const language = contentLanguage(content.metadata);
               const ogImage = contentOgImage(content.metadata);
               const date = formatPublicDate(
                 content.publishedAt ?? content.createdAt,
@@ -112,9 +114,18 @@ export async function ContentsPage({
                     className="group flex items-start gap-5 py-6 sm:gap-8"
                   >
                     <span className="min-w-0 flex-1">
-                      {category ? (
-                        <span className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">
-                          {category}
+                      {category || language ? (
+                        <span className="flex items-center gap-2">
+                          {category ? (
+                            <span className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">
+                              {category}
+                            </span>
+                          ) : null}
+                          {language ? (
+                            <span className="border-border text-muted-foreground inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase">
+                              {language}
+                            </span>
+                          ) : null}
                         </span>
                       ) : null}
                       <h2

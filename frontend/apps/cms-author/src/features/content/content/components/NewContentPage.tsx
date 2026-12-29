@@ -4,6 +4,10 @@ import { useCallback, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { ContentForm } from '@/features/content/content/components/ContentForm';
+import {
+  fromDatetimeLocalValue,
+  validateExpiresValue,
+} from '@/features/content/content/lib/content-lifecycle';
 import { createContent } from '@/features/content/content/services/content';
 import { buildMetadataFromForm } from '@/features/content/content/services/content-form';
 import { ContentStudioWorkspace } from '@/features/content/studio/components/ContentStudioWorkspace';
@@ -57,6 +61,11 @@ export function NewContentPage() {
   const studioHistoryKey = newContentStudioHistoryKey(contentTypeIdForCreate);
 
   const onSubmit = async (values: ContentFormValues, _blocks: ContentBlock[]) => {
+    const expiresError = validateExpiresValue(values.expiresAt ?? '', null);
+    if (expiresError != null) {
+      toast({ title: expiresError, variant: 'warning' });
+      return;
+    }
     if (!(await confirmAction(`새 콘텐츠를 생성하시겠습니까?\n제목: ${values.title}`))) {
       return;
     }
@@ -75,6 +84,7 @@ export function NewContentPage() {
           metadata: nextMetadata,
           siteNodeId: values.siteNodeId ?? null,
           contentTypeId: contentTypeIdForCreate,
+          expiresAt: fromDatetimeLocalValue(values.expiresAt ?? ''),
         }),
       );
       if (!result.success) {

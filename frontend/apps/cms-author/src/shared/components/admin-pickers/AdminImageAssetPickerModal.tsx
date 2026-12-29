@@ -9,6 +9,7 @@ import { TextField } from '@/shared/components/FilterControls';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { IconChevronLeft, IconChevronRight, IconSearch } from '@/shared/components/ui-icons';
 import { ADMIN_FORM_CONTROL_HEIGHT_CLASS } from '@/shared/lib/admin-form-control-height';
+import { assetPublishUrl } from '@/shared/lib/asset-publish-url';
 import type { SearchResult } from '@/shared/types/search-result';
 
 import { Button } from '@sunset/ui';
@@ -24,9 +25,15 @@ type AdminImageAssetPickerModalProps = Readonly<{
   onClose: () => void;
   /** Author BFF 프록시 URL 등 저장에 쓰는 문자열 */
   onPick: (imageUrl: string) => void;
+  /**
+   * 저장 URL 형식. `author-proxy`(기본)는 Author 화면 전용 프록시 경로,
+   * `publish`는 공개 화면에서 그대로 열리는 `/assets/{uuid}/{파일}` 경로다.
+   * 공개 사이트에 노출되는 값(히어로 이미지 등)은 publish로 저장해야 한다.
+   */
+  urlMode?: 'author-proxy' | 'publish';
 }>;
 
-export function AdminImageAssetPickerModal({ open, onClose, onPick }: AdminImageAssetPickerModalProps) {
+export function AdminImageAssetPickerModal({ open, onClose, onPick, urlMode = 'author-proxy' }: AdminImageAssetPickerModalProps) {
   const [q, setQ] = useState('');
   const [activeSearchQuery, setActiveSearchQuery] = useState('');
   const [page, setPage] = useState(0);
@@ -115,7 +122,16 @@ export function AdminImageAssetPickerModal({ open, onClose, onPick }: AdminImage
                 variant="outline"
                 className="mt-1 inline-flex items-center gap-1"
                 onClick={() => {
-                  onPick(assetOriginalProxyUrl(a.id));
+                  if (urlMode === 'publish') {
+                    const publishUrl = assetPublishUrl(a.fileKey);
+                    if (publishUrl == null) {
+                      setHint('이 자산은 공개 경로를 만들 수 없어 선택할 수 없습니다. 다른 자산을 골라 주세요.');
+                      return;
+                    }
+                    onPick(publishUrl);
+                  } else {
+                    onPick(assetOriginalProxyUrl(a.id));
+                  }
                   onClose();
                 }}
               >

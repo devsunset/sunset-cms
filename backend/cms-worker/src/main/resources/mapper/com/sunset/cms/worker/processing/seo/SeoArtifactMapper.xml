@@ -54,6 +54,8 @@
         FROM cms_content c
                  LEFT JOIN cms_site_node n ON n.id = c.site_node_id
         WHERE c.service_status = 'PUBLISHED'
+          AND c.deleted_at IS NULL
+          AND (c.expires_at IS NULL OR c.expires_at > NOW())
           <![CDATA[ AND COALESCE(TRIM(c.slug), '') <> '' ]]>
         ORDER BY c.updated_at DESC, c.id DESC
     </select>
@@ -75,6 +77,8 @@
         FROM cms_content c
                  LEFT JOIN cms_site_node n ON n.id = c.site_node_id
         WHERE c.service_status = 'PUBLISHED'
+          AND c.deleted_at IS NULL
+          AND (c.expires_at IS NULL OR c.expires_at > NOW())
         ORDER BY c.published_at DESC NULLS LAST, c.updated_at DESC, c.id DESC
         LIMIT #{limit}
     </select>

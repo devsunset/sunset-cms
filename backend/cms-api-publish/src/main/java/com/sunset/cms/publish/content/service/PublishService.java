@@ -177,7 +177,8 @@ public class PublishService {
                                 row.nodeRole(),
                                 row.bindingType(),
                                 row.bindingRef(),
-                                row.sortOrder()
+                                row.sortOrder(),
+                                row.nameI18n()
                         ));
                     }
                     return nodes;

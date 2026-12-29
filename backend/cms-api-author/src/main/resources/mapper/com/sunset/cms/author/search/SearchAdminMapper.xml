@@ -25,6 +25,9 @@
             <arg column="site_node_name_path" javaType="java.lang.String"/>
             <arg column="service_status_actor_username" javaType="java.lang.String"/>
             <arg column="workflow_status_actor_username" javaType="java.lang.String"/>
+            <arg column="expires_at" javaType="java.time.LocalDateTime"/>
+            <arg column="deleted_at" javaType="java.time.LocalDateTime"/>
+            <arg column="deleted_by" javaType="java.lang.String"/>
         </constructor>
     </resultMap>
 
@@ -32,6 +35,8 @@
         SELECT COUNT(*)
         FROM cms_content
         WHERE service_status = 'PUBLISHED'
+          AND deleted_at IS NULL
+          AND (expires_at IS NULL OR expires_at > NOW())
     </select>
 
     <select id="selectPublishedContentsForReindex" resultMap="contentResult">
@@ -52,9 +57,14 @@
                NULL::text AS site_node_path,
                NULL::text AS site_node_name_path,
                NULL::text AS service_status_actor_username,
-               NULL::text AS workflow_status_actor_username
+               NULL::text AS workflow_status_actor_username,
+               expires_at::timestamp AS expires_at,
+               deleted_at::timestamp AS deleted_at,
+               deleted_by
         FROM cms_content
         WHERE service_status = 'PUBLISHED'
+          AND deleted_at IS NULL
+          AND (expires_at IS NULL OR expires_at > NOW())
         ORDER BY id ASC
         LIMIT #{limit} OFFSET #{offset}
     </select>

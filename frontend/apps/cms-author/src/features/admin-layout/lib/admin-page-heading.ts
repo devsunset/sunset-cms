@@ -204,6 +204,9 @@ export function getAdminPageHeading(
   if (pathname === '/admin/content/contents/pending') {
     return { label: '승인 대기 관리', description: '승인 대기 중인 콘텐츠를 검토합니다.' };
   }
+  if (pathname === '/admin/content/contents/trash') {
+    return { label: '콘텐츠 휴지통', description: '삭제한 콘텐츠를 복원하거나 영구 삭제합니다.' };
+  }
   if (pathname.startsWith('/admin/assets')) {
     const assetHeading = findStaticHeading(pathname, STATIC_HEADINGS_FULL);
     if (assetHeading != null) {

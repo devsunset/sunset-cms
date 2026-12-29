@@ -14,6 +14,8 @@ public enum ErrorCode {
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COM-001", "내부 서버 오류가 발생했습니다."),
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "COM-002", "잘못된 입력값입니다."),
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "COM-003", "요청한 리소스를 찾을 수 없습니다."),
+    /** 공개 쓰기 엔드포인트 rate limit 초과(429). Retry-After 헤더와 함께 반환한다. */
+    TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "COM-004", "요청이 너무 많습니다. 잠시 후 다시 시도하세요."),
 
     // Auth
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "AUTH-001", "인증이 필요합니다."),
@@ -24,6 +26,8 @@ public enum ErrorCode {
     ACCOUNT_LOCKED(HttpStatus.UNAUTHORIZED, "AUTH-006", "비밀번호 오류 횟수 초과로 계정이 잠겼습니다. 관리자에게 문의하세요."),
     /** 비밀번호 변경 강제 시 일반 API 차단(필터·문서용; HTTP 응답은 403) */
     PASSWORD_CHANGE_REQUIRED(HttpStatus.FORBIDDEN, "AUTH-007", "비밀번호를 변경한 후 이용할 수 있습니다."),
+    /** 직무 분리: 요청자 본인은 자기 요청을 승인할 수 없다(cms.approval.prevent-self-approval). */
+    SELF_APPROVAL_NOT_ALLOWED(HttpStatus.FORBIDDEN, "AUTH-008", "요청자 본인은 승인할 수 없습니다. 다른 승인자에게 요청하세요."),
 
     // Content
     CONTENT_NOT_FOUND(HttpStatus.NOT_FOUND, "CONTENT-001", "콘텐츠를 찾을 수 없습니다."),

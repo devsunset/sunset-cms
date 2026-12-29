@@ -8,6 +8,7 @@ import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.common.dto.row.ContentRevisionRow;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
+import com.sunset.cms.infra.approval.SelfApprovalGuard;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -26,8 +27,10 @@ public class ContentWorkflowService {
     private final AuthorContentDeployEventMapper contentDeployEventMapper;
     private final CacheManager cacheManager;
     private final ContentSlugCacheSupport slugCacheSupport;
+    private final SelfApprovalGuard selfApprovalGuard;
 
-    public void applyStatusRequest(Long contentId, Long revisionId, String requestStatus, String actorUserId) {
+    public void applyStatusRequest(Long contentId, Long revisionId, String requestStatus,
+                                   LocalDateTime scheduledPublishAt, String actorUserId) {
         switch (requestStatus) {
             case ContentSupport.WORKFLOW_DRAFT, ContentSupport.WORKFLOW_EDITING -> {
                 ContentRevisionRow cur = mustFindRevision(revisionId);
@@ -40,19 +43,83 @@ public class ContentWorkflowService {
             case ContentSupport.WORKFLOW_PENDING -> submitRevision(contentId, revisionId, actorUserId);
             case ContentSupport.WORKFLOW_REJECTED -> rejectRevision(contentId, revisionId, actorUserId, "AUTHOR_REJECT");
             case ContentSupport.WORKFLOW_CANCELLED -> cancelRevision(contentId, revisionId, actorUserId, "AUTHOR_CANCEL");
-            case ContentSupport.WORKFLOW_SCHEDULED -> {
-                ContentRevisionRow cur = mustFindRevision(revisionId);
-                contentMapper.updateRevisionWorkflow(
-                        new RevisionWorkflowUpdateRequest(revisionId, ContentSupport.WORKFLOW_SCHEDULED, LocalDateTime.now().plusMinutes(10), actorUserId));
-                contentMapper.insertApprovalLog(contentId, revisionId, "SCHEDULE", cur.workflowStatus(), ContentSupport.WORKFLOW_SCHEDULED, null, actorUserId);
-            }
+            case ContentSupport.WORKFLOW_SCHEDULED -> scheduleRevision(contentId, revisionId, scheduledPublishAt, actorUserId);
             case ContentSupport.SERVICE_PUBLISHED -> {
                 ContentRevisionRow cur = mustFindRevision(revisionId);
                 ContentSupport.assertSlugPresent(cur.slug());
+                assertNotSelfApprovalIfPending(cur, actorUserId);
+                assertExpiresAtInFuture(cur.expiresAt());
                 mergeRevisionToMaster(contentId, revisionId, actorUserId, ContentSupport.SERVICE_PUBLISHED, ContentSupport.CONTENT_DEPLOY_EVENT_PUBLISHED);
             }
             case ContentSupport.SERVICE_ARCHIVED -> contentMapper.updateMasterServiceStatus(contentId, ContentSupport.SERVICE_ARCHIVED);
             default -> throw new BusinessException(ErrorCode.INVALID_CONTENT_STATUS, "허용되지 않은 상태 요청입니다: " + requestStatus);
+        }
+    }
+
+    /**
+     * 예약 발행 등록·변경. 시각은 호출자가 지정한 미래 시각이어야 하며(과거·미지정 거부),
+     * 승인 대기 리비전을 상신자 본인이 예약으로 우회 발행하는 것도 자기 승인으로 막는다.
+     */
+    public void scheduleRevision(Long contentId, Long revisionId, LocalDateTime scheduledPublishAt, String actorUserId) {
+        if (scheduledPublishAt == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "예약 발행 시각을 지정하세요.");
+        }
+        if (!scheduledPublishAt.isAfter(LocalDateTime.now())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "예약 발행 시각은 현재보다 이후여야 합니다.");
+        }
+        ContentRevisionRow cur = mustFindRevision(revisionId);
+        ContentSupport.assertSlugPresent(cur.slug());
+        String from = cur.workflowStatus();
+        boolean schedulable = ContentSupport.WORKFLOW_DRAFT.equals(from)
+                || ContentSupport.WORKFLOW_EDITING.equals(from)
+                || ContentSupport.WORKFLOW_REJECTED.equals(from)
+                || ContentSupport.WORKFLOW_PENDING.equals(from)
+                || ContentSupport.WORKFLOW_SCHEDULED.equals(from);
+        if (!schedulable) {
+            throw new BusinessException(ErrorCode.CONTENT_WORKFLOW_TRANSITION_INVALID,
+                    "예약 발행할 수 없는 상태입니다: " + from);
+        }
+        assertNotSelfApprovalIfPending(cur, actorUserId);
+        if (cur.expiresAt() != null && !cur.expiresAt().isAfter(scheduledPublishAt)) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "만료 시각이 예약 발행 시각보다 이후여야 합니다.");
+        }
+        contentMapper.updateRevisionWorkflow(
+                new RevisionWorkflowUpdateRequest(revisionId, ContentSupport.WORKFLOW_SCHEDULED, scheduledPublishAt, actorUserId));
+        contentMapper.insertApprovalLog(contentId, revisionId, "SCHEDULE", from, ContentSupport.WORKFLOW_SCHEDULED,
+                scheduledPublishAt.toString(), actorUserId);
+        contentMapper.setActiveRevisionId(contentId, revisionId);
+    }
+
+    /** 예약 취소: SCHEDULED 리비전을 편집 가능 상태로 되돌리고 예약 시각을 지운다. */
+    public void cancelSchedule(Long contentId, Long revisionId, String serviceStatus, String actorUserId) {
+        ContentRevisionRow cur = mustFindRevision(revisionId);
+        if (!ContentSupport.WORKFLOW_SCHEDULED.equals(cur.workflowStatus())) {
+            throw new BusinessException(ErrorCode.CONTENT_WORKFLOW_TRANSITION_INVALID, "예약 발행 상태가 아닙니다.");
+        }
+        String next = ContentSupport.SERVICE_PUBLISHED.equals(serviceStatus)
+                ? ContentSupport.WORKFLOW_EDITING : ContentSupport.WORKFLOW_DRAFT;
+        contentMapper.updateRevisionWorkflow(new RevisionWorkflowUpdateRequest(revisionId, next, null, actorUserId));
+        contentMapper.insertApprovalLog(contentId, revisionId, "SCHEDULE_CANCEL",
+                ContentSupport.WORKFLOW_SCHEDULED, next, null, actorUserId);
+    }
+
+    /**
+     * 승인 대기 리비전을 상신자 본인이 승인·직접 발행·예약으로 반영하는 것을 막는다.
+     * 상신 이력이 없는 레거시 리비전은 판단 근거가 없어 통과시킨다(승인 경로에서는 작성자로 폴백한다).
+     */
+    public void assertNotSelfApprovalIfPending(ContentRevisionRow revision, String actorUserId) {
+        if (revision == null || !ContentSupport.WORKFLOW_PENDING.equals(revision.workflowStatus())) {
+            return;
+        }
+        String submitter = contentMapper.selectLatestSubmitActorByRevisionId(revision.id());
+        selfApprovalGuard.assertNotSelfApproval(submitter, actorUserId);
+    }
+
+    /** 만료 시각이 이미 지났으면 발행 반영을 거부한다(발행 즉시 사라지는 콘텐츠 방지). */
+    public static void assertExpiresAtInFuture(LocalDateTime expiresAt) {
+        if (expiresAt != null && !expiresAt.isAfter(LocalDateTime.now())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "만료 시각이 이미 지났습니다. 만료 시각을 미래로 바꾸거나 해제하세요.");
         }
     }
 
@@ -93,7 +160,8 @@ public class ContentWorkflowService {
                 revision.slug(),
                 revision.metadata(),
                 revision.contentTypeId(),
-                serviceStatus
+                serviceStatus,
+                revision.expiresAt()
         );
         contentMapper.updateRevisionWorkflow(new RevisionWorkflowUpdateRequest(revisionId, ContentSupport.WORKFLOW_MERGED, null, actorUserId));
         contentMapper.insertApprovalLog(contentId, revisionId, "APPROVE", revision.workflowStatus(), ContentSupport.WORKFLOW_MERGED, null, actorUserId);
@@ -125,7 +193,8 @@ public class ContentWorkflowService {
                 workflow,
                 existing.version() != null ? existing.version() + 1 : 1,
                 null,
-                actorUserId
+                actorUserId,
+                existing.expiresAt()
         ));
         contentMapper.setActiveRevisionId(existing.id(), created.id());
         return created;

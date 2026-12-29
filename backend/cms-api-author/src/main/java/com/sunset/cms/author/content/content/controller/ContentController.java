@@ -1,6 +1,11 @@
 package com.sunset.cms.author.content.content.controller;
 
+import com.sunset.cms.author.content.content.dto.request.ContentScheduleRequest;
 import com.sunset.cms.author.content.content.dto.response.ContentDiffResponse;
+import com.sunset.cms.author.content.content.dto.response.ContentRevisionDiffResponse;
+import com.sunset.cms.author.content.content.service.ContentRevisionService;
+import com.sunset.cms.author.content.content.service.ContentTrashService;
+import com.sunset.cms.common.dto.response.ContentRevisionResponse;
 
 import com.sunset.cms.author.content.content.dto.request.ContentCreateRequest;
 import com.sunset.cms.author.content.content.dto.request.ContentListRequest;
@@ -46,6 +51,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class ContentController {
 
     private final ContentService contentService;
+    private final ContentRevisionService contentRevisionService;
+    private final ContentTrashService contentTrashService;
 
     @Operation(summary = "슬러그 사용 가능 여부", description = "작성 화면 중복 검사용. 동일 부모 사이트 노드(siteNodeId) 범위에서만 검사. excludeId는 수정 시 본인 행 제외.")
     @PreAuthorize("@perm.has('CONTENT','READ')")
@@ -189,12 +196,43 @@ public class ContentController {
         return ResponseEntity.ok(ApiResponse.ok(contentService.update(id, request, principal.userId()), "콘텐츠가 수정되었습니다."));
     }
 
-    @Operation(summary = "콘텐츠 삭제")
+    @Operation(summary = "콘텐츠 삭제(휴지통 이동)", description = "즉시 공개·목록에서 제외되고 휴지통에서 복원할 수 있습니다. 영구 삭제는 휴지통에서만 가능합니다.")
     @PreAuthorize("@perm.has('CONTENT','DELETE')")
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable @Positive Long id) {
-        contentService.delete(id);
-        return ResponseEntity.ok(ApiResponse.ok());
+    public ResponseEntity<ApiResponse<Void>> delete(
+            @PathVariable @Positive Long id,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        contentTrashService.deleteToTrash(id, principal.userId());
+        return ResponseEntity.ok(ApiResponse.ok(null, "휴지통으로 이동했습니다."));
+    }
+
+    @Operation(summary = "휴지통 목록", description = "삭제 최신순. q는 제목·슬러그 검색.")
+    @PreAuthorize("@perm.has('CONTENT','DELETE')")
+    @GetMapping("/trash")
+    public ResponseEntity<ApiResponse<SearchResult<ContentResponse>>> listTrash(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(value = "q", required = false) String q) {
+        return ResponseEntity.ok(ApiResponse.ok(contentTrashService.listTrash(page, size, q)));
+    }
+
+    @Operation(summary = "휴지통 복원", description = "슬러그가 다른 콘텐츠에 점유됐으면 409로 거부합니다.")
+    @PreAuthorize("@perm.has('CONTENT','DELETE')")
+    @PostMapping("/{id}/trash/restore")
+    public ResponseEntity<ApiResponse<ContentResponse>> restoreFromTrash(
+            @PathVariable @Positive Long id,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                contentTrashService.restoreFromTrash(id, principal.userId()), "휴지통에서 복원했습니다."));
+    }
+
+    @Operation(summary = "영구 삭제", description = "휴지통 콘텐츠만 영구 삭제합니다. 되돌릴 수 없습니다.")
+    @PreAuthorize("@perm.has('CONTENT','DELETE')")
+    @DeleteMapping("/{id}/trash/purge")
+    public ResponseEntity<ApiResponse<Void>> purge(
+            @PathVariable @Positive Long id) {
+        contentTrashService.purge(id);
+        return ResponseEntity.ok(ApiResponse.ok(null, "영구 삭제했습니다."));
     }
 
     @Operation(summary = "콘텐츠 발행", description = "DRAFT 상태의 콘텐츠를 PUBLISHED로 변경. 발행된 콘텐츠만 Publish API에서 조회 가능.")
@@ -204,6 +242,27 @@ public class ContentController {
             @PathVariable @Positive Long id,
             @AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(ApiResponse.ok(contentService.publish(id, principal.userId()), "콘텐츠가 발행되었습니다."));
+    }
+
+    @Operation(summary = "예약 발행", description = "지정한 미래 시각에 작업본을 자동 발행합니다. 만료 시각은 예약 시각보다 이후여야 합니다.")
+    @PreAuthorize("@perm.has('CONTENT','UPDATE')")
+    @PostMapping("/{id}/workflow/schedule")
+    public ResponseEntity<ApiResponse<ContentResponse>> schedule(
+            @PathVariable @Positive Long id,
+            @Valid @RequestBody ContentScheduleRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                contentService.schedule(id, request.scheduledPublishAt(), principal.userId()), "예약 발행이 등록되었습니다."));
+    }
+
+    @Operation(summary = "예약 발행 취소", description = "작업본을 편집 가능 상태로 되돌립니다.")
+    @PreAuthorize("@perm.has('CONTENT','UPDATE')")
+    @PostMapping("/{id}/workflow/schedule/cancel")
+    public ResponseEntity<ApiResponse<ContentResponse>> cancelSchedule(
+            @PathVariable @Positive Long id,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                contentService.cancelSchedule(id, principal.userId()), "예약 발행이 취소되었습니다."));
     }
 
     @Operation(summary = "콘텐츠 아카이브", description = "콘텐츠를 ARCHIVED 상태로 변경.")
@@ -248,6 +307,48 @@ public class ContentController {
     @GetMapping("/{id}/diff")
     public ResponseEntity<ApiResponse<ContentDiffResponse>> diff(@PathVariable @Positive Long id) {
         return ResponseEntity.ok(ApiResponse.ok(contentService.getDiff(id)));
+    }
+
+    @Operation(summary = "리비전 이력 목록", description = "버전 최신순 페이지네이션.")
+    @PreAuthorize("@perm.has('CONTENT','READ')")
+    @GetMapping("/{id}/revisions")
+    public ResponseEntity<ApiResponse<SearchResult<ContentRevisionResponse>>> listRevisions(
+            @PathVariable @Positive Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(ApiResponse.ok(contentRevisionService.listRevisions(id, page, size)));
+    }
+
+    @Operation(summary = "리비전 비교", description = "두 리비전 스냅샷을 함께 반환합니다.")
+    @PreAuthorize("@perm.has('CONTENT','READ')")
+    @GetMapping("/{id}/revisions/diff")
+    public ResponseEntity<ApiResponse<ContentRevisionDiffResponse>> diffRevisions(
+            @PathVariable @Positive Long id,
+            @RequestParam("fromRevisionId") @Positive Long fromRevisionId,
+            @RequestParam("toRevisionId") @Positive Long toRevisionId) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                contentRevisionService.diffRevisions(id, fromRevisionId, toRevisionId)));
+    }
+
+    @Operation(summary = "리비전 단건 조회")
+    @PreAuthorize("@perm.has('CONTENT','READ')")
+    @GetMapping("/{id}/revisions/{revisionId}")
+    public ResponseEntity<ApiResponse<ContentRevisionResponse>> getRevision(
+            @PathVariable @Positive Long id,
+            @PathVariable @Positive Long revisionId) {
+        return ResponseEntity.ok(ApiResponse.ok(contentRevisionService.getRevision(id, revisionId)));
+    }
+
+    @Operation(summary = "리비전 복원",
+            description = "과거 스냅샷을 새 작업 리비전으로 복사합니다. 발행은 평소 승인·발행 경로를 거칩니다.")
+    @PreAuthorize("@perm.has('CONTENT','UPDATE')")
+    @PostMapping("/{id}/revisions/{revisionId}/restore")
+    public ResponseEntity<ApiResponse<ContentResponse>> restoreRevision(
+            @PathVariable @Positive Long id,
+            @PathVariable @Positive Long revisionId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                contentRevisionService.restoreRevision(id, revisionId, principal.userId()), "리비전이 복원되었습니다."));
     }
 
 }

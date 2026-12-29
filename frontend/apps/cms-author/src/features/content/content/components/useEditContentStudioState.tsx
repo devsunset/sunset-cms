@@ -82,6 +82,7 @@ export function useEditContentStudioState({
   const [formRemountKey, setFormRemountKey] = useState(0);
   const [localDraftUiGeneration, setLocalDraftUiGeneration] = useState(0);
   const [deployModalOpen, setDeployModalOpen] = useState(false);
+  const [lifecycleModalOpen, setLifecycleModalOpen] = useState(false);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const openDeployWizardAfterApprovalCheck = useCallback(() => {
     void (async () => {
@@ -160,6 +161,9 @@ export function useEditContentStudioState({
   const openPreview = useCallback(() => {
     layoutToolbarRef.current?.openPreview();
   }, []);
+  const openLifecycle = useCallback(() => {
+    setLifecycleModalOpen(true);
+  }, []);
   const onSaveFromHeader = useCallback(() => {
     document
       .querySelector<HTMLFormElement>('form[data-content-form]')
@@ -177,6 +181,7 @@ export function useEditContentStudioState({
     openCancelWizardAfterApprovalCheck,
     openProperties,
     openPreview,
+    openLifecycle,
     setHeaderActions,
     onSave: onSaveFromHeader,
     saveBlocked: isSaveBlockedByDeployApproval,
@@ -354,6 +359,8 @@ export function useEditContentStudioState({
     setLocalDraftUiGeneration,
     deployModalOpen,
     setDeployModalOpen,
+    lifecycleModalOpen,
+    setLifecycleModalOpen,
     cancelModalOpen,
     setCancelModalOpen,
     idStr,
@@ -390,5 +397,6 @@ export function useEditContentStudioState({
     isDeleteBlockedByDeployApproval,
     openProperties,
     openPreview,
+    openLifecycle,
   };
 }

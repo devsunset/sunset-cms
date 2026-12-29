@@ -1,5 +1,7 @@
 package com.sunset.cms.publish.site.dto.response;
 
+import java.util.Map;
+
 /**
  * PublicBannerResponse 레코드.
  *
@@ -14,4 +16,9 @@ public record PublicBannerResponse(
         String bodyText,
         String linkUrl,
         String targetWindow,
-        Integer sortOrder) {}
+        Integer sortOrder,
+        String locale,
+        Map<String, Object> targeting,
+        String abGroup,
+        String abVariant,
+        Integer abWeight) {}

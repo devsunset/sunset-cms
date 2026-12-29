@@ -3,6 +3,7 @@ package com.sunset.cms.author.site.banner.controller;
 import com.sunset.cms.author.site.banner.dto.request.BannerUpsertRequest;
 import com.sunset.cms.author.site.banner.dto.request.BannerListRequest;
 import com.sunset.cms.author.site.banner.dto.response.BannerResponse;
+import com.sunset.cms.author.site.banner.dto.response.BannerStatsResponse;
 import com.sunset.cms.author.site.banner.service.BannerService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -57,6 +58,13 @@ public class BannerController {
                 bannerService.list(new BannerListRequest(
                         title, placementCode, imageUrl, bodyHtml, linkUrl, targetWindow, sortOrder, active,
                         sortBy, sortDir))));
+    }
+
+    @Operation(summary = "배너 성과 조회", description = "배너별 노출·클릭·CTR 집계. A/B 그룹·변형 비교에 쓴다.")
+    @GetMapping("/stats")
+    @PreAuthorize("@perm.has('SITE_BANNER','READ')")
+    public ResponseEntity<ApiResponse<List<BannerStatsResponse>>> stats() {
+        return ResponseEntity.ok(ApiResponse.ok(bannerService.stats()));
     }
 
     @Operation(summary = "배너 상세 조회", description = "배너 ID로 상세 정보를 조회한다.")

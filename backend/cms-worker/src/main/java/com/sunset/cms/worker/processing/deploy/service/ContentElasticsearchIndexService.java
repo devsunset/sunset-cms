@@ -6,6 +6,7 @@ import co.elastic.clients.elasticsearch.core.DeleteRequest;
 import co.elastic.clients.elasticsearch.core.IndexRequest;
 import co.elastic.clients.elasticsearch.indices.CreateIndexRequest;
 import co.elastic.clients.elasticsearch.indices.ExistsRequest;
+import co.elastic.clients.elasticsearch.indices.PutMappingRequest;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunset.cms.common.dto.response.ContentResponse;
@@ -51,6 +52,7 @@ import java.util.Set;
 public class ContentElasticsearchIndexService {
     private static final int MAX_EXTRACTED_TEXT_LENGTH = 20000;
     private static final String STANDARD_ANALYZER = "standard";
+    private static final String EXPIRES_AT_FIELD = "expiresAt";
     private static final Set<String> PREFERRED_TEXT_KEYS = Set.of(
             "body",
             "bodyHtml",
@@ -80,6 +82,13 @@ public class ContentElasticsearchIndexService {
 
             if (!exists) {
                 createContentIndexIfAbsent();
+            } else {
+                // 기존 인덱스에도 expiresAt 매핑을 추가한다(추가 전용).
+                // 기존 문서 값은 재색인 전까지 비어 있어 검색 만료 필터를 통과하므로,
+                // 배포 후 검색 관리에서 재색인을 한 번 실행해야 기존 만료 문서까지 제외된다.
+                esClient.indices().putMapping(PutMappingRequest.of(m -> m
+                        .index(contentIndex)
+                        .properties(EXPIRES_AT_FIELD, p -> p.date(d -> d))));
             }
         } catch (IOException e) {
             log.warn("Could not ensure Elasticsearch index exists: {}", contentIndex, e);
@@ -103,6 +112,7 @@ public class ContentElasticsearchIndexService {
                             .properties("status", p -> p.keyword(k -> k))
                             .properties("authorId", p -> p.keyword(k -> k))
                             .properties("createdAt", p -> p.date(d -> d))
+                            .properties(EXPIRES_AT_FIELD, p -> p.date(d -> d))
                     )
             ));
             log.info("Created Elasticsearch index: {}", contentIndex);
@@ -220,6 +230,9 @@ public class ContentElasticsearchIndexService {
         doc.put("authorId", content.authorId());
         if (content.createdAt() != null) {
             doc.put("createdAt", content.createdAt());
+        }
+        if (content.expiresAt() != null) {
+            doc.put(EXPIRES_AT_FIELD, content.expiresAt());
         }
         return doc;
     }

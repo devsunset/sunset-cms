@@ -70,6 +70,14 @@ export function ContentsPageViewSecondaryView({ model }: ContentsPageViewSeconda
           editingNodeId == null ? canCreateSiteNodes : canUpdateSiteNodes
         }
         canManageLeafModule={canManageLeafModule}
+        isHomeRootNode={(() => {
+          const editing = siteNodes.find((n) => n.id === editingNodeId);
+          return (
+            editing != null
+            && editing.parentId == null
+            && editing.path.trim() === ''
+          );
+        })()}
       />
     </>
   );

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 /**
  * ContentUpdateRequest 레코드.
@@ -34,5 +35,14 @@ public record ContentUpdateRequest(
                 regexp = "DRAFT|EDITING_IN_PROGRESS|PENDING_APPROVAL|REJECTED|SCHEDULED|CANCELLED|PUBLISHED|ARCHIVED",
                 message = "status는 DRAFT, EDITING_IN_PROGRESS, PENDING_APPROVAL, REJECTED, SCHEDULED, CANCELLED, PUBLISHED, ARCHIVED 중 하나여야 합니다."
         )
-        String status
+        String status,
+
+        /** status=SCHEDULED일 때 필수인 예약 발행 시각(미래 시각). */
+        LocalDateTime scheduledPublishAt,
+
+        /** 발행 만료 시각(미래 시각). null이면 기존 값 유지, 해제는 clearExpiresAt=true. */
+        LocalDateTime expiresAt,
+
+        /** true이면 만료 시각을 해제한다(expiresAt보다 우선). */
+        Boolean clearExpiresAt
 ) {}

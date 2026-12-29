@@ -573,6 +573,7 @@ export function initialNodeForm(
     bindingType: 'CMS_CONTENT',
     bindingRef: null,
     bindingParams: null,
+    nameI18n: null,
     status: 'ACTIVE',
     sortOrder: 100,
   };

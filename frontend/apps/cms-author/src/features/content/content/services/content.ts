@@ -560,3 +560,146 @@ export async function deleteContentById(
 }
 
 
+
+// ── 휴지통·예약 발행·리비전 이력 (배치 D) ─────────────────────────────
+
+export async function restoreContentFromTrash(id: number) {
+  const sessionCookie = await requireAuthorSessionCookie();
+  const fwd = await forwardBrowserUaFromIncoming();
+  return fetchAndParse<ContentResponse>(
+    `${AUTHOR_API_URL}/api/content/contents/${id}/trash/restore`,
+    {
+      method: 'POST',
+      headers: { Cookie: sessionCookie, ...fwd },
+    },
+  );
+}
+
+export async function purgeContentFromTrash(id: number) {
+  const sessionCookie = await requireAuthorSessionCookie();
+  const fwd = await forwardBrowserUaFromIncoming();
+  return fetchAndParse<null>(
+    `${AUTHOR_API_URL}/api/content/contents/${id}/trash/purge`,
+    {
+      method: 'DELETE',
+      headers: { Cookie: sessionCookie, ...fwd },
+    },
+  );
+}
+
+export async function scheduleContent(id: number, scheduledPublishAt: string) {
+  const sessionCookie = await requireAuthorSessionCookie();
+  const fwd = await forwardBrowserUaFromIncoming();
+  return fetchAndParse<ContentResponse>(
+    `${AUTHOR_API_URL}/api/content/contents/${id}/workflow/schedule`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: sessionCookie,
+        ...fwd,
+      },
+      body: JSON.stringify({ scheduledPublishAt }),
+    },
+  );
+}
+
+export async function cancelContentSchedule(id: number) {
+  const sessionCookie = await requireAuthorSessionCookie();
+  const fwd = await forwardBrowserUaFromIncoming();
+  return fetchAndParse<ContentResponse>(
+    `${AUTHOR_API_URL}/api/content/contents/${id}/workflow/schedule/cancel`,
+    {
+      method: 'POST',
+      headers: { Cookie: sessionCookie, ...fwd },
+    },
+  );
+}
+
+export async function restoreContentRevision(id: number, revisionId: number) {
+  const sessionCookie = await requireAuthorSessionCookie();
+  const fwd = await forwardBrowserUaFromIncoming();
+  return fetchAndParse<ContentResponse>(
+    `${AUTHOR_API_URL}/api/content/contents/${id}/revisions/${revisionId}/restore`,
+    {
+      method: 'POST',
+      headers: { Cookie: sessionCookie, ...fwd },
+    },
+  );
+}
+
+async function proxyContentGet(
+  req: NextRequest,
+  upstreamPath: string,
+  context: string,
+) {
+  const authorSessionCookie = await getAuthorSessionCookie();
+  if (!authorSessionCookie)
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const res = await fetch(`${AUTHOR_API_URL}${upstreamPath}`, {
+    headers: {
+      Cookie: authorSessionCookie,
+      ...forwardBrowserUaFromRequest(req),
+    },
+  });
+  const data = await parseRouteJson(res, context);
+  if (!res.ok) {
+    return NextResponse.json(toErrorPayload(data, res.status), {
+      status: res.status,
+    });
+  }
+  if (data == null) {
+    return NextResponse.json(toErrorPayload(data, res.status), {
+      status: 502,
+    });
+  }
+  return NextResponse.json(data, { status: res.status });
+}
+
+export async function getContentTrash(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const upstream = new URLSearchParams();
+  upstream.set('page', searchParams.get('page') ?? '0');
+  upstream.set('size', searchParams.get('size') ?? '20');
+  const q = searchParams.get('q')?.trim();
+  if (q != null && q.length > 0) upstream.set('q', q);
+  return proxyContentGet(
+    req,
+    `/api/content/contents/trash?${upstream.toString()}`,
+    'content.getContentTrash',
+  );
+}
+
+export async function getContentRevisions(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const { searchParams } = new URL(req.url);
+  const upstream = new URLSearchParams();
+  upstream.set('page', searchParams.get('page') ?? '0');
+  upstream.set('size', searchParams.get('size') ?? '20');
+  return proxyContentGet(
+    req,
+    `/api/content/contents/${encodeURIComponent(id)}/revisions?${upstream.toString()}`,
+    'content.getContentRevisions',
+  );
+}
+
+export async function getContentRevisionDiff(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const { searchParams } = new URL(req.url);
+  const upstream = new URLSearchParams();
+  for (const key of ['fromRevisionId', 'toRevisionId'] as const) {
+    const value = searchParams.get(key)?.trim();
+    if (value != null && value.length > 0) upstream.set(key, value);
+  }
+  return proxyContentGet(
+    req,
+    `/api/content/contents/${encodeURIComponent(id)}/revisions/diff?${upstream.toString()}`,
+    'content.getContentRevisionDiff',
+  );
+}

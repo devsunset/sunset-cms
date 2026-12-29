@@ -94,3 +94,50 @@ export function contentOgImage(
     trimmedString(og?.['og:image']) || trimmedString(seo?.ogImage);
   return /^(https?:\/\/|\/)/.test(candidate) ? candidate : '';
 }
+
+/**
+ * metadata.page.meta.language — 콘텐츠 언어 코드(ko/en 등 기본 언어만).
+ * 없거나 형식이 틀리면 빈 문자열(기본 언어로 간주).
+ */
+export function contentLanguage(
+  metadata: Record<string, unknown> | null | undefined,
+): string {
+  if (!isRecord(metadata)) return '';
+  const page = isRecord(metadata.page) ? metadata.page : undefined;
+  const meta = page && isRecord(page.meta) ? page.meta : undefined;
+  const primary = trimmedString(meta?.language).toLowerCase().split('-')[0];
+  return /^[a-z]{2}$/.test(primary) ? primary : '';
+}
+
+export type ContentAlternate = Readonly<{ hreflang: string; href: string }>;
+
+/**
+ * metadata.page.i18n.alternate — 언어본 연결 목록(hreflang·href).
+ * 내부 경로(/...)와 http(s) 주소만 허용한다.
+ */
+export function contentAlternates(
+  metadata: Record<string, unknown> | null | undefined,
+): ContentAlternate[] {
+  if (!isRecord(metadata)) return [];
+  const page = isRecord(metadata.page) ? metadata.page : undefined;
+  const i18n = page && isRecord(page.i18n) ? page.i18n : undefined;
+  const raw = i18n?.alternate;
+  if (!Array.isArray(raw)) return [];
+  const alternates: ContentAlternate[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const hreflang = trimmedString(item.hreflang).toLowerCase();
+    const href = trimmedString(item.href);
+    const safeHref =
+      href.startsWith('/') || href.startsWith('https://') || href.startsWith('http://');
+    const [primary, region, ...rest] = hreflang.split('-');
+    const validHreflang =
+      /^[a-z]{2}$/.test(primary ?? '') &&
+      (region === undefined || /^[a-z]{2}$/.test(region)) &&
+      rest.length === 0;
+    if (validHreflang && safeHref) {
+      alternates.push({ hreflang, href });
+    }
+  }
+  return alternates;
+}

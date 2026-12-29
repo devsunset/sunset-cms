@@ -62,6 +62,21 @@ cms:
     enabled: true
   security:
     swagger-enabled: true
+    # 공개 쓰기 rate limit(IP 기준, Redis 공유·미사용 시 로컬 폴백). 한도 0 이하면 해당 버킷 비활성.
+    rate-limit:
+      enabled: ${CMS_SECURITY_RATE_LIMIT_ENABLED:true}
+      # 신뢰 프록시가 X-Forwarded-For를 덮어쓰는 환경에서만 true(직접 노출 시 위조 우회 가능)
+      trust-forwarded-for: ${CMS_SECURITY_RATE_LIMIT_TRUST_FORWARDED_FOR:false}
+      account-request-limit: 5
+      account-request-window-seconds: 600
+      login-limit: 30
+      login-window-seconds: 300
+      content-hit-limit: 120
+      content-hit-window-seconds: 60
+      banner-event-limit: 120
+      banner-event-window-seconds: 60
+      storage-upload-limit: 60
+      storage-upload-window-seconds: 600
     allow-public-content-read: true
     allow-public-asset-read: true
   auth:

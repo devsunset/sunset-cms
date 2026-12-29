@@ -360,6 +360,36 @@ export function ContentFormPropertiesModalBody({
           </FieldBlock>
 
           <FieldBlock>
+            <div className="space-y-2">
+              <FieldLabel htmlFor="expiresAt" className="text-xs font-semibold text-slate-700">
+                만료 시각 (선택)
+              </FieldLabel>
+              {contentId == null ? (
+                <>
+                  <Input
+                    id="expiresAt"
+                    type="datetime-local"
+                    {...register('expiresAt')}
+                  />
+                  <p className="text-xs text-slate-500">
+                    비우면 만료 없이 계속 공개됩니다. 만료 시각이 지나면 공개
+                    조회에서 제외되고 자동 아카이브됩니다. 미래 시각만
+                    지정할 수 있습니다.
+                  </p>
+                </>
+              ) : (
+                <p className="text-xs text-slate-500">
+                  예약 발행·만료 시각·리비전 이력은 편집 화면 상단의
+                  「일정·이력」에서 관리합니다.
+                </p>
+              )}
+              {errors.expiresAt ? (
+                <p className="text-xs text-destructive">{errors.expiresAt.message}</p>
+              ) : null}
+            </div>
+          </FieldBlock>
+
+          <FieldBlock>
             <AuthorProfileSelectField control={control} />
           </FieldBlock>
         </div>

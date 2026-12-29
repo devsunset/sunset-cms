@@ -23,7 +23,7 @@ publish와 author 미리보기(`public-themes.css` 경유)가 같은 파일을 �
 
 | 키 | 용도 |
 |---|---|
-| `HOME_MAIN` | 홈. 섹션 순서·지표·기능은 루트 노드 binding_params |
+| `HOME_MAIN` | 홈. 히어로 문구·섹션 순서·지표·기능은 루트 노드 binding_params |
 | `DEFAULT`, `MENU1`~`MENU5` | 기사 행 목록 (기본) |
 | `BOARD` | 게시판형 목록 (번호·구분·제목·게시일) |
 | `CARD_LIST` | 카드형 목록 (이미지·제목·요약 격자) |
@@ -41,6 +41,7 @@ publish와 author 미리보기(`public-themes.css` 경유)가 같은 파일을 �
 {
   "eyebrow": "Service",
   "title": "서비스",
+  "subtitle": "홈 히어로 부제목 (HOME_MAIN 전용)",
   "description": "섹션 설명",
   "heroImageUrl": "/seed/hero.jpg",
   "ctaLabel": "시작하기",
@@ -59,9 +60,34 @@ publish와 author 미리보기(`public-themes.css` 경유)가 같은 파일을 �
 
 - `listStyle`: `article` | `board` | `card` | `gallery` (템플릿 키보다 우선)
 - `pageSize`: 5~50
+- `subtitle`: 홈(`HOME_MAIN`) 히어로 제목 아래 큰 문구. 비우면 기본 문구.
+  홈 히어로 제목·CTA·이미지도 같은 키(`title`·`ctaLabel`/`ctaHref`·
+  `secondaryLabel`/`secondaryHref`·`heroImageUrl`)로 바꾸며, 하단 CTA 밴드
+  주 버튼도 같은 CTA를 쓴다.
+- `heroImageUrl`: 자산 관리(DAM)에서 고르면 공개 경로
+  `/assets/{storageUuid}/{파일명}`로 저장된다(Author 프록시 경로 아님).
 - `sections`: 홈 전용. `hero`, `quickMenu`, `stats`, `latest`, `features`, `cta`
   중 표시할 섹션을 순서대로 나열한다.
 - 링크는 내부 경로·`https://`·`mailto:`·`tel:`만 허용한다.
+
+## author 설정 폼
+
+사이트 노드 편집(개발 콘텐츠 노드)에서 템플릿을 선택하면 그 템플릿이
+실제로 쓰는 키만 폼으로 편집한다. 홈 루트 노드(`HOME_MAIN`)도 같은
+모달에서 히어로 문구·섹션 순서·기능·지표를 수정할 수 있다(slug 없음).
+
+| 템플릿 | 폼 항목 |
+|---|---|
+| `HOME_MAIN` | 히어로 라벨·제목·부제목·설명·이미지(DAM 선택)·CTA, 홈 섹션 표시·순서, 기능 소개, 지표 |
+| `LANDING` | 라벨·제목·설명·히어로 이미지(DAM 선택)·CTA, 바로가기, 기능, 지표 |
+| `SECTION_HUB` | 위 히어로 항목 + 목록 형태·페이지당 개수·검색, 바로가기, 기능, 지표 |
+| `DEFAULT`·`MENU1`~`MENU5`·`BOARD`·`CARD_LIST`·`GALLERY_LIST` | 라벨·제목·설명, 목록 형태·페이지당 개수·검색 |
+
+- 고급(JSON) 편집으로 `binding_params` 전체를 직접 입력할 수 있고,
+  적용하면 폼에 반영된다. 폼이 다루지 않는 키는 보존된다.
+- 저장 시 빈 값·미완성 항목(제목 없는 기능, 값만 있는 지표 등)은
+  정리되고, 위험 링크·범위 밖 `pageSize`·짝 없는 CTA는 저장 전에 막는다.
+- 템플릿을 바꿔도 다른 템플릿 키는 지워지지 않는다.
 
 ## 메뉴 구조
 

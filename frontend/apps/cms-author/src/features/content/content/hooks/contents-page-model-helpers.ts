@@ -1,4 +1,5 @@
 
+import { normalizeBindingParams, validateBindingParams } from '@/features/content/content/lib/binding-params-form';
 import { buildSiteNodePublicPathDisplay, normalizeDisplayPath, TARGET_NAME_LABEL_BY_NODE_ROLE } from '@/features/content/content/model/contents-page-shared';
 import type { ContentResponse } from '@/features/content/types/content';
 import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/site-node';
@@ -99,6 +100,11 @@ export async function persistFolderOrModuleSiteNode(
   const payload: SiteNodeUpsertRequest = {
     ...deps.nodeForm,
     bindingRef: bindingRefOut,
+    // 템플릿 설정은 APP_SCREEN 노드만 저장한다. 빈 값·미완성 항목은 정리한다.
+    bindingParams:
+      deps.nodeForm.bindingType === 'APP_SCREEN'
+        ? normalizeBindingParams(deps.nodeForm.bindingParams)
+        : null,
     slugSegment: slugTrimmed,
     name: nameTrimmed,
   };
@@ -148,18 +154,40 @@ export async function executeSaveNode(deps: SaveNodeDependencies): Promise<void>
   const bindingRefRequired =
     deps.nodeForm.bindingType !== 'NONE' &&
     deps.nodeForm.nodeRole !== 'LEAF_CMS';
+  const editingNode =
+    deps.editingNodeId == null
+      ? null
+      : (deps.siteNodes.find((n) => n.id === deps.editingNodeId) ?? null);
+  const isHomeRootNode =
+    editingNode != null
+    && editingNode.parentId == null
+    && editingNode.path.trim() === '';
   const isRequiredFieldsValid = deps.ensureNodeRequiredFields({
     nameTrimmed,
-    slugTrimmed,
+    // 홈 루트는 slug가 없으므로 검증용으로만 채운다(저장값은 빈 slug 유지).
+    slugTrimmed: isHomeRootNode && slugTrimmed.length === 0 ? 'home' : slugTrimmed,
     bindingRefTrimmed,
     bindingRefRequired,
   });
   if (!isRequiredFieldsValid) {
     return;
   }
+  if (deps.nodeForm.bindingType === 'APP_SCREEN') {
+    const bindingErrors = validateBindingParams(
+      deps.nodeForm.bindingParams,
+      deps.nodeForm.bindingRef,
+    );
+    if (bindingErrors.length > 0) {
+      deps.toast({
+        title: '템플릿 설정을 확인해 주세요',
+        description: bindingErrors[0],
+        variant: 'warning',
+      });
+      return;
+    }
+  }
 
   if (deps.editingNodeId != null && deps.editingNodeDescendantsCount > 0) {
-    const editingNode = deps.siteNodes.find((n) => n.id === deps.editingNodeId);
     if (editingNode != null) {
       const oldUrlDisplay = normalizeDisplayPath(editingNode.path);
       const newUrlDisplay = buildSiteNodePublicPathDisplay(

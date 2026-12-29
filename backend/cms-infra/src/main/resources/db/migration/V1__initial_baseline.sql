@@ -1915,6 +1915,8 @@ CREATE TABLE cms_site_node (
     -- NONE, CMS_CONTENT, APP_SCREEN, EXTERNAL_URL
     binding_ref VARCHAR(255),
     binding_params JSONB,
+    name_i18n JSONB,
+    -- 언어별 메뉴 이름 {"en": "About"}. 없으면 name(기본 언어)을 쓴다.
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
     -- ACTIVE, HIDDEN
     sort_order INT NOT NULL DEFAULT 0,
@@ -1930,6 +1932,7 @@ COMMENT ON COLUMN cms_site_node.slug_segment IS '부모 기준 URL 세그먼트'
 COMMENT ON COLUMN cms_site_node.node_role IS 'FOLDER, LEAF_CMS, LEAF_MODULE, REDIRECT';
 COMMENT ON COLUMN cms_site_node.status IS 'ACTIVE, HIDDEN';
 COMMENT ON COLUMN cms_site_node.sort_order IS '동일 부모 하위 정렬 순서(오름차순)';
+COMMENT ON COLUMN cms_site_node.name_i18n IS '언어별 메뉴 이름 JSONB({"en":"About"}). publish 언어 전환 시 name 대신 표시';
 CREATE UNIQUE INDEX uq_site_node_path ON cms_site_node(path);
 CREATE UNIQUE INDEX uq_site_node_sibling_slug ON cms_site_node(parent_id, slug_segment)
 WHERE slug_segment IS NOT NULL;
@@ -1951,6 +1954,7 @@ INSERT INTO cms_site_node (
         binding_type,
         binding_ref,
         binding_params,
+        name_i18n,
         status,
         sort_order
     )
@@ -1963,6 +1967,7 @@ VALUES (
         'APP_SCREEN',
         'HOME_MAIN',
         '{"title": "SUNSET CMS"}'::jsonb,
+        '{"en": "Home"}'::jsonb,
         'ACTIVE',
         0
     ) ON CONFLICT (path) DO NOTHING;
@@ -1977,6 +1982,7 @@ INSERT INTO cms_site_node (
         binding_type,
         binding_ref,
         binding_params,
+        name_i18n,
         status,
         sort_order
     )
@@ -1988,6 +1994,7 @@ SELECT r.id,
     'APP_SCREEN',
     v.binding_ref,
     '{}'::jsonb,
+    v.name_i18n::jsonb,
     'ACTIVE',
     v.sort_order
 FROM (
@@ -2000,12 +2007,12 @@ FROM (
     ) r
     CROSS JOIN (
         VALUES
-            ('소개', 'menu1', 'menu1', 'MENU1', 1),
-            ('공지사항', 'menu2', 'menu2', 'MENU2', 2),
-            ('가이드', 'menu3', 'menu3', 'MENU3', 3),
-            ('FAQ', 'menu4', 'menu4', 'MENU4', 4),
-            ('자료실', 'menu5', 'menu5', 'MENU5', 5)
-    ) AS v(name, slug_segment, path, binding_ref, sort_order)
+            ('소개', 'menu1', 'menu1', 'MENU1', 1, '{"en": "About"}'),
+            ('공지사항', 'menu2', 'menu2', 'MENU2', 2, '{"en": "Notices"}'),
+            ('가이드', 'menu3', 'menu3', 'MENU3', 3, '{"en": "Guide"}'),
+            ('FAQ', 'menu4', 'menu4', 'MENU4', 4, '{"en": "FAQ"}'),
+            ('자료실', 'menu5', 'menu5', 'MENU5', 5, '{"en": "Resources"}')
+    ) AS v(name, slug_segment, path, binding_ref, sort_order, name_i18n)
 ON CONFLICT (path) DO NOTHING;
 -- 콘텐츠 유형(템플릿). cms_content / cms_content_revision 의 content_type_id FK 를 위해 마스터보다 먼저 생성.
 -- 유형 정의 변경은 기존 콘텐츠 본문에 자동 반영하지 않음(작성 시 스냅샷만).
@@ -2052,6 +2059,11 @@ CREATE TABLE cms_content (
     author_id VARCHAR(50) REFERENCES cms_user(userid) ON UPDATE CASCADE,
     content_type_id BIGINT REFERENCES cms_content_type(id) ON DELETE SET NULL,
     active_revision_id BIGINT,
+    expires_at TIMESTAMPTZ,
+    -- 발행 만료 시각. 지나면 공개 조회에서 제외되고 worker가 ARCHIVED로 전환한다(NULL=만료 없음)
+    deleted_at TIMESTAMPTZ,
+    -- 휴지통 이동 시각(NULL=정상). 물리 삭제는 휴지통에서만, 보존 기간 경과 시 worker가 영구 삭제한다
+    deleted_by VARCHAR(50) REFERENCES cms_user(userid) ON UPDATE CASCADE,
     created_by VARCHAR(50) REFERENCES cms_user(userid) ON UPDATE CASCADE,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_by VARCHAR(50) REFERENCES cms_user(userid) ON UPDATE CASCADE,
@@ -2069,12 +2081,19 @@ COMMENT ON COLUMN cms_content.site_node_id IS '연결된 사이트 노드 ID(cms
 COMMENT ON COLUMN cms_content.author_id IS '주 작성자 사용자 ID(cms_user.userid)';
 COMMENT ON COLUMN cms_content.content_type_id IS '작성 시 선택한 콘텐츠 유형(출처 기록). 유형 정의 변경과 본문은 독립';
 -- 동일 사이트 노드(부모 경로) 아래에서만 slug segment 유일. 전역 유일 아님(예: menu1/test vs menu2/test).
+-- 휴지통 콘텐츠는 슬러그를 점유하지 않는다(복원 시 충돌은 서비스가 검사해 거부한다).
 CREATE UNIQUE INDEX uq_cms_content_site_slug ON cms_content (site_node_id, slug)
 WHERE slug IS NOT NULL
-    AND site_node_id IS NOT NULL;
+    AND site_node_id IS NOT NULL
+    AND deleted_at IS NULL;
 CREATE UNIQUE INDEX uq_cms_content_slug_null_site ON cms_content (slug)
 WHERE slug IS NOT NULL
-    AND site_node_id IS NULL;
+    AND site_node_id IS NULL
+    AND deleted_at IS NULL;
+CREATE INDEX idx_content_trash_deleted_at ON cms_content (deleted_at DESC)
+WHERE deleted_at IS NOT NULL;
+CREATE INDEX idx_content_expires_at ON cms_content (expires_at)
+WHERE expires_at IS NOT NULL AND deleted_at IS NULL;
 CREATE INDEX idx_content_metadata ON cms_content USING GIN(metadata);
 CREATE INDEX idx_content_service_status ON cms_content(service_status);
 CREATE INDEX idx_content_author ON cms_content(author_id);
@@ -2203,6 +2222,8 @@ CREATE TABLE cms_content_revision (
     -- DRAFT, EDITING_IN_PROGRESS, PENDING_APPROVAL, REJECTED, SCHEDULED, MERGED, SUPERSEDED, CANCELLED
     version INT NOT NULL,
     scheduled_publish_at TIMESTAMPTZ,
+    expires_at TIMESTAMPTZ,
+    -- 리비전 스냅샷의 만료 시각. 머지(발행·승인·예약) 시 마스터 expires_at으로 복사된다
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_by VARCHAR(50) REFERENCES cms_user(userid) ON UPDATE CASCADE,
     updated_at TIMESTAMPTZ DEFAULT NOW()
@@ -2240,7 +2261,7 @@ CREATE TABLE cms_content_approval_log (
         created_at TIMESTAMPTZ DEFAULT NOW()
 );
 COMMENT ON TABLE cms_content_approval_log IS '콘텐츠 결재/상태전이 감사 이력. 승인/반려/취소/대체 이벤트를 순차 기록';
-COMMENT ON COLUMN cms_content_approval_log.action IS 'SUBMIT, APPROVE, REJECT, CANCEL, SUPERSEDE, UPDATE_STATUS';
+COMMENT ON COLUMN cms_content_approval_log.action IS 'SUBMIT, APPROVE, REJECT, CANCEL, SUPERSEDE, UPDATE_STATUS, SCHEDULE, SCHEDULE_CANCEL, RESTORE, TRASH, RESTORE_TRASH, EXPIRE';
 COMMENT ON COLUMN cms_content_approval_log.content_id IS '대상 콘텐츠 ID';
 COMMENT ON COLUMN cms_content_approval_log.revision_id IS '대상 리비전 ID(삭제 시 NULL)';
 COMMENT ON COLUMN cms_content_approval_log.from_status IS '전이 이전 상태';
@@ -3085,12 +3106,27 @@ CREATE TABLE cms_banner (
     sort_order INT NOT NULL DEFAULT 0,
     expose_from TIMESTAMPTZ,
     expose_to TIMESTAMPTZ,
+    locale VARCHAR(10),
+    -- 노출 언어(ko/en 등). NULL이면 모든 언어에 노출한다.
+    targeting JSONB,
+    -- 개인화 노출 규칙 {"visitor":"NEW|RETURNING","device":"MOBILE|DESKTOP|TABLET","hourFrom":9,"hourTo":18,"weekdays":[1,2,3,4,5]}
+    ab_group VARCHAR(80),
+    -- A/B 테스트 그룹 코드. 같은 placement+ab_group 배너 중 방문자별로 하나만 노출한다.
+    ab_variant VARCHAR(20),
+    ab_weight INT NOT NULL DEFAULT 50,
+    -- 그룹 내 노출 비율 가중치(0~100). 합이 100이 아니어도 비율로 정규화한다.
+    ab_winner_at TIMESTAMPTZ,
+    -- A/B 승자 자동 적용 시각. 그룹 전 변형에 같은 값이 들어가며, 있으면 자동 재판정하지 않는다.
+    -- 이후 관리자가 가중치를 수동 조정하면 그 값이 그대로 유지된다(자동으로 되돌리지 않음).
     active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     created_by VARCHAR(50) REFERENCES cms_user(userid) ON UPDATE CASCADE,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_by VARCHAR(50) REFERENCES cms_user(userid) ON UPDATE CASCADE,
-    CONSTRAINT chk_banner_target_window CHECK (target_window IN ('SELF', 'BLANK'))
+    CONSTRAINT chk_banner_target_window CHECK (target_window IN ('SELF', 'BLANK')),
+    CONSTRAINT chk_banner_locale CHECK (locale IS NULL OR locale ~ '^[a-z]{2}(-[A-Z]{2})?$'),
+    CONSTRAINT chk_banner_ab_weight CHECK (ab_weight BETWEEN 0 AND 100),
+    CONSTRAINT chk_banner_ab_pair CHECK ((ab_group IS NULL) = (ab_variant IS NULL))
 );
 COMMENT ON TABLE cms_banner IS '배너 기준 데이터(컴포넌트 선택용)';
 COMMENT ON COLUMN cms_banner.placement_code IS '배너 노출 위치 코드';
@@ -3098,6 +3134,32 @@ COMMENT ON COLUMN cms_banner.image_url IS '배너 이미지 URL';
 COMMENT ON COLUMN cms_banner.body_html IS 'HTML 배너 본문';
 COMMENT ON COLUMN cms_banner.target_window IS '링크 타겟(SELF/BLANK)';
 COMMENT ON COLUMN cms_banner.sort_order IS '정렬 순서(낮을수록 우선)';
+COMMENT ON COLUMN cms_banner.locale IS '노출 언어(ko/en). NULL이면 모든 언어';
+COMMENT ON COLUMN cms_banner.targeting IS '개인화 노출 규칙 JSONB(방문자 유형·기기·시간대·요일). 클라이언트 판정';
+COMMENT ON COLUMN cms_banner.ab_group IS 'A/B 테스트 그룹 코드. 같은 슬롯+그룹 중 하나만 노출';
+COMMENT ON COLUMN cms_banner.ab_variant IS 'A/B 변형 이름(A/B 등)';
+COMMENT ON COLUMN cms_banner.ab_weight IS 'A/B 그룹 내 노출 비율 가중치(0~100)';
+COMMENT ON COLUMN cms_banner.ab_winner_at IS 'A/B 승자 자동 적용 시각(그룹 공통). 있으면 자동 재판정 안 함';
+CREATE TABLE cms_banner_event (
+    id BIGSERIAL PRIMARY KEY,
+    banner_id BIGINT NOT NULL REFERENCES cms_banner(id) ON DELETE CASCADE,
+    event_type VARCHAR(20) NOT NULL,
+    ab_group VARCHAR(80),
+    ab_variant VARCHAR(20),
+    locale VARCHAR(10),
+    device VARCHAR(20),
+    visitor_key VARCHAR(64),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_banner_event_type CHECK (event_type IN ('IMPRESSION', 'CLICK')),
+    CONSTRAINT chk_banner_event_device CHECK (device IS NULL OR device IN ('MOBILE', 'TABLET', 'DESKTOP'))
+);
+COMMENT ON TABLE cms_banner_event IS '배너 노출·클릭 기록(A/B 테스트 성과 집계용). visitor_key는 클라이언트 익명 식별자';
+COMMENT ON COLUMN cms_banner_event.event_type IS 'IMPRESSION(노출) / CLICK(클릭)';
+COMMENT ON COLUMN cms_banner_event.visitor_key IS '브라우저 익명 방문자 키(개인정보 아님)';
+CREATE INDEX idx_banner_event_banner ON cms_banner_event(banner_id, event_type, created_at DESC);
+CREATE INDEX idx_banner_event_ab ON cms_banner_event(ab_group, ab_variant, event_type);
+COMMENT ON INDEX idx_banner_event_banner IS '배너별 노출·클릭 집계 최적화';
+COMMENT ON INDEX idx_banner_event_ab IS 'A/B 그룹·변형별 성과 집계 최적화';
 CREATE INDEX idx_banner_place_active_sort ON cms_banner(placement_code, active, sort_order, id);
 COMMENT ON INDEX idx_banner_place_active_sort IS '배치 코드/활성/정렬 조회 최적화';
 -- Spring Session JDBC ( cms.redis.enabled=false 시 Author API 세션 저장 ). spring.session.jdbc.table-name 과 일치(CMS_SPRING_SESSION → 속성 테이블 CMS_SPRING_SESSION_ATTRIBUTES).
@@ -3648,7 +3710,13 @@ INSERT INTO cms_taxonomy_closure (group_id, ancestor_id, descendant_id, depth) S
 
 -- 배너: 홈 상단(HOME_TOP) 활성 샘플과 공통 상단(COMMON_TOP) 비활성 샘플.
 -- 이미지는 DAM 자산 경로(/assets/{storageUuid}/{파일명})를 참조한다(외부 핫링크 금지).
-INSERT INTO cms_banner (title, placement_code, image_url, body_html, link_url, target_window, sort_order, active) VALUES ('SUNSET CMS 환영 배너', 'HOME_TOP', '/assets/86154940452ca12bf1d66e92ee716f13/banner-home.svg', '<p>처음 시작하기 가이드에서 로그인부터 첫 발행까지 확인하세요.</p>', '/menu3/getting-started', 'SELF', 1, TRUE);
+INSERT INTO cms_banner (title, placement_code, image_url, body_html, link_url, target_window, sort_order, locale, active) VALUES ('SUNSET CMS 환영 배너', 'HOME_TOP', '/assets/86154940452ca12bf1d66e92ee716f13/banner-home.svg', '<p>처음 시작하기 가이드에서 로그인부터 첫 발행까지 확인하세요.</p>', '/menu3/getting-started', 'SELF', 1, 'ko', TRUE);
+-- 영어 홈 배너: 언어 전환(EN) 시 한국어 배너 대신 노출된다.
+INSERT INTO cms_banner (title, placement_code, image_url, body_html, link_url, target_window, sort_order, locale, active) VALUES ('Welcome to SUNSET CMS', 'HOME_TOP', '/assets/86154940452ca12bf1d66e92ee716f13/banner-home.svg', '<p>Start with the getting-started guide, from sign-in to your first publish.</p>', '/menu3/getting-started', 'SELF', 1, 'en', TRUE);
+-- 개인화·A/B 샘플(비활성): 관리자 배너 관리에서 활성화해 표시 모습을 확인한 뒤 사용한다.
+INSERT INTO cms_banner (title, placement_code, body_html, link_url, target_window, sort_order, targeting, active) VALUES ('신규 방문자 환영 띠배너 샘플', 'TOP_BAR', '<p>처음 오셨나요? 5분 가이드로 시작하세요.</p>', '/menu3/getting-started', 'SELF', 1, '{"visitor": "NEW"}'::jsonb, FALSE);
+INSERT INTO cms_banner (title, placement_code, body_html, link_url, target_window, sort_order, ab_group, ab_variant, ab_weight, active) VALUES ('히어로 A안 샘플', 'HOME_HERO', '<p>작성부터 발행까지, 하나의 흐름으로 관리하세요.</p>', '/menu1/about-sunset-cms', 'SELF', 1, 'home-hero-sample', 'A', 50, FALSE);
+INSERT INTO cms_banner (title, placement_code, body_html, link_url, target_window, sort_order, ab_group, ab_variant, ab_weight, active) VALUES ('히어로 B안 샘플', 'HOME_HERO', '<p>검색과 AI 인용까지 준비된 CMS를 만나 보세요.</p>', '/menu1/about-sunset-cms', 'SELF', 2, 'home-hero-sample', 'B', 50, FALSE);
 INSERT INTO cms_banner (title, placement_code, image_url, body_html, link_url, target_window, sort_order, active) VALUES ('공통 상단 배너 샘플', 'COMMON_TOP', '/assets/86154940452ca12bf1d66e92ee716f13/banner-home.svg', '<p>활성화하면 모든 공개 페이지 상단에 표시되는 샘플 배너입니다.</p>', '/menu2', 'SELF', 1, FALSE);
 -- 팝업: 비활성 샘플. 관리자에서 활성화해 표시 모습을 확인한 뒤 사용한다.
 INSERT INTO cms_popup (title, channel, target_path, content_type, body_html, image_url, link_url, open_in_new_window, hide_for_day, dismiss_policy, priority, active) VALUES ('SUNSET CMS 오픈 안내 팝업 샘플', 'ALL', '/', 'HTML', '<p>SUNSET CMS 공개 사이트가 오픈했습니다. 가이드에서 첫 발행을 경험해 보세요.</p>', '/assets/62dbc494a600cec20354006eda8a10a0/og-sunset.svg', '/menu3/getting-started', FALSE, TRUE, 'ONE_DAY', 1, FALSE);

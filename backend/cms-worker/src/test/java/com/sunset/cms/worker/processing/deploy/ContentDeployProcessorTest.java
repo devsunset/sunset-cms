@@ -91,6 +91,9 @@ class ContentDeployProcessorTest {
     @Mock
     private ContentDeployProcessor self;
 
+    @Mock
+    private ContentLifecycleProcessor lifecycleProcessor;
+
     private ContentDeployProcessor processor;
 
     @BeforeEach
@@ -105,7 +108,8 @@ class ContentDeployProcessorTest {
                 self,
                 new ContentDeployCacheSearchService(
                         contentDeployMapper, cacheManager, elasticsearchIndexService,
-                        stringRedisTemplateProvider, meterRegistryProvider));
+                        stringRedisTemplateProvider, meterRegistryProvider),
+                lifecycleProcessor);
         when(meterRegistryProvider.getIfAvailable()).thenReturn(meterRegistry);
     }
 
@@ -116,12 +120,13 @@ class ContentDeployProcessorTest {
 
     private static ContentRow content(long id, String slug, String serviceStatus) {
         return new ContentRow(id, "제목", slug, Map.of(), "PUBLISHED", serviceStatus,
-                "MERGED", "author1", null, 3L, 1, null, null, null, null, null, null, null);
+                "MERGED", "author1", null, 3L, 1, null, null, null, null, null, null, null,
+                null, null, null);
     }
 
     private static ContentRevisionRow revision(long id, long contentId, String slug, String workflowStatus) {
         return new ContentRevisionRow(id, contentId, "제목", slug, Map.of(), 3L,
-                workflowStatus, 1, null, null, null);
+                workflowStatus, 1, null, null, null, null);
     }
 
     private static ContentDeployRow event(long id, long contentId, String eventType, Map<String, Object> payload) {
@@ -182,7 +187,7 @@ class ContentDeployProcessorTest {
         processor.mergeAndPublishOneScheduledRevision(9L);
 
         verify(contentDeployMapper).updateMasterFromRevision(
-                5L, "제목", "hello-world", Map.of(), 3L, "PUBLISHED");
+                5L, "제목", "hello-world", Map.of(), 3L, "PUBLISHED", null);
         verify(contentDeployMapper).updateRevisionWorkflow(9L, "MERGED", null);
         verify(contentDeployMapper).setActiveRevisionId(5L, null);
         verify(contentDeployMapper).insert(
@@ -198,7 +203,7 @@ class ContentDeployProcessorTest {
         processor.mergeAndPublishOneScheduledRevision(9L);
 
         verify(contentDeployMapper, never()).updateMasterFromRevision(
-                any(), any(), any(), any(), any(), anyString());
+                any(), any(), any(), any(), any(), anyString(), any());
         verify(contentDeployMapper, never()).insert(anyString(), anyLong(), anyString(), anyMap());
     }
 
@@ -219,7 +224,7 @@ class ContentDeployProcessorTest {
                                 .isEqualTo(ErrorCode.CONTENT_SLUG_INVALID));
 
         verify(contentDeployMapper, never()).updateMasterFromRevision(
-                any(), any(), any(), any(), any(), anyString());
+                any(), any(), any(), any(), any(), anyString(), any());
     }
 
     // ------------------------------------------------------------------
@@ -238,7 +243,7 @@ class ContentDeployProcessorTest {
 
         verify(contentDeployMapper).markDeployRequestProcessing(10L);
         verify(contentDeployMapper).updateMasterFromRevision(
-                5L, "제목", "hello-world", Map.of(), 3L, "PUBLISHED");
+                5L, "제목", "hello-world", Map.of(), 3L, "PUBLISHED", null);
         verify(contentDeployMapper).updateRevisionWorkflow(9L, "MERGED", null);
         verify(contentDeployMapper).insert(eq("CONTENT"), eq(5L), eq("CONTENT_PUBLISHED"), anyMap());
         verify(contentDeployMapper).markDeployRequestDone(10L);
@@ -257,7 +262,7 @@ class ContentDeployProcessorTest {
                 .hasMessageContaining("no active revision");
 
         verify(contentDeployMapper, never()).updateMasterFromRevision(
-                any(), any(), any(), any(), any(), anyString());
+                any(), any(), any(), any(), any(), anyString(), any());
         verify(contentDeployMapper, never()).markDeployRequestDone(anyLong());
     }
 

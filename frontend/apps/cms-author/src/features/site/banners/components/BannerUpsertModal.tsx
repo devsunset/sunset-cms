@@ -2,7 +2,12 @@
 
 import { type Dispatch, type SetStateAction, useState } from 'react';
 
-import { BANNER_TARGET_WINDOW_OPTIONS } from '@/features/site/banners/lib/banner-form-constants';
+import {
+  BANNER_LOCALE_OPTIONS,
+  BANNER_TARGET_DEVICE_OPTIONS,
+  BANNER_TARGET_VISITOR_OPTIONS,
+  BANNER_TARGET_WINDOW_OPTIONS,
+} from '@/features/site/banners/lib/banner-form-constants';
 import { AdminImageAssetPickerModal } from '@/shared/components/admin-pickers/AdminImageAssetPickerModal';
 import { ContentPathPickerModal } from '@/shared/components/admin-pickers/ContentPathPickerModal';
 import { AdminScrollableModalCard } from '@/shared/components/AdminScrollableModalCard';
@@ -136,14 +141,14 @@ export function BannerUpsertModal({
             </div>
             <div className="space-y-1 md:col-span-2">
               <span className="mb-1 block text-xs font-semibold text-slate-600">배너 이미지</span>
-              <p className="text-[11px] text-slate-500">자산 관리에 등록된 이미지를 고르면 Author 프록시 경로가 채워집니다.</p>
+              <p className="text-[11px] text-slate-500">자산 관리에 등록된 이미지를 고르면 공개 화면에서 그대로 열리는 공개 경로(/assets/…)가 채워집니다.</p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                 <div className="min-w-0 flex-1">
                   <TextField
                     label="이미지 URL"
                     value={form.imageUrl ?? ''}
                     onChange={(value) => setForm((p) => ({ ...p, imageUrl: value }))}
-                    placeholder="/api/admin/assets/…/original"
+                    placeholder="/assets/…/파일명 또는 https://…"
                     labelSpanClassName="sr-only"
                     inputType="url"
                     inputClassName={ADMIN_FORM_CONTROL_HEIGHT_CLASS}
@@ -181,6 +186,12 @@ export function BannerUpsertModal({
               placeholder="낮을수록 먼저 (숫자)"
               labelSpanClassName="text-xs"
             />
+            <SelectField
+              label="노출 언어"
+              value={form.locale ?? ''}
+              onChange={(value) => setForm((p) => ({ ...p, locale: value }))}
+              options={[...BANNER_LOCALE_OPTIONS]}
+            />
             <div className="md:col-span-2">
               <SelectField
                 label="사용 여부"
@@ -191,6 +202,87 @@ export function BannerUpsertModal({
                   { value: 'false', label: '미사용' },
                 ]}
               />
+            </div>
+            <div className="md:col-span-2 space-y-3 border-t border-slate-200 pt-4">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-800">개인화 노출 조건</h3>
+                <p className="mt-1 text-[11px] leading-snug text-slate-500">
+                  조건을 비우면 모두에게 노출됩니다. 시간은 방문자 현지 시각 기준이며,
+                  시작이 종료보다 크면 자정을 넘는 구간(예: 22~2시)으로 봅니다.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <SelectField
+                  label="방문자 유형"
+                  value={form.targetVisitor ?? ''}
+                  onChange={(value) => setForm((p) => ({ ...p, targetVisitor: value }))}
+                  options={[...BANNER_TARGET_VISITOR_OPTIONS]}
+                />
+                <SelectField
+                  label="기기"
+                  value={form.targetDevice ?? ''}
+                  onChange={(value) => setForm((p) => ({ ...p, targetDevice: value }))}
+                  options={[...BANNER_TARGET_DEVICE_OPTIONS]}
+                />
+                <TextField
+                  label="노출 시작 시각 (0~23, 비우면 제한 없음)"
+                  value={form.targetHourFrom ?? ''}
+                  onChange={(value) => setForm((p) => ({ ...p, targetHourFrom: value }))}
+                  placeholder="예: 9"
+                  labelSpanClassName="text-xs"
+                />
+                <TextField
+                  label="노출 종료 시각 (0~23, 비우면 제한 없음)"
+                  value={form.targetHourTo ?? ''}
+                  onChange={(value) => setForm((p) => ({ ...p, targetHourTo: value }))}
+                  placeholder="예: 18"
+                  labelSpanClassName="text-xs"
+                />
+                <div className="md:col-span-2">
+                  <TextField
+                    label="노출 요일 (0=일 ~ 6=토, 쉼표 구분, 비우면 매일)"
+                    value={form.targetWeekdays ?? ''}
+                    onChange={(value) => setForm((p) => ({ ...p, targetWeekdays: value }))}
+                    placeholder="예: 1,2,3,4,5 (평일)"
+                    labelSpanClassName="text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="md:col-span-2 space-y-3 border-t border-slate-200 pt-4">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-800">A/B 테스트</h3>
+                <p className="mt-1 text-[11px] leading-snug text-slate-500">
+                  같은 노출 슬롯에 같은 그룹 코드를 가진 배너끼리 변형 후보가 되며,
+                  방문자별로 가중치 비율에 따라 하나만 노출됩니다. 전 변형이
+                  최소 노출 수(기본 변형별 1,000회)에 도달하면 CTR이 가장 높은
+                  변형이 자동으로 승자 고정(가중치 100)됩니다. 노출·클릭·상태는
+                  배너 목록 하단 성과 표에서 확인할 수 있습니다.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                <TextField
+                  label="A/B 그룹 코드"
+                  value={form.abGroup ?? ''}
+                  onChange={(value) => setForm((p) => ({ ...p, abGroup: value }))}
+                  placeholder="예: home-hero-2026"
+                  labelSpanClassName="text-xs"
+                />
+                <TextField
+                  label="변형 이름"
+                  value={form.abVariant ?? ''}
+                  onChange={(value) => setForm((p) => ({ ...p, abVariant: value }))}
+                  placeholder="예: A"
+                  labelSpanClassName="text-xs"
+                />
+                <TextField
+                  label="노출 비율 가중치 (0~100)"
+                  value={form.abWeight ?? ''}
+                  onChange={(value) => setForm((p) => ({ ...p, abWeight: value }))}
+                  placeholder="예: 50"
+                  labelSpanClassName="text-xs"
+                />
+              </div>
             </div>
           </div>
         </AdminScrollableModalCard>
@@ -204,6 +296,7 @@ export function BannerUpsertModal({
       <AdminImageAssetPickerModal
         open={assetPickerOpen}
         onClose={() => setAssetPickerOpen(false)}
+        urlMode="publish"
         onPick={(url) => setForm((p) => ({ ...p, imageUrl: url }))}
       />
     </>

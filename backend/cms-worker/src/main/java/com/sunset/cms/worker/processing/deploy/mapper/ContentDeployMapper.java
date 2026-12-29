@@ -55,7 +55,8 @@ public interface ContentDeployMapper {
                                   @Param("slug") String slug,
                                   @Param("metadata") Map<String, Object> metadata,
                                   @Param("contentTypeId") Long contentTypeId,
-                                  @Param("serviceStatus") String serviceStatus);
+                                  @Param("serviceStatus") String serviceStatus,
+                                  @Param("expiresAt") LocalDateTime expiresAt);
 
     /** 리비전 워크플로·예약 시각 갱신. */
     void updateRevisionWorkflow(@Param("revisionId") Long revisionId,
@@ -91,4 +92,13 @@ public interface ContentDeployMapper {
     void markDeployRequestDone(@Param("deployRequestId") long deployRequestId);
 
     void markDeployRequestFailed(@Param("deployRequestId") long deployRequestId);
+
+    /** 만료 시각이 지난 발행 콘텐츠 ID 목록(오래 만료된 순, 상한 limit). */
+    List<Long> selectExpiredPublishedContentIds(@Param("limit") int limit);
+
+    /** 만료된 발행 콘텐츠를 ARCHIVED로 전환. 이미 전환·휴지통이면 0. */
+    int updateArchiveExpiredContent(@Param("id") Long id);
+
+    /** 보존 기간이 지난 휴지통 콘텐츠 영구 삭제. 삭제 건수 반환. */
+    int deleteExpiredTrash(@Param("retentionDays") int retentionDays, @Param("limit") int limit);
 }

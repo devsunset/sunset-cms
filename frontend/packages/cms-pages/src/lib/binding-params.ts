@@ -28,6 +28,8 @@ export type BindingStat = Readonly<{ value: string; label: string }>;
 export type ParsedBindingParams = Readonly<{
   eyebrow: string;
   title: string;
+  /** 홈 히어로 제목 아래 큰 문구(다른 템플릿은 쓰지 않는다). */
+  subtitle: string;
   description: string;
   heroImageUrl: string;
   ctaLabel: string;
@@ -128,6 +130,7 @@ export function parseBindingParams(
   return {
     eyebrow: pick('eyebrow'),
     title: pick('title'),
+    subtitle: pick('subtitle'),
     description: pick('description'),
     heroImageUrl: safeBindingHref(pick('heroImageUrl') || pick('imageUrl')),
     ctaLabel: pick('ctaLabel'),

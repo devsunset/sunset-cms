@@ -6,6 +6,7 @@ import com.sunset.cms.author.asset.dto.row.AssetApprovalLogRow;
 import com.sunset.cms.author.asset.mapper.AssetMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
+import com.sunset.cms.infra.approval.SelfApprovalGuard;
 import com.sunset.cms.infra.security.UserPrincipal;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,6 +25,7 @@ public class AssetWorkflowService {
 
     private final AssetMapper assetMapper;
     private final AssetAccessService assetAccessService;
+    private final SelfApprovalGuard selfApprovalGuard;
 
     /**
      * 심의 상신: {@code PENDING} 또는 {@code REJECTED} → {@code SUBMITTED}.
@@ -63,6 +65,8 @@ public class AssetWorkflowService {
         if (!AssetSupport.ASSET_APPROVAL_SUBMITTED.equals(cur)) {
             throw new BusinessException(ErrorCode.ASSET_WORKFLOW_TRANSITION_INVALID, "승인할 수 있는 상태가 아닙니다.");
         }
+        // 직무 분리: 상신자 본인은 심의를 승인할 수 없다(기본 ON).
+        selfApprovalGuard.assertNotSelfApproval(latestSubmitter(id, existing.uploadedBy()), principal.userId());
         applyApprovalTransition(id, cur, AssetSupport.ASSET_APPROVAL_APPROVED, "APPROVE", null, principal.userId());
         AssetResponse out = AssetResponse.from(assetMapper.selectById(id));
         if (out == null) {
@@ -144,6 +148,19 @@ public class AssetWorkflowService {
                             r.createdAt()));
         }
         return out;
+    }
+
+    /** 최근 상신(SUBMIT) 행위자. 이력이 없으면 업로더를 요청자로 본다. */
+    private String latestSubmitter(long assetId, String fallbackUserId) {
+        List<AssetApprovalLogRow> rows = assetMapper.selectAssetApprovalLogsByAssetId(assetId, 100);
+        if (rows != null) {
+            for (AssetApprovalLogRow row : rows) {
+                if (row != null && "SUBMIT".equals(row.action())) {
+                    return row.actorUserId();
+                }
+            }
+        }
+        return fallbackUserId;
     }
 
     private void applyApprovalTransition(

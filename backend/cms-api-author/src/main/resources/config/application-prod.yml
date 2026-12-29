@@ -4,16 +4,40 @@
 # 운영 권장: 민감값은 환경 변수 또는 배포 시크릿 주입으로만 관리하고 평문 키 추가 금지.
 # prod: local과 동일 구조. 포트/SSL/CORS 등만 다르고, 환경변수로 값 주입 (기본값은 local 호환)
 cms:
+  banner:
+    # A/B 승자 자동 적용(worker 실행·author 상태 표시가 같은 값을 봐야 한다).
+    # 기본 활성: 전 변형이 최소 노출 수에 도달하면 CTR 최고 변형을 가중치 100으로 고정한다.
+    ab-auto-winner:
+      enabled: ${CMS_BANNER_AB_AUTO_WINNER_ENABLED:true}
+      min-impressions: ${CMS_BANNER_AB_AUTO_WINNER_MIN_IMPRESSIONS:1000}
   redis:
     enabled: true
   security:
     swagger-enabled: false
+    # 공개 쓰기 rate limit(IP 기준, Redis 공유·미사용 시 로컬 폴백). 한도 0 이하면 해당 버킷 비활성.
+    rate-limit:
+      enabled: ${CMS_SECURITY_RATE_LIMIT_ENABLED:true}
+      # 신뢰 프록시가 X-Forwarded-For를 덮어쓰는 환경에서만 true(직접 노출 시 위조 우회 가능)
+      trust-forwarded-for: ${CMS_SECURITY_RATE_LIMIT_TRUST_FORWARDED_FOR:false}
+      account-request-limit: 5
+      account-request-window-seconds: 600
+      login-limit: 30
+      login-window-seconds: 300
+      content-hit-limit: 120
+      content-hit-window-seconds: 60
+      banner-event-limit: 120
+      banner-event-window-seconds: 60
+      storage-upload-limit: 60
+      storage-upload-window-seconds: 600
   auth:
     max-failed-password-attempts-before-lock: 5
     password-reset:
       log-plain-temp-password: false
     duplicate-login-prevention:
       enabled: true
+  # 승인 정책: true면 요청자 본인 승인 거부(직무 분리). 승인자가 1명뿐이면 두 번째 승인자를 두거나 false로 명시 전환.
+  approval:
+    prevent-self-approval: ${CMS_APPROVAL_PREVENT_SELF_APPROVAL:true}
   mail:
     enabled: false
     from: ""

@@ -90,6 +90,7 @@ public class SiteNodeService {
                 bindingType,
                 bindingRef,
                 req.bindingParams(),
+                normalizeNameI18n(req.nameI18n()),
                 defaulted(req.status(), DEFAULT_STATUS),
                 req.sortOrder() != null ? req.sortOrder() : 0
         )));
@@ -103,8 +104,13 @@ public class SiteNodeService {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "자기 자신을 부모로 지정할 수 없습니다.");
         }
         SiteNodeRow parent = parentId != null ? requireById(parentId) : null;
-        String slugSegment = normalizeSegment(req.slugSegment());
-        String path = buildPath(parent, slugSegment);
+        // 홈 루트(path='', slug 없음)는 템플릿 설정(binding_params) 수정을 위해
+        // slug 없이 그대로 유지할 수 있다. 그 외 노드는 slug가 필수다.
+        boolean homeRootKeep = isHomeRoot(current)
+                && parentId == null
+                && (req.slugSegment() == null || req.slugSegment().isBlank());
+        String slugSegment = homeRootKeep ? current.slugSegment() : normalizeSegment(req.slugSegment());
+        String path = homeRootKeep ? ROOT_PATH : buildPath(parent, slugSegment);
         ensurePathUnique(path, id);
         String oldPath = current.path();
         String nodeRole = defaulted(req.nodeRole(), current.nodeRole());
@@ -122,6 +128,8 @@ public class SiteNodeService {
                 bindingType,
                 bindingRef,
                 req.bindingParams(),
+                // 언어별 이름을 보내지 않는 기존 클라이언트가 수정해도 기존 값이 지워지지 않게 유지한다.
+                req.nameI18n() == null ? current.nameI18n() : normalizeNameI18n(req.nameI18n()),
                 defaulted(req.status(), current.status()),
                 req.sortOrder() != null ? req.sortOrder() : current.sortOrder()
         ));
@@ -168,6 +176,10 @@ public class SiteNodeService {
             return new SiteNodeDeleteCheckResponse(row.id(), row.name(), false, REASON_LINKED, descendantsCount, linkedContentsCount);
         }
         return new SiteNodeDeleteCheckResponse(row.id(), row.name(), true, null, descendantsCount, linkedContentsCount);
+    }
+
+    private static boolean isHomeRoot(SiteNodeRow row) {
+        return row.parentId() == null && (row.path() == null || row.path().isBlank());
     }
 
     private String normalizeSegment(String raw) {
@@ -227,5 +239,22 @@ public class SiteNodeService {
         if (ROLE_LEAF_MODULE.equals(nodeRole) && !permBean.isSuperAdmin()) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED, "개발 콘텐츠 노드는 최고 관리자만 등록/수정할 수 있습니다.");
         }
+    }
+
+    /** 언어별 메뉴 이름은 {"en": "About"} 형태만 남긴다. 비면 null(기본 이름 사용). */
+    static java.util.Map<String, Object> normalizeNameI18n(java.util.Map<String, Object> nameI18n) {
+        if (nameI18n == null || nameI18n.isEmpty()) {
+            return null;
+        }
+        java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
+        nameI18n.forEach((locale, name) -> {
+            if (locale != null
+                    && locale.matches("[a-z]{2}(-[A-Z]{2})?")
+                    && name instanceof String text
+                    && !text.isBlank()) {
+                out.put(locale, text.trim());
+            }
+        });
+        return out.isEmpty() ? null : out;
     }
 }

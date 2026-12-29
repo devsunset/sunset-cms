@@ -16,6 +16,8 @@
             <arg column="binding_ref" javaType="java.lang.String"/>
             <arg column="binding_params" javaType="java.util.Map"
                  typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="name_i18n" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
             <arg column="status" javaType="java.lang.String"/>
             <arg column="sort_order" javaType="java.lang.Integer"/>
             <arg column="created_at" javaType="java.time.LocalDateTime"/>
@@ -24,7 +26,7 @@
     </resultMap>
 
     <select id="selectById" resultMap="siteNodeResult">
-        SELECT id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, status, sort_order,
+        SELECT id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, name_i18n, status, sort_order,
                created_at::timestamp AS created_at,
                updated_at::timestamp AS updated_at
         FROM cms_site_node
@@ -33,7 +35,7 @@
     </select>
 
     <select id="selectByPath" resultMap="siteNodeResult">
-        SELECT id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, status, sort_order,
+        SELECT id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, name_i18n, status, sort_order,
                created_at::timestamp AS created_at,
                updated_at::timestamp AS updated_at
         FROM cms_site_node
@@ -52,7 +54,7 @@
     </select>
 
     <select id="selectAllOrdered" resultMap="siteNodeResult">
-        SELECT id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, status, sort_order,
+        SELECT id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, name_i18n, status, sort_order,
                created_at::timestamp AS created_at,
                updated_at::timestamp AS updated_at
         FROM cms_site_node
@@ -62,7 +64,7 @@
 
     <select id="insertAndReturn" resultMap="siteNodeResult">
         INSERT INTO cms_site_node (
-            parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, status, sort_order
+            parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, name_i18n, status, sort_order
         )
         VALUES (
             #{req.parentId},
@@ -73,10 +75,11 @@
             #{req.bindingType},
             #{req.bindingRef},
             #{req.bindingParams, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            #{req.nameI18n, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             #{req.status},
             #{req.sortOrder}
         )
-        RETURNING id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, status, sort_order,
+        RETURNING id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, name_i18n, status, sort_order,
                   created_at::timestamp AS created_at,
                   updated_at::timestamp AS updated_at
     </select>
@@ -91,11 +94,12 @@
             binding_type = #{req.bindingType},
             binding_ref = #{req.bindingRef},
             binding_params = #{req.bindingParams, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            name_i18n = #{req.nameI18n, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
             status = #{req.status},
             sort_order = #{req.sortOrder},
             updated_at = NOW()
         WHERE id = #{req.id}
-        RETURNING id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, status, sort_order,
+        RETURNING id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, name_i18n, status, sort_order,
                   created_at::timestamp AS created_at,
                   updated_at::timestamp AS updated_at
     </select>
@@ -122,10 +126,12 @@
         <choose>
             <when test="pathPrefix != null and pathPrefix.length() == 0">
                 WHERE c.site_node_id IS NOT NULL
+                  AND c.deleted_at IS NULL
                   AND n.status != 'DELETED'
             </when>
             <otherwise>
                 WHERE n.status != 'DELETED'
+                  AND c.deleted_at IS NULL
                   AND (n.path = #{pathPrefix}
                    OR n.path LIKE #{pathPrefix} || '/%')
             </otherwise>

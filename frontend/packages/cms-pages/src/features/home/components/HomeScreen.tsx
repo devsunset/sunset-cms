@@ -162,13 +162,19 @@ const HOME_SECTION_KEYS = [
 ] as const;
 
 /**
- * 홈 코딩 구성. 섹션 순서·표시는 루트 노드 binding_params.sections로,
- * 지표는 binding_params.stats로 운영자가 바꾼다(없으면 기본 구성).
+ * 홈 코딩 구성. 히어로 문구(제목·부제·설명·이미지·CTA)와 섹션 순서·표시,
+ * 지표·기능 소개는 루트 노드 binding_params로 운영자가 바꾼다(없으면 기본 구성).
  */
 export function HomeScreen(props: ScreenProps) {
   const params = parseBindingParams(props.bindingParams);
-  // 히어로 제목은 제품명으로 고정한다(기존 DB 바인딩 제목이 남아 있어도 동일하게 표시).
-  const title = 'SUNSET CMS';
+  const title = params.title || 'SUNSET CMS';
+  const eyebrow = params.eyebrow || 'Content Operations Platform';
+  const subtitle =
+    params.subtitle ||
+    '작성부터 결재, 발행, 검색·AI 노출까지 하나의 흐름으로 관리하세요';
+  const description =
+    params.description ||
+    '템플릿으로 빠르게 작성하고, 결재를 거쳐 발행하고, 구조화 데이터로 검색과 AI가 정확히 인용하게 만듭니다.';
   const { contents, menus, hasContents, error } = useHomeScreenModel();
   const quickMenus = menus.length > 0 ? menus : [...FALLBACK_MENUS];
   const menuNameByPath = new Map(
@@ -220,6 +226,22 @@ export function HomeScreen(props: ScreenProps) {
     if (item) return buildPublishedContentListHref(item);
     return withPublicPathSuffix(menuPathByName(fallbackMenu));
   };
+  const bindingHref = (href: string): string =>
+    href.startsWith('/') ? withPublicPathSuffix(href) : href;
+  const primaryCta = {
+    label: params.ctaLabel || '처음 시작하기',
+    href:
+      params.ctaLabel && params.ctaHref
+        ? bindingHref(params.ctaHref)
+        : hrefForSlug('getting-started', '가이드'),
+  };
+  const secondaryCta = {
+    label: params.secondaryLabel || 'SUNSET CMS 소개',
+    href:
+      params.secondaryLabel && params.secondaryHref
+        ? bindingHref(params.secondaryHref)
+        : hrefForSlug('about-sunset-cms', '소개'),
+  };
   const featureHref = (feature: (typeof homeFeatures)[number]): string => {
     if (feature.href) {
       return feature.href.startsWith('/')
@@ -236,30 +258,28 @@ export function HomeScreen(props: ScreenProps) {
       <section key="hero" className="pt-4 sm:pt-10">
         <div className="grid gap-12 lg:grid-cols-[1.25fr_0.75fr] lg:gap-16">
           <div className="min-w-0">
-            <p className={KICKER}>Content Operations Platform</p>
+            <p className={KICKER}>{eyebrow}</p>
             <h1 className="text-foreground mt-4 text-5xl leading-[1.02] font-semibold tracking-tight break-keep sm:text-8xl">
               {title}
             </h1>
             <p className="text-foreground mt-6 max-w-2xl text-2xl leading-snug font-normal tracking-tight break-keep sm:text-[32px]">
-              작성부터 결재, 발행, 검색·AI 노출까지
-              <br className="hidden sm:block" /> 하나의 흐름으로 관리하세요
+              {subtitle}
             </p>
             <p className="text-muted-foreground mt-4 max-w-xl text-base leading-relaxed break-keep sm:text-lg">
-              템플릿으로 빠르게 작성하고, 결재를 거쳐 발행하고, 구조화 데이터로
-              검색과 AI가 정확히 인용하게 만듭니다.
+              {description}
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Link
-                href={hrefForSlug('getting-started', '가이드')}
+                href={primaryCta.href}
                 className="bg-foreground text-background hover:bg-primary hover:text-primary-foreground inline-flex h-12 items-center justify-center rounded-full px-7 text-[15px] font-medium transition-colors"
               >
-                처음 시작하기
+                {primaryCta.label}
               </Link>
               <Link
-                href={hrefForSlug('about-sunset-cms', '소개')}
+                href={secondaryCta.href}
                 className="text-foreground hover:text-primary inline-flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4 transition-colors"
               >
-                SUNSET CMS 소개
+                {secondaryCta.label}
               </Link>
             </div>
             <ul className="border-border text-muted-foreground mt-12 flex flex-wrap gap-x-8 gap-y-2 border-t pt-5 text-sm">
@@ -269,6 +289,15 @@ export function HomeScreen(props: ScreenProps) {
             </ul>
           </div>
           <aside className="min-w-0" aria-label="최신 소식">
+            {params.heroImageUrl ? (
+              // 운영자 지정 히어로 이미지(next/image 도메인 제한 회피)
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={params.heroImageUrl}
+                alt=""
+                className="mb-6 aspect-[4/3] w-full rounded-lg object-cover"
+              />
+            ) : null}
             <div className="border-border flex items-center justify-between gap-3 border-b pb-3">
               <h2 className="text-foreground text-sm font-semibold tracking-tight">
                 최신 소식
@@ -432,10 +461,10 @@ export function HomeScreen(props: ScreenProps) {
           </div>
           <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
             <Link
-              href={hrefForSlug('getting-started', '가이드')}
+              href={primaryCta.href}
               className="inline-flex h-12 w-full items-center justify-center rounded-full bg-white px-6 text-[15px] font-medium text-[hsl(var(--sunset-ink))] transition-colors hover:bg-[hsl(var(--sunset-amber))] sm:w-auto sm:flex-1 lg:w-full lg:flex-none"
             >
-              처음 시작하기
+              {primaryCta.label}
             </Link>
             <Link
               href={hrefForSlug('faq', 'FAQ')}

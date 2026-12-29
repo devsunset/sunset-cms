@@ -11,6 +11,12 @@ export const WORKFLOW_STATUS_LABELS: Record<string, string> = {
   EDITING_IN_PROGRESS: '수정중',
   /** 활성 작업본은 있으나, 마지막 결재 반영 후 변경 사항이 없는 상태 */
   APPLIED: '반영완료',
+  PENDING_APPROVAL: '승인 대기',
+  REJECTED: '반려',
+  SCHEDULED: '예약 발행',
+  CANCELLED: '취소',
+  MERGED: '발행 반영',
+  SUPERSEDED: '대체됨',
 };
 
 export const SERVICE_STATUS_PREVIEW_TEXT: Record<string, string> = {
@@ -54,6 +60,10 @@ export function workflowStatusBadgeClassName(status: string | null | undefined):
       return 'bg-muted text-foreground border border-border';
     case 'APPLIED':
       return 'bg-muted text-foreground border border-border';
+    case 'SCHEDULED':
+      return 'bg-amber-100 text-amber-900 border border-amber-300';
+    case 'PENDING_APPROVAL':
+      return 'bg-sky-100 text-sky-900 border border-sky-300';
     default:
       // 미정의 코드는 알림·배지를 '수정중'과 동일 톤으로 표시(결재 상태는 Deploy 플로우가 담당).
       return 'bg-muted text-foreground border border-border';
@@ -71,6 +81,18 @@ export function workflowStatusLabel(status: string | null | undefined): string {
       return WORKFLOW_STATUS_LABELS.EDITING_IN_PROGRESS;
     case 'APPLIED':
       return WORKFLOW_STATUS_LABELS.APPLIED;
+    case 'PENDING_APPROVAL':
+      return WORKFLOW_STATUS_LABELS.PENDING_APPROVAL;
+    case 'REJECTED':
+      return WORKFLOW_STATUS_LABELS.REJECTED;
+    case 'SCHEDULED':
+      return WORKFLOW_STATUS_LABELS.SCHEDULED;
+    case 'CANCELLED':
+      return WORKFLOW_STATUS_LABELS.CANCELLED;
+    case 'MERGED':
+      return WORKFLOW_STATUS_LABELS.MERGED;
+    case 'SUPERSEDED':
+      return WORKFLOW_STATUS_LABELS.SUPERSEDED;
     default:
       return codeLabel(status);
   }

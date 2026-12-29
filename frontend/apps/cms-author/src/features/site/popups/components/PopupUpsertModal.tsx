@@ -157,14 +157,14 @@ export function PopupUpsertModal({
             ) : null}
             <div className="space-y-1 md:col-span-2">
               <span className="mb-1 block text-xs font-semibold text-slate-600">이미지</span>
-              <p className="text-[11px] text-slate-500">자산 관리에 등록된 이미지를 고르면 Author 프록시 경로가 채워집니다.</p>
+              <p className="text-[11px] text-slate-500">자산 관리에 등록된 이미지를 고르면 공개 화면에서 그대로 열리는 공개 경로(/assets/…)가 채워집니다.</p>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                 <div className="min-w-0 flex-1">
                   <TextField
                     label="이미지 URL"
                     value={form.imageUrl ?? ''}
                     onChange={(value) => setForm((p) => ({ ...p, imageUrl: value }))}
-                    placeholder="/api/admin/assets/…/original"
+                    placeholder="/assets/…/파일명 또는 https://…"
                     labelSpanClassName="sr-only"
                     inputType="url"
                     inputClassName={ADMIN_FORM_CONTROL_HEIGHT_CLASS}
@@ -231,6 +231,7 @@ export function PopupUpsertModal({
       <AdminImageAssetPickerModal
         open={assetPickerOpen}
         onClose={() => setAssetPickerOpen(false)}
+        urlMode="publish"
         onPick={(url) => setForm((p) => ({ ...p, imageUrl: url }))}
       />
     </>

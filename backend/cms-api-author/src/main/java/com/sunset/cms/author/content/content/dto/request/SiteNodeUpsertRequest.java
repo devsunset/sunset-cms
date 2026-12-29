@@ -16,7 +16,7 @@ public record SiteNodeUpsertRequest(
         @NotBlank(message = "노드 이름은 필수입니다.")
         @Size(max = 255, message = "노드 이름은 255자 이내여야 합니다.")
         String name,
-        @NotBlank(message = "slugSegment는 필수입니다.")
+        // 홈 루트 노드(path='') 수정은 slug가 없다. 필수 여부는 서비스가 노드별로 검증한다.
         @Size(max = 255, message = "slugSegment는 255자 이내여야 합니다.")
         String slugSegment,
         @Size(max = 20, message = "nodeRole은 20자 이내여야 합니다.")
@@ -26,6 +26,7 @@ public record SiteNodeUpsertRequest(
         @Size(max = 255, message = "bindingRef는 255자 이내여야 합니다.")
         String bindingRef,
         Map<String, Object> bindingParams,
+        Map<String, Object> nameI18n,
         @Size(max = 20, message = "status는 20자 이내여야 합니다.")
         String status,
         Integer sortOrder

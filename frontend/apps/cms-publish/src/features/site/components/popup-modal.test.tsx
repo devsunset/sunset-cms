@@ -15,6 +15,9 @@ const bannerMock = vi.hoisted(() => ({ banners: [] as unknown[] }));
 vi.mock('../services/site-server', () => ({
   getPublicBanners: async () => bannerMock.banners,
 }));
+vi.mock('../services/locale-server', () => ({
+  getSiteLocale: async () => 'ko',
+}));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/menu1.html',
 }));

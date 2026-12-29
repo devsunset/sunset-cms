@@ -8,7 +8,9 @@ import {
 import { BannerSlot } from '@/features/site/components/BannerSlot';
 import { PopupModal } from '@/features/site/components/PopupModal';
 import { SiteFooter, SiteHeader } from '@/features/site/components/SiteChrome';
+import { chromeStrings } from '@/features/site/lib/locale';
 import { buildSiteMenuTree } from '@/features/site/lib/site-tree';
+import { getSiteLocale } from '@/features/site/services/locale-server';
 import { getSiteTree } from '@/features/site/services/site-server';
 import { BANNER_PLACEMENTS } from '@/features/site/types/site';
 
@@ -25,16 +27,6 @@ export const metadata: Metadata = {
 type RootLayoutProps = Readonly<{ children: React.ReactNode }>;
 
 const SHELL = 'mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-8';
-const WEEKDAYS = [
-  '일요일',
-  '월요일',
-  '화요일',
-  '수요일',
-  '목요일',
-  '금요일',
-  '토요일',
-];
-
 function toMenuHref(path: string): string {
   const trimmed = path.trim();
   if (!trimmed) return withPublicPathSuffix('/');
@@ -54,27 +46,41 @@ function firstSegment(path: string): string {
 }
 
 export default async function RootLayout({ children }: RootLayoutProps) {
-  const [{ menus }, { label: rootLabel }, headerList, siteTree] =
+  const [{ menus }, { label: rootLabel }, headerList, siteTree, locale] =
     await Promise.all([
       getTopLevelModuleMenus(),
       getRootNodeLabel(),
       headers(),
       getSiteTree(),
+      getSiteLocale(),
     ]);
+  const strings = chromeStrings(locale);
   // 메뉴 트리가 있으면 폴더 섹션까지 포함해 GNB를 구성한다(대형 사이트 구조).
   // 트리 API가 없는 구버전 백엔드에서는 1단계 모듈 메뉴로 폴백한다.
-  const menuTree = buildSiteMenuTree(siteTree);
+  const menuTree = buildSiteMenuTree(siteTree, locale);
   // 루트(홈) 라벨이 메뉴명과 겹치면 같은 이름이 나란히 두 번 보이지 않게
   // 홈 진입점은 '홈'으로 표시하고, 그래도 겹치면 로고 링크가 대신한다.
   const menuNames = new Set(menus.map((menu) => menu.name.trim()));
   const rootLabelCollides = menuNames.has(rootLabel.trim());
-  const rootDisplayLabel = rootLabelCollides ? '홈' : rootLabel;
+  // 루트 노드 언어별 이름이 있으면 그 이름을, 없으면 기본 이름을 쓴다.
+  const rootNode = siteTree.find((node) => node.parentId == null);
+  const rootLocalizedRaw =
+    rootNode?.nameI18n && Object.hasOwn(rootNode.nameI18n, locale)
+      ? Reflect.get(rootNode.nameI18n, locale)
+      : null;
+  const rootLocalizedName =
+    typeof rootLocalizedRaw === 'string' && rootLocalizedRaw.trim().length > 0
+      ? rootLocalizedRaw.trim()
+      : null;
+  const rootDisplayLabel = rootLabelCollides
+    ? strings.home
+    : (rootLocalizedName ?? rootLabel);
   const showRootLink = !(rootLabelCollides && menuNames.has(rootDisplayLabel));
   const themeId = headerList.get('x-theme-id')?.trim() ?? '';
   const themeShellProps = themeId.length > 0 ? { 'data-theme': themeId } : {};
   const now = new Date();
   const year = now.getFullYear();
-  const todayLabel = `${year}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAYS[now.getDay()]}`;
+  const todayLabel = strings.dateLabel(now);
 
   // 현재 메뉴 표시는 SiteChrome(클라이언트)이 usePathname으로 판정한다.
   // 서버에서 판정하면 소프트 내비게이션 때 레이아웃이 다시 렌더되지 않아
@@ -103,6 +109,11 @@ export default async function RootLayout({ children }: RootLayoutProps) {
 
   // 푸터 '이용 안내'는 실제 메뉴 데이터에서 시작 지점만 골라 링크한다.
   const guideLabelOf = (name: string): string => {
+    if (locale === 'en') {
+      if (name === '공지사항') return 'Policies and changes';
+      if (name === '가이드') return 'Step-by-step guide';
+      return 'Frequently asked questions';
+    }
     if (name === '공지사항') return '운영 정책·변경 사항';
     if (name === '가이드') return '단계별 사용법';
     return '자주 묻는 질문';
@@ -120,7 +131,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   const sitemapHref = withPublicPathSuffix('/sitemap');
 
   return (
-    <html lang="ko" suppressHydrationWarning className="h-full">
+    <html lang={locale} suppressHydrationWarning className="h-full">
       <head>
         {/* Pretendard Variable 동적 서브셋. CDN에 닿지 않으면 시스템 폰트로 폴백한다. */}
         <link
@@ -139,7 +150,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
             href="#main-content"
             className="focus:bg-card focus:text-card-foreground sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg"
           >
-            본문으로 바로가기
+            {strings.skipToContent}
           </a>
           <BannerSlot placement={BANNER_PLACEMENTS.topBar} variant="bar" />
           <SiteHeader
@@ -149,6 +160,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
             searchHref={searchHref}
             menuTree={menuTree}
             sitemapHref={sitemapHref}
+            locale={locale}
           />
           <div
             className="subtle-scrollbar bg-background min-h-0 flex-1 overflow-y-auto"
@@ -173,6 +185,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
                 searchHref={searchHref}
                 menuTree={menuTree}
                 sitemapHref={sitemapHref}
+                locale={locale}
               />
             </div>
           </div>

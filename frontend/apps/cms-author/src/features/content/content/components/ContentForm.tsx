@@ -56,7 +56,7 @@ interface ContentFormProps {
   readonly editorReplacement: ReactNode;
   readonly getSubmitBlocks: () => ContentBlock[];
   readonly getPreviewBlocks: () => ContentBlock[];
-  /** 카드 하단(삭제/저장) 대신 캔버스 등 내부에 버튼을 둘 때 */
+  /** 카드 하단(휴지통 이동/저장) 대신 캔버스 등 내부에 버튼을 둘 때 */
   readonly hideReplacementFooter?: boolean;
   /** 로컬 초안 저장용: 현재 폼 값을 읽는 함수를 ref에 연결 */
   readonly draftValuesRef?: MutableRefObject<(() => ContentFormValues) | null>;
@@ -337,7 +337,7 @@ function ContentFormEditorReplacementBody({
               onClick={onDelete}
             >
               <IconTrash className="mr-1" />
-              삭제
+              휴지통으로 이동
             </Button>
           ) : null}
           <Button type="submit" disabled={loading} data-testid="content-form-submit">

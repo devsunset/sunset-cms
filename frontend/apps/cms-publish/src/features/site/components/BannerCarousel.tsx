@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { CHROME_STRINGS, type ChromeStrings } from '../lib/locale';
 import type { PublicBanner } from '../types/site';
 
 /**
@@ -11,7 +12,13 @@ import type { PublicBanner } from '../types/site';
  */
 export function BannerCarousel({
   banners,
-}: Readonly<{ banners: readonly PublicBanner[] }>) {
+  strings = CHROME_STRINGS.ko,
+  onBannerClick,
+}: Readonly<{
+  banners: readonly PublicBanner[];
+  strings?: ChromeStrings;
+  onBannerClick?: (banner: PublicBanner) => void;
+}>) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const timerRef = useRef<number | null>(null);
@@ -74,7 +81,7 @@ export function BannerCarousel({
                 : 'bg-foreground text-background'
             }`}
           >
-            자세히 보기
+            {strings.bannerMore}
           </span>
         ) : null}
       </span>
@@ -85,7 +92,7 @@ export function BannerCarousel({
   }`;
   return (
     <section
-      aria-label="주요 배너"
+      aria-label={strings.heroBannerRegion}
       aria-roledescription="캐러셀"
       className="mb-10"
       onMouseEnter={() => setPaused(true)}
@@ -100,7 +107,8 @@ export function BannerCarousel({
           rel={
             banner.targetWindow === 'BLANK' ? 'noopener noreferrer' : undefined
           }
-          aria-label={banner.title || '배너 링크'}
+          aria-label={banner.title || strings.bannerLink}
+          onClick={() => onBannerClick?.(banner)}
           className={frameClass}
         >
           {slide}
@@ -113,7 +121,7 @@ export function BannerCarousel({
           <div
             className="flex items-center gap-2"
             role="tablist"
-            aria-label="배너 선택"
+            aria-label={strings.carouselSelect}
           >
             {banners.map((item, i) => (
               <button
@@ -121,7 +129,7 @@ export function BannerCarousel({
                 type="button"
                 role="tab"
                 aria-selected={i === index}
-                aria-label={`${i + 1}번째 배너: ${item.title}`}
+                aria-label={strings.carouselItem(i + 1, item.title)}
                 onClick={() => go(i)}
                 className={`h-11 px-1 transition-colors`}
               >
@@ -139,15 +147,15 @@ export function BannerCarousel({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              aria-label={paused ? '배너 자동 재생' : '배너 자동 재생 일시정지'}
+              aria-label={paused ? strings.carouselPlay : strings.carouselPause}
               onClick={() => setPaused((prev) => !prev)}
               className="text-muted-foreground hover:text-foreground inline-flex h-11 min-w-11 items-center justify-center px-2 text-sm transition-colors"
             >
-              {paused ? '재생' : '일시정지'}
+              {paused ? strings.play : strings.pause}
             </button>
             <button
               type="button"
-              aria-label="이전 배너"
+              aria-label={strings.carouselPrev}
               onClick={() => go(index - 1)}
               className="text-muted-foreground hover:text-foreground inline-flex h-11 w-11 items-center justify-center text-lg transition-colors"
             >
@@ -161,7 +169,7 @@ export function BannerCarousel({
             </span>
             <button
               type="button"
-              aria-label="다음 배너"
+              aria-label={strings.carouselNext}
               onClick={() => go(index + 1)}
               className="text-muted-foreground hover:text-foreground inline-flex h-11 w-11 items-center justify-center text-lg transition-colors"
             >

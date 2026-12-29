@@ -39,7 +39,7 @@ class PublishServiceRedisFailureTest {
 
     private final ContentRow dbRow = new ContentRow(
             1L, "제목", "hello", Map.of(), "PUBLISHED", null, null, "admin",
-            null, null, 1, null, null, null, "", null, null, null);
+            null, null, 1, null, null, null, "", null, null, null, null, null, null);
 
     @BeforeEach
     void setUp() {
@@ -61,14 +61,15 @@ class PublishServiceRedisFailureTest {
     void siteTreeMapsRowsToResponses() {
         when(valueOps.get(anyString())).thenReturn(null);
         when(publishMapper.selectSiteTree()).thenReturn(List.of(
-                new SiteTreeNodeRow(1L, null, "홈", "", "FOLDER", "APP_SCREEN", "HOME_MAIN", 0),
-                new SiteTreeNodeRow(2L, 1L, "서비스", "service", "FOLDER", "APP_SCREEN", "SECTION_HUB", 1)));
+                new SiteTreeNodeRow(1L, null, "홈", "", "FOLDER", "APP_SCREEN", "HOME_MAIN", 0, java.util.Map.of("en", "Home")),
+                new SiteTreeNodeRow(2L, 1L, "서비스", "service", "FOLDER", "APP_SCREEN", "SECTION_HUB", 1, null)));
 
         var tree = service.findSiteTree();
 
         assertThat(tree).hasSize(2);
         assertThat(tree.get(1).parentId()).isEqualTo(1L);
         assertThat(tree.get(1).bindingRef()).isEqualTo("SECTION_HUB");
+        assertThat(tree.get(0).nameI18n()).containsEntry("en", "Home");
     }
 
     @Test

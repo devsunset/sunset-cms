@@ -1,4 +1,4 @@
-import type { BannerItem, BannerWriteRequest } from '@/features/site/banners/types';
+import type { BannerItem, BannerStatsItem, BannerWriteRequest } from '@/features/site/banners/types';
 
 import { apiFetchJson } from '@sunset/api-common';
 
@@ -13,6 +13,10 @@ export async function fetchBanners(filters?: BannerListFilter) {
   const query = params.toString();
   const url = query.length > 0 ? `/api/admin/site/banners?${query}` : '/api/admin/site/banners';
   return apiFetchJson<readonly BannerItem[]>(url);
+}
+
+export async function fetchBannerStats() {
+  return apiFetchJson<readonly BannerStatsItem[]>('/api/admin/site/banners/stats');
 }
 
 export async function createBanner(body: BannerWriteRequest) {

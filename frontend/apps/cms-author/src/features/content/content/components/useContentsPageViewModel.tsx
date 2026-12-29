@@ -319,7 +319,7 @@ export function useContentsPageViewModel(props: Readonly<ContentsPageModel>) {
   const deleteDisabledReason = useMemo(() => {
     if (selectedContentIds.length === 0) return '콘텐츠를 선택해 주세요.';
     if (deleteTargetIds.length === 0) {
-      return '선택한 콘텐츠는 발행 상태이거나 발행 승인이 진행 중이라 삭제할 수 없습니다.';
+      return '선택한 콘텐츠는 발행 상태이거나 발행 승인이 진행 중이라 휴지통으로 이동할 수 없습니다.';
     }
     return undefined;
   }, [deleteTargetIds.length, selectedContentIds.length]);
@@ -329,7 +329,7 @@ export function useContentsPageViewModel(props: Readonly<ContentsPageModel>) {
       if (!canDeleteContent || deleteTargetIds.length === 0) return;
       const excluded = selectedContentIds.length - deleteTargetIds.length;
       const ok = await confirmAction(
-        `선택한 콘텐츠 ${deleteTargetIds.length}건을 삭제하시겠습니까?` +
+        `선택한 콘텐츠 ${deleteTargetIds.length}건을 휴지통으로 이동하시겠습니까? 휴지통에서 복원할 수 있습니다.` +
           (excluded > 0
             ? `\n발행 상태이거나 발행 승인 진행 중인 ${excluded}건은 제외됩니다.`
             : ''),
@@ -343,14 +343,14 @@ export function useContentsPageViewModel(props: Readonly<ContentsPageModel>) {
         const failed = results.filter((r) => !r.success);
         if (failed.length > 0) {
           toast({
-            title: '일부 콘텐츠 삭제 실패',
+            title: '일부 콘텐츠 휴지통 이동 실패',
             description:
-              failed[0]?.message ?? `${failed.length}건을 삭제하지 못했습니다.`,
+              failed[0]?.message ?? `${failed.length}건을 이동하지 못했습니다.`,
             variant: 'destructive',
           });
         } else {
           toast({
-            title: `콘텐츠 ${deleteTargetIds.length}건을 삭제했습니다.`,
+            title: `콘텐츠 ${deleteTargetIds.length}건을 휴지통으로 이동했습니다.`,
             variant: 'success',
           });
         }
@@ -358,10 +358,13 @@ export function useContentsPageViewModel(props: Readonly<ContentsPageModel>) {
           prev.filter((id) => !deleteTargetIds.includes(id)),
         );
         await queryClient.invalidateQueries({ queryKey: ['author-contents'] });
+        await queryClient.invalidateQueries({
+          queryKey: ['author-contents-trash'],
+        });
         await refetchContents();
       } catch (err) {
         toast({
-          title: '콘텐츠 삭제 실패',
+          title: '콘텐츠 휴지통 이동 실패',
           description:
             err instanceof Error ? err.message : '요청에 실패했습니다.',
           variant: 'destructive',

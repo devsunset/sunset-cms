@@ -8,6 +8,7 @@ import com.sunset.cms.infra.security.UserPrincipalIntegrityFilter;
 import com.sunset.cms.infra.security.ApiAwareAccessDeniedHandler;
 import com.sunset.cms.infra.security.ApiAwareAuthenticationEntryPoint;
 import com.sunset.cms.infra.security.PepperedPasswordEncoder;
+import com.sunset.cms.infra.security.PublicWriteRateLimitFilter;
 import com.sunset.cms.infra.security.SqlInjectionRequestFilter;
 import com.sunset.cms.infra.security.XssParameterFilter;
 import jakarta.servlet.DispatcherType;
@@ -39,7 +40,7 @@ import org.springframework.security.authentication.BadCredentialsException;
  * Spring Security <b>전역</b> 설정(웹 보안 필터 체인, 메서드 보안, 비밀번호 인코더).
  * <p><b>Author vs Publish:</b> 둘 다 이 설정을 쓰지만, Author는 세션 로그인·관리 API, Publish는 공개 조회 API가 많습니다.
  * {@code cms.security.allow-public-content-read} 등으로 GET 공개 범위를 yml에서 켜고 끕니다.</p>
- * <p><b>필터 순서:</b> CRLF → JSON XSS → 쿼리 XSS → SQLi → (UsernamePassword…). 순서가 바뀌면 방어가 뚫리거나
+ * <p><b>필터 순서:</b> 공개 쓰기 rate limit → (감사 본문 캐싱) → CRLF → JSON XSS → 쿼리 XSS → SQLi → (UsernamePassword…). 순서가 바뀌면 방어가 뚫리거나
  * 중복 실행 문제가 생길 수 있어 {@link #registerCustomFilterOrders}로 내부 순서를 고정합니다.</p>
  * <p><b>{@code @PreAuthorize}:</b> 컨트롤러 메서드에 역할·권한을 붙이려면 클래스의 {@code @EnableMethodSecurity}가 필요합니다.
  * {@link #roleHierarchy()}로 “상위 역할이 하위 역할 권한 포함” 규칙을 한 번에 표현합니다.</p>
@@ -76,6 +77,7 @@ public class SecurityConfig {
     private final SqlInjectionRequestFilter sqlInjectionRequestFilter;
     private final JsonBodyXssFilter jsonBodyXssFilter;
     private final XssParameterFilter xssParameterFilter;
+    private final PublicWriteRateLimitFilter publicWriteRateLimitFilter;
     private final ObjectProvider<AuditRequestContentCachingFilter> auditRequestContentCachingFilter;
 
     public SecurityConfig(
@@ -85,6 +87,7 @@ public class SecurityConfig {
             SqlInjectionRequestFilter sqlInjectionRequestFilter,
             JsonBodyXssFilter jsonBodyXssFilter,
             XssParameterFilter xssParameterFilter,
+            PublicWriteRateLimitFilter publicWriteRateLimitFilter,
             ObjectProvider<AuditRequestContentCachingFilter> auditRequestContentCachingFilter) {
         this.crlfFilter = crlfFilter;
         this.mustChangePasswordFilter = mustChangePasswordFilter;
@@ -92,6 +95,7 @@ public class SecurityConfig {
         this.sqlInjectionRequestFilter = sqlInjectionRequestFilter;
         this.jsonBodyXssFilter = jsonBodyXssFilter;
         this.xssParameterFilter = xssParameterFilter;
+        this.publicWriteRateLimitFilter = publicWriteRateLimitFilter;
         this.auditRequestContentCachingFilter = auditRequestContentCachingFilter;
     }
 
@@ -104,7 +108,7 @@ public class SecurityConfig {
     }
 
     /**
-     * 커스텀 필터 순서: Crlf → JsonBodyXss → XssParameter → SqlInjection → UsernamePassword.
+     * 커스텀 필터 순서: PublicWriteRateLimit → (Audit) → Crlf → JsonBodyXss → XssParameter → SqlInjection → UsernamePassword.
      * Spring Security 6.2+ 에서 addFilterBefore 사용 시 커스텀 필터에 "registered order" 필요하므로
      * FilterOrderRegistration에 order를 등록한 뒤 addFilterBefore 호출.
      */
@@ -163,8 +167,12 @@ public class SecurityConfig {
                         .access((authenticationSupplier, context) ->
                                 new AuthorizationDecision(allowPublicContentRead || isAuthenticated(authenticationSupplier))
                         )
-                        // Publish: 배너·팝업 공개 조회도 콘텐츠 공개 읽기와 동일 규칙
+                        // Publish: 배너·팝업 공개 조회와 배너 노출·클릭 기록도 콘텐츠 공개 읽기와 동일 규칙
                         .requestMatchers(HttpMethod.GET, "/api/site/banners", "/api/site/popups")
+                        .access((authenticationSupplier, context) ->
+                                new AuthorizationDecision(allowPublicContentRead || isAuthenticated(authenticationSupplier))
+                        )
+                        .requestMatchers(HttpMethod.POST, "/api/site/banners/*/events")
                         .access((authenticationSupplier, context) ->
                                 new AuthorizationDecision(allowPublicContentRead || isAuthenticated(authenticationSupplier))
                         )
@@ -204,6 +212,10 @@ public class SecurityConfig {
         AuditRequestContentCachingFilter auditCaching = auditRequestContentCachingFilter.getIfAvailable();
         if (auditCaching != null) {
             http.addFilterBefore(auditCaching, CrlfFilter.class);
+            // rate limit은 본문 캐싱·XSS 검사보다 먼저 실행해 초과 요청의 처리 비용을 최소화한다.
+            http.addFilterBefore(publicWriteRateLimitFilter, AuditRequestContentCachingFilter.class);
+        } else {
+            http.addFilterBefore(publicWriteRateLimitFilter, CrlfFilter.class);
         }
 
         return http.build();
@@ -235,7 +247,7 @@ public class SecurityConfig {
         java.lang.reflect.Method put = regClass.getDeclaredMethod("put", Class.class, int.class);
         put.setAccessible(true);
         int usernamePasswordOrder = (Integer) getOrder.invoke(filterOrderRegistration, UsernamePasswordAuthenticationFilter.class);
-        // SqlInjection이 UsernamePassword 직전 슬롯(-100). 실행 순서: Crlf → JsonBodyXss → XssParameter → SqlInjection → UP
+        // SqlInjection이 UsernamePassword 직전 슬롯(-100). 실행 순서: RateLimit → (Audit) → Crlf → JsonBodyXss → XssParameter → SqlInjection → UP
         put.invoke(filterOrderRegistration, SqlInjectionRequestFilter.class, usernamePasswordOrder - 100);
         put.invoke(filterOrderRegistration, XssParameterFilter.class, usernamePasswordOrder - 200);
         put.invoke(filterOrderRegistration, JsonBodyXssFilter.class, usernamePasswordOrder - 300);
@@ -243,6 +255,7 @@ public class SecurityConfig {
         if (auditRequestContentCachingFilter.getIfAvailable() != null) {
             put.invoke(filterOrderRegistration, AuditRequestContentCachingFilter.class, usernamePasswordOrder - 700);
         }
+        put.invoke(filterOrderRegistration, PublicWriteRateLimitFilter.class, usernamePasswordOrder - 900);
     }
 
     private boolean isAuthenticated(java.util.function.Supplier<? extends org.springframework.security.core.Authentication> authenticationSupplier) {

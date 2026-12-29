@@ -3,10 +3,14 @@ package com.sunset.cms.publish.site.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.sunset.cms.publish.site.dto.request.BannerEventRequest;
+import com.sunset.cms.publish.site.dto.row.PublicAssetFileKeyRow;
 import com.sunset.cms.publish.site.dto.row.PublicBannerRow;
 import com.sunset.cms.publish.site.dto.row.PublicPopupRow;
 import com.sunset.cms.publish.site.mapper.PublicSiteMapper;
@@ -17,7 +21,8 @@ import org.junit.jupiter.api.Test;
 /**
  * 배너·팝업 공개 조회 규칙 테스트.
  * 활성·노출 기간·채널·경로 필터와 정렬은 SQL(PublicSiteMapper.xml)이 담당하고,
- * 여기서는 파라미터 정규화와 bodyHtml→텍스트 제한, 위험 URL 차단을 고정한다.
+ * 여기서는 파라미터 정규화와 bodyHtml→텍스트 제한, 위험 URL 차단,
+ * 레거시 Author 프록시 이미지 경로의 공개 경로 변환을 고정한다.
  */
 class PublicSiteServiceTest {
 
@@ -26,7 +31,7 @@ class PublicSiteServiceTest {
 
     @Test
     void bannersStripHtmlAndDropUnsafeUrls() {
-        when(mapper.selectActiveBanners(eq("COMMON_TOP"), any()))
+        when(mapper.selectActiveBanners(eq("COMMON_TOP"), eq(null), any()))
                 .thenReturn(List.of(new PublicBannerRow(
                         1L,
                         "공지",
@@ -37,7 +42,12 @@ class PublicSiteServiceTest {
                         "BLANK",
                         2,
                         null,
-                        null)));
+                        null,
+                        "ko",
+                        java.util.Map.of("visitor", "NEW"),
+                        "hero-test",
+                        "A",
+                        70)));
 
         var result = service.findActiveBanners(" COMMON_TOP ");
 
@@ -46,14 +56,19 @@ class PublicSiteServiceTest {
         assertThat(result.get(0).bodyText()).isEqualTo("점검 안내");
         assertThat(result.get(0).linkUrl()).isEqualTo("https://example.com/notice");
         assertThat(result.get(0).targetWindow()).isEqualTo("BLANK");
+        assertThat(result.get(0).locale()).isEqualTo("ko");
+        assertThat(result.get(0).targeting()).containsEntry("visitor", "NEW");
+        assertThat(result.get(0).abGroup()).isEqualTo("hero-test");
+        assertThat(result.get(0).abVariant()).isEqualTo("A");
+        assertThat(result.get(0).abWeight()).isEqualTo(70);
     }
 
     @Test
     void bannersWithoutPlacementQueryAllPlacements() {
-        when(mapper.selectActiveBanners(eq(null), any())).thenReturn(List.of());
+        when(mapper.selectActiveBanners(eq(null), eq(null), any())).thenReturn(List.of());
 
         assertThat(service.findActiveBanners("  ")).isEmpty();
-        verify(mapper).selectActiveBanners(eq(null), any());
+        verify(mapper).selectActiveBanners(eq(null), eq(null), any());
     }
 
     @Test
@@ -104,10 +119,94 @@ class PublicSiteServiceTest {
     }
 
     @Test
+    void bannersNormalizeLocaleToPrimaryLanguage() {
+        when(mapper.selectActiveBanners(eq("HOME_TOP"), eq("en"), any())).thenReturn(List.of());
+
+        assertThat(service.findActiveBanners("HOME_TOP", "EN-us")).isEmpty();
+        verify(mapper).selectActiveBanners(eq("HOME_TOP"), eq("en"), any());
+        assertThat(PublicSiteService.normalizeLocale("ko-KR")).isEqualTo("ko");
+        assertThat(PublicSiteService.normalizeLocale("korean")).isNull();
+        assertThat(PublicSiteService.normalizeLocale(null)).isNull();
+    }
+
+    @Test
+    void bannerEventRecordsOnlyValidTypes() {
+        when(mapper.insertBannerEvent(3L, "CLICK", "en", "MOBILE", "visitor-1234")).thenReturn(1);
+
+        assertThat(service.recordBannerEvent(
+                        3L, new BannerEventRequest("CLICK", "en-US", "MOBILE", "visitor-1234")))
+                .isTrue();
+        assertThat(service.recordBannerEvent(
+                        3L, new BannerEventRequest("HOVER", null, null, null)))
+                .isFalse();
+        verify(mapper).insertBannerEvent(3L, "CLICK", "en", "MOBILE", "visitor-1234");
+    }
+
+    @Test
     void htmlToTextDecodesBasicEntities() {
         assertThat(PublicSiteService.htmlToText("<p>설치 &amp; 사용법 &lt;안내&gt;</p>"))
                 .isEqualTo("설치 & 사용법 <안내>");
         assertThat(PublicSiteService.htmlToText("   ")).isNull();
         assertThat(PublicSiteService.htmlToText(null)).isNull();
+    }
+
+    @Test
+    void bannerLegacyAuthorProxyImageIsConvertedToPublishPath() {
+        String storageUuid = "0123456789abcdef0123456789abcdef";
+        when(mapper.selectActiveBanners(eq("HOME_HERO"), eq(null), any()))
+                .thenReturn(List.of(
+                        bannerRow(1L, "/api/admin/assets/42/original"),
+                        bannerRow(2L, "/api/admin/assets/42/renditions/hero%20banner.webp"),
+                        bannerRow(3L, "/assets/" + storageUuid + "/already-public.png")));
+        when(mapper.selectAssetFileKeys(anyCollection()))
+                .thenReturn(List.of(new PublicAssetFileKeyRow(
+                        42L, "ALPHA/2026/12/29/" + storageUuid + "/hero banner.png")));
+
+        var result = service.findActiveBanners("HOME_HERO");
+
+        assertThat(result.get(0).imageUrl()).isEqualTo("/assets/" + storageUuid + "/hero%20banner.png");
+        assertThat(result.get(1).imageUrl()).isEqualTo("/assets/" + storageUuid + "/hero%20banner.webp");
+        assertThat(result.get(2).imageUrl()).isEqualTo("/assets/" + storageUuid + "/already-public.png");
+    }
+
+    @Test
+    void popupLegacyAuthorProxyImageIsConvertedAndUnresolvableIsDropped() {
+        String storageUuid = "fedcba9876543210fedcba9876543210";
+        when(mapper.selectActivePopups(eq("WEB"), eq("/"), any()))
+                .thenReturn(List.of(
+                        popupRow(7L, "/api/admin/assets/7/original"),
+                        // 삭제됐거나 없는 자산: 프록시 경로를 그대로 내보내지 않는다.
+                        popupRow(8L, "/api/admin/assets/999/original")));
+        when(mapper.selectAssetFileKeys(anyCollection()))
+                .thenReturn(List.of(
+                        new PublicAssetFileKeyRow(7L, "ALPHA/" + storageUuid + "/v1/popup.png")));
+
+        var result = service.findActivePopups("WEB", "/");
+
+        assertThat(result.get(0).imageUrl()).isEqualTo("/assets/" + storageUuid + "/popup.png");
+        assertThat(result.get(1).imageUrl()).isNull();
+    }
+
+    @Test
+    void nonLegacyImagesDoNotQueryAssets() {
+        when(mapper.selectActiveBanners(eq("HOME_TOP"), eq(null), any()))
+                .thenReturn(List.of(bannerRow(1L, "https://example.com/banner.png")));
+
+        var result = service.findActiveBanners("HOME_TOP");
+
+        assertThat(result.get(0).imageUrl()).isEqualTo("https://example.com/banner.png");
+        verify(mapper, never()).selectAssetFileKeys(anyCollection());
+    }
+
+    private static PublicBannerRow bannerRow(long id, String imageUrl) {
+        return new PublicBannerRow(
+                id, "배너", "HOME_HERO", imageUrl, null, null, "SELF", 0,
+                null, null, null, null, null, null, null);
+    }
+
+    private static PublicPopupRow popupRow(long id, String imageUrl) {
+        return new PublicPopupRow(
+                id, "팝업", "WEB", null, "IMAGE", null, imageUrl, null,
+                false, false, "NONE", null, null, null, 0);
     }
 }

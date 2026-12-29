@@ -97,6 +97,7 @@ public class ContentDeployProcessor {
     private final ObjectProvider<MeterRegistry> meterRegistryProvider;
     private final ContentDeployProcessor self;
     private final ContentDeployCacheSearchService cacheSearchService;
+    private final ContentLifecycleProcessor lifecycleProcessor;
 
     public ContentDeployProcessor(
             ContentDeployMapper contentDeployMapper,
@@ -106,7 +107,8 @@ public class ContentDeployProcessor {
             ObjectProvider<StringRedisTemplate> stringRedisTemplateProvider,
             ObjectProvider<MeterRegistry> meterRegistryProvider,
             @Lazy ContentDeployProcessor self,
-            ContentDeployCacheSearchService cacheSearchService) {
+            ContentDeployCacheSearchService cacheSearchService,
+            ContentLifecycleProcessor lifecycleProcessor) {
         this.contentDeployMapper = contentDeployMapper;
         this.cacheManager = cacheManager;
         this.elasticsearchIndexService = elasticsearchIndexService;
@@ -115,6 +117,7 @@ public class ContentDeployProcessor {
         this.meterRegistryProvider = meterRegistryProvider;
         this.self = self;
         this.cacheSearchService = cacheSearchService;
+        this.lifecycleProcessor = lifecycleProcessor;
     }
 
     // -------------------------------------------------------------------------
@@ -123,11 +126,13 @@ public class ContentDeployProcessor {
 
     /**
      * 스케줄러(Quartz)가 호출하는 한 번의 처리.
-     * (1) 예약 도래 리비전 반영 → (2) 승인된 발행 요청 반영 → (3) 발행 후처리 큐 청크 소비.
+     * (1) 예약 도래 리비전 반영 → (2) 만료 아카이브·휴지통 정리 → (3) 승인된 발행 요청 반영 → (4) 발행 후처리 큐 청크 소비.
      * 단계마다 커밋 경계가 다를 수 있다.
      */
     public void runDeployPollingCycle() {
         flushDueScheduledRevisions();
+        lifecycleProcessor.archiveExpiredContents();
+        lifecycleProcessor.purgeExpiredTrash();
         consumeApprovedDeployRequestsChunk();
         consumeDeployQueueChunk();
         try {
@@ -275,7 +280,8 @@ public class ContentDeployProcessor {
                     rev.slug(),
                     rev.metadata(),
                     rev.contentTypeId(),
-                    SERVICE_PUBLISHED
+                    SERVICE_PUBLISHED,
+                    rev.expiresAt()
             );
             contentDeployMapper.updateRevisionWorkflow(revisionId, WORKFLOW_MERGED, null);
             contentDeployMapper.insertApprovalLog(
@@ -420,7 +426,8 @@ public class ContentDeployProcessor {
                 revision.slug(),
                 revision.metadata(),
                 revision.contentTypeId(),
-                serviceStatus);
+                serviceStatus,
+                revision.expiresAt());
         contentDeployMapper.updateRevisionWorkflow(revisionId, WORKFLOW_MERGED, null);
         contentDeployMapper.insertApprovalLog(contentId, revisionId, "APPROVE", revision.workflowStatus(), WORKFLOW_MERGED, null, actorUserId);
         contentDeployMapper.setActiveRevisionId(contentId, null);

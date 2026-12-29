@@ -68,6 +68,7 @@
         SELECT COUNT(*)
         FROM cms_content c
         WHERE c.content_type_id IS NOT NULL
+          AND c.deleted_at IS NULL
     </select>
     
     <select id="countDashboardTaxonomyGroupsAll" resultType="long">
@@ -97,6 +98,7 @@
         FROM cms_content c
                  LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
                  LEFT JOIN cms_user au ON au.userid = c.author_id
+        WHERE c.deleted_at IS NULL
     </select>
 
     <select id="countDashboardContentByServiceStatus" resultType="long">
@@ -105,6 +107,7 @@
                  LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
                  LEFT JOIN cms_user au ON au.userid = c.author_id
         WHERE c.service_status = #{serviceStatus}
+          AND c.deleted_at IS NULL
     </select>
 
     <select id="countDashboardContentByWorkflowStatus" resultType="long">
@@ -113,6 +116,7 @@
                  LEFT JOIN cms_content_revision ar ON ar.id = c.active_revision_id
                  LEFT JOIN cms_user au ON au.userid = c.author_id
         WHERE COALESCE(ar.workflow_status, c.service_status) = #{workflowStatus}
+          AND c.deleted_at IS NULL
     </select>
 
     <select id="countDashboardContentPendingApprovals" resultType="long">
@@ -120,6 +124,7 @@
         FROM cms_content c
                  JOIN cms_content_revision ar ON ar.id = c.active_revision_id
         WHERE ar.workflow_status = 'PENDING_APPROVAL'
+          AND c.deleted_at IS NULL
     </select>
 
     <select id="countDashboardUsersAll" resultType="long">

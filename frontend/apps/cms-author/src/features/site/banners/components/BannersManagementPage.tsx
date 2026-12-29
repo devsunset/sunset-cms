@@ -10,7 +10,11 @@ import {
 
 import { BannerUpsertModal } from '@/features/site/banners/components/BannerUpsertModal';
 import { useBanners } from '@/features/site/banners/hooks/useBanners';
-import type { BannerWriteRequest } from '@/features/site/banners/types';
+import type {
+  BannerStatsItem,
+  BannerTargeting,
+  BannerWriteRequest,
+} from '@/features/site/banners/types';
 import {
   canPermission,
   useRbacSession,
@@ -63,6 +67,12 @@ function toBannerGridText(fieldKey: string, value: unknown): string {
   if (fieldKey === 'targetWindow' && typeof value === 'string') {
     return codeLabel(value);
   }
+  if (fieldKey === 'locale') {
+    return typeof value === 'string' && value.length > 0 ? value : '모든 언어';
+  }
+  if (fieldKey === 'abGroup') {
+    return typeof value === 'string' && value.length > 0 ? value : '-';
+  }
   return toDisplayText(value);
 }
 
@@ -83,6 +93,8 @@ const bannerColumnSizeByKey: Readonly<Record<string, number>> = {
   linkUrl: 220,
   targetWindow: 140,
   sortOrder: 110,
+  locale: 110,
+  abGroup: 160,
   active: 95,
 };
 
@@ -98,6 +110,7 @@ const bannerCenteredColumnKeys = new Set([
   'active',
   'sortOrder',
   'targetWindow',
+  'locale',
 ]);
 
 function renderBannerFilterField(
@@ -168,9 +181,50 @@ function isValidBannerTargetWindow(v: string): boolean {
   return v === 'SELF' || v === 'BLANK';
 }
 
+function buildBannerTargeting(
+  form: Record<string, string>,
+): BannerTargeting | null {
+  const targeting: {
+    visitor?: 'NEW' | 'RETURNING';
+    device?: 'MOBILE' | 'TABLET' | 'DESKTOP';
+    hourFrom?: number;
+    hourTo?: number;
+    weekdays?: number[];
+  } = {};
+  if (form.targetVisitor === 'NEW' || form.targetVisitor === 'RETURNING') {
+    targeting.visitor = form.targetVisitor;
+  }
+  if (
+    form.targetDevice === 'MOBILE' ||
+    form.targetDevice === 'TABLET' ||
+    form.targetDevice === 'DESKTOP'
+  ) {
+    targeting.device = form.targetDevice;
+  }
+  const hourFrom = parseOptionalInt(form.targetHourFrom ?? '');
+  if (hourFrom != null && hourFrom >= 0 && hourFrom <= 23) {
+    targeting.hourFrom = hourFrom;
+  }
+  const hourTo = parseOptionalInt(form.targetHourTo ?? '');
+  if (hourTo != null && hourTo >= 0 && hourTo <= 23) {
+    targeting.hourTo = hourTo;
+  }
+  const weekdays = (form.targetWeekdays ?? '')
+    .split(',')
+    .map((part) => Number(part.trim()))
+    .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6);
+  if (weekdays.length > 0 && weekdays.length < 7) {
+    targeting.weekdays = [...new Set(weekdays)].sort((a, b) => a - b);
+  }
+  return Object.keys(targeting).length > 0 ? targeting : null;
+}
+
 function buildBannerWriteRequest(
   form: Record<string, string>,
 ): BannerWriteRequest {
+  const abGroup = (form.abGroup ?? '').trim();
+  const abVariant = (form.abVariant ?? '').trim();
+  const abEnabled = abGroup.length > 0 && abVariant.length > 0;
   return {
     title: (form.title ?? '').trim(),
     placementCode: (form.placementCode ?? '').trim(),
@@ -186,6 +240,31 @@ function buildBannerWriteRequest(
       ? (form.linkUrl ?? '').trim()
       : null,
     sortOrder: parseOptionalInt(form.sortOrder ?? ''),
+    locale: hasInputValue(form.locale ?? '') ? (form.locale ?? '').trim() : null,
+    targeting: buildBannerTargeting(form),
+    abGroup: abEnabled ? abGroup : null,
+    abVariant: abEnabled ? abVariant : null,
+    abWeight: parseOptionalInt(form.abWeight ?? ''),
+  };
+}
+
+/** 수정 폼 초기값: 목록 행의 타게팅·A/B 값을 입력 필드 형태로 펼친다. */
+function bannerExtraFormValues(row: Row): Record<string, string> {
+  const targeting =
+    row.targeting != null && typeof row.targeting === 'object'
+      ? (row.targeting as Record<string, unknown>)
+      : {};
+  const weekdays = Array.isArray(targeting.weekdays)
+    ? targeting.weekdays.join(',')
+    : '';
+  return {
+    targetVisitor: toDisplayText(targeting.visitor),
+    targetDevice: toDisplayText(targeting.device),
+    targetHourFrom: toDisplayText(targeting.hourFrom),
+    targetHourTo: toDisplayText(targeting.hourTo),
+    targetWeekdays: weekdays,
+    abVariant: toDisplayText(row.abVariant),
+    abWeight: toDisplayText(row.abWeight),
   };
 }
 
@@ -239,6 +318,33 @@ function createBannerDataFieldColumn(
   };
 }
 
+
+/** A/B 자동 승자 상태 문구. 기본값은 자동 적용 켜짐·변형별 최소 노출 1,000회다. */
+function abStatusLabel(item: BannerStatsItem): string {
+  if (!item.abGroup) return '-';
+  const min = (item.abMinImpressions ?? 1000).toLocaleString();
+  switch (item.abStatus) {
+    case 'AUTO_WINNER':
+      return '승자 고정됨 (자동)';
+    case 'AUTO_ELIMINATED':
+      return '탈락 고정됨 (자동)';
+    case 'MANUAL_FIXED':
+      return '승자 고정됨 (수동)';
+    case 'MANUAL_ELIMINATED':
+      return '탈락 고정됨 (수동)';
+    case 'MANUAL_ADJUSTED':
+      return '자동 고정 후 수동 조정됨';
+    case 'TIE':
+      return 'CTR 동률 — 자동 고정 보류';
+    case 'DISABLED':
+      return '자동 적용 꺼짐';
+    case 'INACTIVE':
+      return '판정 제외 (비활성·단일 변형)';
+    default:
+      return `판정 전 (변형별 노출 ${min}회 도달 시 CTR 최고 변형 자동 고정)`;
+  }
+}
+
 export function BannersManagementPage() {
   const { session: rbacSession } = useRbacSession();
   const canCreate = canPermission(rbacSession, 'SITE_BANNER', 'CREATE');
@@ -247,6 +353,7 @@ export function BannersManagementPage() {
   const { fields, api } = useBanners();
   const { push: toast } = useToast();
   const [rows, setRows] = useState<readonly Row[]>([]);
+  const [stats, setStats] = useState<readonly BannerStatsItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -313,6 +420,26 @@ export function BannersManagementPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // A/B 성과(노출·클릭·CTR)는 목록과 별도로 조회한다. 실패해도 목록은 유지한다.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = normalizeApiResponse<readonly BannerStatsItem[]>(
+          await api.stats(),
+        );
+        if (!cancelled && res.success && res.data != null) {
+          setStats(res.data);
+        }
+      } catch {
+        // 성과 조회 실패는 목록 사용을 막지 않는다.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, rows]);
 
   const reset = () => {
     setEditingId(null);
@@ -391,14 +518,15 @@ export function BannersManagementPage() {
       if (!canUpdate) return;
       const rowId = toDisplayText(row.id);
       setEditingId(rowId);
-      setForm(
-        fields.reduce<Record<string, string>>((acc, field) => {
+      setForm({
+        ...fields.reduce<Record<string, string>>((acc, field) => {
           acc[field.key] = toDisplayText(
             row[field.key] ?? clearFieldValue(field),
           );
           return acc;
         }, {}),
-      );
+        ...bannerExtraFormValues(row),
+      });
       setFormModalOpen(true);
     },
     [canUpdate, fields],
@@ -543,6 +671,76 @@ export function BannersManagementPage() {
             onPageChange={setPage}
           />
         </div>
+        {stats.length > 0 ? (
+          <section
+            aria-label="배너 성과"
+            className="rounded-xl border border-slate-200 bg-white p-4"
+          >
+            <h2 className="text-sm font-semibold text-slate-800">
+              배너 성과 (노출·클릭)
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">
+              A/B 그룹은 전 변형이 최소 노출 수(기본 변형별 1,000회)에
+              도달하면 CTR이 가장 높은 변형이 자동으로 승자 고정(가중치
+              100)됩니다. 동률이면 보류하고, 고정 후 수동 조정하면 그 값이
+              유지됩니다.
+            </p>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[820px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs text-slate-500">
+                    <th className="py-2 pr-3 font-semibold">배너</th>
+                    <th className="py-2 pr-3 font-semibold">슬롯</th>
+                    <th className="py-2 pr-3 font-semibold">A/B 그룹·변형</th>
+                    <th className="py-2 pr-3 text-right font-semibold">가중치</th>
+                    <th className="py-2 pr-3 text-right font-semibold">노출</th>
+                    <th className="py-2 pr-3 text-right font-semibold">클릭</th>
+                    <th className="py-2 pr-3 text-right font-semibold">CTR</th>
+                    <th className="py-2 font-semibold">A/B 상태</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stats.map((item) => (
+                    <tr
+                      key={item.bannerId}
+                      className="border-b border-slate-100 last:border-0"
+                    >
+                      <td className="py-2 pr-3 font-medium text-slate-800">
+                        {item.title}
+                      </td>
+                      <td className="py-2 pr-3 text-slate-600">
+                        {item.placementCode}
+                      </td>
+                      <td className="py-2 pr-3 text-slate-600">
+                        {item.abGroup
+                          ? `${item.abGroup} · ${item.abVariant ?? '-'}`
+                          : '-'}
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums text-slate-600">
+                        {item.abGroup ? (item.abWeight ?? 50) : '-'}
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums">
+                        {item.impressions.toLocaleString()}
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums">
+                        {item.clicks.toLocaleString()}
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums">
+                        {item.ctr.toFixed(2)}%
+                      </td>
+                      <td className="py-2 text-slate-600">
+                        {abStatusLabel(item)}
+                        {item.abWinnerAt
+                          ? ` · ${new Date(item.abWinnerAt).toLocaleString()}`
+                          : ''}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : null}
       </div>
       <BannerUpsertModal
         open={formModalOpen}

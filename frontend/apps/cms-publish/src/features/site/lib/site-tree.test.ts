@@ -82,6 +82,18 @@ describe('buildSiteMenuTree', () => {
     expect(tree[2].href).toBe('https://example.com');
   });
 
+  it('언어별 메뉴 이름(nameI18n)을 적용하고 없으면 기본 이름을 쓴다', () => {
+    const localized = nodes.map((node) =>
+      node.name === '소개' ? { ...node, nameI18n: { en: 'About' } } : node,
+    );
+    expect(buildSiteMenuTree(localized, 'en').map((n) => n.name)).toEqual([
+      'About',
+      '서비스',
+      '외부',
+    ]);
+    expect(buildSiteMenuTree(localized, 'ko')[0].name).toBe('소개');
+  });
+
   it('빈 목록은 빈 트리다', () => {
     expect(buildSiteMenuTree([])).toEqual([]);
   });

@@ -18,5 +18,6 @@ public record ContentRevisionWriteRequest(
         String workflowStatus,
         Integer version,
         LocalDateTime scheduledPublishAt,
-        String actorUserId
+        String actorUserId,
+        LocalDateTime expiresAt
 ) {}

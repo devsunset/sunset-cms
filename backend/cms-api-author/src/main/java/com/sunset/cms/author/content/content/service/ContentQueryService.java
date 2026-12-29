@@ -124,10 +124,8 @@ public class ContentQueryService {
         List<ContentResponse> items = ContentResponse.fromList(contentMapper.selectAll(
                 page * size, size, filter, req.sortBy(), req.sortDir()));
         long total = contentMapper.countAll(filter);
-        if (items == null || items.isEmpty()) {
-            return SearchResult.of(0L, page, size, List.of());
-        }
-        return SearchResult.of(total, page, size, items);
+        // 마지막 페이지 너머를 조회해도 전체 건수는 그대로 알려야 페이지네이션이 깨지지 않는다.
+        return SearchResult.of(total, page, size, items != null ? items : List.of());
     }
 
     @Transactional(readOnly = true)

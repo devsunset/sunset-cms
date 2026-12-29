@@ -7,6 +7,7 @@ import com.sunset.cms.worker.processing.deploy.dto.row.ContentDeployRow;
 import com.sunset.cms.worker.processing.deploy.mapper.ContentDeployMapper;
 import com.sunset.cms.worker.processing.deploy.service.ContentElasticsearchIndexService;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -65,7 +66,8 @@ public class ContentDeployCacheSearchService {
             return true;
         }
         ContentResponse content = ContentResponse.from(contentDeployMapper.selectById(contentId));
-        if (content == null || !SERVICE_PUBLISHED.equals(content.serviceStatus())) {
+        if (content == null || !SERVICE_PUBLISHED.equals(content.serviceStatus())
+                || (content.expiresAt() != null && !content.expiresAt().isAfter(LocalDateTime.now()))) {
             // 발행 이벤트가 도착하기 전에 취소/삭제된 경우 등: 색인에 남은 문서를 제거한다.
             log.warn("[CONTENT-DEPLOY] Remove ES doc instead of indexing: contentId={} serviceStatus={}",
                     contentId, content != null ? content.serviceStatus() : null);

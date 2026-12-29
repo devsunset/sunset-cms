@@ -2,14 +2,18 @@
 
 
 import { CONTENT_PREVIEW_DRAFT_KEY_PREFIX, ContentForm } from '@/features/content/content/components/ContentForm';
+import { ContentLifecycleModal } from '@/features/content/content/components/ContentLifecycleModal';
+import { clearContentLocalDraft } from '@/features/content/content/lib/content-local-draft';
 import { DeployWizardModal } from '@/features/content/deploy/components/DeployWizardModal';
 import { ContentStudioWorkspace } from '@/features/content/studio/components/ContentStudioWorkspace';
+import type { ContentResponse } from '@/features/content/types/content';
 import { IconTrash } from '@/shared/components/ui-icons';
 
 import { buildEditContentStudioSubmitActions } from './edit-content-studio-submit-actions';
 import { useEditContentStudioActions } from './useEditContentStudioActions';
 import { type EditContentStudioPageProps,useEditContentStudioState } from './useEditContentStudioState';
 
+import { parseStudioBlocksFromMetadata } from '@sunset/cms-blocks';
 import { Button } from '@sunset/ui';
 
 export function EditContentStudioPage({ params }: EditContentStudioPageProps) {
@@ -27,7 +31,7 @@ export function EditContentStudioPage({ params }: EditContentStudioPageProps) {
     return <p className="p-8 text-muted-foreground">콘텐츠를 찾을 수 없습니다.</p>;
   }
   const submit = buildEditContentStudioSubmitActions(model, content);
-  const { isPending, studioBlocks, setContentTypeIdFromTemplate, formRemountKey, deployModalOpen, setDeployModalOpen, cancelModalOpen, setCancelModalOpen, id, queryClient, canContentDelete, layoutToolbarRef, draftValuesRef, isSaveBlockedByDeployApproval, isDeleteBlockedByDeployApproval, scheduleDraftSaveFromUser, setStudioBlocksFromUser, handleLocalDraftRestore, getSubmitBlocks, getPreviewBlocks, localDraftRestoreAvailable } = model;
+  const { isPending, studioBlocks, setContentTypeIdFromTemplate, formRemountKey, deployModalOpen, setDeployModalOpen, lifecycleModalOpen, setLifecycleModalOpen, canContentUpdate, setLocalContentOverride, setStudioBlocks, setFormRemountKey, cancelModalOpen, setCancelModalOpen, id, queryClient, canContentDelete, layoutToolbarRef, draftValuesRef, isSaveBlockedByDeployApproval, isDeleteBlockedByDeployApproval, scheduleDraftSaveFromUser, setStudioBlocksFromUser, handleLocalDraftRestore, getSubmitBlocks, getPreviewBlocks, localDraftRestoreAvailable } = model;
   const { onSubmit, onDelete, isDeleteBlockedByPublished, deleteDisabledReason, flat, slugSegmentDefault, siteNodeIdForForm } = submit;
   return (
     <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
@@ -66,7 +70,7 @@ export function EditContentStudioPage({ params }: EditContentStudioPageProps) {
               <>
                 {isSaveBlockedByDeployApproval ? (
                   <p className="mr-auto text-xs font-medium text-foreground">
-                    <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted0" />발행 신청 상태인 경우 저장/삭제가 불가합니다.
+                    <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted0" />발행 신청 상태인 경우 저장/휴지통 이동이 불가합니다.
                   </p>
                 ) : null}
                 {canContentDelete ? (
@@ -77,19 +81,19 @@ export function EditContentStudioPage({ params }: EditContentStudioPageProps) {
                     disabled={isPending || isDeleteBlockedByPublished || isDeleteBlockedByDeployApproval}
                     title={(() => {
                       if (isDeleteBlockedByDeployApproval) {
-                        return '발행 승인 요청이 진행 중인 콘텐츠는 삭제할 수 없습니다.';
+                        return '발행 승인 요청이 진행 중인 콘텐츠는 휴지통으로 이동할 수 없습니다.';
                       }
                       if (isDeleteBlockedByPublished) {
                         return deleteDisabledReason ?? undefined;
                       }
-                      return '콘텐츠 삭제';
+                      return '콘텐츠 휴지통으로 이동';
                     })()}
                     onClick={() => {
                       void onDelete();
                     }}
                   >
                     <IconTrash className="mr-1" />
-                    삭제
+                    휴지통으로 이동
                   </Button>
                 ) : null}
               </>
@@ -100,6 +104,36 @@ export function EditContentStudioPage({ params }: EditContentStudioPageProps) {
         getPreviewBlocks={getPreviewBlocks}
       />
 
+      <ContentLifecycleModal
+        open={lifecycleModalOpen}
+        onClose={() => setLifecycleModalOpen(false)}
+        content={content}
+        canUpdate={canContentUpdate}
+        onChanged={(next: ContentResponse) => {
+          // 로컬 복구 오버라이드가 있으면 일정 변경분만 병합해 헤더 상태가 어긋나지 않게 한다.
+          setLocalContentOverride((prev) =>
+            prev == null
+              ? prev
+              : {
+                  ...prev,
+                  workflowStatus: next.workflowStatus ?? prev.workflowStatus,
+                  expiresAt: next.expiresAt ?? null,
+                },
+          );
+        }}
+        onRestored={(next: ContentResponse) => {
+          clearContentLocalDraft(id);
+          setLocalContentOverride(null);
+          if (next.metadata != null) {
+            setStudioBlocks(
+              parseStudioBlocksFromMetadata(
+                next.metadata as Record<string, unknown>,
+              ).blocks,
+            );
+          }
+          setFormRemountKey((key) => key + 1);
+        }}
+      />
       <DeployWizardModal
         open={deployModalOpen}
         onClose={() => setDeployModalOpen(false)}

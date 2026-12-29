@@ -42,6 +42,7 @@ export function useContentStudioHeaderActions(
     openCancelWizardAfterApprovalCheck: () => void;
     openProperties: () => void;
     openPreview: () => void;
+    openLifecycle: () => void;
     setHeaderActions: (actions: React.ReactNode) => void;
     deployApprovalPills?: ReadonlyArray<
       Readonly<{ label: string; className: string }>
@@ -64,6 +65,7 @@ export function useContentStudioHeaderActions(
     openCancelWizardAfterApprovalCheck,
     openProperties,
     openPreview,
+    openLifecycle,
     setHeaderActions,
     deployApprovalPills,
     deployInProgress,
@@ -179,6 +181,17 @@ export function useContentStudioHeaderActions(
           size="sm"
           className="h-8 shrink-0 whitespace-nowrap"
           disabled={isPending}
+          onClick={openLifecycle}
+          aria-label="예약 발행·만료·리비전 이력"
+        >
+          일정·이력
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8 shrink-0 whitespace-nowrap"
+          disabled={isPending}
           data-testid="content-form-preview"
           onClick={openPreview}
         >
@@ -217,6 +230,7 @@ export function useContentStudioHeaderActions(
     openDeployWizardAfterApprovalCheck,
     openPreview,
     openProperties,
+    openLifecycle,
     onSave,
     saveBlocked,
     setHeaderActions,

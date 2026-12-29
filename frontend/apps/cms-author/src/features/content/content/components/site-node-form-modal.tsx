@@ -2,6 +2,7 @@
 
 import type { Dispatch, SetStateAction } from 'react';
 
+import { validateBindingParams } from '@/features/content/content/lib/binding-params-form';
 import {
   allowedBindingTypesByRole,
   bindingRefHelpText,
@@ -16,6 +17,8 @@ import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/s
 import { FormFieldLabel } from '@/shared/components/field-label';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { IconSave, IconX } from '@/shared/components/ui-icons';
+
+import { BindingParamsEditor } from './binding-params-editor';
 
 import { Button, cn,Input, Select } from '@sunset/ui';
 
@@ -44,7 +47,10 @@ function SlugFieldHelpText({
   );
 }
 
-function computeSiteNodeFormValidation(nodeForm: SiteNodeUpsertRequest) {
+function computeSiteNodeFormValidation(
+  nodeForm: SiteNodeUpsertRequest,
+  isHomeRootNode: boolean,
+) {
   const nameTrimmed = nodeForm.name.trim();
   const slugTrimmed = nodeForm.slugSegment.trim();
   const bindingRefTrimmed = nodeForm.bindingRef?.trim() ?? '';
@@ -53,9 +59,12 @@ function computeSiteNodeFormValidation(nodeForm: SiteNodeUpsertRequest) {
   const slugInvalid = slugTrimmed.length > 0 && !isValidSlugSegment(slugTrimmed);
   const requiredInvalid =
     nameTrimmed.length === 0
-    || slugTrimmed.length === 0
+    || (!isHomeRootNode && slugTrimmed.length === 0)
     || (bindingRefRequired && bindingRefTrimmed.length === 0);
-  return { nameTrimmed, slugTrimmed, bindingRefTrimmed, bindingRefRequired, slugInvalid, requiredInvalid };
+  const bindingParamsInvalid =
+    nodeForm.bindingType === 'APP_SCREEN'
+    && validateBindingParams(nodeForm.bindingParams, nodeForm.bindingRef).length > 0;
+  return { nameTrimmed, slugTrimmed, bindingRefTrimmed, bindingRefRequired, slugInvalid, requiredInvalid, bindingParamsInvalid };
 }
 
 function SiteNodeBindingRefFields({
@@ -148,6 +157,8 @@ export type SiteNodeFormModalProps = Readonly<{
   /** POST 신규면 CREATE, PUT 수정이면 UPDATE 권한과 일치 */
   canSaveNode: boolean;
   canManageLeafModule: boolean;
+  /** 홈 루트 노드(path='') 수정: slug 없이 템플릿 설정만 바꿀 수 있다 */
+  isHomeRootNode?: boolean;
 }>;
 
 export function SiteNodeFormModal({
@@ -171,8 +182,9 @@ export function SiteNodeFormModal({
   onSave,
   canSaveNode,
   canManageLeafModule,
+  isHomeRootNode = false,
 }: SiteNodeFormModalProps) {
-  const validation = computeSiteNodeFormValidation(nodeForm);
+  const validation = computeSiteNodeFormValidation(nodeForm, isHomeRootNode);
   const slugLockedByDescendants = childSiteNodesCount > 0;
 
   return (
@@ -180,9 +192,9 @@ export function SiteNodeFormModal({
       open={open}
       onClose={onClose}
       ariaLabelledBy="site-node-form-title"
-      innerClassName="w-full max-w-3xl"
+      innerClassName="w-full max-w-4xl"
     >
-      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-lg">
+      <div className="max-h-[92dvh] overflow-y-auto rounded-lg border border-slate-200 bg-white p-4 shadow-lg">
         <h3 id="site-node-form-title" className="text-base font-semibold text-slate-900">
           {nodeModalTitle}
         </h3>
@@ -262,14 +274,37 @@ export function SiteNodeFormModal({
           </label>
 
           <label className="space-y-1 md:col-span-3">
+            <FormFieldLabel required={false}>영문 메뉴 이름 (EN)</FormFieldLabel>
+            <Input
+              className={nodeFieldClassName}
+              placeholder="예: About (비우면 기본 이름 사용)"
+              value={
+                typeof nodeForm.nameI18n?.en === 'string' ? nodeForm.nameI18n.en : ''
+              }
+              onChange={(e) =>
+                setNodeForm((p) => ({
+                  ...p,
+                  nameI18n:
+                    e.target.value.trim().length > 0
+                      ? { ...(p.nameI18n ?? {}), en: e.target.value }
+                      : null,
+                }))
+              }
+            />
+            <p className="text-xs text-slate-500">
+              공개 사이트에서 EN으로 언어를 전환하면 이 이름으로 표시됩니다.
+            </p>
+          </label>
+
+          <label className="space-y-1 md:col-span-3">
             <FormFieldLabel required>URL (slug segment)</FormFieldLabel>
             <Input
               className={cn(slugFieldClassName, slugLockedByDescendants && 'disabled:opacity-100')}
-              placeholder="slug-segment"
+              placeholder={isHomeRootNode ? '(홈 루트 — 경로 없음)' : 'slug-segment'}
               value={nodeForm.slugSegment}
               aria-invalid={!slugLockedByDescendants && validation.slugInvalid}
-              disabled={slugLockedByDescendants}
-              required={!slugLockedByDescendants}
+              disabled={slugLockedByDescendants || isHomeRootNode}
+              required={!slugLockedByDescendants && !isHomeRootNode}
               title={
                 slugLockedByDescendants
                   ? '하위 노드 존재 시 URL (slug segment)은 변경할 수 없습니다.'
@@ -282,10 +317,17 @@ export function SiteNodeFormModal({
                 setNodeForm((p) => ({ ...p, slugSegment: normalizeSlugSegmentInput(e.target.value) }))
               }
             />
-            <SlugFieldHelpText
-              slugLockedByDescendants={slugLockedByDescendants}
-              slugInvalid={validation.slugInvalid}
-            />
+            {isHomeRootNode ? (
+              <p className="text-xs text-slate-500">
+                홈 루트 노드는 공개 경로가 / 입니다. 템플릿 설정만 수정할 수
+                있습니다.
+              </p>
+            ) : (
+              <SlugFieldHelpText
+                slugLockedByDescendants={slugLockedByDescendants}
+                slugInvalid={validation.slugInvalid}
+              />
+            )}
           </label>
 
           <label className="space-y-1 md:col-span-6">
@@ -319,6 +361,16 @@ export function SiteNodeFormModal({
             showLegacyUnknownAppScreen={showLegacyUnknownAppScreen}
             showKnownAppScreenNotInSelect={showKnownAppScreenNotInSelect}
           />
+
+          {nodeForm.bindingType === 'APP_SCREEN' ? (
+            <BindingParamsEditor
+              bindingRef={nodeForm.bindingRef}
+              bindingParams={nodeForm.bindingParams}
+              onChange={(bindingParams) =>
+                setNodeForm((p) => ({ ...p, bindingParams }))
+              }
+            />
+          ) : null}
         </div>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>
@@ -331,7 +383,8 @@ export function SiteNodeFormModal({
               createPending ||
               updatePending ||
               validation.requiredInvalid ||
-              validation.slugInvalid
+              validation.slugInvalid ||
+              validation.bindingParamsInvalid
             }
             onClick={onSave}
           >

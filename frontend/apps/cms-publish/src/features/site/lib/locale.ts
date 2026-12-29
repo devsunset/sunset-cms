@@ -1,0 +1,169 @@
+/**
+ * 공개 사이트 다국어(언어 전환) 기준.
+ *
+ * - 지원 언어는 한국어(ko, 기본)와 영어(en)다. 언어를 늘릴 때는 이 목록과
+ *   CHROME_STRINGS, 메뉴 name_i18n, 배너 locale을 함께 늘린다.
+ * - 선택 언어는 쿠키(sunset-locale)에 저장하고, 쿠키가 없으면 브라우저
+ *   Accept-Language의 첫 언어로 판단한다.
+ * - 메뉴 이름은 사이트 노드 name_i18n, 배너는 locale 컬럼으로 언어별 표시를
+ *   나누고, 게시물(콘텐츠)은 metadata.page.meta.language와
+ *   metadata.page.i18n.alternate(hreflang·href)로 언어본을 연결한다.
+ */
+export const SUPPORTED_LOCALES = ['ko', 'en'] as const;
+export type SiteLocale = (typeof SUPPORTED_LOCALES)[number];
+export const DEFAULT_LOCALE: SiteLocale = 'ko';
+export const LOCALE_COOKIE = 'sunset-locale';
+
+export const LOCALE_LABELS: Record<SiteLocale, string> = {
+  ko: '한국어',
+  en: 'English',
+};
+
+export function isSiteLocale(value: string | null | undefined): value is SiteLocale {
+  return value != null && (SUPPORTED_LOCALES as readonly string[]).includes(value);
+}
+
+/** 'en-US'·'EN' 등을 지원 언어 코드로 정규화한다. 지원하지 않으면 null. */
+export function normalizeSiteLocale(value: string | null | undefined): SiteLocale | null {
+  if (!value) return null;
+  const primary = value.trim().toLowerCase().split('-')[0];
+  return isSiteLocale(primary) ? primary : null;
+}
+
+/**
+ * 표시 언어 결정: 쿠키(사용자 선택) → Accept-Language 첫 지원 언어 → 기본(ko).
+ * Accept-Language는 품질값(q) 순서를 존중한다.
+ */
+export function resolveSiteLocale(
+  cookieValue: string | null | undefined,
+  acceptLanguage: string | null | undefined,
+): SiteLocale {
+  const fromCookie = normalizeSiteLocale(cookieValue);
+  if (fromCookie) return fromCookie;
+  if (acceptLanguage) {
+    const candidates = acceptLanguage
+      .split(',')
+      .map((part) => {
+        const [tag, ...params] = part.trim().split(';');
+        const q = params
+          .map((p) => p.trim())
+          .find((p) => p.startsWith('q='))
+          ?.slice(2);
+        return { tag: tag.trim(), quality: q ? Number(q) || 0 : 1 };
+      })
+      .filter((c) => c.tag.length > 0 && c.quality > 0)
+      .sort((a, b) => b.quality - a.quality);
+    for (const candidate of candidates) {
+      const locale = normalizeSiteLocale(candidate.tag);
+      if (locale) return locale;
+    }
+  }
+  return DEFAULT_LOCALE;
+}
+
+/** 헤더·푸터 등 사이트 크롬 문구. 콘텐츠 본문은 언어별 콘텐츠가 담당한다. */
+export const CHROME_STRINGS = {
+  ko: {
+    tagline: '작성부터 결재·발행·검색 노출까지, 콘텐츠 운영의 전 과정',
+    allContents: '전체 콘텐츠',
+    search: '통합검색',
+    sitemap: '사이트맵',
+    utilityNav: '보조 메뉴',
+    mainNav: '주 메뉴',
+    homeAria: 'SUNSET CMS 홈으로 이동',
+    searchPlaceholder: '무엇을 찾으세요?',
+    searchButton: '검색',
+    allMenu: '전체 메뉴',
+    allMenuOpen: '전체 메뉴 열기',
+    viewAll: (name: string) => `${name} 전체 보기`,
+    viewSectionAll: (name: string) => `${name} 전체`,
+    sectionNav: (name: string) => `${name} 하위 메뉴`,
+    home: '홈',
+    skipToContent: '본문으로 바로가기',
+    footerSitemap: '푸터 사이트맵',
+    footerMainNav: '푸터 주 메뉴',
+    footerShortcutNav: '푸터 바로가기',
+    footerGuideNav: '푸터 이용 안내',
+    menuHeading: '메뉴',
+    shortcutHeading: '바로가기',
+    guideHeading: '이용 안내',
+    footerIntro:
+      '작성, 결재, 발행, 검색·AI 노출까지 콘텐츠 운영의 전 과정을 하나의 흐름으로 관리합니다.',
+    copyrightNote: '게시된 콘텐츠의 저작권은 각 작성자와 운영 주체에 있습니다.',
+    languageNav: '언어 선택',
+    bannerRegion: '배너',
+    heroBannerRegion: '주요 배너',
+    bannerMore: '자세히 보기',
+    bannerLink: '배너 링크',
+    topBannerClose: '띠배너 닫기 (오늘 하루 보지 않기)',
+    carouselSelect: '배너 선택',
+    carouselItem: (index: number, title: string) => `${index}번째 배너: ${title}`,
+    carouselPlay: '배너 자동 재생',
+    carouselPause: '배너 자동 재생 일시정지',
+    carouselPrev: '이전 배너',
+    carouselNext: '다음 배너',
+    play: '재생',
+    pause: '일시정지',
+    dateLabel: (now: Date) =>
+      `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'][now.getDay()]}`,
+  },
+  en: {
+    tagline: 'From authoring to approval, publishing, and search visibility',
+    allContents: 'All contents',
+    search: 'Search',
+    sitemap: 'Sitemap',
+    utilityNav: 'Utility menu',
+    mainNav: 'Main menu',
+    homeAria: 'Go to SUNSET CMS home',
+    searchPlaceholder: 'What are you looking for?',
+    searchButton: 'Search',
+    allMenu: 'All menus',
+    allMenuOpen: 'Open all menus',
+    viewAll: (name: string) => `View all ${name}`,
+    viewSectionAll: (name: string) => `All ${name}`,
+    sectionNav: (name: string) => `${name} sub menu`,
+    home: 'Home',
+    skipToContent: 'Skip to content',
+    footerSitemap: 'Footer sitemap',
+    footerMainNav: 'Footer main menu',
+    footerShortcutNav: 'Footer shortcuts',
+    footerGuideNav: 'Footer guide',
+    menuHeading: 'Menu',
+    shortcutHeading: 'Shortcuts',
+    guideHeading: 'Guide',
+    footerIntro:
+      'Manage the whole content workflow in one flow: authoring, approval, publishing, and search/AI visibility.',
+    copyrightNote: 'Published content belongs to its authors and the site operator.',
+    languageNav: 'Language',
+    bannerRegion: 'Banner',
+    heroBannerRegion: 'Featured banners',
+    bannerMore: 'Learn more',
+    bannerLink: 'Banner link',
+    topBannerClose: 'Close banner (hide for today)',
+    carouselSelect: 'Choose banner',
+    carouselItem: (index: number, title: string) => `Banner ${index}: ${title}`,
+    carouselPlay: 'Play banners automatically',
+    carouselPause: 'Pause banner autoplay',
+    carouselPrev: 'Previous banner',
+    carouselNext: 'Next banner',
+    play: 'Play',
+    pause: 'Pause',
+    dateLabel: (now: Date) =>
+      now.toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      }),
+  },
+} as const;
+
+export type ChromeStrings = (typeof CHROME_STRINGS)[SiteLocale];
+
+export function chromeStrings(locale: SiteLocale): ChromeStrings {
+  return locale === 'en' ? CHROME_STRINGS.en : CHROME_STRINGS.ko;
+}
+
+export function localeLabel(locale: SiteLocale): string {
+  return locale === 'en' ? LOCALE_LABELS.en : LOCALE_LABELS.ko;
+}

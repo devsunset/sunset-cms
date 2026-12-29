@@ -2,10 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { getTopLevelModuleMenus } from '@/features/content/services/content';
+import { chromeStrings } from '@/features/site/lib/locale';
 import {
   buildSiteMenuTree,
   type SiteMenuNode,
 } from '@/features/site/lib/site-tree';
+import { getSiteLocale } from '@/features/site/services/locale-server';
 import { getSiteTree } from '@/features/site/services/site-server';
 
 import { withPublicPathSuffix } from '@sunset/cms-pages';
@@ -53,11 +55,13 @@ function SitemapChildren({
 
 /** HTML 사이트맵: 메뉴 트리 전체를 한 화면에서 탐색한다. */
 export default async function SitemapPage() {
-  const [siteTree, { menus }] = await Promise.all([
+  const [siteTree, { menus }, locale] = await Promise.all([
     getSiteTree(),
     getTopLevelModuleMenus(),
+    getSiteLocale(),
   ]);
-  const menuTree = buildSiteMenuTree(siteTree);
+  const strings = chromeStrings(locale);
+  const menuTree = buildSiteMenuTree(siteTree, locale);
   return (
     <section className="w-full">
       <header className="pt-2 sm:pt-4">
@@ -69,15 +73,15 @@ export default async function SitemapPage() {
             href="/"
             className="hover:text-foreground inline-flex min-h-11 shrink-0 items-center transition-colors"
           >
-            홈
+            {strings.home}
           </Link>
           <span aria-hidden="true">/</span>
           <span aria-current="page" className="text-foreground font-medium">
-            사이트맵
+            {strings.sitemap}
           </span>
         </nav>
         <h1 className="text-foreground mt-2 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
-          사이트맵
+          {strings.sitemap}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-base leading-relaxed break-keep">
           공개 사이트의 전체 메뉴를 한눈에 확인하세요.

@@ -18,6 +18,7 @@ public record SiteNodeWriteRequest(
         String bindingType,
         String bindingRef,
         Map<String, Object> bindingParams,
+        Map<String, Object> nameI18n,
         String status,
         Integer sortOrder
 ) {

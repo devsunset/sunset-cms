@@ -26,6 +26,7 @@ import com.sunset.cms.common.dto.response.SearchResult;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
+import com.sunset.cms.infra.approval.SelfApprovalGuard;
 import com.sunset.cms.infra.security.UserPrincipal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -36,6 +37,7 @@ import java.util.Locale;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,6 +72,7 @@ public class AccountRequestService {
     private final AdminUserService adminUserService;
     private final NotificationFacade notificationFacade;
     private final ObjectMapper objectMapper;
+    private final SelfApprovalGuard selfApprovalGuard;
 
     /** 공개 계정 신청 폼: 최고 관리자 역할 제외 */
     public List<AdminUserRoleOptionResponse> listPublicRequestRoleOptions() {
@@ -116,7 +119,14 @@ public class AccountRequestService {
         AccountRequestInsertParams p = buildInsertParams(req, requestedUserid, emailNorm, roleId, departmentId,
                 validFrom, validUntil);
 
-        Long requestId = accountRequestMapper.insertAndReturnId(p);
+        Long requestId;
+        try {
+            requestId = accountRequestMapper.insertAndReturnId(p);
+        } catch (DuplicateKeyException e) {
+            // 동시 신청 경합: 사전 중복 검사를 통과해도 PENDING 유일 인덱스가 최종 방어선이다.
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "동일한 사용자 ID 또는 이메일로 진행 중인 신청이 있습니다.", e);
+        }
         if (requestId == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "계정 신청 저장에 실패했습니다.");
         }
@@ -331,6 +341,8 @@ public class AccountRequestService {
         AccountRequestApproveRequest safeBody = body != null ? body
                 : new AccountRequestApproveRequest(null, null, null, null, null, null);
         AccountRequestDetailResponse reqRow = enrichDetail(loadPendingDetailOrThrow(id));
+        // 직무 분리: 신청 아이디와 같은 계정으로는 승인할 수 없다(대소문자 무시, 기본 ON).
+        selfApprovalGuard.assertNotSelfApproval(reqRow.requestedUserid(), actor.userId(), true);
 
         ApprovalResolved resolved = resolveApprovalFields(safeBody, reqRow);
         assertRoleExists(resolved.roleId());

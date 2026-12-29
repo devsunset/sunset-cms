@@ -22,11 +22,12 @@ public record ContentRevisionResponse(
         Integer version,
         LocalDateTime scheduledPublishAt,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
+        LocalDateTime updatedAt,
+        LocalDateTime expiresAt) {
 
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
     public static ContentRevisionResponse from(ContentRevisionRow row) {
-        return row == null ? null : new ContentRevisionResponse(row.id(), row.contentId(), row.title(), row.slug(), row.metadata(), row.contentTypeId(), row.workflowStatus(), row.version(), row.scheduledPublishAt(), row.createdAt(), row.updatedAt());
+        return row == null ? null : new ContentRevisionResponse(row.id(), row.contentId(), row.title(), row.slug(), row.metadata(), row.contentTypeId(), row.workflowStatus(), row.version(), row.scheduledPublishAt(), row.createdAt(), row.updatedAt(), row.expiresAt());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */

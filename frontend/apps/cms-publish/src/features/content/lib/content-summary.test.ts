@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { contentSummary, formatPublicDate } from './content-summary';
+import {
+  contentAlternates,
+  contentLanguage,
+  contentSummary,
+  formatPublicDate,
+} from './content-summary';
 
 describe('contentSummary', () => {
   it('SEO 설명을 우선한다', () => {
@@ -37,5 +42,28 @@ describe('formatPublicDate', () => {
     expect(formatPublicDate(null)).toBe('');
     expect(formatPublicDate('')).toBe('');
     expect(formatPublicDate('not-a-date')).toBe('');
+  });
+});
+
+describe('contentLanguage / contentAlternates', () => {
+  it('콘텐츠 언어와 언어본 연결을 읽는다', () => {
+    const metadata = {
+      page: {
+        meta: { language: 'ko-KR' },
+        i18n: {
+          alternate: [
+            { hreflang: 'en', href: '/menu1/about-en' },
+            { hreflang: 'ja', href: 'javascript:alert(1)' },
+            { hreflang: '', href: '/x' },
+          ],
+        },
+      },
+    };
+    expect(contentLanguage(metadata)).toBe('ko');
+    expect(contentAlternates(metadata)).toEqual([
+      { hreflang: 'en', href: '/menu1/about-en' },
+    ]);
+    expect(contentLanguage(null)).toBe('');
+    expect(contentAlternates({})).toEqual([]);
   });
 });

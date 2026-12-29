@@ -76,11 +76,16 @@ function renderRight(diffs: DiffTuple[]): ReactNode[] {
 type MetadataJsonDiffProps = Readonly<{
   liveMetadata: unknown;
   revisionMetadata: unknown;
+  /** 좌·우 제목. 리비전끼리 비교할 때처럼 발행본/작업본이 아닐 때 지정한다. */
+  leftLabel?: string;
+  rightLabel?: string;
 }>;
 
 export function MetadataJsonDiff({
   liveMetadata,
   revisionMetadata,
+  leftLabel = '발행본 메타정보',
+  rightLabel = '작업 리비전 메타정보',
 }: MetadataJsonDiffProps) {
   const liveJson = useMemo(() => stableStringify(liveMetadata), [liveMetadata]);
   const revJson = useMemo(
@@ -99,7 +104,7 @@ export function MetadataJsonDiff({
     <div className="grid gap-4 md:grid-cols-2">
       <section className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/80 p-3">
         <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-600 uppercase">
-          발행본 메타정보
+          {leftLabel}
         </h3>
         <pre className="max-h-[min(72vh,44rem)] overflow-auto rounded-md border border-slate-200 bg-white p-2 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap text-slate-800">
           {leftNodes.length > 0 ? leftNodes : '—'}
@@ -107,7 +112,7 @@ export function MetadataJsonDiff({
       </section>
       <section className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/80 p-3">
         <h3 className="mb-2 text-xs font-semibold tracking-wide text-slate-600 uppercase">
-          작업 리비전 메타정보
+          {rightLabel}
         </h3>
         <pre className="max-h-[min(72vh,44rem)] overflow-auto rounded-md border border-slate-200 bg-white p-2 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap text-slate-800">
           {rightNodes.length > 0 ? rightNodes : '—'}

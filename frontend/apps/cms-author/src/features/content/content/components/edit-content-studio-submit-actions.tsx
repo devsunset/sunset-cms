@@ -23,7 +23,7 @@ export function buildEditContentStudioSubmitActions(model: EditContentStudioMode
   const serviceStatusCode = content.serviceStatus ?? '';
   const isDeleteBlockedByPublished = serviceStatusCode === 'PUBLISHED';
   const deleteDisabledReason = isDeleteBlockedByPublished
-    ? '발행 상태가 발행이면 삭제할 수 없습니다. 발행 취소 후 삭제해 주세요.'
+    ? '발행 상태가 발행이면 휴지통으로 이동할 수 없습니다. 발행 취소 후 이동해 주세요.'
     : undefined;
 
   const onSubmit = async (values: ContentFormValues, _blocks: ContentBlock[]) => {
@@ -59,8 +59,15 @@ export function buildEditContentStudioSubmitActions(model: EditContentStudioMode
           metadata: nextMetadata,
           siteNodeId: values.siteNodeId ?? null,
           contentTypeId: resolvedContentTypeId,
-          /** 명시적 저장 버튼 경로에서만 워크플로를 수정중으로 맞춤(자동 저장·로컬 드래프트와 구분). */
-          status: 'EDITING_IN_PROGRESS',
+          /**
+           * 명시적 저장 버튼 경로에서만 워크플로를 수정중으로 맞춤(자동 저장·로컬 드래프트와 구분).
+           * 예약 발행·승인 대기 중에는 status를 보내지 않는다(보내면 예약·상신이 조용히 풀린다).
+           */
+          status:
+            content.workflowStatus === 'SCHEDULED' ||
+            content.workflowStatus === 'PENDING_APPROVAL'
+              ? undefined
+              : 'EDITING_IN_PROGRESS',
         }),
       );
       if (!result.success) {
@@ -130,23 +137,23 @@ export function buildEditContentStudioSubmitActions(model: EditContentStudioMode
   const onDelete = async () => {
     if (isDeleteBlockedByDeployApproval) {
       toast({
-        title: '삭제할 수 없습니다',
-        description: '발행 승인 요청이 진행 중(접수/결재중/처리중)인 콘텐츠는 삭제할 수 없습니다.',
+        title: '휴지통으로 이동할 수 없습니다',
+        description: '발행 승인 요청이 진행 중(접수/결재중/처리중)인 콘텐츠는 휴지통으로 이동할 수 없습니다.',
         variant: 'warning',
       });
       return;
     }
     if (isDeleteBlockedByPublished) {
       toast({
-        title: '발행 상태 콘텐츠는 삭제할 수 없습니다',
-        description: '발행 취소 요청으로 상태 변경 후 삭제해 주세요.',
+        title: '발행 상태 콘텐츠는 휴지통으로 이동할 수 없습니다',
+        description: '발행 취소 요청으로 상태 변경 후 휴지통으로 이동해 주세요.',
         variant: 'warning',
       });
       return;
     }
     const deleteTitle =
       content.title != null && content.title.trim().length > 0 ? content.title.trim() : '제목 없음';
-    const confirmed = await confirmAction(`콘텐츠를 삭제하시겠습니까?\n제목: ${deleteTitle}`);
+    const confirmed = await confirmAction(`콘텐츠를 휴지통으로 이동하시겠습니까? 휴지통에서 복원할 수 있습니다.\n제목: ${deleteTitle}`);
     if (!confirmed) {
       return;
     }
@@ -154,20 +161,23 @@ export function buildEditContentStudioSubmitActions(model: EditContentStudioMode
       const result = await runWithGlobalLoading(() => deleteContent(id));
       if (!result.success) {
         toast({
-          title: '콘텐츠 삭제 실패',
+          title: '콘텐츠 휴지통 이동 실패',
           description: result.message ?? '요청 처리 중 오류가 발생했습니다.',
           variant: 'destructive',
         });
         return;
       }
       toast({
-        title: '콘텐츠가 삭제되었습니다',
+        title: '콘텐츠가 휴지통으로 이동했습니다',
         variant: 'success',
       });
       clearContentLocalDraft(id);
       await queryClient.cancelQueries({ queryKey: ['author-content', id] });
       queryClient.removeQueries({ queryKey: ['author-content', id] });
       await queryClient.invalidateQueries({ queryKey: ['author-contents'] });
+      await queryClient.invalidateQueries({
+        queryKey: ['author-contents-trash'],
+      });
       router.push('/admin/content/contents');
       router.refresh();
     });

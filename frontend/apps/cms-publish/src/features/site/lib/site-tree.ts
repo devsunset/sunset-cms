@@ -5,6 +5,8 @@ export type SiteTreeNode = Readonly<{
   id: number;
   parentId: number | null;
   name: string;
+  /** 언어별 메뉴 이름 {"en": "About"}. 없으면 name을 쓴다. */
+  nameI18n?: Record<string, unknown> | null;
   path: string;
   nodeRole: string | null;
   bindingType: string | null;
@@ -42,8 +44,19 @@ function nodeHref(node: SiteTreeNode): { href: string; external: boolean } {
  * 루트(parentId 없음)의 자식이 1단계 메뉴이며, FOLDER 노드도 메뉴로 쓴다
  * (대형 사이트의 섹션 폴더). 이름·경로가 빈 노드는 제외한다.
  */
+function localizedName(node: SiteTreeNode, locale: string): string {
+  const localized =
+    node.nameI18n && Object.hasOwn(node.nameI18n, locale)
+      ? Reflect.get(node.nameI18n, locale)
+      : undefined;
+  return typeof localized === 'string' && localized.trim().length > 0
+    ? localized.trim()
+    : node.name.trim();
+}
+
 export function buildSiteMenuTree(
   nodes: readonly SiteTreeNode[],
+  locale: string = 'ko',
 ): SiteMenuNode[] {
   const usable = nodes.filter((node) => node.name.trim().length > 0);
   const root = usable.find((node) => node.parentId == null);
@@ -62,7 +75,7 @@ export function buildSiteMenuTree(
     const { href, external } = nodeHref(node);
     return {
       id: String(node.id),
-      name: node.name.trim(),
+      name: localizedName(node, locale),
       href,
       path: normalizeNodePath(node.path),
       external,

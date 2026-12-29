@@ -9,6 +9,7 @@ import co.elastic.clients.elasticsearch.core.SearchResponse;
 import co.elastic.clients.elasticsearch.indices.DeleteIndexRequest;
 import co.elastic.clients.elasticsearch.indices.CreateIndexRequest;
 import co.elastic.clients.elasticsearch.indices.ExistsRequest;
+import co.elastic.clients.elasticsearch.indices.PutMappingRequest;
 import co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -23,6 +24,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.lang.reflect.Array;
 import java.util.HashMap;
 import java.util.ArrayList;
@@ -55,6 +57,7 @@ public class ElasticsearchIndexService {
     private static final String STANDARD_ANALYZER = "standard";
     private static final String STATUS_FIELD = "status";
     private static final String STATUS_PUBLISHED = "PUBLISHED";
+    private static final String EXPIRES_AT_FIELD = "expiresAt";
     private static final Set<String> PREFERRED_TEXT_KEYS = Set.of(
             "body",
             "bodyHtml",
@@ -77,6 +80,11 @@ public class ElasticsearchIndexService {
 
             if (!exists) {
                 createContentIndexIfAbsent();
+            } else {
+                // 기존 인덱스에도 expiresAt 매핑을 추가한다(추가 전용이라 기존 문서에 영향 없음).
+                // 매핑만으로는 기존 문서에 값이 채워지지 않으므로, 만료 콘텐츠 제외를
+                // 기존 문서까지 적용하려면 재색인(검색 관리)이 한 번 필요하다.
+                ensureExpiresAtMapping();
             }
         } catch (IOException e) {
             log.warn("Could not ensure Elasticsearch index exists: {}", contentIndex, e);
@@ -96,6 +104,7 @@ public class ElasticsearchIndexService {
                             .properties(STATUS_FIELD, p -> p.keyword(k -> k))
                             .properties("authorId", p -> p.keyword(k -> k))
                             .properties("createdAt", p -> p.date(d -> d))
+                            .properties(EXPIRES_AT_FIELD, p -> p.date(d -> d))
                     )
             ));
             log.info("Created Elasticsearch index: {}", contentIndex);
@@ -106,6 +115,13 @@ public class ElasticsearchIndexService {
                 throw e;
             }
         }
+    }
+
+    /** 기존 인덱스에 expiresAt(date) 매핑을 추가한다. 이미 있으면 ES가 무시한다. */
+    private void ensureExpiresAtMapping() throws IOException {
+        esClient.indices().putMapping(PutMappingRequest.of(m -> m
+                .index(contentIndex)
+                .properties(EXPIRES_AT_FIELD, p -> p.date(d -> d))));
     }
 
     private static boolean isResourceAlreadyExists(ElasticsearchException e) {
@@ -206,6 +222,9 @@ public class ElasticsearchIndexService {
         if (content.createdAt() != null) {
             doc.put("createdAt", content.createdAt());
         }
+        if (content.expiresAt() != null) {
+            doc.put(EXPIRES_AT_FIELD, content.expiresAt());
+        }
         return doc;
     }
 
@@ -278,26 +297,7 @@ public class ElasticsearchIndexService {
         try {
             @SuppressWarnings("unchecked")
             SearchResponse<Map<String, Object>> response = esClient.search(
-                    SearchRequest.of(s -> s
-                            .index(contentIndex)
-                            .from(searchOffset)
-                            .size(size)
-                            .query(q -> q
-                                    .bool(b -> b
-                                            .should(m -> m.multiMatch(mm -> mm
-                                                    .query(searchQuery)
-                                                    .fields("title^3", "contentText^2", "body", "slug")
-                                            ))
-                                            .should(m -> m.multiMatch(mm -> mm
-                                                    .query(searchQuery)
-                                                    .type(TextQueryType.PhrasePrefix)
-                                                    .fields("title^4", "contentText^3", "body")
-                                            ))
-                                            .minimumShouldMatch("1")
-                                            .filter(f -> f.term(t -> t.field(STATUS_FIELD).value(STATUS_PUBLISHED)))
-                                    )
-                            )
-                    ),
+                    buildSearchRequest(contentIndex, searchQuery, searchOffset, size, LocalDateTime.now()),
                     (Class<Map<String, Object>>) (Class<?>) Map.class
             );
 
@@ -327,5 +327,42 @@ public class ElasticsearchIndexService {
                     e
             );
         }
+    }
+
+    /**
+     * 검색 요청을 만든다. 만료 콘텐츠는 색인에 남아 있어도 제외한다:
+     * expiresAt이 없거나(무기한) {@code now}보다 뒤인 문서만 통과한다.
+     * <p>expiresAt은 DB TIMESTAMPTZ를 로컬 시각(LocalDateTime)으로 읽은 값이라
+     * ES의 {@code now}(UTC) 대신 같은 기준의 로컬 시각을 비교값으로 넘긴다.
+     * 문서·비교값 모두 시간대 없는 ISO 시각이라 ES 안에서는 일관되게 비교된다.</p>
+     */
+    static SearchRequest buildSearchRequest(String index, String searchQuery, int offset, int size,
+                                            LocalDateTime now) {
+        String nowText = now.toString();
+        return SearchRequest.of(s -> s
+                .index(index)
+                .from(offset)
+                .size(size)
+                .query(q -> q
+                        .bool(b -> b
+                                .should(m -> m.multiMatch(mm -> mm
+                                        .query(searchQuery)
+                                        .fields("title^3", "contentText^2", "body", "slug")
+                                ))
+                                .should(m -> m.multiMatch(mm -> mm
+                                        .query(searchQuery)
+                                        .type(TextQueryType.PhrasePrefix)
+                                        .fields("title^4", "contentText^3", "body")
+                                ))
+                                .minimumShouldMatch("1")
+                                .filter(f -> f.term(t -> t.field(STATUS_FIELD).value(STATUS_PUBLISHED)))
+                                .filter(f -> f.bool(nb -> nb
+                                        .should(sh -> sh.bool(mn -> mn
+                                                .mustNot(e -> e.exists(ex -> ex.field(EXPIRES_AT_FIELD)))))
+                                        .should(sh -> sh.range(r -> r
+                                                .date(d -> d.field(EXPIRES_AT_FIELD).gt(nowText))))
+                                        .minimumShouldMatch("1")))
+                        )
+                ));
     }
 }

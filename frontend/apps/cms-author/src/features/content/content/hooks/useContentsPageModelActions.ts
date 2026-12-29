@@ -54,11 +54,12 @@ export function useContentsPageModelActions(state: ReturnType<typeof useContents
     setNodeForm({
       parentId: node.parentId,
       name: node.name,
-      slugSegment: node.slugSegment,
+      slugSegment: node.slugSegment ?? '',
       nodeRole: role,
       bindingType,
       bindingRef: node.bindingRef,
       bindingParams: node.bindingParams,
+      nameI18n: node.nameI18n ?? null,
       status: node.status as SiteNodeUpsertRequest['status'],
       sortOrder: node.sortOrder,
     });

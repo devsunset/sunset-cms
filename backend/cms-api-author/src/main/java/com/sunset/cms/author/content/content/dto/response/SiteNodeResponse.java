@@ -21,6 +21,7 @@ public record SiteNodeResponse(
         String bindingType,
         String bindingRef,
         Map<String, Object> bindingParams,
+        Map<String, Object> nameI18n,
         String status,
         Integer sortOrder,
         LocalDateTime createdAt,
@@ -28,7 +29,7 @@ public record SiteNodeResponse(
 
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
     public static SiteNodeResponse from(SiteNodeRow row) {
-        return row == null ? null : new SiteNodeResponse(row.id(), row.parentId(), row.name(), row.slugSegment(), row.path(), row.nodeRole(), row.bindingType(), row.bindingRef(), row.bindingParams(), row.status(), row.sortOrder(), row.createdAt(), row.updatedAt());
+        return row == null ? null : new SiteNodeResponse(row.id(), row.parentId(), row.name(), row.slugSegment(), row.path(), row.nodeRole(), row.bindingType(), row.bindingRef(), row.bindingParams(), row.nameI18n(), row.status(), row.sortOrder(), row.createdAt(), row.updatedAt());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */

@@ -32,6 +32,7 @@ import com.sunset.cms.common.dto.response.SearchResult;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
+import com.sunset.cms.infra.approval.SelfApprovalGuard;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -57,6 +58,7 @@ public class DeployService {
     private final DeployQueueQueryService queueQueryService;
     private final DeployNotificationService deployNotificationService;
     private final DeployApprovalLineService deployApprovalLineService;
+    private final SelfApprovalGuard selfApprovalGuard;
 
     /**
      * 배포 전 검사. SEO/GEO 메타데이터를 실제 콘텐츠 기준으로 판정한다
@@ -302,6 +304,8 @@ public class DeployService {
         if (!(DeploySupport.STATUS_SUBMITTED.equals(st) || DeploySupport.STATUS_IN_REVIEW.equals(st))) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "결재할 수 없는 상태입니다.");
         }
+        // 직무 분리: 요청자가 결재선에 포함돼 있어도 본인 요청은 승인할 수 없다(기본 ON).
+        selfApprovalGuard.assertNotSelfApproval(locked.requestedBy(), actorUserId);
         DeployActorApproverRow actor = deployMapper.selectCurrentStageActorApprover(deployRequestId, actorUserId);
         if (actor == null) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED, "현재 단계 결재자만 승인할 수 있습니다.");

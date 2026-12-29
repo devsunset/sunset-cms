@@ -82,6 +82,12 @@
 | `CMS_BOOTSTRAP_ADMIN_USERID` | 아니오 | 최초 관리자 ID, 기본 `admin` |
 | `CMS_BOOTSTRAP_ADMIN_PASSWORD` | 신규 설치 시 필수 | 최초 관리자 비밀번호(12자 이상). 생성 후 환경에서 제거 |
 | `CMS_BOOTSTRAP_ADMIN_EMAIL` | 아니오 | 최초 관리자 이메일. 주면 계정 생성 시 함께 등록 |
+| `CMS_APPROVAL_PREVENT_SELF_APPROVAL` | 아니오 | 요청자 자기 승인 방지, 기본 `true`. 승인자가 한 명뿐인 운영에서는 두 번째 승인자를 두거나 `false`로 끈다 |
+| `CMS_SECURITY_RATE_LIMIT_ENABLED` | 아니오 | 공개 쓰기(계정 신청·로그인·조회수·배너 이벤트·서명 업로드) IP rate limit, 기본 `true`. author·publish 공통 |
+| `CMS_SECURITY_RATE_LIMIT_TRUST_FORWARDED_FOR` | 아니오 | `X-Forwarded-For`를 클라이언트 IP로 신뢰, 기본 `false`. 신뢰 프록시가 헤더를 덮어쓰는 환경에서만 `true` |
+| `CMS_CONTENT_TRASH_RETENTION_DAYS` | 아니오 | 콘텐츠 휴지통 보존 일수(worker 전용), 기본 `30`. 경과 시 자동 영구 삭제, `0` 이하면 자동 삭제 비활성 |
+| `CMS_BANNER_AB_AUTO_WINNER_ENABLED` | 아니오 | 배너 A/B 승자 자동 적용, 기본 `true`. 전 변형이 최소 노출에 도달하면 CTR 최고 변형을 가중치 100으로 고정(동률 보류, 1회만 적용). worker·author에 같은 값 주입 |
+| `CMS_BANNER_AB_AUTO_WINNER_MIN_IMPRESSIONS` | 아니오 | A/B 승자 판정 최소 노출 수(변형별), 기본 `1000`. worker·author에 같은 값 주입 |
 
 ## 인프라 (compose/Podman)
 

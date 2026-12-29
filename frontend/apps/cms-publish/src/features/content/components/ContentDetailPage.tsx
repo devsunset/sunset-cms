@@ -1,9 +1,13 @@
 import Link from 'next/link';
 
+import { chromeStrings } from '@/features/site/lib/locale';
+import { getSiteLocale } from '@/features/site/services/locale-server';
+
 import { getContentBySlug, getPublishedContents } from '../services/content';
 import { ArticleFooterNav } from './ArticleFooterNav';
 import { ContentHitRecorder } from './ContentHitRecorder';
 import { ContentJsonLd } from './ContentJsonLd';
+import { ContentLanguageLinks } from './ContentLanguageLinks';
 
 import { ContentArticleView } from '@sunset/cms-blocks';
 import { withPublicPathSuffix } from '@sunset/cms-pages';
@@ -14,6 +18,7 @@ export async function ContentDetailPage({
   readonly params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const strings = chromeStrings(await getSiteLocale());
   const { content, error } = await getContentBySlug(slug);
 
   if (!content) {
@@ -66,6 +71,8 @@ export async function ContentDetailPage({
         createdAt={content.publishedAt ?? content.createdAt}
         metadata={content.metadata}
         beforeCard={
+          <>
+          <ContentLanguageLinks metadata={content.metadata} />
           <nav
             aria-label="현재 위치"
             className="mb-4 flex items-center gap-1.5 text-sm"
@@ -74,7 +81,7 @@ export async function ContentDetailPage({
               href={withPublicPathSuffix('/contents')}
               className="text-primary inline-flex min-h-11 shrink-0 items-center font-medium underline-offset-4 hover:underline"
             >
-              전체 콘텐츠
+              {strings.allContents}
             </Link>
             <span aria-hidden="true" className="text-muted-foreground">
               /
@@ -87,6 +94,7 @@ export async function ContentDetailPage({
               {content.title}
             </span>
           </nav>
+          </>
         }
         afterCard={
           <ArticleFooterNav

@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { CONTENT_PAGE_SIZE_OPTIONS } from '@/features/content/content/model/contents-page-shared';
 import {
   DatetimeLocalField,
@@ -236,6 +238,14 @@ export function ContentsPageViewPrimaryView({
                 </>
               ) : null}
               {canDeleteContent ? (
+                <Button asChild type="button" variant="outline" size="sm">
+                  <Link href="/admin/content/contents/trash">
+                    <IconTrash className="mr-1" />
+                    휴지통
+                  </Link>
+                </Button>
+              ) : null}
+              {canDeleteContent ? (
                 <Button
                   type="button"
                   variant="destructive"
@@ -249,7 +259,7 @@ export function ContentsPageViewPrimaryView({
                   title={deleteDisabledReason}
                 >
                   <IconTrash className="mr-1" />
-                  {deletingContents ? '삭제 중…' : '삭제'}
+                  {deletingContents ? '이동 중…' : '휴지통으로 이동'}
                 </Button>
               ) : null}
               {canCreateContentFlow ? (
@@ -433,7 +443,7 @@ export function ContentsPageViewPrimaryView({
                     title={deleteDisabledReason}
                   >
                     <IconTrash className="mr-1" />
-                    {deletingContents ? '삭제 중…' : '삭제'}
+                    {deletingContents ? '이동 중…' : '휴지통으로 이동'}
                   </Button>
                 ) : null}
                 {canCreateContentFlow ? (

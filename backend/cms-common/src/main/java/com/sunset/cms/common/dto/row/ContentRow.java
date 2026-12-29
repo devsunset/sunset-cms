@@ -26,4 +26,7 @@ public record ContentRow(
         String siteNodePath,
         String siteNodeNamePath,
         String serviceStatusActorUsername,
-        String workflowStatusActorUsername) {}
+        String workflowStatusActorUsername,
+        LocalDateTime expiresAt,
+        LocalDateTime deletedAt,
+        String deletedBy) {}

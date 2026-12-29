@@ -11,6 +11,7 @@ import com.sunset.cms.author.content.content.dto.request.RevisionWorkflowUpdateR
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 /**
@@ -30,6 +31,7 @@ public interface ContentMapper {
                 @Param("authorId") String authorId,
                 @Param("siteNodeId") Long siteNodeId,
                 @Param("contentTypeId") Long contentTypeId,
+                @Param("expiresAt") LocalDateTime expiresAt,
                 @Param("idHolder") Map<String, Object> idHolder);
 
     /** INSERT 후 생성된 행 전체 반환 (RETURNING). 조회 1회 절감용. */
@@ -38,7 +40,8 @@ public interface ContentMapper {
                                     @Param("metadata") Map<String, Object> metadata,
                                     @Param("authorId") String authorId,
                                     @Param("siteNodeId") Long siteNodeId,
-                                    @Param("contentTypeId") Long contentTypeId);
+                                    @Param("contentTypeId") Long contentTypeId,
+                                    @Param("expiresAt") LocalDateTime expiresAt);
 
     ContentRow selectById(@Param("id") Long id);
 
@@ -86,7 +89,8 @@ public interface ContentMapper {
             @Param("slug") String slug,
             @Param("metadata") Map<String, Object> metadata,
             @Param("contentTypeId") Long contentTypeId,
-            @Param("serviceStatus") String serviceStatus);
+            @Param("serviceStatus") String serviceStatus,
+            @Param("expiresAt") LocalDateTime expiresAt);
 
     void updateMasterServiceStatus(@Param("id") Long id, @Param("serviceStatus") String serviceStatus);
 
@@ -108,6 +112,9 @@ public interface ContentMapper {
     void updateRevisionWorkflow(@Param("req") RevisionWorkflowUpdateRequest req);
 
     ContentRevisionRow selectLatestPendingRevision(@Param("contentId") Long contentId);
+
+    /** 해당 리비전의 최근 상신(SUBMIT) 행위자. 자기 승인 방지 판단용이며 없으면 null. */
+    String selectLatestSubmitActorByRevisionId(@Param("revisionId") Long revisionId);
 
     void insertApprovalLog(@Param("contentId") Long contentId,
                            @Param("revisionId") Long revisionId,
@@ -134,5 +141,33 @@ public interface ContentMapper {
     /** updateStatus 후 변경 행 전체 반환 (RETURNING). */
     ContentRow updateStatusAndReturn(@Param("id") Long id, @Param("status") String status);
 
+    /** 휴지통 목록(삭제 최신순). q는 제목·슬러그 검색. */
+    List<ContentRow> selectTrash(
+            @Param("offset") int offset, @Param("limit") int limit, @Param("q") String q);
+
+    long countTrash(@Param("q") String q);
+
+    /** 휴지통에 있는 콘텐츠만 조회(복원·영구 삭제 판단용). 없으면 null. */
+    ContentRow selectTrashedById(@Param("id") Long id);
+
+    /** 휴지통 이동(소프트 삭제). 이미 휴지통이면 0. */
+    int updateSoftDelete(@Param("id") Long id, @Param("deletedBy") String deletedBy);
+
+    /** 휴지통 복원. 휴지통에 없으면 0. */
+    int updateRestoreFromTrash(@Param("id") Long id);
+
+    /** 리비전 이력 목록(버전 최신순). */
+    List<ContentRevisionRow> selectRevisionsByContentId(
+            @Param("contentId") Long contentId, @Param("offset") int offset, @Param("limit") int limit);
+
+    long countRevisionsByContentId(@Param("contentId") Long contentId);
+
+    /** 콘텐츠 소속 리비전만 조회(다른 콘텐츠 리비전 접근 차단). */
+    ContentRevisionRow selectRevisionByContentAndId(
+            @Param("contentId") Long contentId, @Param("revisionId") Long revisionId);
+
+    Integer selectMaxRevisionVersion(@Param("contentId") Long contentId);
+
+    /** 영구 삭제. 휴지통에 있는 행만 삭제된다(정상 콘텐츠 직접 삭제 방지). */
     void delete(@Param("id") Long id);
 }

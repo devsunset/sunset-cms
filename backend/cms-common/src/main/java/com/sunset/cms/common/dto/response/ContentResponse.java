@@ -36,11 +36,17 @@ public record ContentResponse(
         /** 서비스 상태 변경 행위자 표시명(없으면 null). 목록 그리드 표시용. */
         String serviceStatusActorUsername,
         /** 워크플로우 상태 변경 행위자 표시명(없으면 null). 목록 그리드 표시용. */
-        String workflowStatusActorUsername
+        String workflowStatusActorUsername,
+        /** 발행 만료 시각(없으면 null). 지나면 공개 조회 제외·자동 아카이브 대상. */
+        LocalDateTime expiresAt,
+        /** 휴지통 이동 시각(휴지통 목록에서만 non-null). */
+        LocalDateTime deletedAt,
+        /** 휴지통으로 보낸 사용자 ID(휴지통 목록에서만 non-null). */
+        String deletedBy
 ) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
     public static ContentResponse from(ContentRow row) {
-        return row == null ? null : new ContentResponse(row.id(), row.title(), row.slug(), row.metadata(), row.status(), row.serviceStatus(), row.workflowStatus(), row.authorId(), row.siteNodeId(), row.contentTypeId(), row.version(), row.publishedAt(), row.createdAt(), row.updatedAt(), row.siteNodePath(), row.siteNodeNamePath(), row.serviceStatusActorUsername(), row.workflowStatusActorUsername());
+        return row == null ? null : new ContentResponse(row.id(), row.title(), row.slug(), row.metadata(), row.status(), row.serviceStatus(), row.workflowStatus(), row.authorId(), row.siteNodeId(), row.contentTypeId(), row.version(), row.publishedAt(), row.createdAt(), row.updatedAt(), row.siteNodePath(), row.siteNodeNamePath(), row.serviceStatusActorUsername(), row.workflowStatusActorUsername(), row.expiresAt(), row.deletedAt(), row.deletedBy());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */

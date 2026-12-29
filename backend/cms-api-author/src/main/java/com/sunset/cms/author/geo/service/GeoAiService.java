@@ -13,6 +13,7 @@ import com.sunset.cms.author.geo.exception.GeoApiException;
 import com.sunset.cms.author.geo.mapper.GeoMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
+import com.sunset.cms.infra.approval.SelfApprovalGuard;
 import java.io.IOException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -50,6 +51,7 @@ public class GeoAiService {
 
     private final GeoMapper geoMapper;
     private final GeoAiProvider aiProvider;
+    private final SelfApprovalGuard selfApprovalGuard;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Transactional(readOnly = true)
@@ -127,6 +129,8 @@ public class GeoAiService {
         if (!"PENDING_APPROVAL".equals(generation.status())) {
             throw GeoApiException.aiNotPending(generation.status());
         }
+        // 직무 분리: 생성 요청자 본인은 생성물을 승인할 수 없다(기본 ON).
+        selfApprovalGuard.assertNotSelfApproval(generation.requestedBy(), actor);
         String appliedTo = "NONE";
         String appliedField = null;
         if (generation.contentId() != null) {

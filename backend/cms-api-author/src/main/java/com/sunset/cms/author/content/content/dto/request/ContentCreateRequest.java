@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDateTime;
 import java.util.Map;
 /**
  * ContentCreateRequest 레코드.
@@ -30,5 +31,8 @@ public record ContentCreateRequest(
         /** 작성 시 선택한 콘텐츠 유형(없으면 null). metadata.contentTypeId 보조 허용. */
         @JsonProperty("contentTypeId")
         @JsonAlias("content_type_id")
-        Long contentTypeId
+        Long contentTypeId,
+
+        /** 발행 만료 시각(선택, 미래 시각). 지나면 공개 조회에서 제외되고 자동 아카이브된다. */
+        LocalDateTime expiresAt
 ) {}

@@ -20,5 +20,6 @@ public record ContentRevisionRow(
         Integer version,
         LocalDateTime scheduledPublishAt,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        LocalDateTime expiresAt
 ) {}

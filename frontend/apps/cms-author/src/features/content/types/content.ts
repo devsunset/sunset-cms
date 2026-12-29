@@ -21,6 +21,35 @@ export interface ContentResponse {
   publishedAt?: string | null;
   createdAt: string;
   updatedAt: string;
+  /** 발행 만료 시각(작업본 기준, 없으면 null). 지나면 공개 조회 제외·자동 아카이브. */
+  expiresAt?: string | null;
+  /** 휴지통 이동 시각(휴지통 목록에서만 non-null). */
+  deletedAt?: string | null;
+  /** 휴지통으로 보낸 사용자 ID(휴지통 목록에서만 non-null). */
+  deletedBy?: string | null;
+}
+
+/** 리비전 이력 한 건(`GET /contents/{id}/revisions`). */
+export interface ContentRevisionResponse {
+  id: number;
+  contentId: number;
+  title: string;
+  slug: string | null;
+  metadata: Record<string, unknown> | null;
+  contentTypeId?: number | null;
+  workflowStatus?: string | null;
+  version?: number | null;
+  scheduledPublishAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  expiresAt?: string | null;
+}
+
+/** 두 리비전 스냅샷 비교(`GET /contents/{id}/revisions/diff`). */
+export interface ContentRevisionDiffResponse {
+  contentId: number;
+  fromRevision: ContentRevisionResponse;
+  toRevision: ContentRevisionResponse;
 }
 
 export interface ContentCreateRequest {
@@ -29,6 +58,8 @@ export interface ContentCreateRequest {
   metadata?: Record<string, unknown> | null;
   siteNodeId?: number | null;
   contentTypeId?: number | null;
+  /** 발행 만료 시각(ISO local date-time, 미래 시각만). */
+  expiresAt?: string | null;
 }
 
 export interface ContentUpdateRequest {
@@ -39,6 +70,11 @@ export interface ContentUpdateRequest {
   /** 활성 리비전·마스터의 콘텐츠 유형 동기화(미전송 시 서버가 기존값 유지) */
   contentTypeId?: number | null;
   status?: string | null;
+  /** status=SCHEDULED일 때의 예약 발행 시각. */
+  scheduledPublishAt?: string | null;
+  /** 발행 만료 시각. null·미전송이면 기존 값 유지, 해제는 clearExpiresAt. */
+  expiresAt?: string | null;
+  clearExpiresAt?: boolean;
 }
 
 /* eslint-disable security/detect-unsafe-regex -- 고정 앵커·길이 제한된 슬러그 패턴 */
@@ -150,6 +186,8 @@ export const contentSchema = z.object({
   discoveryRecommendedSlugs: z.string().max(2000).optional(),
   discoveryPrevSlug: z.string().max(1024).optional(),
   discoveryNextSlug: z.string().max(1024).optional(),
+  /** 발행 만료 시각(datetime-local 값, 신규 작성 속성 폼). 비우면 만료 없음. */
+  expiresAt: z.string().max(32).optional(),
 });
 
 export type ContentFormValues = z.infer<typeof contentSchema>;

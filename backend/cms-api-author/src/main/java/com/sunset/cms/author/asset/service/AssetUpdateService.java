@@ -8,6 +8,8 @@ import com.sunset.cms.author.asset.dto.row.AssetMetadataSchemaRow;
 import com.sunset.cms.author.asset.mapper.AssetMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
+import com.sunset.cms.author.asset.dto.row.AssetApprovalLogRow;
+import com.sunset.cms.infra.approval.SelfApprovalGuard;
 import com.sunset.cms.infra.security.UserPrincipal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -28,6 +30,7 @@ public class AssetUpdateService {
 
     private final AssetMapper assetMapper;
     private final AssetAccessService assetAccessService;
+    private final SelfApprovalGuard selfApprovalGuard;
 
     /**
      * 자산 마스터 부분 수정. 스키마 기반 커스텀 메타 검증·메타데이터 변경 이력 삽입을 포함합니다.
@@ -51,6 +54,7 @@ public class AssetUpdateService {
         Map<String, Object> nextCustom = resolveNextCustomMetadata(request, existing);
         String nextCreatorTool = resolveNextCreatorTool(request, existing);
         String nextApproval = resolveNextApprovalStatus(request, existing, isSuperAdmin);
+        assertNotSelfApprovalViaUpdate(id, existing, nextApproval, principal.userId());
         String nextProcessing = resolveNextProcessingState(request, existing, isSuperAdmin);
         Long nextCategoryId = resolveNextCategoryId(request, existing);
 
@@ -316,6 +320,32 @@ public class AssetUpdateService {
             return null;
         }
         return nextCreatorTool;
+    }
+
+    /**
+     * 슈퍼 관리자의 승인 상태 직접 변경으로 심의 승인을 우회하는 경우에도 자기 승인 방지를 적용한다.
+     * 상신(SUBMITTED) 상태 자산을 본인이 상신했다면 직접 APPROVED로 바꿀 수 없다.
+     */
+    private void assertNotSelfApprovalViaUpdate(
+            long assetId, AssetResponse existing, String nextApproval, String actorUserId) {
+        String current = existing.approvalStatus() != null
+                ? existing.approvalStatus().trim().toUpperCase(java.util.Locale.ROOT) : "";
+        if (!AssetSupport.ASSET_APPROVAL_APPROVED.equals(nextApproval)
+                || AssetSupport.ASSET_APPROVAL_APPROVED.equals(current)
+                || !AssetSupport.ASSET_APPROVAL_SUBMITTED.equals(current)) {
+            return;
+        }
+        String submitter = existing.uploadedBy();
+        List<AssetApprovalLogRow> rows = assetMapper.selectAssetApprovalLogsByAssetId(assetId, 100);
+        if (rows != null) {
+            for (AssetApprovalLogRow row : rows) {
+                if (row != null && "SUBMIT".equals(row.action())) {
+                    submitter = row.actorUserId();
+                    break;
+                }
+            }
+        }
+        selfApprovalGuard.assertNotSelfApproval(submitter, actorUserId);
     }
 
     private static String resolveNextApprovalStatus(AssetUpdateRequest request, AssetResponse existing, boolean isSuperAdmin) {

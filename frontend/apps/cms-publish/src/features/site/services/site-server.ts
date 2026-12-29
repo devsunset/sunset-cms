@@ -8,10 +8,12 @@ import type { PublicBanner } from '../types/site';
  */
 export async function getPublicBanners(
   placement: string,
+  locale?: string,
 ): Promise<PublicBanner[]> {
   try {
+    const localeQuery = locale ? `&locale=${encodeURIComponent(locale)}` : '';
     const res = await fetch(
-      `${getPublishApiOrigin()}/api/site/banners?placement=${encodeURIComponent(placement)}`,
+      `${getPublishApiOrigin()}/api/site/banners?placement=${encodeURIComponent(placement)}${localeQuery}`,
       { next: { revalidate: 60 } },
     );
     if (!res.ok) return [];
