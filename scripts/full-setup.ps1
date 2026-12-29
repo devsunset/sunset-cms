@@ -412,7 +412,7 @@ if ($DryRun) {
             Warn '자동 복구 후에도 Docker API 파이프가 없습니다. Docker API가 필요 없는 podman-compose를 자동 설치해 우회합니다.'
             $fallback = Install-PodmanCompose
             if ($fallback) {
-                $Compose = $fallback
+                $Compose = @($fallback)
                 $script:ComposeUsesDockerApi = $false
                 # podman compose 경유 시에도 같은 제공자를 쓰게 지정한다.
                 $env:PODMAN_COMPOSE_PROVIDER = $fallback[0]

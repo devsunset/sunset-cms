@@ -205,6 +205,7 @@ if [ "${QA_STUB_PIP_INSTALL:-0}" = "1" ]; then
 fi
 exit 1
 STUB
+cp "$WORK/bin/pip" "$WORK/bin/pip3"
 chmod +x "$WORK/bin/"* "$WORK/bin-compose/"*
 
 # --- 헬스체크 스텁 서버 (모든 경로 200) ---
