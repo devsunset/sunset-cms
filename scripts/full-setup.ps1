@@ -247,6 +247,77 @@ $Compose = $null
 # win-sshproxy가 뜨지 않으면 podman 자체 명령은 되는데 compose만
 # "failed to connect to the docker API"로 실패한다. 아래에서 검사·복구한다.
 $script:ComposeUsesDockerApi = $false
+function Add-PathDir($dir) {
+    if (-not $dir) { return }
+    $sep = [System.IO.Path]::PathSeparator
+    if (($env:PATH -split [regex]::Escape($sep)) -notcontains $dir) {
+        $env:PATH = "$dir$sep$env:PATH"
+    }
+}
+function Resolve-DockerComposeExe {
+    # docker-compose는 설치돼 있어도 PATH에 없을 수 있다(winget 설치 직후
+    # 세션, WinGet Links 미등록 등). 알려진 설치 위치까지 탐색해 전체
+    # 경로를 확정하고 그 폴더를 PATH 맨 앞에 넣어 서브프로세스에도 반영한다.
+    if ($env:FULL_SETUP_DOCKER_COMPOSE_EXE -and (Test-Path $env:FULL_SETUP_DOCKER_COMPOSE_EXE)) {
+        Add-PathDir (Split-Path -Parent $env:FULL_SETUP_DOCKER_COMPOSE_EXE)
+        return $env:FULL_SETUP_DOCKER_COMPOSE_EXE
+    }
+    $cmd = Get-Command 'docker-compose' -ErrorAction SilentlyContinue
+    if ($cmd -and $cmd.Source) { return $cmd.Source }
+    $dirs = @(
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\Docker'),
+        (Join-Path $env:ProgramFiles 'Docker\Docker\resources\bin'),
+        (Join-Path $env:ProgramFiles 'Docker'),
+        (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps')
+    )
+    foreach ($dir in $dirs) {
+        foreach ($exe in @('docker-compose.exe', 'docker-compose')) {
+            $path = Join-Path $dir $exe
+            if (Test-Path $path) {
+                Add-PathDir $dir
+                return $path
+            }
+        }
+    }
+    return ''
+}
+function Find-PodmanComposeEarly {
+    # podman-compose(PATH / Python Scripts / 모듈) 탐색. 정식 탐색 함수
+    # Find-PodmanCompose는 파이프 복구 단계에 정의돼 있어, 제공자 확인
+    # 단계에서는 같은 기준으로 여기서 먼저 찾는다.
+    if (Test-Cmd 'podman-compose') {
+        $cmd = Get-Command 'podman-compose' -ErrorAction SilentlyContinue
+        if ($cmd -and $cmd.Source) { return @($cmd.Source) }
+        return @('podman-compose')
+    }
+    $dirs = @()
+    foreach ($py in @('py', 'python')) {
+        if (-not (Test-Cmd $py)) { continue }
+        $base = (& $py -m site --user-base 2>$null | Out-String).Trim()
+        if ($base) { $dirs += (Join-Path $base 'Scripts') }
+    }
+    if ($env:APPDATA) {
+        foreach ($dir in @(Get-ChildItem (Join-Path $env:APPDATA 'Python') -Directory -ErrorAction SilentlyContinue)) {
+            $dirs += (Join-Path $dir.FullName 'Scripts')
+        }
+    }
+    foreach ($scripts in @($dirs | Select-Object -Unique)) {
+        foreach ($exe in @('podman-compose.exe', 'podman-compose')) {
+            $candidate = Join-Path $scripts $exe
+            if (Test-Path $candidate) {
+                Add-PathDir $scripts
+                return @($candidate)
+            }
+        }
+    }
+    foreach ($py in @('py', 'python')) {
+        if (-not (Test-Cmd $py)) { continue }
+        & $py -m podman_compose version *> $null
+        if ($LASTEXITCODE -eq 0) { return @($py, '-m', 'podman_compose') }
+    }
+    return $null
+}
 function Test-PodmanCompose {
     if (-not (Test-Cmd 'podman')) { return $false }
     $out = & podman compose version 2>&1 | Out-String
@@ -254,35 +325,55 @@ function Test-PodmanCompose {
     if ($out -match 'docker-compose') { $script:ComposeUsesDockerApi = $true }
     return $true
 }
-if (Test-PodmanCompose) {
-    $Compose = @('podman', 'compose')
-    Info 'podman compose 사용'
-} elseif (Test-Cmd 'podman-compose') {
-    $Compose = @('podman-compose')
-    Info 'podman-compose 사용'
-} elseif ($DryRun) {
+function Resolve-ComposeProvider {
+    # 제공자 탐색 전체: PATH 갱신 -> docker-compose 전체 경로 확정 ->
+    # podman compose 위임 확인 -> podman-compose 탐색 순으로 찾는다.
+    Refresh-Path
+    Add-KnownToolPaths
+    Resolve-PodmanExe | Out-Null
+    $dockerComposeExe = Resolve-DockerComposeExe
+    if (Test-PodmanCompose) {
+        Info 'podman compose 사용'
+        return @('podman', 'compose')
+    }
+    $podmanCompose = Find-PodmanComposeEarly
+    if ($podmanCompose) {
+        $script:ComposeUsesDockerApi = $false
+        Info "podman-compose 사용: $($podmanCompose -join ' ')"
+        return $podmanCompose
+    }
+    if ($dockerComposeExe) {
+        # podman compose 위임이 안 되면 docker-compose 전체 경로로 직접 쓴다.
+        $script:ComposeUsesDockerApi = $true
+        Info "docker-compose 사용: $dockerComposeExe"
+        return @($dockerComposeExe)
+    }
+    return $null
+}
+$Compose = Resolve-ComposeProvider
+if (-not $Compose -and $DryRun) {
     Info '[dry-run] compose 제공자가 없으면 winget으로 Docker.DockerCompose를 설치합니다.'
     $Compose = @('podman', 'compose')
-} else {
+} elseif (-not $Compose) {
     if (-not (Test-Cmd 'winget')) {
         Die 4 'compose 제공자가 없고 winget도 없습니다. docker-compose 또는 podman-compose를 설치한 뒤 다시 실행하세요.'
     }
     Info 'compose 제공자가 없어 winget으로 docker-compose를 설치합니다(Docker.DockerCompose).'
-    & winget install --id Docker.DockerCompose -e --accept-source-agreements --accept-package-agreements
-    Refresh-Path
-    Add-KnownToolPaths
-    if (Test-PodmanCompose) {
-        $Compose = @('podman', 'compose')
-    } elseif (Test-Cmd 'podman-compose') {
-        $Compose = @('podman-compose')
-    } else {
+    $wingetOut = & winget install --id Docker.DockerCompose -e --accept-source-agreements --accept-package-agreements 2>&1 | Out-String
+    Write-Host $wingetOut.TrimEnd()
+    if ($wingetOut -match 'already installed|이미 설치') {
+        # 이미 설치된 상태다. 실패가 아니라 탐색 문제이므로 다시 찾는다.
+        Info 'docker-compose가 이미 설치돼 있습니다. 설치 위치를 다시 탐색합니다.'
+    }
+    $Compose = Resolve-ComposeProvider
+    if (-not $Compose) {
         Die 4 'compose 제공자를 준비하지 못했습니다. 새 PowerShell 창을 열어 저장소 폴더에서 "podman compose version" 이 동작하는지 확인하고, 안 되면 docker-compose/podman-compose를 직접 설치한 뒤 full-setup.bat 를 다시 실행하세요.'
     }
 }
 function Test-ComposeIsPodmanCompose {
     # 'podman compose'(docker-compose 위임)가 아니라 podman-compose를
     # 직접 실행하는 경우. 이때만 --podman-path를 전달할 수 있다.
-    return ($Compose[0] -ne 'podman')
+    return (($Compose[0] -match 'podman-compose') -or ($Compose -contains 'podman_compose'))
 }
 function Get-ComposeBaseArgs([string]$EnvFileOverride) {
     if (-not $EnvFileOverride) { $EnvFileOverride = $EnvFile }

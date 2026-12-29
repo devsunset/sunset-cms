@@ -18,6 +18,8 @@
 #      시나리오 3은 자동 설치까지 실패해 안내 후 중단되는 경우다.
 #   7) PATH에 podman이 없음(설치 직후 PATH 미갱신) -> 전체 경로를 확정해
 #      PATH와 podman-compose --podman-path로 전달 -> 우회 기동 성공.
+#   8) docker-compose가 PATH에 없어 podman compose 실패 -> winget이
+#      "already installed"로 응답 -> WinGet Links에서 다시 탐색해 성공.
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -115,6 +117,9 @@ case "${1:-}" in
     done
     case "$sub" in
       version)
+        if [ "${QA_STUB_COMPOSE_NEEDS_DC:-0}" = "1" ] && ! command -v docker-compose >/dev/null 2>&1; then
+          echo 'Error: no compose provider found (stub)' >&2; exit 1
+        fi
         echo '>>>> Executing external compose provider "docker-compose.exe". <<<<' >&2
         echo "Docker Compose version v2.0.0 (stub)"; exit 0 ;;
       build|pull) exit 0 ;;
@@ -208,7 +213,22 @@ fi
 exit 1
 STUB
 cp "$WORK/bin/pip" "$WORK/bin/pip3"
-chmod +x "$WORK/bin/"* "$WORK/bin-compose/"*
+mkdir -p "$WORK/bin-winget"
+cat > "$WORK/bin-winget/winget" <<'STUB'
+#!/usr/bin/env bash
+STATE="${QA_STUB_STATE:?}"
+echo "winget $*" >> "$STATE/log"
+# 이미 설치된 docker-compose가 WinGet Links에만 있는 상태 재현.
+# PowerShell Join-Path의 백슬래시 경로를 Linux에서도 그대로 흉내 낸다.
+links="${QA_STUB_LOCALAPPDATA:?}/Microsoft\\WinGet\\Links"
+mkdir -p "$links"
+printf '#!/usr/bin/env bash\necho "docker-compose $*" >> "%s/log"\nexit 0\n' "$STATE" > "$links/docker-compose"
+chmod +x "$links/docker-compose"
+echo "Found an existing package already installed. Trying to upgrade the installed package..."
+echo "No available upgrade found."
+exit 0
+STUB
+chmod +x "$WORK/bin/"* "$WORK/bin-compose/"* "$WORK/bin-winget/"*
 
 # --- 헬스체크 스텁 서버 (모든 경로 200) ---
 cat > "$WORK/health.py" <<'PY'
@@ -411,6 +431,24 @@ if log_has "podman-compose -f .* --podman-path $WORK/bin/podman up"; then
   pass "기동 명령에 --podman-path 전체 경로 전달"
 else
   fail "기동 명령에 --podman-path 없음"
+fi
+
+# --- 8) docker-compose가 PATH에 없음 + winget already installed -> 재탐색 성공 ---
+reset_state present
+mkdir -p "$WORK/localappdata"
+OUT="$(cd "$WORK/repo" && QA_STUB_PIPE_RECOVER=0 QA_STUB_PIP_INSTALL=0 \
+  QA_STUB_COMPOSE_NEEDS_DC=1 QA_STUB_LOCALAPPDATA="$WORK/localappdata" \
+  LOCALAPPDATA="$WORK/localappdata" \
+  PATH="$WORK/bin-winget:$WORK/bin:$PATH" \
+  pwsh -NoProfile -File ./scripts/full-setup.ps1 -Yes </dev/null 2>&1)"
+CODE=$?
+check_code 0 "winget already installed 후 재탐색으로 전체 성공"
+check_contains "already installed를 설치된 것으로 처리" "docker-compose가 이미 설치돼 있습니다"
+check_contains "podman compose 사용 안내" "podman compose 사용"
+if log_has "winget install --id Docker.DockerCompose"; then
+  pass "제공자 없을 때 winget 설치 시도"
+else
+  fail "winget 설치 시도 없음"
 fi
 
 echo "qa-full-setup-ps1 checks=$CHECKS failures=$FAILURES"
