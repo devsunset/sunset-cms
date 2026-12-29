@@ -191,7 +191,7 @@ expect "콘텐츠 타입 생성" "200 201"; CT_ID=$(data_id)
 req GET "$AUTHOR/api/content/types/$CT_ID" "$AJAR" -
 expect "콘텐츠 타입 조회" "200"
 req GET "$AUTHOR/api/content/site-nodes/tree" "$AJAR" -
-ROOT_NODE_ID=$(jq -r '.data[0].id // .data.id // empty' /tmp/qa-api-body 2>/dev/null || echo "")
+ROOT_NODE_ID=$(jq -r '(.data[] | select(.parentId == null) | .id) // empty' /tmp/qa-api-body 2>/dev/null || echo "")
 req POST "$AUTHOR/api/content/site-nodes" "$AJAR" \
   "$(jq -n --arg s "qa-api-$SUF" --argjson pid "${ROOT_NODE_ID:-1}" '{name:"QA API 노드",slugSegment:$s,status:"ACTIVE",parentId:$pid}')"
 expect "사이트 노드 생성" "200 201"; SN_ID=$(data_id)
