@@ -1446,7 +1446,7 @@
         SET deleted = FALSE,
             deleted_at = NULL,
             deleted_by = NULL,
-            updated_by = #{restoredBy},
+            last_modified_by = #{restoredBy},
             updated_at = NOW()
         WHERE id = #{id}
           AND deleted = TRUE
