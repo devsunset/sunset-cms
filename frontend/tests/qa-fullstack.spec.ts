@@ -26,10 +26,26 @@ async function login(page: Page, userId: string): Promise<void> {
   await expect(page.locator('#admin-sidebar-nav a').first()).toBeAttached();
 }
 
+async function sidebarHrefs(page: Page): Promise<string[]> {
+  // 새 셸은 아이콘 레일에서 그룹을 선택해야 그 그룹 항목이 패널에 보인다.
+  const railButtons = page.locator('nav[aria-label="관리자 메뉴 그룹"] button');
+  const groupCount = await railButtons.count();
+  const hrefs: string[] = [];
+  for (let i = 0; i < groupCount; i += 1) {
+    await railButtons.nth(i).click();
+    hrefs.push(
+      ...(await page
+        .locator('#admin-sidebar-nav a[href]')
+        .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''))),
+    );
+  }
+  return [...new Set(hrefs)];
+}
+
 test.describe('실백엔드 권한·세션 화면', () => {
   test('VIEWER 메뉴에 시스템 관리가 없고 직접 URL 접근이 거부된다', async ({ page }) => {
     await login(page, 'qa-viewer');
-    await expect(page.locator('#admin-sidebar-nav a[href="/admin/system/users"]')).toHaveCount(0);
+    expect(await sidebarHrefs(page)).not.toContain('/admin/system/users');
     await page.goto('/admin/system/users');
     await expect(page.getByText(/이 페이지에 접근할 권한이 없습니다/)).toBeVisible();
     await expect(page.getByRole('link', { name: /계정 추가/ })).toHaveCount(0);
@@ -45,10 +61,7 @@ test.describe('실백엔드 권한·세션 화면', () => {
 
   test('관리자 메뉴에 사용자 관리가 보이고 목록이 조회된다', async ({ page }) => {
     await login(page, 'admin');
-    // 그룹 헤더 링크도 같은 href라 메뉴 항목 텍스트로 좁힌다.
-    await expect(
-      page.locator('#admin-sidebar-nav a[href="/admin/system/users"]').filter({ hasText: '사용자 관리' }),
-    ).toBeAttached();
+    expect(await sidebarHrefs(page)).toContain('/admin/system/users');
     await page.goto('/admin/system/users');
     await expect(page.getByText('qa-viewer')).toBeVisible();
   });

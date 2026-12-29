@@ -6,9 +6,7 @@ import com.sunset.cms.author.system.user.dto.response.AdminUserGroupMembershipRe
 import com.sunset.cms.author.system.user.dto.params.AdminUserInsertParams;
 import com.sunset.cms.author.system.user.dto.request.AdminUserPatchRequest;
 import com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionResponse;
-import com.sunset.cms.author.system.user.dto.request.AdminUserPreferenceRequest;
 import com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionResponse;
-import com.sunset.cms.author.system.user.dto.response.AdminUserPreferenceResponse;
 import com.sunset.cms.author.system.user.dto.params.AdminUserUpdateParams;
 import com.sunset.cms.author.system.user.dto.params.CmsUserParams;
 import com.sunset.cms.author.system.user.dto.params.AdminUserListParams;
@@ -102,23 +100,6 @@ public class AdminUserService {
         }
         List<AdminUserGroupMembershipResponse> groups = AdminUserGroupMembershipResponse.fromList(cmsUserAdminMapper.selectGroupMembershipsByUserId(userId));
         return row.withGroups(groups);
-    }
-
-    /** 본인 개인 설정(관리자 스킨) 조회. 저장값이 없으면 다크가 기본이다. */
-    public AdminUserPreferenceResponse getMyPreferences(UserPrincipal principal) {
-        String skin = cmsUserAdminMapper.selectAdminSkinByUserId(principal.userId());
-        return new AdminUserPreferenceResponse(skin == null || skin.isBlank() ? "dark" : skin);
-    }
-
-    /** 본인 개인 설정(관리자 스킨) 저장. 본인 계정에만 적용된다. */
-    @Transactional
-    public AdminUserPreferenceResponse updateMyPreferences(
-            AdminUserPreferenceRequest req, UserPrincipal principal) {
-        int updated = cmsUserAdminMapper.updateAdminSkin(principal.userId(), req.skin());
-        if (updated == 0) {
-            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
-        }
-        return new AdminUserPreferenceResponse(req.skin());
     }
 
     public List<AdminUserRoleOptionResponse> listRoleOptions() {

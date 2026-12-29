@@ -32,10 +32,22 @@ async function login(page: Page, userId: string): Promise<void> {
 }
 
 async function sidebarHrefs(page: Page): Promise<string[]> {
-  const links = page.locator('#admin-sidebar-nav a[href]');
-  const hrefs = await links.evaluateAll((els) =>
-    els.map((el) => el.getAttribute('href') ?? ''),
+  // 새 셸은 아이콘 레일에서 그룹을 선택해야 그 그룹 항목이 패널에 보인다.
+  // 레일 그룹을 차례로 눌러 전 그룹의 메뉴 href를 모아 권한 표시를 검증한다.
+  const railButtons = page.locator(
+    'nav[aria-label="관리자 메뉴 그룹"] button',
   );
+  const groupCount = await railButtons.count();
+  const hrefs: string[] = [];
+  for (let i = 0; i < groupCount; i += 1) {
+    await railButtons.nth(i).click();
+    const links = page.locator('#admin-sidebar-nav a[href]');
+    hrefs.push(
+      ...(await links.evaluateAll((els) =>
+        els.map((el) => el.getAttribute('href') ?? ''),
+      )),
+    );
+  }
   return [...new Set(hrefs)];
 }
 
@@ -451,7 +463,8 @@ test.describe('장애 상황: API 오류·중단·지연·복구', () => {
     await expect(page.getByText(/메뉴를 불러오지 못했습니다|불러오는 중|문제가 발생/).first()).toBeVisible();
     await setQaMode('normal');
     await page.reload();
-    await expect(page.locator('#admin-sidebar-nav a[href="/admin/content/contents"]').first()).toBeAttached();
+    await expect(page.locator('#admin-sidebar-nav a').first()).toBeAttached();
+    expect(await sidebarHrefs(page)).toContain('/admin/content/contents');
   });
 
   test('느린 백엔드(2.5초 지연)에서도 로그인이 완료된다', async ({ page }) => {

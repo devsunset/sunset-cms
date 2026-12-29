@@ -11,6 +11,7 @@ import com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionRespons
 import com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionResponse;
 import com.sunset.cms.author.auth.service.AdminPasswordResetService;
 import com.sunset.cms.author.system.user.service.AdminUserDeleteService;
+import com.sunset.cms.author.system.user.service.AdminUserPreferenceService;
 import com.sunset.cms.author.system.user.service.AdminUserService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.common.dto.response.SearchResult;
@@ -53,6 +54,7 @@ public class AdminUserController {
 
     private final AdminUserService adminUserService;
     private final AdminUserDeleteService adminUserDeleteService;
+    private final AdminUserPreferenceService adminUserPreferenceService;
     private final AdminPasswordResetService adminPasswordResetService;
 
     @Operation(summary = "역할 선택 목록", description = "사용자 편집 시 역할 드롭다운 (USER_ADMIN·READ)")
@@ -75,7 +77,7 @@ public class AdminUserController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<AdminUserPreferenceResponse>> myPreferences(
             @AuthenticationPrincipal UserPrincipal principal) {
-        return ResponseEntity.ok(ApiResponse.ok(adminUserService.getMyPreferences(principal)));
+        return ResponseEntity.ok(ApiResponse.ok(adminUserPreferenceService.getMyPreferences(principal)));
     }
 
     @Operation(summary = "본인 개인 설정 저장", description = "관리자 스킨을 본인 계정에 저장. 재로그인해도 유지")
@@ -85,7 +87,7 @@ public class AdminUserController {
             @Valid @RequestBody AdminUserPreferenceRequest body,
             @AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(
-                ApiResponse.ok(adminUserService.updateMyPreferences(body, principal)));
+                ApiResponse.ok(adminUserPreferenceService.updateMyPreferences(body, principal)));
     }
 
     @Operation(
