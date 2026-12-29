@@ -1,6 +1,6 @@
 {{- if .Values.podDisruptionBudget.enabled }}
 {{- $root := . -}}
-{{- range $name := list "api-publish" "fe-publish" }}
+{{- range $name := list "api-publish" "fe-publish" "publish-proxy" }}
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget

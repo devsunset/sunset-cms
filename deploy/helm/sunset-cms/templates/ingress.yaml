@@ -25,7 +25,7 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: {{ include "sunset.fullname" . }}-fe-publish
+                name: {{ include "sunset.fullname" . }}-publish-proxy
                 port: { name: http }
 {{- end }}
 {{- if .Values.ingress.author.enabled }}

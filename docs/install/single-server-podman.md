@@ -7,12 +7,15 @@
 
 - Linux 서버, Podman 4 이상, systemd 사용자 세션
 - `vm.max_map_count >= 262144` (Elasticsearch)
-- 리버스 프록시(Caddy/nginx 등)에서 TLS 종단. 백엔드는 프록시 뒤에서
-  평문 HTTP로 동작합니다(`SERVER_SSL_ENABLED=false`가 유닛에 설정됨).
-  백엔드 자체 TLS가 필요하면 키스토어를 마운트하고 유닛의 환경 변수를 바꾸세요.
+- 공개 사이트 앞단에는 nginx 리버스 프록시(`sunset-publish-proxy`)가
+  기본 포함됩니다. 정적 자산·공개 페이지 캐시, gzip/brotli 압축, 보안
+  헤더를 맡고, 검색·개인화·A/B·API 응답은 캐시하지 않습니다. TLS는
+  인증서를 마운트하고 `NGINX_TLS_CERT`/`NGINX_TLS_KEY`를 설정하면
+  켜지며, 기본은 HTTP(3000) 기동입니다. 관리자 포털 TLS는 별도
+  리버스 프록시에서 종단하세요.
 - 도메인 2개(공개 사이트, 관리자 포털)와 DNS, 방화벽에서 80/443만 개방.
-  프론트 포트(3000/3001)는 유닛 기본값이 전체 인터페이스 공개이므로,
-  프록시 뒤에 둘 경우 `PublishPort=127.0.0.1:3000:3000` 형태로 좁히세요.
+  공개 포트(3000)는 nginx 프록시가 열고, publish 프론트 자체는 호스트
+  포트를 열지 않습니다.
 
 ## 1. 이미지 빌드
 
@@ -22,6 +25,7 @@ podman build -f deploy/container/Containerfile.backend --build-arg MODULE=cms-ap
 podman build -f deploy/container/Containerfile.backend --build-arg MODULE=cms-worker --build-arg PORT=8093 -t localhost/sunset-cms-worker:latest .
 podman build -f deploy/container/Containerfile.frontend --build-arg APP=cms-author --build-arg PORT=3001 -t localhost/sunset-cms-fe-author:latest .
 podman build -f deploy/container/Containerfile.frontend --build-arg APP=cms-publish --build-arg PORT=3000 -t localhost/sunset-cms-fe-publish:latest .
+podman build -f deploy/container/Containerfile.nginx -t localhost/sunset-cms-publish-proxy:latest .
 ```
 
 운영에서는 `latest` 대신 제품 버전 태그를 쓰고, 유닛 파일의 이미지 태그를 맞추세요.
@@ -34,13 +38,13 @@ deploy/scripts/quadlet-install.sh deploy/compose/.env
 ```
 
 스크립트는 값을 `podman secret`으로 저장하고(유닛 파일에는 비밀 없음),
-Quadlet 유닛 14개를 `~/.config/containers/systemd/`에 복사한 뒤
+Quadlet 유닛 15개를 `~/.config/containers/systemd/`에 복사한 뒤
 `systemctl --user daemon-reload`와 linger를 설정합니다.
 
 ## 3. 기동과 확인
 
 ```bash
-systemctl --user start sunset-fe-author sunset-fe-publish
+systemctl --user start sunset-fe-author sunset-publish-proxy
 systemctl --user status 'sunset-*'
 journalctl --user -u sunset-api-author -f
 curl -s http://127.0.0.1:8081/actuator/health/liveness
@@ -56,7 +60,7 @@ curl -s http://localhost:3000/api/health
 ```bash
 # 새 이미지 빌드(버전 태그) 후 유닛의 Image 태그를 바꾸고 재시작
 systemctl --user daemon-reload
-systemctl --user restart sunset-api-author sunset-api-publish sunset-worker sunset-fe-author sunset-fe-publish
+systemctl --user restart sunset-api-author sunset-api-publish sunset-worker sunset-fe-author sunset-fe-publish sunset-publish-proxy
 # 롤백은 이전 태그로 되돌리고 같은 명령을 실행한다.
 # DB 마이그레이션은 author 기동 시 Flyway가 적용한다. 하위 호환이 깨지는
 # 마이그레이션은 릴리스 노트에 명시되며, 그 경우 백업 복원이 롤백 경로다.

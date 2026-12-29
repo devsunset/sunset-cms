@@ -235,10 +235,45 @@ services:
     image: localhost/sunset-cms-fe-publish:${IMAGE_TAG:-latest}
     environment:
       PUBLISH_API_URL: http://api-publish:8082
-    ports:
-      - "${FE_PUBLISH_PORT:-3000}:3000"
+    # No host port: browsers reach publish through publish-proxy (nginx).
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
     depends_on:
       api-publish: { condition: service_healthy }
+    networks: [app]
+    restart: unless-stopped
+
+  # nginx reverse proxy in front of fe-publish: static/public-page cache,
+  # gzip/brotli, security headers. Dynamic routes (search, /api,
+  # personalized/A-B cookies) bypass the cache. TLS is opt-in: put the
+  # certificate/key in deploy/compose/nginx-certs (or NGINX_TLS_CERT_DIR)
+  # and set NGINX_TLS_CERT=/etc/nginx/certs/tls.crt and
+  # NGINX_TLS_KEY=/etc/nginx/certs/tls.key in .env.
+  publish-proxy:
+    build:
+      context: ../..
+      dockerfile: deploy/container/Containerfile.nginx
+    image: localhost/sunset-cms-publish-proxy:${IMAGE_TAG:-latest}
+    environment:
+      PUBLISH_UPSTREAM: fe-publish:3000
+      NGINX_TLS_CERT: ${NGINX_TLS_CERT:-}
+      NGINX_TLS_KEY: ${NGINX_TLS_KEY:-}
+    ports:
+      - "${FE_PUBLISH_PORT:-3000}:8080"
+      - "${FE_PUBLISH_TLS_PORT:-3443}:8443"
+    volumes:
+      - ${NGINX_TLS_CERT_DIR:-./nginx-certs}:/etc/nginx/certs:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/nginx-health | grep -q ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      fe-publish: { condition: service_started }
     networks: [app]
     restart: unless-stopped
 

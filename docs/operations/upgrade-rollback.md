@@ -43,7 +43,7 @@ helm rollback sunset <이전 리비전> -n sunset-customer1
 systemctl --user daemon-reload
 systemctl --user restart sunset-api-author
 curl -s http://127.0.0.1:8081/actuator/health/liveness   # 마이그레이션 완료 확인 후 나머지 재시작
-systemctl --user restart sunset-api-publish sunset-worker sunset-fe-author sunset-fe-publish
+systemctl --user restart sunset-api-publish sunset-worker sunset-fe-author sunset-fe-publish sunset-publish-proxy
 # 롤백은 Image 태그를 이전 버전으로 되돌리고 같은 순서로 재시작
 ```
 

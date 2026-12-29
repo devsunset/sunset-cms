@@ -77,7 +77,7 @@ if [ -n "${QA_COMPOSE_FILE:-}" ]; then
     [ -n "${QA_COMPOSE_ENV_FILE:-}" ] && COMPOSE_ARGS+=(--env-file "$QA_COMPOSE_ENV_FILE")
     PS_OUT="$("$COMPOSE_BIN" "${COMPOSE_ARGS[@]}" ps 2>/dev/null)"
     echo "$PS_OUT"
-    for svc in postgres redis elasticsearch minio api-author api-publish worker fe-author fe-publish; do
+    for svc in postgres redis elasticsearch minio api-author api-publish worker fe-author fe-publish publish-proxy; do
       line="$(echo "$PS_OUT" | grep -E "(^|[-_])${svc}([-_ ]|$)" | head -1)"
       if [ -z "$line" ]; then
         fail "compose 서비스 $svc 없음"

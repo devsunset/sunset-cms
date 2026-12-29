@@ -85,8 +85,12 @@ kubectl -n sunset-customer1 get pods,svc,ingress
   마이그레이션을 적용한 뒤 앱 Pod가 기동됩니다.
 - worker는 1개로 고정됩니다(values 스키마가 강제). Quartz JDBC 클러스터가
   단일 실행을 보장하지만, 잡 멱등성 감사 전까지 HA로 늘리지 않습니다.
-- HPA는 api-publish, fe-publish, fe-author에만 적용됩니다.
-- TLS는 Ingress에서 종단합니다. 백엔드 자체 TLS가 필요하면 키스토어를
+- HPA는 api-publish, fe-publish, fe-author, publish-proxy에 적용됩니다.
+- 공개 트래픽은 Ingress → publish-proxy(nginx 캐시·압축·보안 헤더) →
+  fe-publish 순으로 흐릅니다. 검색·개인화·A/B·API 응답은 캐시하지
+  않습니다.
+- TLS는 Ingress에서 종단합니다. nginx 자체 TLS가 필요하면
+  `services.publishProxy.tlsSecretName`에 인증서 Secret을 지정하세요. 백엔드 자체 TLS가 필요하면 키스토어를
   마운트하고 `config.serverSslEnabled=true`와 포트 설정을 조정하세요.
 
 ## 업그레이드와 롤백

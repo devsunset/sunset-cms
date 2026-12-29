@@ -84,6 +84,19 @@ services:
     resources:
       requests: { cpu: 250m, memory: 512Mi }
       limits: { cpu: 1, memory: 1Gi }
+  # nginx reverse proxy in front of fe-publish (cache, gzip/brotli,
+  # security headers). Ingress routes publish traffic here. TLS stays at
+  # Ingress by default; set tlsSecretName to also terminate TLS in nginx.
+  publishProxy:
+    image:
+      repository: sunset-cms-publish-proxy
+      tag: ""
+    replicas: 2
+    port: 8080
+    tlsSecretName: ""
+    resources:
+      requests: { cpu: 100m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 512Mi }
 
 migration:
   enabled: true
@@ -107,6 +120,7 @@ autoscaling:
   enabled: true
   apiPublish: { minReplicas: 2, maxReplicas: 6, targetCPU: 70 }
   fePublish: { minReplicas: 2, maxReplicas: 6, targetCPU: 70 }
+  publishProxy: { minReplicas: 2, maxReplicas: 6, targetCPU: 70 }
   feAuthor: { minReplicas: 1, maxReplicas: 3, targetCPU: 70 }
 
 networkPolicy:

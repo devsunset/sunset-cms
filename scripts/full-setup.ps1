@@ -52,7 +52,8 @@ $RequiredKeys = @('POSTGRES_PASSWORD', 'REDIS_PASSWORD', 'ES_PASSWORD', 'MINIO_R
 $PreserveKeys = @('POSTGRES_USER', 'CMS_BOOTSTRAP_ADMIN_USERID', 'POSTGRES_PORT', 'REDIS_PORT',
     'ES_PORT', 'MINIO_PORT', 'MINIO_CONSOLE_PORT', 'API_AUTHOR_PORT', 'API_PUBLISH_PORT',
     'FE_AUTHOR_PORT', 'FE_PUBLISH_PORT', 'IMAGE_TAG', 'SPRING_PROFILES_ACTIVE',
-    'STORAGE_CLOUD_BUCKET', 'AUTH_URL')
+    'STORAGE_CLOUD_BUCKET', 'AUTH_URL', 'FE_PUBLISH_TLS_PORT',
+    'NGINX_TLS_CERT', 'NGINX_TLS_KEY', 'NGINX_TLS_CERT_DIR')
 $PortKeys = @('POSTGRES_PORT', 'REDIS_PORT', 'ES_PORT', 'MINIO_PORT', 'MINIO_CONSOLE_PORT',
     'API_AUTHOR_PORT', 'API_PUBLISH_PORT', 'FE_AUTHOR_PORT', 'FE_PUBLISH_PORT')
 $script:BuildEnvTmp = ''
@@ -678,7 +679,7 @@ if (-not $EnvComplete) {
 
 # ------------------------------------------------------------ 이미지 빌드
 Step '5/9 이미지 빌드 (기존 데이터는 아직 삭제하지 않습니다)'
-Info '서비스: postgres, redis, elasticsearch, minio(Silo), api-author, api-publish, worker, fe-author, fe-publish'
+Info '서비스: postgres, redis, elasticsearch, minio(Silo), api-author, api-publish, worker, fe-author, fe-publish, publish-proxy(nginx)'
 # 이미지 빌드는 compose 제공자에 맡기지 않고 podman build로 직접 한다.
 # podman-compose 일부 버전은 compose.yaml의 build.dockerfile 경로를
 # 해석하지 못해 "no Containerfile or Dockerfile specified"로 실패한다.
@@ -689,7 +690,8 @@ $BuildSpecs = @(
     @{ File = 'deploy/container/Containerfile.backend'; Tag = "localhost/sunset-cms-api-publish:$ImageTag"; Args = @('MODULE=cms-api-publish', 'PORT=8082') },
     @{ File = 'deploy/container/Containerfile.backend'; Tag = "localhost/sunset-cms-worker:$ImageTag"; Args = @('MODULE=cms-worker', 'PORT=8093') },
     @{ File = 'deploy/container/Containerfile.frontend'; Tag = "localhost/sunset-cms-fe-author:$ImageTag"; Args = @('APP=cms-author', 'PORT=3001') },
-    @{ File = 'deploy/container/Containerfile.frontend'; Tag = "localhost/sunset-cms-fe-publish:$ImageTag"; Args = @('APP=cms-publish', 'PORT=3000') }
+    @{ File = 'deploy/container/Containerfile.frontend'; Tag = "localhost/sunset-cms-fe-publish:$ImageTag"; Args = @('APP=cms-publish', 'PORT=3000') },
+    @{ File = 'deploy/container/Containerfile.nginx'; Tag = "localhost/sunset-cms-publish-proxy:$ImageTag"; Args = @() }
 )
 if ($DryRun) {
     foreach ($spec in $BuildSpecs) {

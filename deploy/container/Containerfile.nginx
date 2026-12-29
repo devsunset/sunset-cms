@@ -1,0 +1,20 @@
+# SUNSET CMS publish reverse proxy image (nginx in front of fe-publish).
+# Build: podman build -f deploy/container/Containerfile.nginx \
+#          -t localhost/sunset-cms-publish-proxy:latest .
+# Runtime env: PUBLISH_UPSTREAM (default fe-publish:3000),
+# NGINX_LISTEN_PORT (8080), NGINX_TLS_CERT/NGINX_TLS_KEY (opt-in TLS),
+# NGINX_TLS_LISTEN_PORT (8443).
+FROM docker.io/library/alpine:3.22
+RUN apk add --no-cache nginx nginx-mod-http-brotli \
+    && addgroup -S -g 10001 cms \
+    && adduser -S -u 10001 -G cms cms \
+    && rm -f /etc/nginx/http.d/default.conf
+COPY deploy/nginx/nginx.conf.template /etc/nginx/nginx.conf.template
+COPY deploy/nginx/publish-locations.conf /etc/nginx/publish-locations.conf
+COPY deploy/nginx/entrypoint.sh /usr/local/bin/publish-proxy-entrypoint
+RUN chmod 0755 /usr/local/bin/publish-proxy-entrypoint
+USER 10001
+EXPOSE 8080 8443
+HEALTHCHECK --interval=10s --timeout=5s --retries=6 \
+    CMD wget -qO- http://127.0.0.1:8080/nginx-health | grep -q ok
+ENTRYPOINT ["/usr/local/bin/publish-proxy-entrypoint"]

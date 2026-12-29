@@ -33,4 +33,4 @@ systemctl --user daemon-reload
 loginctl enable-linger "$USER" || true
 echo "Units installed to $UNIT_DIR"
 echo "Build images first (docs/install/single-server-podman.md), then:"
-echo "  systemctl --user start sunset-fe-author sunset-fe-publish"
+echo "  systemctl --user start sunset-fe-author sunset-publish-proxy"

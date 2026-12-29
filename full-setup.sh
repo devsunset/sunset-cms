@@ -57,7 +57,7 @@ HEALTH_TIMEOUT="${FULL_SETUP_TIMEOUT:-900}"
 VOLUME_BASES="postgres-data redis-data es-data minio-data"
 REQUIRED_KEYS="POSTGRES_PASSWORD REDIS_PASSWORD ES_PASSWORD MINIO_ROOT_USER MINIO_ROOT_PASSWORD CMS_AUTH_PASSWORD_PEPPER CMS_STORAGE_SIGNED_URL_SECRET AUTH_SECRET CMS_BOOTSTRAP_ADMIN_PASSWORD"
 # 초기화해도 보존하는 비비밀 설정. 비밀값과 그 외 키는 전부 버린다.
-PRESERVE_KEYS="POSTGRES_USER CMS_BOOTSTRAP_ADMIN_USERID POSTGRES_PORT REDIS_PORT ES_PORT MINIO_PORT MINIO_CONSOLE_PORT API_AUTHOR_PORT API_PUBLISH_PORT FE_AUTHOR_PORT FE_PUBLISH_PORT IMAGE_TAG SPRING_PROFILES_ACTIVE STORAGE_CLOUD_BUCKET AUTH_URL"
+PRESERVE_KEYS="POSTGRES_USER CMS_BOOTSTRAP_ADMIN_USERID POSTGRES_PORT REDIS_PORT ES_PORT MINIO_PORT MINIO_CONSOLE_PORT API_AUTHOR_PORT API_PUBLISH_PORT FE_AUTHOR_PORT FE_PUBLISH_PORT IMAGE_TAG SPRING_PROFILES_ACTIVE STORAGE_CLOUD_BUCKET AUTH_URL FE_PUBLISH_TLS_PORT NGINX_TLS_CERT NGINX_TLS_KEY NGINX_TLS_CERT_DIR"
 PORT_KEYS="POSTGRES_PORT REDIS_PORT ES_PORT MINIO_PORT MINIO_CONSOLE_PORT API_AUTHOR_PORT API_PUBLISH_PORT FE_AUTHOR_PORT FE_PUBLISH_PORT"
 
 step() { printf '\n==> %s\n' "$*"; }
@@ -325,7 +325,7 @@ COMPOSE_BUILD_CMD=("${COMPOSE[@]}" -f "$COMPOSE_FILE" --env-file "$BUILD_ENV_FIL
 
 # ------------------------------------------------------------ 이미지 빌드
 step "3/8 이미지 빌드 (기존 데이터는 아직 삭제하지 않습니다)"
-info "서비스: postgres, redis, elasticsearch, minio(Silo), api-author, api-publish, worker, fe-author, fe-publish"
+info "서비스: postgres, redis, elasticsearch, minio(Silo), api-author, api-publish, worker, fe-author, fe-publish, publish-proxy(nginx)"
 # 이미지 빌드는 compose 제공자에 맡기지 않고 podman build로 직접 한다.
 # podman-compose 일부 버전은 compose.yaml의 build.dockerfile 경로를
 # 해석하지 못해 "no Containerfile or Dockerfile specified"로 실패한다.
@@ -346,6 +346,7 @@ build_image deploy/container/Containerfile.backend "localhost/sunset-cms-api-pub
 build_image deploy/container/Containerfile.backend "localhost/sunset-cms-worker:$IMAGE_TAG" MODULE=cms-worker PORT=8093
 build_image deploy/container/Containerfile.frontend "localhost/sunset-cms-fe-author:$IMAGE_TAG" APP=cms-author PORT=3001
 build_image deploy/container/Containerfile.frontend "localhost/sunset-cms-fe-publish:$IMAGE_TAG" APP=cms-publish PORT=3000
+build_image deploy/container/Containerfile.nginx "localhost/sunset-cms-publish-proxy:$IMAGE_TAG"
 if ! run "${COMPOSE_BUILD_CMD[@]}" pull postgres redis elasticsearch minio; then
   die 6 "인프라 이미지 준비(pull)에 실패했습니다. 기존 데이터는 삭제하지 않았습니다. 네트워크를 확인하고 다시 실행하세요."
 fi

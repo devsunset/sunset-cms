@@ -1,0 +1,85 @@
+# SUNSET CMS publish reverse proxy (nginx).
+# Placeholders are rendered by entrypoint.sh from environment variables:
+#   __UPSTREAM__        publish frontend host:port (default fe-publish:3000)
+#   __LISTEN_PORT__     HTTP listen port inside the container (default 8080)
+#   __TLS_SERVER__      extra HTTPS server block, only when a certificate is set
+#   __BROTLI_MODULES__  load_module lines when the brotli module is present
+#   __BROTLI_DIRECTIVES__ brotli settings when the module is present
+__BROTLI_MODULES__
+pid /tmp/nginx.pid;
+error_log /dev/stderr warn;
+worker_processes auto;
+
+events {
+    worker_connections 4096;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    access_log /dev/stdout;
+    sendfile on;
+    tcp_nopush on;
+    server_tokens off;
+    client_max_body_size 32m;
+
+    # Writable paths live under /tmp so the container runs non-root/read-only.
+    client_body_temp_path /tmp/client_temp;
+    proxy_temp_path /tmp/proxy_temp;
+    fastcgi_temp_path /tmp/fastcgi_temp;
+    uwsgi_temp_path /tmp/uwsgi_temp;
+    scgi_temp_path /tmp/scgi_temp;
+
+    # Public-page proxy cache. Personalized/A-B/search/API responses are
+    # excluded by the location rules below.
+    proxy_cache_path /tmp/nginx-cache levels=1:2 keys_zone=publish_cache:32m
+                     max_size=512m inactive=60m use_temp_path=off;
+
+    gzip on;
+    gzip_comp_level 6;
+    gzip_min_length 1024;
+    gzip_proxied any;
+    gzip_vary on;
+    gzip_types text/plain text/css application/json application/javascript
+               text/javascript text/xml application/xml application/rss+xml
+               image/svg+xml font/woff2;
+__BROTLI_DIRECTIVES__
+
+    # Locale segment for the cache key: the sunset-locale cookie wins,
+    # otherwise fall back to Accept-Language so KO/EN pages never mix.
+    map $cookie_sunset_locale $locale_segment {
+        default $cookie_sunset_locale;
+        ""      "";
+    }
+    map $http_accept_language $language_segment {
+        default "ko";
+        "~*^en" "en";
+    }
+    # Any cookie other than the locale cookie may carry personalization or
+    # A/B state, so such requests bypass the shared cache entirely.
+    map $http_cookie $personalized_cookie {
+        default 1;
+        "" 0;
+        "~^sunset-locale=[^;]+$" 0;
+    }
+
+    upstream publish_frontend {
+        server __UPSTREAM__;
+        keepalive 32;
+    }
+
+    server {
+        listen __LISTEN_PORT__;
+        server_name _;
+
+        # Security headers (also re-declared in locations that add headers).
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options SAMEORIGIN always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header X-Proxy-Cache $upstream_cache_status always;
+
+        include /etc/nginx/publish-locations.conf;
+    }
+__TLS_SERVER__
+}

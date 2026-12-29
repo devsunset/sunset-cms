@@ -1,0 +1,28 @@
+[Unit]
+Description=SUNSET CMS Publish reverse proxy (nginx)
+After=sunset-fe-publish.service
+Requires=sunset-fe-publish.service
+
+[Container]
+ContainerName=sunset-publish-proxy
+Image=localhost/sunset-cms-publish-proxy:latest
+Network=sunset.network
+PublishPort=3000:8080
+PublishPort=3443:8443
+Environment=PUBLISH_UPSTREAM=sunset-fe-publish:3000
+# TLS is opt-in. Mount certificates read-only and set both paths, e.g.
+# Volume=%h/sunset-cms-certs:/etc/nginx/certs:ro
+# Environment=NGINX_TLS_CERT=/etc/nginx/certs/tls.crt
+# Environment=NGINX_TLS_KEY=/etc/nginx/certs/tls.key
+ReadOnly=true
+Tmpfs=/tmp:size=768m
+DropCapability=ALL
+NoNewPrivileges=true
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

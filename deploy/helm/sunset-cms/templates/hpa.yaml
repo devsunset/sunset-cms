@@ -1,6 +1,6 @@
 {{- if .Values.autoscaling.enabled }}
 {{- $root := . -}}
-{{- range $name, $hpa := dict "api-publish" .Values.autoscaling.apiPublish "fe-publish" .Values.autoscaling.fePublish "fe-author" .Values.autoscaling.feAuthor }}
+{{- range $name, $hpa := dict "api-publish" .Values.autoscaling.apiPublish "fe-publish" .Values.autoscaling.fePublish "publish-proxy" .Values.autoscaling.publishProxy "fe-author" .Values.autoscaling.feAuthor }}
 ---
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler

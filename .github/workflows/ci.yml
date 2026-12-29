@@ -432,10 +432,12 @@ jobs:
           podman build -f deploy/container/Containerfile.frontend \
             --build-arg APP=cms-publish --build-arg PORT=3000 \
             -t localhost/sunset-cms-fe-publish:latest .
+          podman build -f deploy/container/Containerfile.nginx \
+            -t localhost/sunset-cms-publish-proxy:latest .
 
       - name: Verify non-root users and image sizes
         run: |
-          for img in api-author api-publish worker fe-author fe-publish; do
+          for img in api-author api-publish worker fe-author fe-publish publish-proxy; do
             user=$(podman image inspect "localhost/sunset-cms-$img:latest" --format '{{.Config.User}}')
             size=$(podman image inspect "localhost/sunset-cms-$img:latest" --format '{{.Size}}')
             echo "$img user=$user size=$size"
@@ -480,6 +482,15 @@ jobs:
             test -n "$ok"
           done
           podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env ps
+          # publish 앞단 nginx 검증: 보안 헤더, 압축, 캐시 상태 헤더,
+          # 동적 경로는 캐시하지 않음
+          curl -sf http://localhost:3000/nginx-health | grep -q ok
+          headers=$(curl -sI -H 'Accept-Encoding: gzip' http://localhost:3000/)
+          echo "$headers"
+          echo "$headers" | grep -qi 'x-content-type-options: nosniff'
+          echo "$headers" | grep -qi 'x-proxy-cache:'
+          api_headers=$(curl -sI http://localhost:3000/api/health)
+          echo "$api_headers" | grep -qi 'cache-control: no-store'
 
       # 최종 기동 검증: 빈 DB 기동 직후 관리자 로그인 상태와 공개 기본
       # 사이트(홈·메뉴·목록·상세) 렌더링, 캡쳐(390/768/1440)를 확인한다.
@@ -566,7 +577,7 @@ jobs:
       - name: Quadlet unit static check
         run: |
           ls deploy/quadlet/
-          test "$(ls deploy/quadlet/*.container | wc -l)" = "9"
+          test "$(ls deploy/quadlet/*.container | wc -l)" = "10"
           test "$(ls deploy/quadlet/*.volume | wc -l)" = "4"
           test "$(ls deploy/quadlet/*.network | wc -l)" = "1"
           if command -v quadlet >/dev/null; then
@@ -619,6 +630,7 @@ jobs:
           echo "$out"
           echo "$out" | grep -q "Containerfile.backend"
           echo "$out" | grep -q "Containerfile.frontend"
+          echo "$out" | grep -q "Containerfile.nginx"
           echo "podman-compose build context ok"
 
       - name: PowerShell parse check
