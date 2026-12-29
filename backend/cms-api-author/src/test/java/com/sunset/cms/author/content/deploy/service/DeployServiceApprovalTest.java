@@ -69,7 +69,7 @@ class DeployServiceApprovalTest {
 
     @BeforeEach
     void setUp() {
-        deployService = new DeployService(deployMapper, approvalLineMapper, notificationFacade, geoPublishReadinessService, new DeployQueueQueryService(deployMapper));
+        deployService = new DeployService(deployMapper, approvalLineMapper, geoPublishReadinessService, new DeployQueueQueryService(deployMapper), new DeployNotificationService(deployMapper, notificationFacade), new DeployApprovalLineService(deployMapper, approvalLineMapper));
     }
 
     private void stubLockedRequest(String status, int currentStageNo) {

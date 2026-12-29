@@ -5,12 +5,8 @@ cd "$(dirname "$0")/.."
 fail=0
 report() { echo "[code-guide] $1"; fail=1; }
 
-# 500줄 초과 허용 목록 (분해가 끝나면 여기서 지운다)
-ALLOW_LARGE="
-backend/cms-api-author/src/main/java/com/sunset/cms/author/asset/service/AssetService.java
-backend/cms-api-author/src/main/java/com/sunset/cms/author/content/deploy/service/DeployService.java
-backend/cms-api-author/src/main/java/com/sunset/cms/author/content/content/service/ContentService.java
-"
+# 500줄 초과 허용 목록 없음. 전 파일이 상한을 지킨다.
+ALLOW_LARGE=""
 
 JAVA_MAIN=$(find backend -path '*/src/main/java/*' -name '*.java' | sort)
 

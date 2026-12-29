@@ -23,8 +23,12 @@ class GeoDeployCheckTest {
     private final DeployMapper deployMapper = mock(DeployMapper.class);
     private final GeoPublishReadinessService readiness = mock(GeoPublishReadinessService.class);
     private final DeployService deployService = new DeployService(
-            deployMapper, mock(ApprovalLineMapper.class),
-            mock(NotificationFacade.class), readiness, new com.sunset.cms.author.content.deploy.service.DeployQueueQueryService(deployMapper));
+            deployMapper, mock(ApprovalLineMapper.class), readiness,
+            new com.sunset.cms.author.content.deploy.service.DeployQueueQueryService(deployMapper),
+            new com.sunset.cms.author.content.deploy.service.DeployNotificationService(
+                    deployMapper, mock(NotificationFacade.class)),
+            new com.sunset.cms.author.content.deploy.service.DeployApprovalLineService(
+                    deployMapper, mock(ApprovalLineMapper.class)));
 
     @Test
     void checkMetadataReflectsRealGeoResults() {

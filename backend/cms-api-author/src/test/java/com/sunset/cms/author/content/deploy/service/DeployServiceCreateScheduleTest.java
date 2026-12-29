@@ -72,7 +72,7 @@ class DeployServiceCreateScheduleTest {
 
     @BeforeEach
     void setUp() {
-        deployService = new DeployService(deployMapper, approvalLineMapper, notificationFacade, geoPublishReadinessService, new DeployQueueQueryService(deployMapper));
+        deployService = new DeployService(deployMapper, approvalLineMapper, geoPublishReadinessService, new DeployQueueQueryService(deployMapper), new DeployNotificationService(deployMapper, notificationFacade), new DeployApprovalLineService(deployMapper, approvalLineMapper));
     }
 
     /** 상신 성공 경로 공통 스텁: 콘텐츠 존재, 2단계 결재 라인(1단계 ANY 1명, 2단계 ALL 2명), ID 발급. */

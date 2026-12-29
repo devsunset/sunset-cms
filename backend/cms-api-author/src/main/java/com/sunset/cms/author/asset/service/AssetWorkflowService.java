@@ -1,0 +1,174 @@
+package com.sunset.cms.author.asset.service;
+
+import com.sunset.cms.author.asset.dto.response.AssetApprovalLogResponse;
+import com.sunset.cms.author.asset.dto.response.AssetResponse;
+import com.sunset.cms.author.asset.dto.row.AssetApprovalLogRow;
+import com.sunset.cms.author.asset.mapper.AssetMapper;
+import com.sunset.cms.common.exception.BusinessException;
+import com.sunset.cms.common.exception.ErrorCode;
+import com.sunset.cms.infra.security.UserPrincipal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import lombok.RequiredArgsConstructor;
+
+/**
+ * 자산 심의 상신·승인·반려·철회와 이력 조회.
+ */
+@Service
+@RequiredArgsConstructor
+public class AssetWorkflowService {
+
+    private final AssetMapper assetMapper;
+    private final AssetAccessService assetAccessService;
+
+    /**
+     * 심의 상신: {@code PENDING} 또는 {@code REJECTED} → {@code SUBMITTED}.
+     */
+    @Transactional
+    public AssetResponse submitWorkflow(long id, Authentication authentication) {
+        UserPrincipal principal = AssetSupport.requirePrincipal(authentication);
+        boolean isSuperAdmin = AssetSupport.ROLE_SUPER_ADMIN.equals(principal.role());
+        AssetResponse existing = assetAccessService.requireAssetAndAuthorizeUpdate(id, principal, isSuperAdmin);
+        if (Boolean.TRUE.equals(existing.deleted())) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "삭제된 자산입니다.");
+        }
+        String cur = normalizeStoredApprovalStatus(existing.approvalStatus());
+        if (!AssetSupport.APPROVAL_PENDING.equals(cur) && !AssetSupport.ASSET_APPROVAL_REJECTED.equals(cur)) {
+            throw new BusinessException(ErrorCode.ASSET_WORKFLOW_TRANSITION_INVALID, "상신할 수 있는 상태가 아닙니다.");
+        }
+        applyApprovalTransition(id, cur, AssetSupport.ASSET_APPROVAL_SUBMITTED, "SUBMIT", null, principal.userId());
+        AssetResponse out = AssetResponse.from(assetMapper.selectById(id));
+        if (out == null) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "자산을 다시 조회하지 못했습니다.");
+        }
+        return out;
+    }
+
+    /**
+     * 심의 승인: {@code SUBMITTED} → {@code APPROVED}.
+     */
+    @Transactional
+    public AssetResponse approveWorkflow(long id, Authentication authentication) {
+        UserPrincipal principal = AssetSupport.requirePrincipal(authentication);
+        boolean isSuperAdmin = AssetSupport.ROLE_SUPER_ADMIN.equals(principal.role());
+        AssetResponse existing = assetAccessService.requireAssetAndAuthorizeUpdate(id, principal, isSuperAdmin);
+        if (Boolean.TRUE.equals(existing.deleted())) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "삭제된 자산입니다.");
+        }
+        String cur = normalizeStoredApprovalStatus(existing.approvalStatus());
+        if (!AssetSupport.ASSET_APPROVAL_SUBMITTED.equals(cur)) {
+            throw new BusinessException(ErrorCode.ASSET_WORKFLOW_TRANSITION_INVALID, "승인할 수 있는 상태가 아닙니다.");
+        }
+        applyApprovalTransition(id, cur, AssetSupport.ASSET_APPROVAL_APPROVED, "APPROVE", null, principal.userId());
+        AssetResponse out = AssetResponse.from(assetMapper.selectById(id));
+        if (out == null) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "자산을 다시 조회하지 못했습니다.");
+        }
+        return out;
+    }
+
+    /**
+     * 심의 반려: {@code SUBMITTED} → {@code REJECTED}.
+     */
+    @Transactional
+    public AssetResponse rejectWorkflow(long id, String comment, Authentication authentication) {
+        UserPrincipal principal = AssetSupport.requirePrincipal(authentication);
+        boolean isSuperAdmin = AssetSupport.ROLE_SUPER_ADMIN.equals(principal.role());
+        AssetResponse existing = assetAccessService.requireAssetAndAuthorizeUpdate(id, principal, isSuperAdmin);
+        if (Boolean.TRUE.equals(existing.deleted())) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "삭제된 자산입니다.");
+        }
+        String cur = normalizeStoredApprovalStatus(existing.approvalStatus());
+        if (!AssetSupport.ASSET_APPROVAL_SUBMITTED.equals(cur)) {
+            throw new BusinessException(ErrorCode.ASSET_WORKFLOW_TRANSITION_INVALID, "반려할 수 있는 상태가 아닙니다.");
+        }
+        String c = comment == null ? "" : comment.trim();
+        applyApprovalTransition(
+                id, cur, AssetSupport.ASSET_APPROVAL_REJECTED, "REJECT", c.isEmpty() ? null : c, principal.userId());
+        AssetResponse out = AssetResponse.from(assetMapper.selectById(id));
+        if (out == null) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "자산을 다시 조회하지 못했습니다.");
+        }
+        return out;
+    }
+
+    /**
+     * 상신 취소: {@code SUBMITTED} → {@code PENDING}.
+     */
+    @Transactional
+    public AssetResponse withdrawWorkflow(long id, Authentication authentication) {
+        UserPrincipal principal = AssetSupport.requirePrincipal(authentication);
+        boolean isSuperAdmin = AssetSupport.ROLE_SUPER_ADMIN.equals(principal.role());
+        AssetResponse existing = assetAccessService.requireAssetAndAuthorizeUpdate(id, principal, isSuperAdmin);
+        if (Boolean.TRUE.equals(existing.deleted())) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "삭제된 자산입니다.");
+        }
+        String cur = normalizeStoredApprovalStatus(existing.approvalStatus());
+        if (!AssetSupport.ASSET_APPROVAL_SUBMITTED.equals(cur)) {
+            throw new BusinessException(ErrorCode.ASSET_WORKFLOW_TRANSITION_INVALID, "상신 취소할 수 있는 상태가 아닙니다.");
+        }
+        applyApprovalTransition(id, cur, AssetSupport.APPROVAL_PENDING, "WITHDRAW", null, principal.userId());
+        AssetResponse out = AssetResponse.from(assetMapper.selectById(id));
+        if (out == null) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "자산을 다시 조회하지 못했습니다.");
+        }
+        return out;
+    }
+
+    @Transactional(readOnly = true)
+    public List<AssetApprovalLogResponse> listWorkflowLogs(long id, Authentication authentication) {
+        UserPrincipal principal = AssetSupport.requirePrincipal(authentication);
+        boolean isSuperAdmin = AssetSupport.ROLE_SUPER_ADMIN.equals(principal.role());
+        AssetResponse existing = assetAccessService.requireAssetAndAuthorizeUpdate(id, principal, isSuperAdmin);
+        if (Boolean.TRUE.equals(existing.deleted())) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "삭제된 자산입니다.");
+        }
+        List<AssetApprovalLogRow> rows = assetMapper.selectAssetApprovalLogsByAssetId(id, 100);
+        if (rows == null || rows.isEmpty()) {
+            return List.of();
+        }
+        List<AssetApprovalLogResponse> out = new ArrayList<>();
+        for (AssetApprovalLogRow r : rows) {
+            out.add(
+                    new AssetApprovalLogResponse(
+                            r.id(),
+                            r.action(),
+                            r.fromStatus(),
+                            r.toStatus(),
+                            r.comment(),
+                            r.actorUserId(),
+                            r.createdAt()));
+        }
+        return out;
+    }
+
+    private void applyApprovalTransition(
+            long assetId,
+            String fromStatus,
+            String toStatus,
+            String action,
+            String comment,
+            String actorUserId) {
+        if (actorUserId == null || actorUserId.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "유효한 사용자 정보가 없습니다.");
+        }
+        assetMapper.insertAssetApprovalLog(assetId, action, fromStatus, toStatus, comment, actorUserId);
+        assetMapper.updateAssetApprovalStatus(assetId, toStatus, actorUserId);
+    }
+
+    private static String normalizeStoredApprovalStatus(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return AssetSupport.APPROVAL_PENDING;
+        }
+        return raw.trim().toUpperCase(Locale.ROOT);
+    }
+
+    /**
+     * {@code cms_asset_version.alt_text}는 NOT NULL. 마스터/버전 행에서 null이면 JDBC NULL 바인딩으로 INSERT가 실패할 수 있어
+     * 빈 문자열로 정규화한다.
+     */
+}

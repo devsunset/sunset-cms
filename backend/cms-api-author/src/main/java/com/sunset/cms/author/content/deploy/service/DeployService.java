@@ -1,12 +1,10 @@
 package com.sunset.cms.author.content.deploy.service;
 
-import com.sunset.cms.common.dto.response.ContentResponse;
 
 import com.sunset.cms.author.content.deploy.dto.response.DeployListResponse;
 
 import com.sunset.cms.author.content.deploy.dto.response.DeployLatestRequestByContentResponse;
 
-import com.sunset.cms.author.content.approval.dto.row.ApprovalLineStageApproverFlatRow;
 import com.sunset.cms.author.content.approval.mapper.ApprovalLineMapper;
 import com.sunset.cms.author.content.deploy.dto.request.DeployCheckRequest;
 import com.sunset.cms.author.content.deploy.dto.request.DeployCreateRequest;
@@ -18,26 +16,18 @@ import com.sunset.cms.author.content.deploy.dto.response.DeployDetailApproverRes
 import com.sunset.cms.author.content.deploy.dto.response.DeployDetailItemResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployDetailResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployDetailStageResponse;
-import com.sunset.cms.author.content.deploy.dto.params.DeployQueueBaseFilterParams;
-import com.sunset.cms.author.content.deploy.dto.params.DeployQueueListPagingParams;
 import com.sunset.cms.author.content.deploy.dto.params.DeployQueueListParams;
-import com.sunset.cms.author.content.deploy.dto.params.DeployQueueScopedFilterParams;
 import com.sunset.cms.author.content.deploy.dto.response.DeployQueueSummaryResponse;
 import com.sunset.cms.author.content.deploy.dto.row.DeployActorApproverRow;
 import com.sunset.cms.author.content.deploy.dto.row.DeployContentTitleSlugRow;
 import com.sunset.cms.author.content.deploy.dto.row.DeployDetailHeaderRow;
 import com.sunset.cms.author.content.deploy.dto.row.DeployDetailItemRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployLatestRequestByContentRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployListRow;
 import com.sunset.cms.author.content.deploy.dto.row.DeployStageApproverFlatRow;
 import com.sunset.cms.author.content.deploy.dto.row.DeployStageApproverStatsRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployStatusCountRow;
 import com.sunset.cms.author.content.deploy.dto.row.DeployStatusRow;
 import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
 import com.sunset.cms.author.geo.service.GeoPublishReadinessService;
 import com.sunset.cms.author.geo.service.GeoPublishReadinessService.GeoCheckResult;
-import com.sunset.cms.author.notification.dto.request.NotificationSendRequest;
-import com.sunset.cms.author.notification.service.NotificationFacade;
 import com.sunset.cms.common.dto.response.SearchResult;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -47,12 +37,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -62,64 +49,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-/**
- * DeployService 클래스.
- *
- * 도메인 규칙을 조합하고 트랜잭션 경계를 관리하는 비즈니스 서비스이다.
- * Mapper/외부 연동을 묶어 유스케이스 단위로 처리 결과와 실패 조건을 통제한다.
- */
 public class DeployService {
-
-    private static final int MAX_LIST_PAGE_SIZE = 100;
 
     private final DeployMapper deployMapper;
     private final ApprovalLineMapper approvalLineMapper;
-    private final NotificationFacade notificationFacade;
     private final GeoPublishReadinessService geoPublishReadinessService;
     private final DeployQueueQueryService queueQueryService;
-
-    private static final String TEMPLATE_DEPLOY_REQUEST_SUBMITTED = "DEPLOY_REQUEST_SUBMITTED";
-    private static final String TEMPLATE_DEPLOY_REQUEST_ACTION_REQUIRED = "DEPLOY_REQUEST_ACTION_REQUIRED";
-    private static final String TEMPLATE_DEPLOY_REQUEST_CANCELLED = "DEPLOY_REQUEST_CANCELLED";
-    private static final String TEMPLATE_APPROVAL_REJECTED = "APPROVAL_REJECTED";
-    private static final String TEMPLATE_APPROVAL_APPROVED = "APPROVAL_APPROVED";
-    private static final String ROUTE_KEY_DEPLOY_REQUEST_DETAIL = "DEPLOY_REQUEST_DETAIL";
-
-    private static final String STATUS_SUBMITTED = "SUBMITTED";
-    private static final String STATUS_IN_REVIEW = "IN_REVIEW";
-    private static final String STATUS_APPROVED = "APPROVED";
-    private static final String STATUS_REJECTED = "REJECTED";
-    private static final String STATUS_PENDING = "PENDING";
-
-    /** 알림 템플릿 파라미터 키(중복 문자열 제거). */
-    private static final String TEMPLATE_PARAM_SENDER = "sender";
-    private static final String TEMPLATE_PARAM_LINK_LABEL = "linkLabel";
-    private static final String TEMPLATE_PARAM_CANCEL_REASON = "cancelReason";
-    private static final String TEMPLATE_PARAM_REQUEST_MESSAGE = "requestMessage";
-    private static final String TEMPLATE_PARAM_CONTENT_TITLES = "contentTitles";
-    /** 스냅샷 JSON·알림 템플릿 파라미터 공통 키(S1192). */
-    private static final String KEY_TITLE = "title";
-    private static final String KEY_SLUG = "slug";
-
-    private static final String RULE_ANY = "ANY";
-    private static final String RULE_ALL = "ALL";
-
-    private static final String QUEUE_SORT_KEY_REQUESTED_AT = "requestedAt";
-    private static final String REQUEST_TYPE_SCHEDULE_DEPLOY = "SCHEDULE_DEPLOY";
-    private static final String REQUEST_TYPE_SCHEDULE_CANCEL = "SCHEDULE_CANCEL";
-
-    /** 발행(Deploy) 큐 목록 정렬 키(프론트 sortBy와 동일). */
-    private static final Set<String> QUEUE_SORT_KEYS = Set.of(
-            "id",
-            "requestType",
-            "priority",
-            "status",
-            "requestedByUsername",
-            "currentStageNo",
-            "itemCount",
-            QUEUE_SORT_KEY_REQUESTED_AT,
-            "scheduleAt"
-    );
+    private final DeployNotificationService deployNotificationService;
+    private final DeployApprovalLineService deployApprovalLineService;
 
     /**
      * 배포 전 검사. SEO/GEO 메타데이터를 실제 콘텐츠 기준으로 판정한다
@@ -127,8 +64,8 @@ public class DeployService {
      */
     @Transactional(readOnly = true)
     public List<DeployCheckResponse> checkMetadata(DeployCheckRequest req) {
-        List<Long> ids = normalizeIds(req.contentIds());
-        assertAllContentsExist(ids);
+        List<Long> ids = deployApprovalLineService.normalizeIds(req.contentIds());
+        deployApprovalLineService.assertAllContentsExist(ids);
         List<DeployCheckResponse> out = new ArrayList<>();
         for (Long id : ids) {
             List<DeployCheckItemResponse> checks = geoPublishReadinessService.deployChecks(id).stream()
@@ -141,22 +78,22 @@ public class DeployService {
 
     @Transactional
     public DeployCreateResponse create(String actorUserId, String actorUsername, DeployCreateRequest req) {
-        List<Long> ids = normalizeIds(req.contentIds());
-        assertAllContentsExist(ids);
+        List<Long> ids = deployApprovalLineService.normalizeIds(req.contentIds());
+        deployApprovalLineService.assertAllContentsExist(ids);
 
-        String requestType = normalizeEnum(req.requestType());
-        String priority = normalizeEnum(req.priority());
+        String requestType = DeploySupport.normalizeEnum(req.requestType());
+        String priority = DeploySupport.normalizeEnum(req.priority());
         OffsetDateTime scheduleAt = req.scheduleAt();
         String message = CommonUtil.blankToNull(req.message());
 
-        validateRequestTypeSchedule(requestType, scheduleAt);
-        validateCancelTargetsIfNeeded(requestType, ids);
+        deployApprovalLineService.validateRequestTypeSchedule(requestType, scheduleAt);
+        deployApprovalLineService.validateCancelTargetsIfNeeded(requestType, ids);
 
         // 배포 검사(SEO/GEO 경고)를 신청 생성 전에 평가해 결과로 기록한다.
         // 경고가 있어도 배포 신청은 막지 않는다.
         Map<Long, List<GeoCheckResult>> checksByContentId = evaluateDeployChecks(ids);
 
-        ResolvedApprovalLine line = resolveUserDefaultApprovalLine(actorUserId);
+        DeploySupport.ResolvedApprovalLine line = deployApprovalLineService.resolveUserDefaultApprovalLine(actorUserId);
 
         Map<String, Object> requestIdHolder = new HashMap<>();
         deployMapper.insertDeployRequestAndReturnId(
@@ -165,7 +102,7 @@ public class DeployService {
                 actorUserId,
                 scheduleAt,
                 message,
-                line.approvalLineId,
+                line.approvalLineId(),
                 requestIdHolder
         );
         Object requestIdRaw = requestIdHolder.get("id");
@@ -183,21 +120,21 @@ public class DeployService {
         insertDeployCheckResults(requestId, ids, checksByContentId);
         insertDeployStagesForLine(requestId, line);
 
-        sendNotificationsOnSubmit(
+        deployNotificationService.sendNotificationsOnSubmit(
                 actorUserId,
                 CommonUtil.blankToNull(actorUsername),
                 requestId,
                 requestType,
                 priority,
                 ids.size(),
-                line.stages
+                line.stages()
         );
 
         return new DeployCreateResponse(
                 requestId,
                 requestType,
                 priority,
-                STATUS_SUBMITTED,
+                DeploySupport.STATUS_SUBMITTED,
                 OffsetDateTime.now(),
                 scheduleAt,
                 ids
@@ -214,11 +151,11 @@ public class DeployService {
             if (ts != null) {
                 String snapTitle = CommonUtil.blankToNull(ts.title());
                 if (snapTitle != null) {
-                    snapshot.put(KEY_TITLE, snapTitle);
+                    snapshot.put(DeploySupport.KEY_TITLE, snapTitle);
                 }
                 String snapSlug = CommonUtil.blankToNull(ts.slug());
                 if (snapSlug != null) {
-                    snapshot.put(KEY_SLUG, snapSlug);
+                    snapshot.put(DeploySupport.KEY_SLUG, snapSlug);
                 }
             }
             deployMapper.insertDeployRequestItem(requestId, contentId, null, snapshot);
@@ -270,17 +207,17 @@ public class DeployService {
         };
     }
 
-    private void insertDeployStagesForLine(long requestId, ResolvedApprovalLine line) {
-        for (ResolvedStage stage : line.stages) {
+    private void insertDeployStagesForLine(long requestId, DeploySupport.ResolvedApprovalLine line) {
+        for (DeploySupport.ResolvedStage stage : line.stages()) {
             Map<String, Object> stageIdHolder = new HashMap<>();
-            deployMapper.insertStageAndReturnId(requestId, stage.stageNo, stage.rule, stageIdHolder);
+            deployMapper.insertStageAndReturnId(requestId, stage.stageNo(), stage.rule(), stageIdHolder);
             Object stageIdRaw = stageIdHolder.get("id");
             if (!(stageIdRaw instanceof Number stageNum) || stageNum.longValue() <= 0L) {
                 throw new BusinessException(ErrorCode.INTERNAL_ERROR, "결재 단계 ID를 생성하지 못했습니다.");
             }
             long stageId = stageNum.longValue();
-            for (int i = 0; i < stage.approverUserIds.size(); i++) {
-                deployMapper.insertStageApprover(stageId, stage.approverUserIds.get(i), i);
+            for (int i = 0; i < stage.approverUserIds().size(); i++) {
+                deployMapper.insertStageApprover(stageId, stage.approverUserIds().get(i), i);
             }
         }
     }
@@ -302,9 +239,9 @@ public class DeployService {
 
     @Transactional(readOnly = true)
     public List<DeployLatestRequestByContentResponse> latestRequestsByContentIds(DeployRequestsByContentRequest req) {
-        List<Long> ids = normalizeIds(req.contentIds());
+        List<Long> ids = deployApprovalLineService.normalizeIds(req.contentIds());
         // 콘텐츠 존재 검증은 check/create와 동일하게 유지 (유효하지 않은 ID 혼입 방지)
-        assertAllContentsExist(ids);
+        deployApprovalLineService.assertAllContentsExist(ids);
         return DeployLatestRequestByContentResponse.fromList(deployMapper.selectLatestRequestsByContentIds(ids));
     }
 
@@ -320,8 +257,8 @@ public class DeployService {
         if (!Objects.equals(locked.requestedBy(), actorUserId)) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED, "요청자만 발행 신청을 취소할 수 있습니다.");
         }
-        String s = normalizeEnum(locked.status());
-        if (!(STATUS_SUBMITTED.equals(s) || STATUS_IN_REVIEW.equals(s))) {
+        String s = DeploySupport.normalizeEnum(locked.status());
+        if (!(DeploySupport.STATUS_SUBMITTED.equals(s) || DeploySupport.STATUS_IN_REVIEW.equals(s))) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "진행 중인 발행 신청만 취소할 수 있습니다.");
         }
         int updated = deployMapper.cancelByRequester(deployRequestId, actorUserId);
@@ -331,7 +268,7 @@ public class DeployService {
 
         List<String> currentApprovers =
                 Objects.requireNonNullElse(deployMapper.selectCurrentStageApproverIds(deployRequestId), List.of());
-        sendNotificationsOnCancel(
+        deployNotificationService.sendNotificationsOnCancel(
                 actorUserId,
                 CommonUtil.blankToNull(actorUsername),
                 deployRequestId,
@@ -361,8 +298,8 @@ public class DeployService {
         if (locked == null || locked.id() <= 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "발행 신청을 찾을 수 없습니다.");
         }
-        String st = normalizeEnum(locked.status());
-        if (!(STATUS_SUBMITTED.equals(st) || STATUS_IN_REVIEW.equals(st))) {
+        String st = DeploySupport.normalizeEnum(locked.status());
+        if (!(DeploySupport.STATUS_SUBMITTED.equals(st) || DeploySupport.STATUS_IN_REVIEW.equals(st))) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "결재할 수 없는 상태입니다.");
         }
         DeployActorApproverRow actor = deployMapper.selectCurrentStageActorApprover(deployRequestId, actorUserId);
@@ -378,28 +315,28 @@ public class DeployService {
         if (stats == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "결재 통계를 계산하지 못했습니다.");
         }
-        String rule = normalizeEnum(actor.rule());
+        String rule = DeploySupport.normalizeEnum(actor.rule());
         boolean stageDone = isStageApprovedComplete(rule, stats);
         if (!stageDone) {
             deployMapper.updateStageCountsAndStatus(
-                    actor.stageId(), stats.approveCnt(), stats.rejectCnt(), STATUS_PENDING);
-            if (STATUS_SUBMITTED.equals(st)) {
-                deployMapper.updateDeployRequestAfterDecision(deployRequestId, STATUS_IN_REVIEW, null);
+                    actor.stageId(), stats.approveCnt(), stats.rejectCnt(), DeploySupport.STATUS_PENDING);
+            if (DeploySupport.STATUS_SUBMITTED.equals(st)) {
+                deployMapper.updateDeployRequestAfterDecision(deployRequestId, DeploySupport.STATUS_IN_REVIEW, null);
             }
             return;
         }
         deployMapper.updateStageCountsAndStatus(
-                actor.stageId(), stats.approveCnt(), stats.rejectCnt(), STATUS_APPROVED);
+                actor.stageId(), stats.approveCnt(), stats.rejectCnt(), DeploySupport.STATUS_APPROVED);
         Integer maxStage = deployMapper.selectMaxStageNo(deployRequestId);
         int current = locked.currentStageNo();
         if (maxStage == null || current >= maxStage) {
-            deployMapper.updateDeployRequestAfterDecision(deployRequestId, STATUS_APPROVED, null);
-            sendDeployFullyApprovedNotification(actorUserId, actorUsername, deployRequestId, locked.requestedBy());
+            deployMapper.updateDeployRequestAfterDecision(deployRequestId, DeploySupport.STATUS_APPROVED, null);
+            deployNotificationService.sendDeployFullyApprovedNotification(actorUserId, actorUsername, deployRequestId, locked.requestedBy());
             return;
         }
         int nextStage = current + 1;
-        deployMapper.updateDeployRequestAfterDecision(deployRequestId, STATUS_IN_REVIEW, nextStage);
-        sendDeployNextStageNotification(actorUserId, actorUsername, deployRequestId, nextStage);
+        deployMapper.updateDeployRequestAfterDecision(deployRequestId, DeploySupport.STATUS_IN_REVIEW, nextStage);
+        deployNotificationService.sendDeployNextStageNotification(actorUserId, actorUsername, deployRequestId, nextStage);
     }
 
     @Transactional
@@ -411,8 +348,8 @@ public class DeployService {
         if (locked == null || locked.id() <= 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "발행 신청을 찾을 수 없습니다.");
         }
-        String st = normalizeEnum(locked.status());
-        if (!(STATUS_SUBMITTED.equals(st) || STATUS_IN_REVIEW.equals(st))) {
+        String st = DeploySupport.normalizeEnum(locked.status());
+        if (!(DeploySupport.STATUS_SUBMITTED.equals(st) || DeploySupport.STATUS_IN_REVIEW.equals(st))) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "반려할 수 없는 상태입니다.");
         }
         DeployActorApproverRow actor = deployMapper.selectCurrentStageActorApprover(deployRequestId, actorUserId);
@@ -428,9 +365,9 @@ public class DeployService {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "결재 통계를 계산하지 못했습니다.");
         }
         deployMapper.updateStageCountsAndStatus(
-                actor.stageId(), stats.approveCnt(), stats.rejectCnt(), STATUS_REJECTED);
-        deployMapper.updateDeployRequestAfterDecision(deployRequestId, STATUS_REJECTED, null);
-        sendDeployRejectedNotification(
+                actor.stageId(), stats.approveCnt(), stats.rejectCnt(), DeploySupport.STATUS_REJECTED);
+        deployMapper.updateDeployRequestAfterDecision(deployRequestId, DeploySupport.STATUS_REJECTED, null);
+        deployNotificationService.sendDeployRejectedNotification(
                 actorUserId, actorUsername, deployRequestId, locked.requestedBy(), comment.trim());
     }
 
@@ -465,8 +402,8 @@ public class DeployService {
                     e.getKey(), first.rule(), first.stageStatus(), approvers));
         }
 
-        String st = normalizeEnum(header.status());
-        boolean inProgress = STATUS_SUBMITTED.equals(st) || STATUS_IN_REVIEW.equals(st);
+        String st = DeploySupport.normalizeEnum(header.status());
+        boolean inProgress = DeploySupport.STATUS_SUBMITTED.equals(st) || DeploySupport.STATUS_IN_REVIEW.equals(st);
         boolean canCancel = inProgress && Objects.equals(actorUserId, header.requestedBy());
         boolean canAct = inProgress && isCurrentStagePendingApprover(flat, header.currentStageNo(), actorUserId);
 
@@ -504,356 +441,19 @@ public class DeployService {
         return flat.stream()
                 .filter(r -> r.stageNo() == currentStageNo)
                 .filter(r -> Objects.equals(r.approverUserId(), actorUserId))
-                .anyMatch(r -> "NONE".equals(normalizeEnum(r.decision())));
+                .anyMatch(r -> "NONE".equals(DeploySupport.normalizeEnum(r.decision())));
     }
 
     private static boolean isStageApprovedComplete(String rule, DeployStageApproverStatsRow stats) {
         if (stats.rejectCnt() > 0) {
             return false;
         }
-        if (RULE_ANY.equals(rule)) {
+        if (DeploySupport.RULE_ANY.equals(rule)) {
             return stats.approveCnt() >= 1;
         }
-        if (RULE_ALL.equals(rule)) {
+        if (DeploySupport.RULE_ALL.equals(rule)) {
             return stats.noneCnt() == 0 && stats.approveCnt() == stats.total();
         }
         return false;
-    }
-
-    private void sendDeployNextStageNotification(
-            String actorUserId, String actorUsername, long deployRequestId, int nextStageNo) {
-        DeployDetailHeaderRow h = deployMapper.selectDeployDetailHeader(deployRequestId);
-        if (h == null) {
-            return;
-        }
-        List<DeployDetailItemRow> itemRows =
-                Objects.requireNonNullElse(deployMapper.selectDeployDetailItems(deployRequestId), List.of());
-        int contentCount = Math.max(1, itemRows.size());
-        List<String> receivers =
-                Objects.requireNonNullElse(
-                        deployMapper.selectStageApproverUserIds(deployRequestId, nextStageNo), List.of());
-        if (receivers.isEmpty()) {
-            return;
-        }
-        Map<String, String> baseParams = new LinkedHashMap<>();
-        baseParams.put(TEMPLATE_PARAM_SENDER, Objects.requireNonNullElse(actorUsername, actorUserId));
-        baseParams.put(KEY_TITLE, deployRequestNotificationTitle(deployRequestId));
-        baseParams.put("requestTypeLabel", requestTypeLabelForNotification(h.requestType()));
-        baseParams.put("priorityLabel", "URGENT".equals(h.priority()) ? "긴급" : "일반");
-        baseParams.put("contentCount", String.valueOf(contentCount));
-        baseParams.put(TEMPLATE_PARAM_LINK_LABEL, deployRequestNotificationTitle(deployRequestId));
-        baseParams.put("stageNo", String.valueOf(nextStageNo));
-        baseParams.put(TEMPLATE_PARAM_REQUEST_MESSAGE, normalizeNotificationMessage(h.message()));
-        baseParams.put(TEMPLATE_PARAM_CONTENT_TITLES, deployRequestContentTitlesSummary(deployRequestId));
-
-        NotificationSendRequest toApprovers = new NotificationSendRequest(
-                TEMPLATE_DEPLOY_REQUEST_ACTION_REQUIRED,
-                TEMPLATE_DEPLOY_REQUEST_ACTION_REQUIRED,
-                baseParams,
-                ROUTE_KEY_DEPLOY_REQUEST_DETAIL,
-                Map.of("id", deployRequestId),
-                receivers,
-                actorUserId,
-                actorUsername,
-                actorUserId);
-        notificationFacade.sendInApp(toApprovers);
-    }
-
-    private void sendDeployFullyApprovedNotification(
-            String actorUserId, String actorUsername, long deployRequestId, String requestedByUserId) {
-        String title = deployRequestNotificationTitle(deployRequestId);
-        DeployDetailHeaderRow h = deployMapper.selectDeployDetailHeader(deployRequestId);
-        Map<String, String> params = new LinkedHashMap<>();
-        params.put(TEMPLATE_PARAM_SENDER, Objects.requireNonNullElse(actorUsername, actorUserId));
-        params.put(KEY_TITLE, title);
-        params.put(TEMPLATE_PARAM_LINK_LABEL, title);
-        params.put(
-                TEMPLATE_PARAM_REQUEST_MESSAGE,
-                normalizeNotificationMessage(h != null ? h.message() : null));
-        params.put(TEMPLATE_PARAM_CONTENT_TITLES, deployRequestContentTitlesSummary(deployRequestId));
-
-        NotificationSendRequest toRequester = new NotificationSendRequest(
-                TEMPLATE_APPROVAL_APPROVED,
-                TEMPLATE_APPROVAL_APPROVED,
-                params,
-                ROUTE_KEY_DEPLOY_REQUEST_DETAIL,
-                Map.of("id", deployRequestId),
-                List.of(requestedByUserId),
-                actorUserId,
-                actorUsername,
-                actorUserId);
-        notificationFacade.sendInApp(toRequester);
-    }
-
-    private void sendDeployRejectedNotification(
-            String actorUserId,
-            String actorUsername,
-            long deployRequestId,
-            String requestedByUserId,
-            String reason) {
-        String title = deployRequestNotificationTitle(deployRequestId);
-        DeployDetailHeaderRow h = deployMapper.selectDeployDetailHeader(deployRequestId);
-        Map<String, String> params = new LinkedHashMap<>();
-        params.put(TEMPLATE_PARAM_SENDER, Objects.requireNonNullElse(actorUsername, actorUserId));
-        params.put(KEY_TITLE, title);
-        params.put("reason", reason);
-        params.put(TEMPLATE_PARAM_LINK_LABEL, title);
-        params.put(
-                TEMPLATE_PARAM_REQUEST_MESSAGE,
-                normalizeNotificationMessage(h != null ? h.message() : null));
-        params.put(TEMPLATE_PARAM_CONTENT_TITLES, deployRequestContentTitlesSummary(deployRequestId));
-
-        NotificationSendRequest toRequester = new NotificationSendRequest(
-                TEMPLATE_APPROVAL_REJECTED,
-                TEMPLATE_APPROVAL_REJECTED,
-                params,
-                ROUTE_KEY_DEPLOY_REQUEST_DETAIL,
-                Map.of("id", deployRequestId),
-                List.of(requestedByUserId),
-                actorUserId,
-                actorUsername,
-                actorUserId);
-        notificationFacade.sendInApp(toRequester);
-    }
-
-    private static String normalizeEnum(String raw) {
-        String t = raw == null ? "" : raw.trim();
-        return t.toUpperCase(Locale.ROOT);
-    }
-
-    private static String deployRequestNotificationTitle(long deployRequestId) {
-        return "발행요청 #" + deployRequestId;
-    }
-
-    private String deployRequestContentTitlesSummary(long deployRequestId) {
-        List<DeployDetailItemRow> items =
-                Objects.requireNonNullElse(deployMapper.selectDeployDetailItems(deployRequestId), List.of());
-        if (items.isEmpty()) {
-            return "-";
-        }
-        List<String> titles = items.stream()
-                .map(row -> {
-                    String snapshot = CommonUtil.blankToNull(row.snapshotTitle());
-                    if (snapshot != null) {
-                        return snapshot;
-                    }
-                    String fallback = CommonUtil.blankToNull(row.contentTitleFallback());
-                    return fallback != null ? fallback : "(제목 없음)";
-                })
-                .limit(5)
-                .toList();
-        if (titles.isEmpty()) {
-            return "-";
-        }
-        String joined = String.join(", ", titles);
-        if (items.size() > titles.size()) {
-            return joined + String.format(" 외 %d건", items.size() - titles.size());
-        }
-        return joined;
-    }
-
-    private static String normalizeNotificationMessage(String message) {
-        String normalized = CommonUtil.blankToNull(message);
-        return normalized != null ? normalized : "-";
-    }
-
-    /**
-     * 알림·메일 템플릿의 {@code requestTypeLabel} 용. 값은 프론트 {@code DEPLOY_QUEUE_REQUEST_TYPE_OPTIONS} 와 동일하게 맞춘다.
-     */
-    private static String requestTypeLabelForNotification(String requestType) {
-        String t = normalizeEnum(requestType);
-        return switch (t) {
-            case "DEPLOY" -> "즉시 발행";
-            case REQUEST_TYPE_SCHEDULE_DEPLOY -> "예약 발행";
-            case "CANCEL" -> "발행 취소";
-            case REQUEST_TYPE_SCHEDULE_CANCEL -> "예약 취소";
-            default -> t.isEmpty() ? "알 수 없음" : t;
-        };
-    }
-
-    private static List<Long> normalizeIds(List<Long> raw) {
-        if (raw == null || raw.isEmpty()) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "대상 콘텐츠를 선택해야 합니다.");
-        }
-        Set<Long> seen = new LinkedHashSet<>();
-        for (Long id : raw) {
-            if (id == null || id <= 0) {
-                continue;
-            }
-            seen.add(id);
-        }
-        if (seen.isEmpty()) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "대상 콘텐츠를 선택해야 합니다.");
-        }
-        return List.copyOf(seen);
-    }
-
-    private void assertAllContentsExist(List<Long> ids) {
-        long found = deployMapper.countContentIds(ids);
-        if (found != ids.size()) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "존재하지 않는 콘텐츠가 포함되어 있습니다.");
-        }
-    }
-
-    private static void validateRequestTypeSchedule(String requestType, OffsetDateTime scheduleAt) {
-        boolean isSchedule =
-                REQUEST_TYPE_SCHEDULE_DEPLOY.equals(requestType) || REQUEST_TYPE_SCHEDULE_CANCEL.equals(requestType);
-        if (isSchedule) {
-            if (scheduleAt == null) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT, "예약 요청은 예약 시각이 필요합니다.");
-            }
-            return;
-        }
-        if (scheduleAt != null) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "예약이 아닌 요청에는 예약 시각을 지정할 수 없습니다.");
-        }
-    }
-
-    private void validateCancelTargetsIfNeeded(String requestType, List<Long> contentIds) {
-        boolean isCancel = "CANCEL".equals(requestType) || REQUEST_TYPE_SCHEDULE_CANCEL.equals(requestType);
-        if (!isCancel) {
-            return;
-        }
-        List<Long> published = Objects.requireNonNullElse(deployMapper.selectPublishedContentIdsAmong(contentIds), List.of());
-        if (published.size() != contentIds.size()) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "발행 취소 요청은 서비스 상태가 발행(PUBLISHED)인 콘텐츠만 신청할 수 있습니다.");
-        }
-    }
-
-    private ResolvedApprovalLine resolveUserDefaultApprovalLine(String ownerUserId) {
-        List<ApprovalLineStageApproverFlatRow> flat = approvalLineMapper.selectUserDefaultLineFlat(ownerUserId);
-        if (flat == null || flat.isEmpty()) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "결재 라인이 설정되지 않았습니다.");
-        }
-        long lineId = flat.get(0).approvalLineId();
-        Map<Integer, StageAcc> stageAcc = new LinkedHashMap<>();
-        for (ApprovalLineStageApproverFlatRow r : flat) {
-            StageAcc acc = stageAcc.computeIfAbsent(r.stageNo(), k -> new StageAcc(r.stageNo(), normalizeEnum(r.rule())));
-            if (r.approverUserId() != null && !r.approverUserId().isBlank()) {
-                acc.approverUserIds.add(r.approverUserId());
-            }
-        }
-        List<ResolvedStage> stages = stageAcc.values().stream()
-                .map(st -> new ResolvedStage(st.stageNo, st.rule, List.copyOf(st.approverUserIds)))
-                .toList();
-        for (ResolvedStage st : stages) {
-            if (st.approverUserIds.isEmpty()) {
-                throw new BusinessException(ErrorCode.INVALID_INPUT, "결재 라인에 결재자가 비어있는 단계가 있습니다.");
-            }
-        }
-        return new ResolvedApprovalLine(lineId, stages);
-    }
-
-    private void sendNotificationsOnSubmit(
-            String actorUserId,
-            String actorUsername,
-            long requestId,
-            String requestType,
-            String priority,
-            int contentCount,
-            List<ResolvedStage> stages) {
-        DeployDetailHeaderRow h = deployMapper.selectDeployDetailHeader(requestId);
-        Map<String, String> baseParams = Map.of(
-                TEMPLATE_PARAM_SENDER, Objects.requireNonNullElse(actorUsername, actorUserId),
-                "requestTypeLabel", requestTypeLabelForNotification(requestType),
-                "priorityLabel", "URGENT".equals(priority) ? "긴급" : "일반",
-                "contentCount", String.valueOf(contentCount),
-                TEMPLATE_PARAM_LINK_LABEL, deployRequestNotificationTitle(requestId),
-                KEY_TITLE, deployRequestNotificationTitle(requestId),
-                TEMPLATE_PARAM_REQUEST_MESSAGE, normalizeNotificationMessage(h != null ? h.message() : null),
-                TEMPLATE_PARAM_CONTENT_TITLES, deployRequestContentTitlesSummary(requestId)
-        );
-
-        NotificationSendRequest toRequester = new NotificationSendRequest(
-                TEMPLATE_DEPLOY_REQUEST_SUBMITTED,
-                TEMPLATE_DEPLOY_REQUEST_SUBMITTED,
-                baseParams,
-                ROUTE_KEY_DEPLOY_REQUEST_DETAIL,
-                Map.of("id", requestId),
-                List.of(actorUserId),
-                actorUserId,
-                actorUsername,
-                actorUserId);
-        notificationFacade.sendInApp(toRequester);
-
-        ResolvedStage first = stages.stream().filter(st -> st.stageNo == 1).findFirst().orElse(null);
-        if (first == null || first.approverUserIds.isEmpty()) {
-            return;
-        }
-        Map<String, String> approverParams = new LinkedHashMap<>(baseParams);
-        approverParams.put("stageNo", "1");
-        NotificationSendRequest toApprovers = new NotificationSendRequest(
-                TEMPLATE_DEPLOY_REQUEST_ACTION_REQUIRED,
-                TEMPLATE_DEPLOY_REQUEST_ACTION_REQUIRED,
-                approverParams,
-                ROUTE_KEY_DEPLOY_REQUEST_DETAIL,
-                Map.of("id", requestId),
-                first.approverUserIds,
-                actorUserId,
-                actorUsername,
-                actorUserId);
-        notificationFacade.sendInApp(toApprovers);
-    }
-
-    private void sendNotificationsOnCancel(
-            String actorUserId,
-            String actorUsername,
-            long requestId,
-            List<String> currentStageApproverIds,
-            String cancelReason) {
-        DeployDetailHeaderRow h = deployMapper.selectDeployDetailHeader(requestId);
-        Map<String, String> params = new LinkedHashMap<>();
-        params.put(TEMPLATE_PARAM_SENDER, Objects.requireNonNullElse(actorUsername, actorUserId));
-        params.put(KEY_TITLE, deployRequestNotificationTitle(requestId));
-        params.put(TEMPLATE_PARAM_LINK_LABEL, deployRequestNotificationTitle(requestId));
-        params.put(TEMPLATE_PARAM_CANCEL_REASON, cancelReason);
-        params.put(
-                TEMPLATE_PARAM_REQUEST_MESSAGE,
-                normalizeNotificationMessage(h != null ? h.message() : null));
-        params.put(TEMPLATE_PARAM_CONTENT_TITLES, deployRequestContentTitlesSummary(requestId));
-
-        NotificationSendRequest toRequester = new NotificationSendRequest(
-                TEMPLATE_DEPLOY_REQUEST_CANCELLED,
-                TEMPLATE_DEPLOY_REQUEST_CANCELLED,
-                params,
-                ROUTE_KEY_DEPLOY_REQUEST_DETAIL,
-                Map.of("id", requestId),
-                List.of(actorUserId),
-                actorUserId,
-                actorUsername,
-                actorUserId);
-        notificationFacade.sendInApp(toRequester);
-
-        if (currentStageApproverIds == null || currentStageApproverIds.isEmpty()) {
-            return;
-        }
-        NotificationSendRequest toApprovers = new NotificationSendRequest(
-                TEMPLATE_DEPLOY_REQUEST_CANCELLED,
-                TEMPLATE_DEPLOY_REQUEST_CANCELLED,
-                params,
-                ROUTE_KEY_DEPLOY_REQUEST_DETAIL,
-                Map.of("id", requestId),
-                currentStageApproverIds,
-                actorUserId,
-                actorUsername,
-                actorUserId);
-        notificationFacade.sendInApp(toApprovers);
-    }
-
-    private record ResolvedApprovalLine(long approvalLineId, List<ResolvedStage> stages) {
-    }
-
-    private record ResolvedStage(int stageNo, String rule, List<String> approverUserIds) {
-    }
-
-    private static final class StageAcc {
-        final int stageNo;
-        final String rule;
-        final Set<String> approverUserIds = new LinkedHashSet<>();
-
-        StageAcc(int stageNo, String rule) {
-            this.stageNo = stageNo;
-            this.rule = rule;
-        }
     }
 }
