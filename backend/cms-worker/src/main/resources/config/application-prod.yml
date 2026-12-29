@@ -9,11 +9,6 @@ openapi:
   version: v1.0.0
 
 cms:
-  worker:
-    publish-frontend:
-      # 발행·삭제·만료 시 Next 데이터 캐시 무효화 대상과 공유 비밀(프론트와 동일 값).
-      url: ${CMS_PUBLISH_FRONTEND_URL:http://fe-publish:3000}
-      revalidate-secret: ${CMS_REVALIDATE_SECRET:}
   banner:
     # A/B 승자 자동 적용(worker 실행·author 상태 표시가 같은 값을 봐야 한다).
     # 기본 활성: 전 변형이 최소 노출 수에 도달하면 CTR 최고 변형을 가중치 100으로 고정한다.
@@ -25,6 +20,10 @@ cms:
       # 휴지통 보존 일수. 지나면 worker가 영구 삭제한다(0 이하면 자동 삭제 비활성).
       retention-days: ${CMS_CONTENT_TRASH_RETENTION_DAYS:30}
   worker:
+    publish-frontend:
+      # 발행·삭제·만료 시 Next 데이터 캐시 무효화 대상과 공유 비밀(프론트와 동일 값).
+      url: ${CMS_PUBLISH_FRONTEND_URL:http://fe-publish:3000}
+      revalidate-secret: ${CMS_REVALIDATE_SECRET:}
     daemon:
       content-deploy:
         cron: "0/5 * * * * ?"

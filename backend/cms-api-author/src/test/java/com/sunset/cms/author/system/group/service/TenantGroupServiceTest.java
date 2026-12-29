@@ -144,7 +144,7 @@ class TenantGroupServiceTest {
                 .thenReturn(List.of("newbie", "oldie"));
         // newbie: 소속 없음 → 이 그룹이 기본 그룹. oldie: 이미 소속 → 건너뜀.
         when(mapper.selectUserMemberships("newbie"))
-                .thenReturn(List.of(), List.of(new UserGroupMembershipRow(7L, false, 3)));
+                .thenReturn(List.of()).thenReturn(List.of(new UserGroupMembershipRow(7L, false, 3)));
         when(mapper.selectUserLegacyGroupId("newbie")).thenReturn(null);
         when(mapper.selectUserMemberships("oldie"))
                 .thenReturn(List.of(new UserGroupMembershipRow(7L, true, 3)));
@@ -204,10 +204,10 @@ class TenantGroupServiceTest {
         when(mapper.countGroupPermissions(7L)).thenReturn(0L);
         when(mapper.selectExistingUserIds(List.of("u1"))).thenReturn(List.of("u1"));
         // 제거 전: 7(기본)+9 소속. 제거 후 재산정에서는 9만 남는다.
-        when(mapper.selectUserMemberships("u1")).thenReturn(
-                List.of(new UserGroupMembershipRow(7L, true, 3),
-                        new UserGroupMembershipRow(9L, false, 4)),
-                List.of(new UserGroupMembershipRow(9L, false, 4)));
+        when(mapper.selectUserMemberships("u1"))
+                .thenReturn(List.of(new UserGroupMembershipRow(7L, true, 3),
+                        new UserGroupMembershipRow(9L, false, 4)))
+                .thenReturn(List.of(new UserGroupMembershipRow(9L, false, 4)));
         when(mapper.selectUserLegacyGroupId("u1")).thenReturn(7L, (Long) null);
 
         var result = service.removeMember(7L, "u1", EDITOR);
