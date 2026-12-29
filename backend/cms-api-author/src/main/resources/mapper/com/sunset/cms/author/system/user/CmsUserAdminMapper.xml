@@ -152,7 +152,7 @@
             <arg column="valid_until" javaType="java.time.OffsetDateTime" />
             <arg column="created_at" javaType="java.time.OffsetDateTime" />
             <arg column="updated_at" javaType="java.time.OffsetDateTime" />
-            <arg column="groups" javaType="List<AdminUserGroupMembershipResponse>"/>
+            <arg column="groups" javaType="java.util.List" typeHandler="org.apache.ibatis.type.UnknownTypeHandler"/>
         </constructor>
     </resultMap>
 
