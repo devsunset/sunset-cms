@@ -69,7 +69,7 @@ class DeployServiceApprovalTest {
 
     @BeforeEach
     void setUp() {
-        deployService = new DeployService(deployMapper, approvalLineMapper, geoPublishReadinessService, new DeployQueueQueryService(deployMapper), new DeployNotificationService(deployMapper, notificationFacade), new DeployApprovalLineService(deployMapper, approvalLineMapper), new com.sunset.cms.infra.approval.SelfApprovalGuard(new com.sunset.cms.infra.approval.ApprovalPolicyProperties()));
+        deployService = new DeployService(deployMapper, approvalLineMapper, geoPublishReadinessService, new DeployQueueQueryService(deployMapper), new DeployDetailQueryService(deployMapper, new com.sunset.cms.infra.approval.SelfApprovalGuard(new com.sunset.cms.infra.approval.ApprovalPolicyProperties())), new DeployDecisionService(deployMapper, new DeployNotificationService(deployMapper, notificationFacade), new com.sunset.cms.infra.approval.SelfApprovalGuard(new com.sunset.cms.infra.approval.ApprovalPolicyProperties())), new DeployNotificationService(deployMapper, notificationFacade), new DeployApprovalLineService(deployMapper, approvalLineMapper), new com.sunset.cms.infra.approval.SelfApprovalGuard(new com.sunset.cms.infra.approval.ApprovalPolicyProperties()));
     }
 
     private void stubLockedRequest(String status, int currentStageNo) {

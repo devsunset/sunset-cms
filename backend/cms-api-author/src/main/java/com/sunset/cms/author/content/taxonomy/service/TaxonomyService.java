@@ -273,7 +273,9 @@ public class TaxonomyService {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "자식 노드가 있어 물리 삭제할 수 없습니다.");
         }
         if (mapper.countContentMappings(id) > 0) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "콘텐츠 매핑이 있어 물리 삭제할 수 없습니다.");
+            throw new BusinessException(ErrorCode.INVALID_INPUT,
+                    "콘텐츠 매핑(휴지통 콘텐츠 포함)이 있어 물리 삭제할 수 없습니다. "
+                            + "매핑을 해제하거나 휴지통 콘텐츠를 영구 삭제하세요.");
         }
         int n = mapper.deleteNodeHard(id);
         if (n == 0) throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);

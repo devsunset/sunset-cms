@@ -12,18 +12,10 @@ import com.sunset.cms.author.content.deploy.dto.request.DeployRequestsByContentR
 import com.sunset.cms.author.content.deploy.dto.response.DeployCheckItemResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployCheckResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployCreateResponse;
-import com.sunset.cms.author.content.deploy.dto.response.DeployDetailApproverResponse;
-import com.sunset.cms.author.content.deploy.dto.response.DeployDetailItemResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployDetailResponse;
-import com.sunset.cms.author.content.deploy.dto.response.DeployDetailStageResponse;
 import com.sunset.cms.author.content.deploy.dto.params.DeployQueueListParams;
 import com.sunset.cms.author.content.deploy.dto.response.DeployQueueSummaryResponse;
-import com.sunset.cms.author.content.deploy.dto.row.DeployActorApproverRow;
 import com.sunset.cms.author.content.deploy.dto.row.DeployContentTitleSlugRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployDetailHeaderRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployDetailItemRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployStageApproverFlatRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployStageApproverStatsRow;
 import com.sunset.cms.author.content.deploy.dto.row.DeployStatusRow;
 import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
 import com.sunset.cms.author.geo.service.GeoPublishReadinessService;
@@ -35,13 +27,11 @@ import com.sunset.cms.common.util.CommonUtil;
 import com.sunset.cms.infra.approval.SelfApprovalGuard;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -56,6 +46,8 @@ public class DeployService {
     private final ApprovalLineMapper approvalLineMapper;
     private final GeoPublishReadinessService geoPublishReadinessService;
     private final DeployQueueQueryService queueQueryService;
+    private final DeployDetailQueryService detailQueryService;
+    private final DeployDecisionService decisionService;
     private final DeployNotificationService deployNotificationService;
     private final DeployApprovalLineService deployApprovalLineService;
     private final SelfApprovalGuard selfApprovalGuard;
@@ -314,188 +306,16 @@ public class DeployService {
 
     @Transactional(readOnly = true)
     public DeployDetailResponse getDeployDetail(long deployRequestId, String actorUserId) {
-        DeployDetailHeaderRow header = deployMapper.selectDeployDetailHeader(deployRequestId);
-        if (header == null || header.id() <= 0) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "발행 신청을 찾을 수 없습니다.");
-        }
-        List<DeployDetailItemRow> itemRows =
-                Objects.requireNonNullElse(deployMapper.selectDeployDetailItems(deployRequestId), List.of());
-        List<DeployStageApproverFlatRow> flat =
-                Objects.requireNonNullElse(deployMapper.selectDeployStageApproversFlat(deployRequestId), List.of());
-        return buildDeployDetailResponse(header, itemRows, flat, actorUserId);
+        return detailQueryService.getDeployDetail(deployRequestId, actorUserId);
     }
 
     @Transactional
     public void approveDeployRequest(String actorUserId, String actorUsername, long deployRequestId, String comment) {
-        if (comment == null || comment.isBlank()) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "결재 의견을 입력해 주세요.");
-        }
-        DeployStatusRow locked = deployMapper.selectStatusForUpdate(deployRequestId);
-        if (locked == null || locked.id() <= 0) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "발행 신청을 찾을 수 없습니다.");
-        }
-        String st = DeploySupport.normalizeEnum(locked.status());
-        if (!(DeploySupport.STATUS_SUBMITTED.equals(st) || DeploySupport.STATUS_IN_REVIEW.equals(st))) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "결재할 수 없는 상태입니다.");
-        }
-        // 직무 분리: 요청자가 결재선에 포함돼 있어도 본인 요청은 승인할 수 없다(기본 ON).
-        selfApprovalGuard.assertNotSelfApproval(locked.requestedBy(), actorUserId);
-        DeployActorApproverRow actor = deployMapper.selectCurrentStageActorApprover(deployRequestId, actorUserId);
-        if (actor == null) {
-            throw new BusinessException(ErrorCode.ACCESS_DENIED, "현재 단계 결재자만 승인할 수 있습니다.");
-        }
-        int updated = deployMapper.updateApproverDecision(
-                actor.approverRowId(), "APPROVE", comment.trim());
-        if (updated <= 0) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "이미 처리된 결재이거나 승인할 수 없습니다.");
-        }
-        DeployStageApproverStatsRow stats = deployMapper.selectStageApproverStats(actor.stageId());
-        if (stats == null) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "결재 통계를 계산하지 못했습니다.");
-        }
-        String rule = DeploySupport.normalizeEnum(actor.rule());
-        boolean stageDone = isStageApprovedComplete(rule, stats);
-        if (!stageDone) {
-            deployMapper.updateStageCountsAndStatus(
-                    actor.stageId(), stats.approveCnt(), stats.rejectCnt(), DeploySupport.STATUS_PENDING);
-            if (DeploySupport.STATUS_SUBMITTED.equals(st)) {
-                deployMapper.updateDeployRequestAfterDecision(deployRequestId, DeploySupport.STATUS_IN_REVIEW, null);
-            }
-            return;
-        }
-        deployMapper.updateStageCountsAndStatus(
-                actor.stageId(), stats.approveCnt(), stats.rejectCnt(), DeploySupport.STATUS_APPROVED);
-        Integer maxStage = deployMapper.selectMaxStageNo(deployRequestId);
-        int current = locked.currentStageNo();
-        if (maxStage == null || current >= maxStage) {
-            deployMapper.updateDeployRequestAfterDecision(deployRequestId, DeploySupport.STATUS_APPROVED, null);
-            deployNotificationService.sendDeployFullyApprovedNotification(actorUserId, actorUsername, deployRequestId, locked.requestedBy());
-            return;
-        }
-        int nextStage = current + 1;
-        deployMapper.updateDeployRequestAfterDecision(deployRequestId, DeploySupport.STATUS_IN_REVIEW, nextStage);
-        deployNotificationService.sendDeployNextStageNotification(actorUserId, actorUsername, deployRequestId, nextStage);
+        decisionService.approveDeployRequest(actorUserId, actorUsername, deployRequestId, comment);
     }
 
     @Transactional
     public void rejectDeployRequest(String actorUserId, String actorUsername, long deployRequestId, String comment) {
-        if (comment == null || comment.isBlank()) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "결재 의견을 입력해 주세요.");
-        }
-        DeployStatusRow locked = deployMapper.selectStatusForUpdate(deployRequestId);
-        if (locked == null || locked.id() <= 0) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "발행 신청을 찾을 수 없습니다.");
-        }
-        String st = DeploySupport.normalizeEnum(locked.status());
-        if (!(DeploySupport.STATUS_SUBMITTED.equals(st) || DeploySupport.STATUS_IN_REVIEW.equals(st))) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "반려할 수 없는 상태입니다.");
-        }
-        DeployActorApproverRow actor = deployMapper.selectCurrentStageActorApprover(deployRequestId, actorUserId);
-        if (actor == null) {
-            throw new BusinessException(ErrorCode.ACCESS_DENIED, "현재 단계 결재자만 반려할 수 있습니다.");
-        }
-        int updated = deployMapper.updateApproverDecision(actor.approverRowId(), "REJECT", comment.trim());
-        if (updated <= 0) {
-            throw new BusinessException(ErrorCode.INVALID_INPUT, "이미 처리된 결재이거나 반려할 수 없습니다.");
-        }
-        DeployStageApproverStatsRow stats = deployMapper.selectStageApproverStats(actor.stageId());
-        if (stats == null) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "결재 통계를 계산하지 못했습니다.");
-        }
-        deployMapper.updateStageCountsAndStatus(
-                actor.stageId(), stats.approveCnt(), stats.rejectCnt(), DeploySupport.STATUS_REJECTED);
-        deployMapper.updateDeployRequestAfterDecision(deployRequestId, DeploySupport.STATUS_REJECTED, null);
-        deployNotificationService.sendDeployRejectedNotification(
-                actorUserId, actorUsername, deployRequestId, locked.requestedBy(), comment.trim());
-    }
-
-    private DeployDetailResponse buildDeployDetailResponse(
-            DeployDetailHeaderRow header,
-            List<DeployDetailItemRow> itemRows,
-            List<DeployStageApproverFlatRow> flat,
-            String actorUserId) {
-        List<DeployDetailItemResponse> items = itemRows.stream()
-                .map(DeployService::toItemResponse)
-                .toList();
-
-        Map<Integer, List<DeployStageApproverFlatRow>> byStage = new TreeMap<>();
-        for (DeployStageApproverFlatRow row : flat) {
-            byStage.computeIfAbsent(row.stageNo(), k -> new ArrayList<>()).add(row);
-        }
-        List<DeployDetailStageResponse> stages = new ArrayList<>();
-        for (Map.Entry<Integer, List<DeployStageApproverFlatRow>> e : byStage.entrySet()) {
-            List<DeployDetailApproverResponse> approvers = e.getValue().stream()
-                    .sorted(Comparator.comparingInt(DeployStageApproverFlatRow::sortOrder)
-                            .thenComparingLong(DeployStageApproverFlatRow::approverRowId))
-                    .map(r -> new DeployDetailApproverResponse(
-                            r.approverRowId(),
-                            r.approverUserId(),
-                            r.approverUsername(),
-                            r.decision(),
-                            r.decidedAt(),
-                            r.comment()))
-                    .toList();
-            DeployStageApproverFlatRow first = e.getValue().get(0);
-            stages.add(new DeployDetailStageResponse(
-                    e.getKey(), first.rule(), first.stageStatus(), approvers));
-        }
-
-        String st = DeploySupport.normalizeEnum(header.status());
-        boolean inProgress = DeploySupport.STATUS_SUBMITTED.equals(st) || DeploySupport.STATUS_IN_REVIEW.equals(st);
-        boolean canCancel = inProgress && Objects.equals(actorUserId, header.requestedBy());
-        // 자기 승인 방지(기본 ON)에서는 요청자 본인에게 승인 액션을 활성화하지 않는다
-        // (눌러도 AUTH-008로 거부되는 버튼을 보여주지 않기 위함. 반려는 본인도 가능하다).
-        boolean selfApprovalBlocked = selfApprovalGuard.isPreventSelfApproval()
-                && Objects.equals(actorUserId, header.requestedBy());
-        boolean canAct = inProgress && isCurrentStagePendingApprover(flat, header.currentStageNo(), actorUserId);
-
-        return new DeployDetailResponse(
-                header.id(),
-                header.requestType(),
-                header.priority(),
-                header.status(),
-                header.requestedBy(),
-                header.requestedByUsername(),
-                header.requestedAt(),
-                header.scheduleAt(),
-                header.message(),
-                header.currentStageNo(),
-                header.approvalLineId(),
-                items,
-                stages,
-                canAct && !selfApprovalBlocked,
-                canAct,
-                canCancel);
-    }
-
-    private static DeployDetailItemResponse toItemResponse(DeployDetailItemRow row) {
-        String title = CommonUtil.blankToNull(row.snapshotTitle());
-        if (title == null) {
-            title = Objects.requireNonNullElse(row.contentTitleFallback(), "");
-        }
-        String slug = CommonUtil.blankToNull(row.snapshotSlug());
-        String siteNodePath = CommonUtil.blankToNull(row.siteNodePath());
-        return new DeployDetailItemResponse(row.id(), row.contentId(), row.revisionId(), title, slug, siteNodePath);
-    }
-
-    private static boolean isCurrentStagePendingApprover(
-            List<DeployStageApproverFlatRow> flat, int currentStageNo, String actorUserId) {
-        return flat.stream()
-                .filter(r -> r.stageNo() == currentStageNo)
-                .filter(r -> Objects.equals(r.approverUserId(), actorUserId))
-                .anyMatch(r -> "NONE".equals(DeploySupport.normalizeEnum(r.decision())));
-    }
-
-    private static boolean isStageApprovedComplete(String rule, DeployStageApproverStatsRow stats) {
-        if (stats.rejectCnt() > 0) {
-            return false;
-        }
-        if (DeploySupport.RULE_ANY.equals(rule)) {
-            return stats.approveCnt() >= 1;
-        }
-        if (DeploySupport.RULE_ALL.equals(rule)) {
-            return stats.noneCnt() == 0 && stats.approveCnt() == stats.total();
-        }
-        return false;
+        decisionService.rejectDeployRequest(actorUserId, actorUsername, deployRequestId, comment);
     }
 }

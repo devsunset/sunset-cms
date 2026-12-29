@@ -79,7 +79,7 @@ class DeployServiceCreateScheduleTest {
         com.sunset.cms.infra.approval.ApprovalPolicyProperties properties =
                 new com.sunset.cms.infra.approval.ApprovalPolicyProperties();
         properties.setPreventSelfApproval(preventSelfApproval);
-        return new DeployService(deployMapper, approvalLineMapper, geoPublishReadinessService, new DeployQueueQueryService(deployMapper), new DeployNotificationService(deployMapper, notificationFacade), new DeployApprovalLineService(deployMapper, approvalLineMapper), new com.sunset.cms.infra.approval.SelfApprovalGuard(properties));
+        return new DeployService(deployMapper, approvalLineMapper, geoPublishReadinessService, new DeployQueueQueryService(deployMapper), new DeployDetailQueryService(deployMapper, new com.sunset.cms.infra.approval.SelfApprovalGuard(properties)), new DeployDecisionService(deployMapper, new DeployNotificationService(deployMapper, notificationFacade), new com.sunset.cms.infra.approval.SelfApprovalGuard(properties)), new DeployNotificationService(deployMapper, notificationFacade), new DeployApprovalLineService(deployMapper, approvalLineMapper), new com.sunset.cms.infra.approval.SelfApprovalGuard(properties));
     }
 
     /** 상신 성공 경로 공통 스텁: 콘텐츠 존재, 2단계 결재 라인(1단계 ANY 1명, 2단계 ALL 2명), ID 발급. */

@@ -891,7 +891,14 @@ if [ -n "${TAG_ID:-}" ] && [ -n "${TAG2_ID:-}" ]; then
   expect "태그 병합" "200"
 fi
 [ -n "${TAG_ID:-}" ] && { req DELETE "$AUTHOR/api/admin/site/tags/$TAG_ID" "$AJAR" -; expect "태그 삭제" "200"; }
-[ -n "${QA_CONTENT_ID:-}" ] && { req DELETE "$AUTHOR/api/content/contents/$QA_CONTENT_ID" "$AJAR" -; expect "콘텐츠 삭제" "200"; }
+# 콘텐츠 삭제는 휴지통 이동이라 분류 매핑이 남는다(복원 시 분류 유지). 분류 물리 삭제 전에 영구 삭제까지 마친다.
+[ -n "${QA_CONTENT_ID:-}" ] && {
+  req DELETE "$AUTHOR/api/content/contents/$QA_CONTENT_ID" "$AJAR" -; expect "콘텐츠 휴지통 이동" "200"
+  req GET "$AUTHOR/api/content/contents/trash" "$AJAR" -; expect "콘텐츠 휴지통 목록" "200"
+  req POST "$AUTHOR/api/content/contents/$QA_CONTENT_ID/trash/restore" "$AJAR" -; expect "콘텐츠 휴지통 복원" "200"
+  req DELETE "$AUTHOR/api/content/contents/$QA_CONTENT_ID" "$AJAR" -; expect "콘텐츠 재삭제(휴지통 이동)" "200"
+  req DELETE "$AUTHOR/api/content/contents/$QA_CONTENT_ID/trash/purge" "$AJAR" -; expect "콘텐츠 영구 삭제" "200"
+}
 [ -n "${SN_ID:-}" ] && { req DELETE "$AUTHOR/api/content/site-nodes/$SN_ID" "$AJAR" -; expect "사이트 노드 삭제" "200"; }
 [ -n "${CT_ID:-}" ] && { req DELETE "$AUTHOR/api/content/types/$CT_ID" "$AJAR" -; expect "콘텐츠 타입 삭제" "200"; }
 [ -n "${TN_ID:-}" ] && { req DELETE "$AUTHOR/api/admin/content/taxonomies/$TG_ID/nodes/$TN_ID?hard=true" "$AJAR" -; expect "분류 노드 삭제" "200"; }

@@ -25,6 +25,10 @@ class GeoDeployCheckTest {
     private final DeployService deployService = new DeployService(
             deployMapper, mock(ApprovalLineMapper.class), readiness,
             new com.sunset.cms.author.content.deploy.service.DeployQueueQueryService(deployMapper),
+            new com.sunset.cms.author.content.deploy.service.DeployDetailQueryService(deployMapper, new com.sunset.cms.infra.approval.SelfApprovalGuard(new com.sunset.cms.infra.approval.ApprovalPolicyProperties())),
+            new com.sunset.cms.author.content.deploy.service.DeployDecisionService(deployMapper,
+                    new com.sunset.cms.author.content.deploy.service.DeployNotificationService(
+                            deployMapper, mock(NotificationFacade.class)), new com.sunset.cms.infra.approval.SelfApprovalGuard(new com.sunset.cms.infra.approval.ApprovalPolicyProperties())),
             new com.sunset.cms.author.content.deploy.service.DeployNotificationService(
                     deployMapper, mock(NotificationFacade.class)),
             new com.sunset.cms.author.content.deploy.service.DeployApprovalLineService(
