@@ -6,6 +6,10 @@ if (process.env.NODE_ENV === 'development') {
 }
 
 const nextConfig: NextConfig = {
+  // 블록 렌더러가 공개 자산 경로(/assets/...)를 그대로 쓰게 셸을 고정한다.
+  env: {
+    NEXT_PUBLIC_CMS_SHELL: 'publish',
+  },
   output: 'standalone',
   // Next 16 dev: 127.0.0.1 접속(E2E 등) 시 dev 리소스/HMR cross-origin 차단 방지
   allowedDevOrigins: ['127.0.0.1', 'localhost'],
@@ -19,7 +23,8 @@ const nextConfig: NextConfig = {
   async headers() {
     const isProd = process.env.NODE_ENV === 'production';
     // 운영 기본은 enforce. 개발에서만 report-only로 둔다(CSP_MODE로 재정의 가능).
-    const cspMode = process.env.CSP_MODE ?? (isProd ? 'enforce' : 'report-only');
+    const cspMode =
+      process.env.CSP_MODE ?? (isProd ? 'enforce' : 'report-only');
     const cspReportTo = process.env.CSP_REPORT_TO; // optional
 
     const cspReportOnly = [

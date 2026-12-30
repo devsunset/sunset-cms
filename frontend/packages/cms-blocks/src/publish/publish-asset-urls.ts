@@ -31,6 +31,28 @@ function sameOriginStorageAssetsPrefix(): string {
   return shell === 'author' ? '/asset/admin/' : '/assets/';
 }
 
+/**
+ * 블록 데이터에 문자열로 저장된 공개 자산 경로(`/assets/{storageUuid}/{파일명}`)를
+ * 현재 셸에서 열리는 주소로 바꾼다.
+ * 갤러리·동영상·파일 다운로드처럼 자산 선택 결과가 publishUrl 문자열로 저장되는
+ * 블록은 공개 사이트에서는 그대로 동작하지만, Author 미리보기·스튜디오에서는
+ * `/assets/` 라우트가 없어 404가 된다. Author 셸에서는 세션 프록시 라우트인
+ * `/asset/admin/`으로 바꿔 같은 자산을 연다. 그 밖의 주소(외부 URL·일반 경로)는
+ * 손대지 않는다.
+ */
+export function resolveStoredAssetUrl(url: string): string {
+  const match = /^\/assets\/([a-f0-9]{32})\/(.+)$/.exec(url.trim());
+  if (match == null) {
+    return url;
+  }
+  const [, storageUuid, resource] = match;
+  const base = publishApiBase();
+  if (base.length > 0) {
+    return `${base}/assets/${storageUuid}/${resource}`;
+  }
+  return `${sameOriginStorageAssetsPrefix()}${storageUuid}/${resource}`;
+}
+
 function normalizeStorageUuid(raw: string | null | undefined): string | null {
   if (raw == null) {
     return null;
@@ -74,7 +96,7 @@ export function resolveImageBlockWebUrl(block: AnyContentBlock): string {
   const direct =
     typeof data.webSrc === 'string' ? safeMediaUrl(data.webSrc) : null;
   if (direct != null) {
-    return direct;
+    return resolveStoredAssetUrl(direct);
   }
   const u = normalizeStorageUuid(data.webStorageUuid ?? null);
   if (u != null) {
@@ -98,7 +120,7 @@ export function resolveImageBlockMobileUrl(block: AnyContentBlock): string {
   const direct =
     typeof data.mobileSrc === 'string' ? safeMediaUrl(data.mobileSrc) : null;
   if (direct != null) {
-    return direct;
+    return resolveStoredAssetUrl(direct);
   }
   const u = normalizeStorageUuid(data.mobileStorageUuid ?? null);
   if (u != null) {

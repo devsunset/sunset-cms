@@ -2,6 +2,7 @@ import type { ContentBlockViewProps } from '../../manifest';
 import {
   resolveImageBlockMobileUrl,
   resolveImageBlockWebUrl,
+  resolveStoredAssetUrl,
 } from '../../publish/publish-asset-urls';
 import { studioAuthorOriginalUrl } from '../../shared/author-asset-urls';
 import type { BlockViewProps, ImageBlockData } from '../../types';
@@ -217,8 +218,10 @@ export function ImageServerView({ block }: ContentBlockViewProps) {
   const alt = alts.web;
   const { web: webCap, mobile: mobileCap } = resolveCaptions(data);
 
-  const legacySrc =
+  const safeLegacySrc =
     typeof data.src === 'string' ? safeMediaUrl(data.src) : null;
+  const legacySrc =
+    safeLegacySrc == null ? null : resolveStoredAssetUrl(safeLegacySrc);
   if (legacySrc != null) {
     const cap = webCap.length > 0 ? webCap : mobileCap;
     return <LegacySrcFigure legacySrc={legacySrc} alt={alt} caption={cap} />;

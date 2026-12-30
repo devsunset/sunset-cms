@@ -1,4 +1,5 @@
 import type { ContentBlockViewProps } from '../../manifest';
+import { resolveStoredAssetUrl } from '../../publish/publish-asset-urls';
 import type { BlockViewProps } from '../../types';
 import {
   getSimpleBlockDefinition,
@@ -68,7 +69,13 @@ export function SimpleBlockContent({
     case 'GALLERY': {
       const items = splitLines(data.items ?? '')
         .map(splitPair)
-        .map(([src, alt]) => [safeMediaUrl(src), alt] as const)
+        .map(([src, alt]) => {
+          const safe = safeMediaUrl(src);
+          return [
+            safe == null ? null : resolveStoredAssetUrl(safe),
+            alt,
+          ] as const;
+        })
         .filter((item): item is readonly [string, string] => item[0] != null);
       if (items.length === 0) return null;
       return (
@@ -94,7 +101,9 @@ export function SimpleBlockContent({
       const url = (data.url ?? '').trim();
       if (url.length === 0) return null;
       const embed = videoEmbedUrl(url);
-      const fileUrl = embed == null ? safeMediaUrl(url) : null;
+      const safeFileUrl = embed == null ? safeMediaUrl(url) : null;
+      const fileUrl =
+        safeFileUrl == null ? null : resolveStoredAssetUrl(safeFileUrl);
       if (embed == null && fileUrl == null) return null;
       return (
         <figure className="space-y-3">
@@ -340,7 +349,9 @@ export function SimpleBlockContent({
         </figure>
       );
     case 'FILE_DOWNLOAD': {
-      const safe = safeHref(data.href ?? '');
+      const safeHrefValue = safeHref(data.href ?? '');
+      const safe =
+        safeHrefValue == null ? null : resolveStoredAssetUrl(safeHrefValue);
       if (safe == null) return null;
       return (
         <div className="border-border flex flex-wrap items-center justify-between gap-4 rounded-xl border px-5 py-4">

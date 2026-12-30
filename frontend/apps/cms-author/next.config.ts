@@ -8,6 +8,11 @@ if (process.env.NODE_ENV === 'development') {
 }
 
 const createNextConfig = (isDevServer: boolean): NextConfig => ({
+  // 블록 렌더러가 저장된 공개 자산 경로(/assets/...)를 Author 프록시 경로로
+  // 바꿀 수 있게 셸을 빌드 산출물에 고정한다. 빌드 환경변수 누락에 기대지 않는다.
+  env: {
+    NEXT_PUBLIC_CMS_SHELL: 'author',
+  },
   // dev/build가 동일 .next를 공유하면(특히 Windows) manifest ENOENT가 간헐 발생할 수 있어 산출물 경로를 분리한다.
   distDir: isDevServer ? '.next-dev' : '.next',
   output: 'standalone',
@@ -23,7 +28,8 @@ const createNextConfig = (isDevServer: boolean): NextConfig => ({
   async headers() {
     const isProd = process.env.NODE_ENV === 'production';
     // 운영 기본은 enforce. 개발에서만 report-only로 둔다(CSP_MODE로 재정의 가능).
-    const cspMode = process.env.CSP_MODE ?? (isProd ? 'enforce' : 'report-only');
+    const cspMode =
+      process.env.CSP_MODE ?? (isProd ? 'enforce' : 'report-only');
     const cspReportTo = process.env.CSP_REPORT_TO; // optional
 
     const cspReportOnly = [
