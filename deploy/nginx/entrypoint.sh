@@ -154,7 +154,10 @@ EOF
     fi
 fi
 
-sed -e "s|__UPSTREAM__|${UPSTREAM}|g" \
+# Strip CR: a Windows checkout (autocrlf) can give the template CRLF
+# endings, which would stop the anchored placeholder patterns matching
+# and leave __BROTLI_MODULES__ etc. in the rendered config.
+tr -d '\r' < "$TEMPLATE" | sed -e "s|__UPSTREAM__|${UPSTREAM}|g" \
     -e "s|__RESOLVER__|${RESOLVER}|g" \
     -e "s|__LISTEN_PORT__|${LISTEN_PORT}|g" \
     -e "/^__BROTLI_MODULES__$/r /tmp/brotli-modules.conf" \
@@ -167,9 +170,9 @@ sed -e "s|__UPSTREAM__|${UPSTREAM}|g" \
     -e "/^__HTTP_LOCATIONS__$/d" \
     -e "/^__TLS_SERVER__$/r /tmp/tls-server.conf" \
     -e "/^__TLS_SERVER__$/d" \
-    "$TEMPLATE" > "$CONFIG"
+    > "$CONFIG"
 
 mkdir -p /tmp/nginx-cache /tmp/client_temp /tmp/proxy_temp \
          /tmp/fastcgi_temp /tmp/uwsgi_temp /tmp/scgi_temp
-nginx -t -c "$CONFIG"
-exec nginx -c "$CONFIG" -g 'daemon off;'
+nginx -t -c "$CONFIG" -e /dev/stderr
+exec nginx -c "$CONFIG" -e /dev/stderr -g 'daemon off;'
