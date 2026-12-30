@@ -706,13 +706,28 @@ describe('공개 기사 작성자·태그 연계', () => {
           { id: 'b1', type: 'RICH_TEXT', data: { html: '<p>본문 내용</p>' } },
         ],
       },
+      afterCard: <div>공유·목록 내비</div>,
     });
     render(<div>{node}</div>);
     // 작성자는 메타 행과 하단 작성자 컴포넌트에 함께 표시된다.
-    expect(screen.getAllByText('SUNSET 편집팀').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('SUNSET 편집팀').length).toBeGreaterThanOrEqual(
+      2,
+    );
     expect(screen.getByText('공지사항')).toBeInTheDocument();
     expect(screen.getByText('#점검')).toBeInTheDocument();
     expect(screen.getByText('#안내')).toBeInTheDocument();
     expect(screen.getByText('본문 내용')).toBeInTheDocument();
+    // 작성자 컴포넌트는 태그 바로 밑, 공유·목록 내비보다 위에 온다.
+    const tag = screen.getByText('#점검');
+    const authorCard = screen.getByLabelText('작성자');
+    const footerNav = screen.getByText('공유·목록 내비');
+    expect(
+      tag.compareDocumentPosition(authorCard) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      authorCard.compareDocumentPosition(footerNav) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

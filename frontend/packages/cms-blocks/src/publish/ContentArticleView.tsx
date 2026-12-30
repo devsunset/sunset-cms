@@ -566,7 +566,7 @@ function ArticleTags({
   return (
     <ul
       aria-label="태그"
-      className="border-border text-muted-foreground mt-12 flex flex-wrap gap-x-4 gap-y-2 border-t pt-6 text-sm"
+      className="border-border text-muted-foreground mt-2 flex flex-wrap gap-x-4 gap-y-2 border-t pt-6 text-sm"
     >
       {tags.map((tag) => (
         <li key={tag}>{`#${tag}`}</li>
@@ -575,7 +575,7 @@ function ArticleTags({
   );
 }
 
-/** 게시물 맨 하단 작성자 컴포넌트. 작성자 정보가 없으면 표시하지 않는다. */
+/** 태그 바로 밑 작성자 컴포넌트. 작성자 정보가 없으면 표시하지 않는다. */
 function ArticleAuthorCard({
   metadata,
 }: Readonly<{ metadata: Record<string, unknown> | null | undefined }>) {
@@ -585,7 +585,7 @@ function ArticleAuthorCard({
   return (
     <section
       aria-label="작성자"
-      className="border-border bg-muted/40 mt-12 flex items-center gap-4 rounded-2xl border p-5"
+      className="border-border bg-muted/40 mt-6 flex items-center gap-4 rounded-2xl border p-5"
     >
       <span
         aria-hidden="true"
@@ -643,8 +643,8 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
         {body}
       </div>
       <ArticleTags metadata={metadata} />
-      {afterCard}
       <ArticleAuthorCard metadata={metadata} />
+      {afterCard}
     </article>
   );
 }

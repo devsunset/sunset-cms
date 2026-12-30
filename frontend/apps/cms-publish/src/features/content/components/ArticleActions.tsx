@@ -34,7 +34,7 @@ export function ArticleActions({ title }: Readonly<{ title: string }>) {
   const buttonClass =
     'border-border text-foreground hover:border-foreground inline-flex h-11 items-center rounded-full border px-5 text-sm font-medium transition-colors';
   return (
-    <div className="mt-10 flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <button
         type="button"
         onClick={() => void share()}
