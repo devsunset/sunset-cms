@@ -6,7 +6,7 @@
 
 | 환경 | 방법 |
 |------|------|
-| 로컬 개발 | `backend/.env` (Spring Boot가 자동으로 읽지 않으므로 셸에 로드 필요: `set -a; . backend/.env; set +a`. Windows는 `local_exec.bat`가 로드), 앱별 `.env.local` (Next.js가 자동 로드, 전부 커밋 금지) |
+| 로컬 개발 | `backend/.env` (Spring Boot가 자동으로 읽지 않으므로 셸에 로드 필요: `set -a; . backend/.env; set +a`), 앱별 `.env.local` (Next.js가 자동 로드, 전부 커밋 금지) |
 | Podman 단일 서버 | `podman secret` + Quadlet `Secret=` 또는 systemd credential |
 | Kubernetes | Kubernetes Secret(외부 생성), 권고는 External Secrets Operator 동기화 |
 

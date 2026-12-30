@@ -230,7 +230,7 @@ npm run dev:publish    # 공개 UI   -> http://localhost:3000
 
 ### 환경 변수
 
-**백엔드:** `backend/.env.example`을 `backend/.env`로 복사해 값을 채운다. DB/Redis/ES/스토리지 접속 정보와 애플리케이션 비밀은 환경 변수로만 주입한다. 단, Spring Boot는 `backend/.env`를 자동으로 읽지 않으므로 호스트에서 직접 실행할 때는 셸에 먼저 로드해야 한다(예: `set -a; . backend/.env; set +a`). Windows에서는 `local_exec.bat`가 대신 로드한다.
+**백엔드:** `backend/.env.example`을 `backend/.env`로 복사해 값을 채운다. DB/Redis/ES/스토리지 접속 정보와 애플리케이션 비밀은 환경 변수로만 주입한다. 단, Spring Boot는 `backend/.env`를 자동으로 읽지 않으므로 호스트에서 직접 실행할 때는 셸에 먼저 로드해야 한다(예: `set -a; . backend/.env; set +a`).
 
 **프론트엔드:** 각 앱의 `.env.example`을 `.env.local`로 복사해 값을 채운다.
 
@@ -343,7 +343,8 @@ sunset-cms/
 │   ├── install/                           # 설치 문서 (개발/단일 서버/Kubernetes)
 │   ├── operations/                        # 운영 문서 (백업/업그레이드/환경 변수 등)
 │   └── commercial/                        # 멀티테넌시·과금·라이선스 문서
-├── local_exec.bat                         # Windows 로컬 실행 스크립트
+├── full-setup.bat                         # Windows 원클릭 설치·기동
+├── full-setup.sh                          # Linux 원클릭 설치·기동
 └── README.md
 ```
 

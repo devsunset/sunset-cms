@@ -1,5 +1,5 @@
 # [cms-api-author local profile]
-# 목적: 개발자 로컬 실행(bootRun/local_exec) 기본 설정.
+# 목적: 개발자 로컬 실행(bootRun) 기본 설정.
 # 특징: Swagger 활성, SQL/디버그 로그 가시성 높음, 보안/메일/감사 기능은 로컬 친화 기본값 사용.
 # 주의: 환경 변수 값은 환경 변수로 복호화되므로 키명/형식 변경 금지.
 server:
