@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation';
 
-import type { SiteLocale } from '@/features/site/lib/locale';
 
 import { getAppScreen } from '@sunset/cms-pages';
 
@@ -11,7 +10,7 @@ export function AppScreenPage({
 }: Readonly<{
   screenKey: string;
   bindingParams?: Record<string, unknown> | null;
-  locale?: SiteLocale;
+  locale?: 'ko' | 'en';
 }>) {
   const Screen = getAppScreen(screenKey.trim());
   if (Screen != null) {
