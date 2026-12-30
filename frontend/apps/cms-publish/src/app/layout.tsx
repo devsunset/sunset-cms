@@ -1,14 +1,20 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 
 import {
   getRootNodeLabel,
   getTopLevelModuleMenus,
 } from '@/features/content/services/content';
 import { BannerSlot } from '@/features/site/components/BannerSlot';
+import {
+  CSS_THEME_LINK_ID,
+  CssThemeLinkSync,
+} from '@/features/site/components/CssThemeLinkSync';
 import { PopupModal } from '@/features/site/components/PopupModal';
 import { SiteFooter, SiteHeader } from '@/features/site/components/SiteChrome';
 import { chromeStrings, localizedHref } from '@/features/site/lib/locale';
 import { buildSiteMenuTree } from '@/features/site/lib/site-tree';
+import { resolveCssThemeUrlForPath } from '@/features/site/services/css-theme-server';
 import { getSiteLocale } from '@/features/site/services/locale-server';
 import { getSiteTree } from '@/features/site/services/site-server';
 import { BANNER_PLACEMENTS } from '@/features/site/types/site';
@@ -25,7 +31,8 @@ export const metadata: Metadata = {
 
 type RootLayoutProps = Readonly<{ children: React.ReactNode }>;
 
-const SHELL = 'mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-8';
+const SHELL =
+  'mx-auto w-full max-w-[var(--sunset-content-width,1240px)] px-4 sm:px-6 lg:px-8';
 function toMenuHref(path: string): string {
   const trimmed = path.trim();
   if (!trimmed) return withPublicPathSuffix('/');
@@ -45,13 +52,20 @@ function firstSegment(path: string): string {
 }
 
 export default async function RootLayout({ children }: RootLayoutProps) {
-  const [{ menus }, { label: rootLabel }, siteTree, locale] = await Promise.all(
-    [
+  const [{ menus }, { label: rootLabel }, siteTree, locale, headerList] =
+    await Promise.all([
       getTopLevelModuleMenus(),
       getRootNodeLabel(),
       getSiteTree(),
       getSiteLocale(),
-    ],
+      headers(),
+    ]);
+  // 적용 CSS 테마(게시물 > 메뉴 > 메인 > 전체)를 해석해 링크로 삽입한다.
+  // 실패하면 null이라 기본 디자인으로 렌더되고, 소프트 내비게이션에서는
+  // CssThemeLinkSync가 경로마다 다시 해석한다.
+  const cssThemeUrl = await resolveCssThemeUrlForPath(
+    headerList.get('x-pathname') ?? '/',
+    siteTree,
   );
   const strings = chromeStrings(locale);
   // 메뉴 트리가 있으면 폴더 섹션까지 포함해 GNB를 구성한다(대형 사이트 구조).
@@ -125,6 +139,9 @@ export default async function RootLayout({ children }: RootLayoutProps) {
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
+        {cssThemeUrl ? (
+          <link id={CSS_THEME_LINK_ID} rel="stylesheet" href={cssThemeUrl} />
+        ) : null}
       </head>
       <body className="h-screen overflow-hidden">
         <div className="flex h-full flex-col">
@@ -145,7 +162,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
           />
           <div className="subtle-scrollbar bg-background min-h-0 flex-1 overflow-y-auto">
             <div className="flex min-h-full flex-col">
-              <main id="main-content" className="flex-1">
+              <main id="main-content" className="sunset-region-main flex-1">
                 <div className={`${SHELL} pt-6 pb-8 sm:pt-8 sm:pb-12`}>
                   <BannerSlot placement={BANNER_PLACEMENTS.commonTop} />
                   {children}
@@ -155,6 +172,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
                 </div>
               </main>
               <PopupModal />
+              <CssThemeLinkSync initialCssUrl={cssThemeUrl} />
               <SiteFooter
                 year={year}
                 contentsHref={contentsHref}

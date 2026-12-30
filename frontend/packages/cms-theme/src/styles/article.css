@@ -11,9 +11,10 @@
  * 미리보기와 공개가 어긋나지 않도록 --article-* 토큰으로 고정한다.
  */
 :root {
-  --article-link: 26 90% 37%;
-  --article-accent: 36 96% 48%;
-  --article-ink: 222 42% 11%;
+  /* CSS 테마 토큰(--sunset-article-*)을 참조한다. 테마가 바꾸면 본문도 바뀐다. */
+  --article-link: var(--sunset-article-link, 26 90% 37%);
+  --article-accent: var(--sunset-article-accent, 36 96% 48%);
+  --article-ink: var(--sunset-article-ink, 222 42% 11%);
 }
 
 /*
@@ -32,7 +33,8 @@
   content: none;
 }
 .public-eyebrow-on-dark {
-  color: hsl(var(--article-accent));
+  /* 기본값에서 코랄=앰버라 기존 모습과 같고, 테마가 코랄만 바꿀 수 있다. */
+  color: hsl(var(--sunset-coral, var(--article-accent)));
 }
 .public-chip,
 .public-chip-solid {

@@ -20,6 +20,7 @@ const KNOWN_ICONS = [
   'site-tags',
   'site-authors',
   'site-posts',
+  'site-css-themes',
   'managements-authors',
   'managements-banners',
   'managements-popups',

@@ -104,7 +104,7 @@ while IFS= read -r xml; do
 done < <(find backend -path '*/src/main/resources/mapper/*' -name '*.xml' | sort)
 
 # 6-4. 메뉴 그룹핑: 메뉴 단위는 그룹/단위 2단계로 통일한다
-for unit in asset/asset asset/category content/approval content/content content/deploy content/taxonomy content/type home/dashboard inbox/notification log/audit log/export site/author site/banner site/cache site/geo site/popup site/post site/search site/seo site/tag stat/asset stat/content stat/usage system/code system/group system/license system/rbac system/request system/template system/user; do
+for unit in asset/asset asset/category content/approval content/content content/deploy content/taxonomy content/type home/dashboard inbox/notification log/audit log/export site/author site/banner site/cache site/css site/geo site/popup site/post site/search site/seo site/tag stat/asset stat/content stat/usage system/code system/group system/license system/rbac system/request system/template system/user; do
   [ -d "backend/cms-api-author/src/main/java/com/sunset/cms/author/$unit/dto" ] || report "메뉴 단위 패키지가 없습니다: author/$unit"
 done
 for bad in asset/controller asset/service asset/mapper asset/dto geo dashboard notification stat/content/usage; do

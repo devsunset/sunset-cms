@@ -28,9 +28,42 @@
   --sunset-ink: 240 6% 10%;
   --sunset-ink-2: 240 5% 16%;
   --sunset-amber: 32 92% 50%;
-  --sunset-coral: 16 62% 50%;
+  --sunset-coral: 36 96% 48%;
   --sunset-paper: 36 24% 95%;
   --sunset-shadow: 240 6% 12%;
+  /* CSS 테마 토큰(--sunset-*) 기본값. 공개 화면은 globals.css에서
+     내부 토큰(--background 등)이 이 값을 참조하게 매핑하고, 테마 CSS가
+     뒤에 로드돼 --sunset-*만 바꿔도 전체가 바뀐다. 키 목록의 단일
+     기준은 ../css-theme-keys.ts다. */
+  --sunset-background: 0 0% 100%;
+  --sunset-foreground: 222 38% 13%;
+  --sunset-card: 0 0% 100%;
+  --sunset-card-foreground: 222 38% 13%;
+  --sunset-popover: 0 0% 100%;
+  --sunset-popover-foreground: 222 38% 13%;
+  --sunset-primary: 26 90% 37%;
+  --sunset-primary-foreground: 0 0% 100%;
+  --sunset-secondary: 220 14% 96%;
+  --sunset-secondary-foreground: 222 32% 20%;
+  --sunset-accent: 220 14% 96%;
+  --sunset-accent-foreground: 222 32% 20%;
+  --sunset-destructive: 4 58% 44%;
+  --sunset-destructive-foreground: 0 0% 100%;
+  --sunset-muted: 220 14% 96%;
+  --sunset-muted-foreground: 220 10% 42%;
+  --sunset-border: 220 13% 88%;
+  --sunset-input: 220 13% 82%;
+  --sunset-ring: 32 92% 45%;
+  --sunset-radius: 0.5rem;
+  --sunset-article-link: 26 90% 37%;
+  --sunset-article-accent: 36 96% 48%;
+  --sunset-article-ink: 222 42% 11%;
+  --sunset-font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont,
+    'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  --sunset-font-serif: Georgia, 'Noto Serif KR', 'Apple SD Gothic Neo', serif;
+  --sunset-content-width: 1240px;
+  --sunset-article-width: 960px;
 }
 .dark {
   --background: 240 6% 7%;

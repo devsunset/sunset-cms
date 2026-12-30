@@ -11,7 +11,8 @@
     "./public-themes.css": "./src/styles/public-themes.css",
     "./app-scrollbars.css": "./src/styles/app-scrollbars.css",
     "./sunset-design.css": "./src/styles/sunset-design.css",
-    "./article.css": "./src/styles/article.css"
+    "./article.css": "./src/styles/article.css",
+    "./css-theme-keys": "./src/css-theme-keys.ts"
   },
   "scripts": {
     "lint": "echo \"lint via root eslint\""

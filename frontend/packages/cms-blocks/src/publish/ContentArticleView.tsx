@@ -157,7 +157,7 @@ export function articleReadingTime(
  * 게시물 본문 폭은 템플릿·콘텐츠 종류와 무관하게 전 화면 공통이다.
  * 운영 기준으로 960px 하나로 통일해 어떤 게시물을 열어도 시작선과 폭이 같다.
  */
-const ARTICLE_WIDTH_CLASS = 'max-w-[960px]';
+const ARTICLE_WIDTH_CLASS = 'max-w-[var(--sunset-article-width,960px)]';
 
 export function articleTags(
   metadata: Record<string, unknown> | null | undefined,
@@ -597,7 +597,9 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
   if (props.variant === 'draft') {
     const { title, blocks } = props;
     return (
-      <article className={`mx-auto w-full ${ARTICLE_WIDTH_CLASS}`}>
+      <article
+        className={`sunset-screen-article sunset-region-article mx-auto w-full ${ARTICLE_WIDTH_CLASS}`}
+      >
         <div>
           <header className="pt-2 sm:pt-4">
             <h1 className="text-foreground text-4xl leading-[1.15] font-semibold tracking-tight break-keep sm:text-[44px]">
@@ -622,7 +624,9 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
     <>
       {/* breadcrumb는 좁은 본문 폭이 아니라 메뉴·로고와 같은 셸 시작선에 맞춘다. */}
       {beforeCard}
-      <article className={`mx-auto w-full ${widthClass}`}>
+      <article
+        className={`sunset-screen-article sunset-region-article mx-auto w-full ${widthClass}`}
+      >
         <ArticleHeader
           title={title}
           metadata={metadata}

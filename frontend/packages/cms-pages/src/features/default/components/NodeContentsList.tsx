@@ -356,8 +356,16 @@ export function NodeContentsList(props: ListProps) {
         </Link>
       </div>
     );
+  const screenClassByStyle: Readonly<Record<string, string>> = {
+    board: 'sunset-screen-board',
+    card: 'sunset-screen-card-list',
+    gallery: 'sunset-screen-gallery-list',
+  };
+  const screenClass =
+    // eslint-disable-next-line security/detect-object-injection -- 목록 형태는 고정 유니온이다.
+    screenClassByStyle[listStyle] ?? 'sunset-screen-list';
   return (
-    <section className="w-full">
+    <section className={`${screenClass} w-full`}>
       {hideHeader ? null : (
         <header>
           <Breadcrumb

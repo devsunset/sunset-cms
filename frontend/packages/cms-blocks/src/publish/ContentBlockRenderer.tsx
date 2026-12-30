@@ -6,6 +6,7 @@ import type {
   ContentBlockViewProps,
   SanitizeHtmlFn,
 } from '../manifest';
+import { sunsetBlockClassName } from './block-root';
 import {
   classNameForLayoutGap,
   classNameForLayoutRatio,
@@ -71,7 +72,8 @@ async function renderBlockNode(args: {
     );
     const node = (
       <div
-        className={`grid min-w-0 ${gapClass} ${classNameForLayoutRatio(ratio)}`}
+        className={`${sunsetBlockClassName(block.type)} grid min-w-0 ${gapClass} ${classNameForLayoutRatio(ratio)}`}
+        data-sunset-block={block.type}
       >
         {renderedColumns.map((column, columnIndex) => (
           <div
@@ -91,7 +93,14 @@ async function renderBlockNode(args: {
   }
 
   const View = await loadServerView(block.type);
-  const node = <View block={block} sanitizeHtml={sanitizeHtml} />;
+  const node = (
+    <div
+      className={sunsetBlockClassName(block.type)}
+      data-sunset-block={block.type}
+    >
+      <View block={block} sanitizeHtml={sanitizeHtml} />
+    </div>
+  );
   return wrapBlock ? wrapBlock({ block, children: node }) : node;
 }
 

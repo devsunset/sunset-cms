@@ -317,6 +317,25 @@ export function buildAdminNavIconsPrimary(cls: string): Partial<Record<MenuIconK
         <path d="M6 19h8" strokeLinecap="round" />
       </svg>
     ),
+    'site-css-themes': (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className={cls}
+        aria-hidden
+      >
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="8.5" cy="10" r="1.4" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="7.5" r="1.4" fill="currentColor" stroke="none" />
+        <circle cx="15.5" cy="10" r="1.4" fill="currentColor" stroke="none" />
+        <path
+          d="M12 21c-1.2-1.8.4-3.4 2.2-3.6 1.5-.2 2.3-1 2.3-2.4"
+          strokeLinecap="round"
+        />
+      </svg>
+    ),
     'managements-posts': (
       <svg
         viewBox="0 0 24 24"

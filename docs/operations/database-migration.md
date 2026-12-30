@@ -10,6 +10,7 @@ SUNSET CMS의 DB는 **최초 등록 기준선** 방식으로 관리한다. 빈 D
 | V1 | `V1__initial_baseline.sql` — 도메인·GEO·그룹 권한·자산 분류·Quartz 스키마와 기본 시드(역할·권한·메뉴·공개 메뉴·기본 템플릿 5종·기본 페이지 10건)를 담은 단일 파일 |
 | V2 | `V2__public_menu_content_binding.sql` — 전체 메뉴 하위 노드와 기본 콘텐츠 11건 연결, 운영 원칙 페이지 등록, 소개 페이지 블록 17종 완성 |
 | V3 | `V3__english_default_contents.sql` — 영어 기본 콘텐츠 5건(소개·공지·가이드·FAQ·자료실). 같은 슬러그가 있으면 건너뛴다 |
+| V4 | `V4__css_theme.sql` — CSS 테마·할당 테이블, 관리자 메뉴(사이트 관리 > CSS 테마, 메뉴 34종), `SITE_CSS_THEME` 권한(조회 전 역할·쓰기 편집자 이상), 샘플 테마 5종, CSS 테마 가이드 게시물(가이드 34건) |
 | 의존성 | `cms-infra`에 `org.flywaydb:flyway-core` + `flyway-database-postgresql`. 버전은 Spring Boot BOM이 관리한다 |
 | 이력 테이블 | `flyway_schema_history`(기본 스키마) |
 

@@ -30,6 +30,9 @@ jobs:
 
       - name: Check generated error code doc
         run: python3 scripts/generate-error-codes.py --check
+
+      - name: Check CSS theme keys
+        run: node scripts/check-css-theme-keys.mjs
   sbom:
     name: SBOM generation
     runs-on: ubuntu-latest

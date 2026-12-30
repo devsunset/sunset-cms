@@ -61,7 +61,7 @@ export function LandingScreen(props: ScreenProps) {
         },
       ];
   return (
-    <div className="space-y-16 sm:space-y-24">
+    <div className="sunset-screen-landing space-y-16 sm:space-y-24">
       <div className="space-y-4">
         <Breadcrumb
           ariaLabel={t('현재 위치', 'Breadcrumb')}

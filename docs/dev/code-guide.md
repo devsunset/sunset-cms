@@ -37,7 +37,7 @@ Controller ──▶ Service ──▶ Mapper(MyBatis) ──▶ DB
 | 통계/데이터 | `stat` | `asset`, `content`, `usage` |
 | 콘텐츠 관리 | `content` | `approval`, `content`, `deploy`, `taxonomy`, `type` |
 | 자산 관리 | `asset` | `asset`, `category` |
-| 사이트 관리 | `site` | `author`, `banner`, `cache`, `geo`, `popup`, `post`, `search`, `seo`, `tag` |
+| 사이트 관리 | `site` | `author`, `banner`, `cache`, `css`, `geo`, `popup`, `post`, `search`, `seo`, `tag` |
 | 시스템 관리 | `system` | `code`, `group`, `license`, `rbac`, `request`, `template`, `user` |
 | 로그 관리 | `log` | `audit`, `export` |
 | 인박스 | `inbox` | `notification` |

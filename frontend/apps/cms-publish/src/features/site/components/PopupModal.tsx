@@ -139,7 +139,7 @@ export function PopupModal() {
         role="dialog"
         aria-modal="true"
         aria-label={current.title}
-        className="border-border bg-card relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border shadow-xl"
+        className="sunset-region-popup border-border bg-card relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border shadow-xl"
       >
         <div className="border-border flex items-center justify-between gap-3 border-b px-5 py-3">
           <h2

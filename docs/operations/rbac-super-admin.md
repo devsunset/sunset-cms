@@ -41,6 +41,7 @@
 | `INBOX_TEMPLATE` R/C/U/D, `EXPORT_EXCEL` | 인박스 템플릿·내보내기 | SUPER_ADMIN 전체, EDITOR R/C/U/D. 내보내기는 EDITOR 기본 시드 없음 |
 | `CONTENT_DEPLOY` R/U | 발행·취소 결재 큐 | SUPER_ADMIN/EDITOR |
 | `SITE_CACHE`, `SEARCH_INDEX` R/U | 캐시·검색 운영 | SUPER_ADMIN만 기본, 위임 가능 |
+| `SITE_CSS_THEME` R/C/U/D | CSS 테마 | 전 역할 READ, SUPER_ADMIN/EDITOR 전체(쓰기는 편집자 이상) |
 | `ASSET_CATEGORY` R/C/U/D | 자산 분류와 자산 메타데이터 스키마 | SUPER_ADMIN CRUD |
 
 자산 메타데이터 스키마는 전용 관리 화면이 없고 프론트는 resolve 조회만 사용하므로, 메뉴가 있는 `ASSET_CATEGORY` 권한으로 관리한다. 메뉴 없는 전용 코드는 매트릭스에서 표현할 수 없어 운영자가 위임·회수할 수 없다.

@@ -25,7 +25,7 @@ export function SectionHubScreen(props: DefaultNodeContentsProps) {
     props.nodeName?.trim() ||
     props.path;
   return (
-    <div className="space-y-16 sm:space-y-20">
+    <div className="sunset-screen-section-hub space-y-16 sm:space-y-20">
       <div className="space-y-4">
         <Breadcrumb
           ariaLabel={screenText(locale, '현재 위치', 'Breadcrumb')}

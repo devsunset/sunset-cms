@@ -731,7 +731,7 @@ describe('공개 기사 작성자·태그 연계', () => {
     ).toBeTruthy();
   });
 
-  it('본문 폭은 템플릿·레이아웃 값과 무관하게 960px로 같다', async () => {
+  it('본문 폭은 템플릿·레이아웃 값과 무관하게 기본 960px 토큰으로 같다', async () => {
     for (const meta of [
       { contentType: 'PAGE' },
       { contentType: 'GUIDE', layout: 'narrow' },
@@ -749,9 +749,17 @@ describe('공개 기사 작성자·태그 연계', () => {
         },
       });
       const { container, unmount } = render(<div>{node}</div>);
-      expect(container.querySelector('article')?.className).toContain(
-        'max-w-[960px]',
+      const articleClass = container.querySelector('article')?.className ?? '';
+      // 테마 미적용 시 토큰 기본값 960px로 기존 폭과 같고, 영역·화면 키가 붙는다.
+      expect(articleClass).toContain(
+        'max-w-[var(--sunset-article-width,960px)]',
       );
+      expect(articleClass).toContain('sunset-region-article');
+      expect(articleClass).toContain('sunset-screen-article');
+      // 블록 루트 키(클래스 + data 속성)
+      const blockRoot = container.querySelector('[data-sunset-block]');
+      expect(blockRoot?.getAttribute('data-sunset-block')).toBe('RICH_TEXT');
+      expect(blockRoot?.className).toContain('sunset-block-rich-text');
       unmount();
     }
   });

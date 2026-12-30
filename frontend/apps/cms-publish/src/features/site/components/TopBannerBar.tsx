@@ -78,8 +78,8 @@ export function TopBannerBar({
     </span>
   );
   return (
-    <div className="bg-[hsl(var(--sunset-ink))] text-white">
-      <div className="mx-auto flex w-full max-w-[1240px] items-center gap-3 px-4 sm:px-6 lg:px-8">
+    <div className="sunset-region-banner bg-[hsl(var(--sunset-ink))] text-white">
+      <div className="mx-auto flex w-full max-w-[var(--sunset-content-width,1240px)] items-center gap-3 px-4 sm:px-6 lg:px-8">
         {banner.linkUrl ? (
           <a
             href={localizedHref(banner.linkUrl, locale)}

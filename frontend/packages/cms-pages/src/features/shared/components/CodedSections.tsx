@@ -51,7 +51,7 @@ export function PageHero({
   const hasCta = Boolean(ctaLabel && ctaHref);
   const hasSecondary = Boolean(secondaryLabel && secondaryHref);
   return (
-    <section className="pt-4 sm:pt-10">
+    <section className="sunset-region-hero pt-4 sm:pt-10">
       <div
         className={
           imageUrl

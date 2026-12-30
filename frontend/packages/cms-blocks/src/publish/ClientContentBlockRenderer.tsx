@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import { getBlockManifest } from '../generated/manifests';
 import type { AnyContentBlock, SanitizeHtmlFn } from '../manifest';
+import { sunsetBlockClassName } from './block-root';
 import {
   classNameForLayoutGap,
   classNameForLayoutRatio,
@@ -59,7 +60,8 @@ function LayoutRowClient({
 
   const node = (
     <div
-      className={`grid min-w-0 ${gapClass} ${classNameForLayoutRatio(ratio)}`}
+      className={`${sunsetBlockClassName(block.type)} grid min-w-0 ${gapClass} ${classNameForLayoutRatio(ratio)}`}
+      data-sunset-block={block.type}
     >
       {[columns.left, columns.right].map((column, columnIndex) => (
         <div key={columnIndex} className={`flex min-w-0 flex-col ${gapClass}`}>
@@ -101,9 +103,14 @@ function BlockNode({
   const Lazy = getLazyView(block.type);
   const LazyComp = Lazy as any;
   const node = (
-    <Suspense fallback={null}>
-      <LazyComp block={block} sanitizeHtml={sanitizeHtml} />
-    </Suspense>
+    <div
+      className={sunsetBlockClassName(block.type)}
+      data-sunset-block={block.type}
+    >
+      <Suspense fallback={null}>
+        <LazyComp block={block} sanitizeHtml={sanitizeHtml} />
+      </Suspense>
+    </div>
   );
   return wrapBlock ? wrapBlock({ block, children: node }) : node;
 }
@@ -119,7 +126,7 @@ export function ClientContentBlockRenderer({
 }) {
   // 작성 미리보기도 공개 화면과 같은 본문 CSS(article.css)를 상속한다.
   return (
-    <div className="sunset-article-body space-y-6">
+    <div className="sunset-region-article sunset-article-body space-y-6">
       {blocks.map((b) => (
         <div key={b.id}>
           <BlockNode

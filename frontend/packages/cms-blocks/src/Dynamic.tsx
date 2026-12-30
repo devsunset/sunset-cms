@@ -1,7 +1,14 @@
 'use client';
 
-import { type ComponentType, type ReactNode, useEffect, useMemo, useState } from 'react';
+import {
+  type ComponentType,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 
+import { sunsetBlockClassName } from './publish/block-root';
 import type { AnyStudioBlock } from './manifest';
 import { getBlockDefinition } from './registry';
 import type { BlockEditorProps, BlockViewProps } from './types';
@@ -11,7 +18,9 @@ type GenericEditor = ComponentType<BlockEditorProps<unknown>>;
 const viewComponentCache = new Map<string, GenericView>();
 const editorComponentCache = new Map<string, GenericEditor>();
 
-function toErrorInfo(err: unknown): Readonly<{ message: string; stack?: string }> {
+function toErrorInfo(
+  err: unknown,
+): Readonly<{ message: string; stack?: string }> {
   if (err instanceof Error) {
     return { message: err.message || err.name || 'unknown', stack: err.stack };
   }
@@ -27,10 +36,16 @@ function toErrorInfo(err: unknown): Readonly<{ message: string; stack?: string }
 
 function isLikelyChunkLoadError(err: unknown): boolean {
   const { message } = toErrorInfo(err);
-  return /chunkloaderror|loading chunk|failed to fetch dynamically imported module/i.test(message);
+  return /chunkloaderror|loading chunk|failed to fetch dynamically imported module/i.test(
+    message,
+  );
 }
 
-function maybeReloadOnceForChunkError(kind: 'view' | 'editor', type: string, err: unknown): boolean {
+function maybeReloadOnceForChunkError(
+  kind: 'view' | 'editor',
+  type: string,
+  err: unknown,
+): boolean {
   if (!isLikelyChunkLoadError(err)) return false;
   try {
     const key = `cms-blocks:chunk-error-reload:${kind}:${type}`;
@@ -54,8 +69,13 @@ export function CmsBlockView({
   loadingFallback = null,
   missingFallback = null,
 }: CmsBlockViewProps) {
-  const definition = useMemo(() => getBlockDefinition(block.type), [block.type]);
-  const [View, setView] = useState<GenericView | null>(() => viewComponentCache.get(block.type) ?? null);
+  const definition = useMemo(
+    () => getBlockDefinition(block.type),
+    [block.type],
+  );
+  const [View, setView] = useState<GenericView | null>(
+    () => viewComponentCache.get(block.type) ?? null,
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -91,7 +111,11 @@ export function CmsBlockView({
           setView(null);
           if (maybeReloadOnceForChunkError('view', block.type, err)) return;
           const info = toErrorInfo(err);
-          console.error('[CmsBlockView] loadView failed', block.type, info.message);
+          console.error(
+            '[CmsBlockView] loadView failed',
+            block.type,
+            info.message,
+          );
           if (info.stack) console.error(info.stack);
           setLoadError(`${block.type}: ${info.message}`);
         }
@@ -119,7 +143,14 @@ export function CmsBlockView({
     }
     return <>{loadingFallback}</>;
   }
-  return <View blockId={block.id} data={definition.parseData(block.data)} />;
+  return (
+    <div
+      className={sunsetBlockClassName(block.type)}
+      data-sunset-block={block.type}
+    >
+      <View blockId={block.id} data={definition.parseData(block.data)} />
+    </div>
+  );
 }
 
 type CmsBlockEditorProps = Readonly<{
@@ -137,8 +168,13 @@ export function CmsBlockEditor({
   loadingFallback = null,
   missingFallback = null,
 }: CmsBlockEditorProps) {
-  const definition = useMemo(() => getBlockDefinition(block.type), [block.type]);
-  const [Editor, setEditor] = useState<GenericEditor | null>(() => editorComponentCache.get(block.type) ?? null);
+  const definition = useMemo(
+    () => getBlockDefinition(block.type),
+    [block.type],
+  );
+  const [Editor, setEditor] = useState<GenericEditor | null>(
+    () => editorComponentCache.get(block.type) ?? null,
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -174,7 +210,11 @@ export function CmsBlockEditor({
           setEditor(null);
           if (maybeReloadOnceForChunkError('editor', block.type, err)) return;
           const info = toErrorInfo(err);
-          console.error('[CmsBlockEditor] loadEditor failed', block.type, info.message);
+          console.error(
+            '[CmsBlockEditor] loadEditor failed',
+            block.type,
+            info.message,
+          );
           if (info.stack) console.error(info.stack);
           setLoadError(`${block.type}: ${info.message}`);
         }
@@ -194,7 +234,8 @@ export function CmsBlockEditor({
         <>
           {missingFallback ?? (
             <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              에디터를 불러오지 못했습니다. ({loadError}) 새로고침 후 다시 시도해 주세요.
+              에디터를 불러오지 못했습니다. ({loadError}) 새로고침 후 다시
+              시도해 주세요.
             </div>
           )}
         </>

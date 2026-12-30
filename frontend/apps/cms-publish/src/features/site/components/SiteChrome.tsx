@@ -24,7 +24,8 @@ export type { SiteMenuNode };
  * 아코디언을 구성하고, 없으면 1단계 메뉴만으로 동작한다.
  * 푸터는 사이트 메뉴를 다시 나열하지 않고 브랜드·바로가기·저작권만 둔다.
  */
-const SHELL = 'mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-8';
+const SHELL =
+  'mx-auto w-full max-w-[var(--sunset-content-width,1240px)] px-4 sm:px-6 lg:px-8';
 const FOOTER_LINK =
   'inline-flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-foreground';
 const GNB_LINK =
@@ -145,7 +146,7 @@ export function SiteHeader({
     return isPathCurrent(path) ? 'true' : undefined;
   };
   return (
-    <header className="bg-card shrink-0">
+    <header className="sunset-region-header bg-card shrink-0">
       {/*
         유틸리티 바: 보조 링크만 얇게.
         640px 미만에서는 보조 링크가 이미 숨겨져 언어만 남으므로 바를
@@ -314,7 +315,7 @@ export function SiteHeader({
                           ▾
                         </span>
                       </summary>
-                      <ul className="border-border ml-3 border-l pl-2">
+                      <ul className="sunset-region-lnb border-border ml-3 border-l pl-2">
                         <li>
                           <Link
                             href={item.href}
@@ -395,7 +396,7 @@ export function SiteHeader({
       >
         <nav
           aria-label={strings.mainNav}
-          className={`${SHELL} flex items-stretch`}
+          className={`sunset-region-gnb ${SHELL} flex items-stretch`}
         >
           {gnbItems.map((item) => (
             <span
@@ -460,7 +461,7 @@ export function SiteHeader({
           openMenuId === panel.id ? (
             <div
               key={`mega-${panel.id}`}
-              className="border-border bg-card absolute inset-x-0 top-full z-40 border-b shadow-[0_24px_48px_-24px_hsl(var(--sunset-shadow)/0.35)]"
+              className="sunset-region-lnb border-border bg-card absolute inset-x-0 top-full z-40 border-b shadow-[0_24px_48px_-24px_hsl(var(--sunset-shadow)/0.35)]"
               onMouseEnter={() => setOpenMenuId(panel.id)}
             >
               <div className={`${SHELL} max-h-[70dvh] overflow-y-auto py-8`}>
@@ -525,7 +526,7 @@ export function SiteFooter({
   const strings = chromeStrings(locale);
   const currentSegment = useCurrentSegment();
   return (
-    <footer className="border-border bg-background shrink-0 border-t">
+    <footer className="sunset-region-footer border-border bg-background shrink-0 border-t">
       <div className={SHELL}>
         <div className="flex flex-col gap-6 py-10 sm:flex-row sm:items-start sm:justify-between">
           <div>

@@ -307,7 +307,7 @@ export function HomeScreen(props: ScreenProps) {
   const sections = new Map<string, ReactNode>([
     [
       'hero',
-      <section key="hero" className="pt-4 sm:pt-10">
+      <section key="hero" className="sunset-region-hero pt-4 sm:pt-10">
         <div className="grid gap-12 lg:grid-cols-[1.25fr_0.75fr] lg:gap-16">
           <div className="min-w-0">
             <p className={KICKER}>{eyebrow}</p>
@@ -447,9 +447,11 @@ export function HomeScreen(props: ScreenProps) {
                 </span>
                 <span className="text-muted-foreground text-sm leading-relaxed break-keep sm:max-w-md sm:text-right sm:text-base">
                   {Reflect.get(
-                      locale === 'en' ? MENU_DESCRIPTIONS.en : MENU_DESCRIPTIONS.ko,
-                      menu.name.trim(),
-                    ) ??
+                    locale === 'en'
+                      ? MENU_DESCRIPTIONS.en
+                      : MENU_DESCRIPTIONS.ko,
+                    menu.name.trim(),
+                  ) ??
                     t(
                       '게시된 콘텐츠를 확인하세요.',
                       'Browse published contents.',
@@ -595,7 +597,7 @@ export function HomeScreen(props: ScreenProps) {
       ? [...HOME_SECTION_KEYS]
       : [...new Set(requested ?? [])];
   return (
-    <div className="space-y-16 sm:space-y-24">
+    <div className="sunset-screen-home space-y-16 sm:space-y-24">
       {order.map((key) => (
         <div key={key} className="contents">
           {sections.get(key)}

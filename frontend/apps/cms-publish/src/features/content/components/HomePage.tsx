@@ -30,8 +30,8 @@ export async function HomePage() {
   const showEmpty = !error && !hasContents;
 
   return (
-    <div className="space-y-16">
-      <section className="pt-4 sm:pt-10">
+    <div className="sunset-screen-home space-y-16">
+      <section className="sunset-region-hero pt-4 sm:pt-10">
         <p className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">
           Content Operations Platform
         </p>

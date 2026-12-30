@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.publish.css.mapper.PublishCssThemeMapper">
+    <resultMap id="resolvedRowResult"
+               type="com.sunset.cms.publish.css.dto.response.PublishCssThemeInternalResponse">
+        <constructor>
+            <arg column="theme_id" javaType="java.lang.Long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="css_body" javaType="java.lang.String"/>
+            <arg column="version" javaType="java.lang.Integer"/>
+            <arg column="content_hash" javaType="java.lang.String"/>
+            <arg column="scope" javaType="java.lang.String"/>
+            <arg column="target_id" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+    <!-- 우선순위: 게시물(CONTENT) > 메뉴(MENU, 가까운 상위 메뉴부터 상속) > 메인(HOME) > 전체(SITE).
+         menuId가 없으면 게시물이 속한 메뉴에서 상속을 시작한다.
+         게시물 할당과 게시물 기준 메뉴 상속은 발행된 게시물에만 적용한다. -->
+    <select id="selectResolvedTheme" resultMap="resolvedRowResult">
+        WITH RECURSIVE menu_chain(id, parent_id, depth) AS (
+            SELECT n.id, n.parent_id, 0
+            FROM cms_site_node n
+            WHERE n.id = COALESCE(#{menuId},
+                    (SELECT c.site_node_id FROM cms_content c
+                     WHERE c.id = #{contentId}
+                       AND c.service_status = 'PUBLISHED'
+                       AND c.deleted_at IS NULL))
+            UNION ALL
+            SELECT n.id, n.parent_id, chain.depth + 1
+            FROM cms_site_node n
+            JOIN menu_chain chain ON n.id = chain.parent_id
+        ),
+        candidates AS (
+            SELECT a.theme_id, a.scope, a.target_id, 0 AS priority, 0 AS depth
+            FROM cms_css_theme_assignment a
+            JOIN cms_content c ON c.id = a.target_id
+                AND c.service_status = 'PUBLISHED'
+                AND c.deleted_at IS NULL
+            WHERE a.scope = 'CONTENT' AND a.target_id = #{contentId}
+            UNION ALL
+            SELECT a.theme_id, a.scope, a.target_id, 1 AS priority, chain.depth
+            FROM cms_css_theme_assignment a
+            JOIN menu_chain chain ON chain.id = a.target_id
+            WHERE a.scope = 'MENU'
+            UNION ALL
+            SELECT a.theme_id, a.scope, a.target_id, 2 AS priority, 0 AS depth
+            FROM cms_css_theme_assignment a
+            WHERE a.scope = 'HOME' AND #{home}
+            UNION ALL
+            SELECT a.theme_id, a.scope, a.target_id, 3 AS priority, 0 AS depth
+            FROM cms_css_theme_assignment a
+            WHERE a.scope = 'SITE'
+        )
+        SELECT t.id AS theme_id, t.name, t.css_body, t.version, t.content_hash,
+               cand.scope, cand.target_id
+        FROM candidates cand
+        JOIN cms_css_theme t ON t.id = cand.theme_id
+        ORDER BY cand.priority ASC, cand.depth ASC
+        LIMIT 1
+    </select>
+    <select id="selectThemeByHash" resultMap="resolvedRowResult">
+        SELECT t.id AS theme_id, t.name, t.css_body, t.version, t.content_hash,
+               NULL AS scope, NULL AS target_id
+        FROM cms_css_theme t
+        WHERE t.content_hash = #{contentHash}
+        ORDER BY t.id ASC
+        LIMIT 1
+    </select>
+</mapper>

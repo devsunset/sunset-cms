@@ -11,6 +11,7 @@ import com.sunset.cms.author.log.export.controller.NotificationTemplateExportCon
 import com.sunset.cms.author.site.author.controller.AuthorController;
 import com.sunset.cms.author.site.banner.controller.BannerController;
 import com.sunset.cms.author.site.cache.controller.PublishCacheAdminController;
+import com.sunset.cms.author.site.css.controller.CssThemeController;
 import com.sunset.cms.author.site.popup.controller.PopupController;
 import com.sunset.cms.author.site.post.controller.PostController;
 import com.sunset.cms.author.site.search.controller.SearchAdminController;
@@ -115,6 +116,15 @@ class AdminMenuPermissionAnnotationTest {
         assertThat(permissionsOf(AuthorController.class))
                 .containsEntry("get", "@perm.has('SITE_AUTHOR','READ')")
                 .containsEntry("listMappedPosts", "@perm.has('SITE_AUTHOR','READ')");
+
+        assertCrud(CssThemeController.class, "SITE_CSS_THEME", "list", "create", "update", "delete");
+        assertThat(permissionsOf(CssThemeController.class))
+                .containsEntry("get", "@perm.has('SITE_CSS_THEME','READ')")
+                .containsEntry("listAssignments", "@perm.has('SITE_CSS_THEME','READ')")
+                .containsEntry("preview", "@perm.has('SITE_CSS_THEME','READ')")
+                .containsEntry("validate", "@perm.has('SITE_CSS_THEME','READ')")
+                .containsEntry("assign", "@perm.has('SITE_CSS_THEME','UPDATE')")
+                .containsEntry("unassign", "@perm.has('SITE_CSS_THEME','UPDATE')");
 
         assertCrud(TagController.class, "TAXONOMY", "list", "create", "update", "delete");
         assertThat(permissionsOf(TagController.class))

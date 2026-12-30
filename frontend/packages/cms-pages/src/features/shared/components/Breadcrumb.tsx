@@ -54,7 +54,10 @@ export function Breadcrumb({
 }>) {
   if (items.length === 0) return null;
   return (
-    <nav aria-label={ariaLabel} className={className}>
+    <nav
+      aria-label={ariaLabel}
+      className={`sunset-region-breadcrumb ${className}`}
+    >
       <ol className="inline-flex max-w-full items-center gap-1 text-[13px] tracking-tight">
         {items.map((item, index) => {
           const isCurrent = index === items.length - 1;

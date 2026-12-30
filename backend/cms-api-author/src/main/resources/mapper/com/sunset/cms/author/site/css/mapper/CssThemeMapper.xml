@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.site.css.mapper.CssThemeMapper">
+    <resultMap id="themeRowResult" type="com.sunset.cms.author.site.css.dto.response.CssThemeInternalResponse">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="description" javaType="java.lang.String"/>
+            <arg column="css_body" javaType="java.lang.String"/>
+            <arg column="version" javaType="java.lang.Integer"/>
+            <arg column="content_hash" javaType="java.lang.String"/>
+            <arg column="assignment_count" javaType="java.lang.Long"/>
+            <arg column="css_size_bytes" javaType="java.lang.Long"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="updated_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+    <sql id="themeColumns">
+        t.id, t.name, t.description, t.css_body, t.version, t.content_hash,
+        (SELECT COUNT(*) FROM cms_css_theme_assignment a WHERE a.theme_id = t.id) AS assignment_count,
+        octet_length(t.css_body) AS css_size_bytes,
+        t.created_at, t.updated_at
+    </sql>
+    <select id="selectThemes" resultMap="themeRowResult">
+        SELECT <include refid="themeColumns"/>
+        FROM cms_css_theme t
+        <where>
+            <if test="filter.name != null">LOWER(t.name) LIKE CONCAT('%', LOWER(#{filter.name}), '%')</if>
+        </where>
+        ORDER BY t.name ASC, t.id ASC
+    </select>
+    <select id="selectTheme" resultMap="themeRowResult">
+        SELECT <include refid="themeColumns"/>
+        FROM cms_css_theme t
+        WHERE t.id = #{id}
+    </select>
+    <select id="insertTheme" resultType="java.lang.Long">
+        INSERT INTO cms_css_theme (name, description, css_body, version, content_hash, created_by, updated_by)
+        VALUES (#{body.name}, #{body.description}, #{body.cssBody}, 1, #{body.contentHash}, #{userId}, #{userId})
+        RETURNING id
+    </select>
+    <update id="updateTheme">
+        UPDATE cms_css_theme
+        SET name = #{body.name},
+            description = #{body.description},
+            version = CASE WHEN css_body = #{body.cssBody} THEN version ELSE version + 1 END,
+            css_body = #{body.cssBody},
+            content_hash = #{body.contentHash},
+            updated_at = NOW(),
+            updated_by = #{userId}
+        WHERE id = #{id}
+    </update>
+    <delete id="deleteTheme">
+        DELETE FROM cms_css_theme WHERE id = #{id}
+    </delete>
+
+    <resultMap id="versionRowResult"
+               type="com.sunset.cms.author.site.css.dto.response.CssThemeVersionInternalResponse">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="theme_id" javaType="java.lang.Long"/>
+            <arg column="version" javaType="java.lang.Integer"/>
+            <arg column="css_body" javaType="java.lang.String"/>
+            <arg column="content_hash" javaType="java.lang.String"/>
+            <arg column="note" javaType="java.lang.String"/>
+            <arg column="created_by" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+    <select id="selectVersions" resultMap="versionRowResult">
+        SELECT id, theme_id, version, css_body, content_hash, note, created_by, created_at
+        FROM cms_css_theme_version
+        WHERE theme_id = #{themeId}
+        ORDER BY version DESC
+    </select>
+    <select id="selectVersion" resultMap="versionRowResult">
+        SELECT id, theme_id, version, css_body, content_hash, note, created_by, created_at
+        FROM cms_css_theme_version
+        WHERE theme_id = #{themeId} AND version = #{version}
+    </select>
+    <insert id="insertVersion">
+        INSERT INTO cms_css_theme_version (theme_id, version, css_body, content_hash, note, created_by)
+        VALUES (#{themeId}, #{version}, #{cssBody}, #{contentHash}, #{note}, #{userId})
+        ON CONFLICT (theme_id, version) DO NOTHING
+    </insert>
+
+    <resultMap id="assignmentRowResult"
+               type="com.sunset.cms.author.site.css.dto.response.CssThemeAssignmentInternalResponse">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="scope" javaType="java.lang.String"/>
+            <arg column="target_id" javaType="java.lang.Long"/>
+            <arg column="target_label" javaType="java.lang.String"/>
+            <arg column="theme_id" javaType="java.lang.Long"/>
+            <arg column="theme_name" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="updated_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+    <sql id="assignmentColumns">
+        a.id, a.scope, a.target_id,
+        CASE a.scope
+            WHEN 'SITE' THEN '전체 사이트'
+            WHEN 'HOME' THEN '메인(홈)'
+            WHEN 'MENU' THEN (SELECT n.name || ' (/' || n.path || ')' FROM cms_site_node n WHERE n.id = a.target_id)
+            WHEN 'CONTENT' THEN (SELECT c.title FROM cms_content c WHERE c.id = a.target_id)
+        END AS target_label,
+        a.theme_id, t.name AS theme_name, a.created_at, a.updated_at
+    </sql>
+    <select id="selectAssignments" resultMap="assignmentRowResult">
+        SELECT <include refid="assignmentColumns"/>
+        FROM cms_css_theme_assignment a
+        JOIN cms_css_theme t ON t.id = a.theme_id
+        ORDER BY CASE a.scope WHEN 'SITE' THEN 0 WHEN 'HOME' THEN 1 WHEN 'MENU' THEN 2 ELSE 3 END,
+                 a.target_id ASC NULLS FIRST, a.id ASC
+    </select>
+    <select id="selectAssignment" resultMap="assignmentRowResult">
+        SELECT <include refid="assignmentColumns"/>
+        FROM cms_css_theme_assignment a
+        JOIN cms_css_theme t ON t.id = a.theme_id
+        WHERE a.scope = #{scope}
+          AND a.target_id IS NOT DISTINCT FROM #{targetId}
+    </select>
+    <!-- 부분 유니크 인덱스 두 개(SITE/HOME 단일, MENU/CONTENT 대상별)에 맞춘 upsert.
+         ON CONFLICT 추론이 부분 인덱스 조건과 일치해야 하므로 범위별로 나눈다. -->
+    <insert id="upsertAssignment">
+        INSERT INTO cms_css_theme_assignment (scope, target_id, theme_id, created_by, updated_by)
+        VALUES (#{body.scope}, #{body.targetId}, #{body.themeId}, #{userId}, #{userId})
+        <choose>
+            <when test="body.scope == 'SITE' or body.scope == 'HOME'">
+                ON CONFLICT (scope) WHERE target_id IS NULL
+                DO UPDATE SET theme_id = EXCLUDED.theme_id, updated_at = NOW(), updated_by = EXCLUDED.updated_by
+            </when>
+            <otherwise>
+                ON CONFLICT (scope, target_id) WHERE target_id IS NOT NULL
+                DO UPDATE SET theme_id = EXCLUDED.theme_id, updated_at = NOW(), updated_by = EXCLUDED.updated_by
+            </otherwise>
+        </choose>
+    </insert>
+    <delete id="deleteAssignment">
+        DELETE FROM cms_css_theme_assignment
+        WHERE scope = #{scope}
+          AND target_id IS NOT DISTINCT FROM #{targetId}
+    </delete>
+    <select id="countSiteNode" resultType="long">
+        SELECT COUNT(*) FROM cms_site_node WHERE id = #{id}
+    </select>
+    <select id="countContent" resultType="long">
+        SELECT COUNT(*) FROM cms_content WHERE id = #{id} AND deleted_at IS NULL
+    </select>
+
+    <resultMap id="resolvedRowResult"
+               type="com.sunset.cms.author.site.css.dto.response.CssThemeResolvedInternalResponse">
+        <constructor>
+            <arg column="theme_id" javaType="java.lang.Long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="css_body" javaType="java.lang.String"/>
+            <arg column="version" javaType="java.lang.Integer"/>
+            <arg column="content_hash" javaType="java.lang.String"/>
+            <arg column="scope" javaType="java.lang.String"/>
+            <arg column="target_id" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+    <!-- 우선순위: 게시물(CONTENT) > 메뉴(MENU, 가까운 상위 메뉴부터 상속) > 메인(HOME) > 전체(SITE).
+         menuId가 없으면 게시물이 속한 메뉴에서 상속을 시작한다. -->
+    <select id="selectResolvedTheme" resultMap="resolvedRowResult">
+        WITH RECURSIVE menu_chain(id, parent_id, depth) AS (
+            SELECT n.id, n.parent_id, 0
+            FROM cms_site_node n
+            WHERE n.id = COALESCE(#{menuId},
+                    (SELECT c.site_node_id FROM cms_content c WHERE c.id = #{contentId}))
+            UNION ALL
+            SELECT n.id, n.parent_id, chain.depth + 1
+            FROM cms_site_node n
+            JOIN menu_chain chain ON n.id = chain.parent_id
+        ),
+        candidates AS (
+            SELECT a.theme_id, a.scope, a.target_id, 0 AS priority, 0 AS depth
+            FROM cms_css_theme_assignment a
+            WHERE a.scope = 'CONTENT' AND a.target_id = #{contentId}
+            UNION ALL
+            SELECT a.theme_id, a.scope, a.target_id, 1 AS priority, chain.depth
+            FROM cms_css_theme_assignment a
+            JOIN menu_chain chain ON chain.id = a.target_id
+            WHERE a.scope = 'MENU'
+            UNION ALL
+            SELECT a.theme_id, a.scope, a.target_id, 2 AS priority, 0 AS depth
+            FROM cms_css_theme_assignment a
+            WHERE a.scope = 'HOME' AND #{home}
+            UNION ALL
+            SELECT a.theme_id, a.scope, a.target_id, 3 AS priority, 0 AS depth
+            FROM cms_css_theme_assignment a
+            WHERE a.scope = 'SITE'
+        )
+        SELECT t.id AS theme_id, t.name, t.css_body, t.version, t.content_hash,
+               cand.scope, cand.target_id
+        FROM candidates cand
+        JOIN cms_css_theme t ON t.id = cand.theme_id
+        ORDER BY cand.priority ASC, cand.depth ASC
+        LIMIT 1
+    </select>
+</mapper>

@@ -175,6 +175,11 @@ public class SecurityConfiguration {
                         .access((authenticationSupplier, context) ->
                                 new AuthorizationDecision(allowPublicContentRead || isAuthenticated(authenticationSupplier))
                         )
+                        // Publish: 적용 CSS 테마 정보와 해시 URL 본문도 콘텐츠 공개 읽기와 동일 규칙
+                        .requestMatchers(HttpMethod.GET, "/api/publish/css-theme", "/api/publish/css-theme/**")
+                        .access((authenticationSupplier, context) ->
+                                new AuthorizationDecision(allowPublicContentRead || isAuthenticated(authenticationSupplier))
+                        )
                         .requestMatchers(HttpMethod.GET, "/api/seo/status")
                         .hasRole("SUPER_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/sitemap.xml", "/robots.txt", "/ai.txt", "/llm.txt")

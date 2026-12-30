@@ -9,7 +9,7 @@
 | 구성 | 개발자 코딩 구성 (`@sunset/cms-pages` 화면 템플릿) | 운영자 authoring (블록 17종) |
 | 선택 | 사이트 노드 `binding_type=APP_SCREEN`, `binding_ref`=템플릿 키 | 사이트 노드 하위 콘텐츠 또는 `CMS_CONTENT` 바인딩 |
 | 운영자 조정 | 노드 `binding_params`(JSON) | 템플릿 5종 + 메타데이터 |
-| CSS | publish 셸 + 코딩 섹션 컴포넌트 | `cms-theme/article.css` 단일 상속 |
+| CSS | publish 셸 + 코딩 섹션 컴포넌트, CSS 테마 오버레이 | `cms-theme/article.css` 단일 상속, CSS 테마 오버레이 |
 
 게시물 본문 CSS(`.sunset-article-body`)는 `frontend/packages/cms-theme/src/styles/article.css` 한 곳에서 정의하고, publish와 author 미리보기(`public-themes.css` 경유)가 같은 파일을 상속한다. 여기를 바꾸면 작성 미리보기와 공개 화면이 함께 바뀐다.
 
@@ -102,3 +102,79 @@
 - 본문 폭은 템플릿·콘텐츠 종류와 무관하게 960px 하나로 통일한다.
 - 소제목이 3개 이상인 글은 목차가 자동 생성되고, FAQ는 아코디언, 가이드는 단계 목차로 표시된다.
 - 상세 하단에서 공유(링크 복사·시스템 공유)와 인쇄를 지원한다.
+
+## CSS 테마 구조
+
+CSS 테마는 공개 사이트의 디자인을 코드 배포 없이 교체하는 오버레이 스타일시트다. 관리자 스킨(다크·라이트·선셋 개인 설정)과는 별개이며, 공개 화면에만 적용된다.
+
+| 구성 | 역할 |
+|---|---|
+| 관리자 화면 | 사이트 관리 > CSS 테마. 목록·검색, 미리보기(적용 전후 비교), 등록·수정·삭제, 적용·해제, 버전 이력·롤백, 키 목록과 작성 가이드 |
+| 관리자 API | `cms-api-author`의 `/api/admin/site/css-themes`. `SITE_CSS_THEME` 권한으로 조회와 쓰기를 분리한다 |
+| 저장소 | `cms_css_theme`(본문·버전·SHA-256 해시), `cms_css_theme_assignment`(범위·대상별 할당), `cms_css_theme_version`(본문 스냅샷 이력) |
+| 공개 API | `cms-api-publish`의 `GET /api/publish/css-theme`(적용 테마 해석)와 `GET /api/publish/css-theme/{해시}.css`(본문) |
+| 공개 화면 | publish 레이아웃이 해석된 해시 URL을 `<link id="sunset-css-theme">`로 주입하고, 화면 이동 시 경로 기준으로 다시 해석해 링크를 교체한다 |
+
+- 적용 테마 해석 응답은 캐시하지 않아 할당 변경이 바로 반영되고, 본문은 해시 URL로 장기 캐시(`immutable`)한다. 본문이 바뀌면 해시가 바뀌므로 옛 캐시가 새 본문을 가리지 않는다.
+- 적용된 테마가 없거나 해석에 실패하면 기본 디자인으로 렌더링한다. 테마 장애가 공개 화면 표시를 막지 않는다.
+- 공개 화면은 백엔드가 준 `/api/publish/css-theme/{64자리 해시}.css` 형태의 URL만 허용한다. 임의의 외부 CSS 주소는 주입되지 않는다.
+- 관리자 미리보기는 테마 선택자를 미리보기 영역 하위로 격리해 관리자 화면 자체의 스타일을 바꾸지 않는다.
+- 샘플 테마 5종(기본, 딥 네이비 기업형, 웜 페이퍼 매거진형, 모노크롬 미니멀형, 하이 콘트라스트 접근성형)은 등록 상태로 제공되며, 운영자가 범위에 적용하기 전에는 공개 화면이 기본 디자인을 유지한다.
+
+적용 범위와 우선순위, 롤백 운영 절차는 [운영 정책](../operations/policy.md)의 "CSS 테마 운영"을, 저장 전 검증 기준은 [보안 정책](../operations/security.md)의 "CSS 테마 검증"을 참조한다.
+
+## CSS 테마 키 계약
+
+키 계약의 단일 기준은 `frontend/packages/cms-theme/src/css-theme-keys.ts`다. 관리자 가이드와 키 목록, 공개 화면 클래스, 샘플 테마 5종, CI 키 누락 검사(`scripts/check-css-theme-keys.mjs`)가 모두 이 목록을 기준으로 한다. 키를 추가·변경할 때는 공개 화면에 실제로 붙이고 계약과 가이드를 함께 고치며, CI 검사가 토큰 기본값·참조와 선택자 부착 누락을 막는다.
+
+| 키 종류 | 형태 | 개수 | 용도 |
+|---|---|---|---|
+| 토큰 | `--sunset-*` | 31종 | 색상·반경·폰트·너비 등 디자인 토큰 |
+| 블록 키 | `.sunset-block-*` | 17종 | 게시물 블록 17종 각각의 루트 |
+| 영역 키 | `.sunset-region-*` | 10종 | 헤더·푸터·메뉴·본문 등 레이아웃 구역 |
+| 화면 키 | `.sunset-screen-*` | 10종 | 홈·목록·게시물 등 페이지 종류 루트 |
+
+### 토큰 (`--sunset-*`)
+
+`:root`에 선언한다. 바꾸지 않은 토큰은 기본값이 그대로 적용되므로 바꾸고 싶은 키만 선언하면 된다. 공개 화면의 내부 토큰(`--background` 등)이 `--sunset-*`를 참조하므로 테마가 `--sunset-*`만 바꿔도 전체가 바뀐다.
+
+```css
+:root {
+  --sunset-amber: 221 83% 53%;
+  --sunset-primary: 221 83% 45%;
+  --sunset-radius: 0.75rem;
+}
+```
+
+- 색상 토큰은 `#hex`가 아니라 HSL 삼중값(예: `32 92% 50%`)으로 쓴다. 화면 코드는 `hsl(var(--sunset-amber))` 형태로 읽는다.
+- `--sunset-radius`, `--sunset-content-width`, `--sunset-article-width`는 길이 값이고, `--sunset-font-sans`는 폰트 목록 값이다.
+- 토큰 그룹은 기본 표면, 강조·버튼, 보조·경계, 브랜드, 게시물 본문, 타이포·너비로 나뉜다. 전체 키와 기본값은 관리자 화면의 키 목록에서 확인한다.
+
+### 블록 키 (`.sunset-block-*`)
+
+블록 17종 루트에 `sunset-block-{종류}` 클래스와 `data-sunset-block="{TYPE}"` 속성이 붙는다. 예를 들어 카드 블록은 `.sunset-block-card`, 아코디언은 `.sunset-block-accordion`, 2단 레이아웃은 `.sunset-block-layout-row`다. 블록 종류별 세부 스타일은 이 루트 하위 선택자로 지정한다.
+
+### 영역 키 (`.sunset-region-*`)
+
+헤더(`.sunset-region-header`), 푸터(`.sunset-region-footer`), 주 메뉴(`.sunset-region-gnb`), 하위 메뉴(`.sunset-region-lnb`), 본문(`.sunset-region-main`), 게시물(`.sunset-region-article`), 배너(`.sunset-region-banner`), 팝업(`.sunset-region-popup`), 히어로(`.sunset-region-hero`), 브레드크럼(`.sunset-region-breadcrumb`) 구역의 루트 클래스다.
+
+### 화면 키 (`.sunset-screen-*`)
+
+홈(`.sunset-screen-home`), 목록(`.sunset-screen-list`), 게시판(`.sunset-screen-board`), 카드 목록(`.sunset-screen-card-list`), 갤러리 목록(`.sunset-screen-gallery-list`), 섹션 허브(`.sunset-screen-section-hub`), 랜딩(`.sunset-screen-landing`), 게시물 상세(`.sunset-screen-article`), 검색(`.sunset-screen-search`), 사이트맵(`.sunset-screen-sitemap`) 화면의 루트 클래스다. 화면 키와 블록·영역 키를 조합하면 같은 블록을 화면별로 다르게 꾸밀 수 있다.
+
+```css
+.sunset-region-header {
+  background: hsl(var(--sunset-ink));
+}
+
+.sunset-block-card {
+  border: 1px solid hsl(var(--sunset-border));
+  border-radius: var(--sunset-radius);
+}
+
+.sunset-screen-home .sunset-block-cta {
+  background: hsl(var(--sunset-paper));
+}
+```
+
+계약에 없는 `--sunset-*` 변수나 `sunset-*` 클래스는 공개 화면에 반영되지 않는다. 관리자 화면이 저장 전에 알 수 없는 키를 경고하므로 경고를 확인하고 저장한다.

@@ -8,7 +8,7 @@
 
 - [시스템 아키텍처](architecture/system-architecture.md) — 전체 구성도, 데이터 흐름, 캐시·검색 구조
 - [백엔드 모듈 경계](architecture/module-boundaries.md) — 모듈 책임과 의존 방향
-- [Publish 구조](architecture/publish-structure.md) — 코딩 구성 페이지와 게시물 authoring, 템플릿·메뉴·배너 슬롯
+- [Publish 구조](architecture/publish-structure.md) — 코딩 구성 페이지와 게시물 authoring, 템플릿·메뉴·배너 슬롯, CSS 테마 구조와 키 계약
 - [API 버전·응답 정책](architecture/api-policy.md)
 - [오류 코드 목록](architecture/error-codes.md) — 자동 생성, 직접 수정 금지
 
@@ -29,8 +29,8 @@
 
 ## 운영 (`operations/`)
 
-- [운영 정책](operations/policy.md)
-- [보안 정책](operations/security.md)
+- [운영 정책](operations/policy.md) — 결재·언어·휴지통·A/B 테스트, CSS 테마 관리와 적용 범위·우선순위·롤백
+- [보안 정책](operations/security.md) — 비밀값 취급, CSS 테마 검증 기준
 - [환경 변수](operations/environment-variables.md)
 - [데이터베이스 최초 등록 기준선](operations/database-migration.md)
 - [백업과 복원](operations/backup-restore.md)

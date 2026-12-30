@@ -161,7 +161,7 @@ export function SearchPage() {
   };
 
   return (
-    <div className="space-y-10">
+    <div className="sunset-screen-search space-y-10">
       <header>
         <Breadcrumb
           ariaLabel={strings.breadcrumb}

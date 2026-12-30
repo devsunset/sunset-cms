@@ -42,6 +42,8 @@ expect_db "Flyway 기준선 단일 적용" \
   "SELECT count(*) FROM flyway_schema_history WHERE version = '1' AND success" "1"
 expect_db "Flyway V2 마이그레이션 적용" \
   "SELECT count(*) FROM flyway_schema_history WHERE version = '2' AND success" "1"
+expect_db "Flyway V4 CSS 테마 마이그레이션 적용" \
+  "SELECT count(*) FROM flyway_schema_history WHERE version = '4' AND success" "1"
 
 # 2) 기본 템플릿 5종 ACTIVE + 블록 존재, IMAGE 블록 없음
 expect_db "기본 템플릿 5종 ACTIVE" \
@@ -60,8 +62,12 @@ expect_db "기본 페이지 11건 발행·활성 리비전 연결" \
 expect_db "기본 페이지 GEO 메타 충족" \
   "SELECT count(*) FROM cms_content WHERE slug IN ('about-sunset-cms','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets') AND length(metadata->'page'->'geo'->>'aiSummary') >= 80 AND jsonb_array_length(metadata->'page'->'geo'->'faqSchema') >= 3 AND coalesce(metadata->'page'->'source'->>'name','') <> ''" "11"
 
-expect_db "관리자 메뉴별 가이드 게시물 33건" \
-  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug LIKE 'admin-guide-%'" "33"
+expect_db "관리자 메뉴별 가이드 게시물 34건" \
+  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug LIKE 'admin-guide-%'" "34"
+expect_db "관리자 메뉴 34종(CSS 테마 포함)" \
+  "SELECT count(*) FROM cms_menu" "34"
+expect_db "CSS 테마 샘플 5종 등록" \
+  "SELECT count(*) FROM cms_css_theme WHERE name LIKE '샘플 — %'" "5"
 
 # 4) 관리자 로그인 후 템플릿 API 확인
 jar=/tmp/qa-baseline.jar

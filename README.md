@@ -32,7 +32,7 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다.<br/>
 <tr><th width="110" nowrap align="center">관리자 메뉴</th><th nowrap align="center">블록</th><th nowrap align="center">템플릿</th><th nowrap align="center">역할</th><th nowrap align="center">관리자 스킨</th><th nowrap align="center">언어</th></tr>
 </thead>
 <tbody>
-<tr><td nowrap align="center"><strong>33종</strong></td><td nowrap align="center"><strong>17종</strong></td><td nowrap align="center"><strong>10종</strong></td><td nowrap align="center"><strong>5단계</strong></td><td nowrap align="center"><strong>3종</strong></td><td nowrap align="center"><strong>KO · EN</strong></td></tr>
+<tr><td nowrap align="center"><strong>34종</strong></td><td nowrap align="center"><strong>17종</strong></td><td nowrap align="center"><strong>10종</strong></td><td nowrap align="center"><strong>5단계</strong></td><td nowrap align="center"><strong>3종</strong></td><td nowrap align="center"><strong>KO · EN</strong></td></tr>
 </tbody>
 </table>
 
@@ -44,9 +44,9 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다.<br/>
 </thead>
 <tbody>
 <tr><td nowrap>제품 성격</td><td>기본 CMS 솔루션 + AI 검색(GEO) 특화</td></tr>
-<tr><td nowrap>구축 방식</td><td>홈·섹션은 코딩, 게시물은 authoring, 사이트 CSS 상속 — 사이트 요구사항에 맞게 구조·화면·기능을 다양하게 확장 가능</td></tr>
+<tr><td nowrap>구축 방식</td><td>홈·섹션은 코딩, 게시물은 authoring, 사이트 CSS 상속과 CSS 테마 교체 — 사이트 요구사항에 맞게 구조·화면·기능을 다양하게 확장 가능</td></tr>
 <tr><td nowrap>운영 흐름</td><td>작성 → 검토 → 승인 → 발행 → 만료, 리비전·휴지통 포함</td></tr>
-<tr><td nowrap>관리자</td><td>메뉴 33종, 스킨 3종(다크·라이트·선셋) 개인 설정</td></tr>
+<tr><td nowrap>관리자</td><td>메뉴 34종, 스킨 3종(다크·라이트·선셋) 개인 설정, 사이트 관리 &gt; CSS 테마</td></tr>
 <tr><td nowrap>콘텐츠</td><td>블록 17종, 템플릿 10종, 기본 콘텐츠 등록 상태로 시작 — 사이트 요구사항에 맞게 블록·템플릿·콘텐츠 유형을 다양하게 확장 가능</td></tr>
 <tr><td nowrap>배포</td><td>Podman Compose · Quadlet · Kubernetes Helm</td></tr>
 <tr><td nowrap>라이선스</td><td>Apache License 2.0</td></tr>
@@ -72,7 +72,7 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다.<br/>
 <tr><th width="150" nowrap align="left">비교 항목</th><th align="left">일반적인 CMS</th><th align="left">SUNSET CMS</th></tr>
 </thead>
 <tbody>
-<tr><td nowrap>구축 방식</td><td>테마와 플러그인 조합</td><td>홈·섹션 코딩 + 게시물 authoring, 사이트 CSS 상속, 요구사항에 맞게 다양하게 확장 가능</td></tr>
+<tr><td nowrap>구축 방식</td><td>테마와 플러그인 조합</td><td>홈·섹션 코딩 + 게시물 authoring, 사이트 CSS 상속, CSS 테마를 전체·메인·메뉴·게시물 범위로 적용</td></tr>
 <tr><td nowrap>운영 흐름</td><td>작성과 발행 중심</td><td>다단계 결재 · 예약 발행 · 만료 · 리비전 · 휴지통까지 내장</td></tr>
 <tr><td nowrap>권한</td><td>메뉴 숨김 위주</td><td>메뉴 · 라우트 · 버튼 · API가 같은 DB 권한으로 묶임</td></tr>
 <tr><td nowrap>AI 검색 대응</td><td>플러그인이나 수작업</td><td>JSON-LD · GEO 점수 · AI 인용 추적을 제품에 내장</td></tr>
@@ -95,7 +95,7 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다.<br/>
 |:---:|:---:|:---:|
 | **블록 에디터**<br/>블록 17종으로 조립하는 작성 화면 | **결재와 발행**<br/>다단계 결재와 배포 파이프라인 | **자산 관리(DAM)**<br/>이미지·영상·문서의 등록과 재사용 |
 | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-permissions.svg" alt="권한 관리" width="260" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-publish.svg" alt="공개 사이트" width="260" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-geo.svg" alt="AI 검색 GEO" width="260" /> |
-| **권한 관리**<br/>메뉴·라우트·API를 묶는 DB 권한 | **공개 사이트**<br/>게시물이 사이트 CSS를 상속해 렌더링 | **AI 검색(GEO)**<br/>GEO 점수와 AI 인용 추적 |
+| **권한 관리**<br/>메뉴·라우트·API를 묶는 DB 권한 | **공개 사이트**<br/>게시물이 사이트 CSS를 상속하고 CSS 테마로 디자인을 교체 | **AI 검색(GEO)**<br/>GEO 점수와 AI 인용 추적 |
 
 </div>
 
@@ -127,7 +127,7 @@ flowchart LR
 - 직접 발행은 승인과 분리된 **별도 권한**으로 통제
 - **리비전** 비교와 복원, 삭제 콘텐츠를 30일 보관하는 **휴지통**
 - 자산(DAM) · 메뉴 · 배너 · 팝업 · 분류 · 저자 · 태그까지 한곳에서 관리
-- 관리자 메뉴 33종을 메뉴 하나마다 가이드 게시물 한 건씩 기본 콘텐츠로 등록
+- 관리자 메뉴 34종을 메뉴 하나마다 가이드 게시물 한 건씩 기본 콘텐츠로 등록
 
 콘텐츠 한 건의 생애주기가 제품 안에서 닫힙니다.<br/>
 작성 중인 글, 결재 중인 글, 예약된 글, 만료된 글, 삭제된 글이<br/>
@@ -145,6 +145,7 @@ SUNSET CMS는 정확히 그 구조를 전제로 만들었습니다.
 - **다국어 KO/EN** — 슬러그 URL을 유지하는 언어 전환까지 기본 제공
 - 블록이 저자 · 태그 · 카테고리 · 메뉴 · 배너 등 **관리 데이터와 연동**되어,<br/>관리자에서 바꾸면 공개 사이트에 즉시 반영
 - 개인화 배너와 **A/B 테스트**(최소 노출 각 1,000회, 승자 자동 적용)
+- **CSS 테마** — 기본 · 딥 네이비 기업형 · 웜 페이퍼 매거진형 ·<br/>모노크롬 미니멀형 · 하이 콘트라스트 접근성형 샘플 5종을 제공하고,<br/>토큰(`--sunset-*`)과 블록·영역·화면 키로 공개 사이트 디자인을 교체합니다.<br/>전체 · 메인 · 메뉴 · 게시물 범위에 적용하며, 좁은 범위가 우선하고<br/>버전 이력에서 이전 본문으로 롤백할 수 있습니다
 
 즉, 개발자는 사이트의 뼈대와 디자인을 코딩으로 잡고,<br/>
 실무자는 그 위에서 게시물을 authoring으로 운영합니다.<br/>
@@ -263,6 +264,7 @@ DTO는 `request` / `response` 두 폴더로만 나눕니다.<br/>
 - **자산 관리(DAM)** — 업로드 · 메타데이터 · 버전 · WebP 변환 · 분류 · 휴지통,<br/>자산 선택기로 블록에 바로 연결
 - **분류 · 저자 · 태그** — 카테고리 체계와 저자 프로필 관리
 - **다국어** — 슬러그 URL을 유지하는 KO/EN 언어 전환
+- **CSS 테마** — 사이트 관리에서 샘플 5종을 미리 보거나 `.css` 파일을<br/>등록해 전체 · 메인 · 메뉴 · 게시물 범위에 적용하고, 적용 현황 확인 ·<br/>해제 · 버전 이력 롤백까지 한 화면에서 운영
 
 ### 통계와 검색
 
@@ -345,6 +347,7 @@ flowchart TB
 
 - **관리자**와 **공개 사이트**를 앱과 API 모두 분리했습니다.<br/>공개 API는 읽기 전용이라 공개 트래픽이 관리자 영역에 닿지 않습니다.
 - **worker**는 통합하지 않고 개별 데몬으로 실행됩니다.<br/>배포 파이프라인, 조회수 집계와 롤업, 메일, SEO 파일 생성, AI 인용 확인을 맡습니다.
+- **CSS 테마는 해시 URL로 주입됩니다.** 공개 화면은 적용 범위를 해석해<br/>`/api/publish/css-theme/{해시}.css`를 불러오고, 본문이 바뀌면 해시가<br/>바뀌어 장기 캐시와 즉시 반영을 함께 만족합니다. 적용된 테마가 없으면<br/>기본 디자인으로 렌더링됩니다.
 - **오픈소스 파드 기반입니다.** 로컬과 단일 서버는 Podman(Apache 2.0),<br/>운영은 Kubernetes Pod로 구동하며 이미지는 공통 OCI Containerfile로 빌드합니다.
 
 상세 구조는 [시스템 아키텍처](docs/architecture/system-architecture.md)와 [Publish 구조](docs/architecture/publish-structure.md)를 보세요.
@@ -598,6 +601,9 @@ sunset-cms/
 
 **홈페이지를 코딩으로 만들고 게시물만 운영할 수 있나요?**<br/>
 그것이 기본 전제입니다. 홈과 섹션은 코딩으로 구성하고, 게시물은 authoring으로 작성해 사이트 CSS를 상속받아 렌더링됩니다.
+
+**공개 사이트 디자인을 CSS 테마로 바꿀 수 있나요?**<br/>
+가능합니다. 사이트 관리 > CSS 테마에서 샘플 5종(기본, 딥 네이비 기업형, 웜 페이퍼 매거진형, 모노크롬 미니멀형, 하이 콘트라스트 접근성형)을 미리 보거나 직접 작성한 `.css` 파일을 등록해 전체 · 메인 · 메뉴 · 게시물 범위에 적용합니다. 게시물 > 메뉴(상위 메뉴 상속) > 메인 > 전체 순으로 좁은 범위가 우선하며, 버전 이력에서 이전 본문으로 되돌릴 수 있습니다.
 
 **AI 검색 기능만 따로 써야 하나요?**<br/>
 아닙니다. SUNSET CMS는 기본 CMS 솔루션이고, AI 검색(GEO)은 그 위에 얹힌 특화 기능입니다. GEO를 쓰지 않아도 CMS로서 완결됩니다.

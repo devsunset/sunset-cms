@@ -26,7 +26,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",
-    "typecheck": "npm run typecheck -w apps/cms-author && npm run typecheck -w apps/cms-publish && tsc --noEmit -p tsconfig.test.json"
+    "typecheck": "npm run typecheck -w apps/cms-author && npm run typecheck -w apps/cms-publish && tsc --noEmit -p tsconfig.test.json",
+    "check:css-theme-keys": "node ../scripts/check-css-theme-keys.mjs"
   },
   "workspaces": [
     "apps/*",

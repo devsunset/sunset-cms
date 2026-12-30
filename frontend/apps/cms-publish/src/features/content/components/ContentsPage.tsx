@@ -54,7 +54,7 @@ export async function ContentsPage({
   ];
 
   return (
-    <div>
+    <div className="sunset-screen-list">
       <header>
         <Breadcrumb
           ariaLabel={strings.breadcrumb}

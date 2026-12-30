@@ -188,7 +188,7 @@ export function BannerSlotClient({
     <section
       ref={stackRef}
       aria-label={strings.bannerRegion}
-      className="mb-6 space-y-3"
+      className="sunset-region-banner mb-6 space-y-3"
     >
       {selected.map((banner) => {
         const className =

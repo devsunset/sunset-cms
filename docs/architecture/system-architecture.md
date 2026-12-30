@@ -13,6 +13,7 @@ SUNSET CMS는 엔터프라이즈급 콘텐츠 관리 시스템으로, **백엔�
 - **BFF(Backend-for-Frontend) 패턴** — 프론트엔드 API Route가 백엔드로 프록시
 - **콘텐츠 워크플로** — 작성 → 승인 → 배포 파이프라인
 - **블록 기반 콘텐츠 편집** — Lexical 에디터 + 커스텀 블록 시스템
+- **CSS 테마** — 공개 사이트 디자인을 토큰·블록·영역·화면 키 계약으로 교체하고, 전체·메인·메뉴·게시물 범위에 적용
 
 ---
 
@@ -80,8 +81,8 @@ cms-api-interface   (외부 연동 API 계약 DTO)
 |------|------|------|
 | **cms-common** | 공유 DTO, 예외, 유틸리티 | `ApiResponse<T>`, `BusinessException`, `ErrorCode` |
 | **cms-infra** | 인프라 설정 (보안, DB, 캐시, 검색, 감사) | Spring Security, MyBatis, Redis, Elasticsearch |
-| **cms-api-author** | 관리자용 REST API (CRUD + 워크플로) | 47개 컨트롤러, 인증 필수 |
-| **cms-api-publish** | 공개용 읽기 전용 API | 8개 컨트롤러, 콘텐츠 조회, 검색, 자산 다운로드 |
+| **cms-api-author** | 관리자용 REST API (CRUD + 워크플로) | 48개 컨트롤러, 인증 필수. CSS 테마 관리 포함 |
+| **cms-api-publish** | 공개용 읽기 전용 API | 9개 컨트롤러, 콘텐츠 조회, 검색, 자산 다운로드, CSS 테마 해석·본문 |
 | **cms-api-interface** | 외부 연동 API 계약 DTO | 구현은 publish, X-API-Key 인증 필수 |
 | **cms-worker** | 백그라운드 작업 | Quartz 스케줄러, 배포/히트집계/메일 |
 
@@ -256,6 +257,9 @@ SUPER_ADMIN
 | `cms_common_code` | 공통 코드 (계층적 마스터 데이터) |
 | `cms_content_type` | 콘텐츠 타입 스키마 정의 |
 | `cms_notification` | 알림 |
+| `cms_css_theme` | CSS 테마 본문·버전·SHA-256 해시 |
+| `cms_css_theme_assignment` | CSS 테마 범위·대상별 할당 |
+| `cms_css_theme_version` | CSS 테마 본문 스냅샷 이력(롤백 기준) |
 
 **JSONB 활용:** 콘텐츠 필드를 JSONB 컬럼에 저장하여 유연한 스키마 지원
 
@@ -384,7 +388,13 @@ NEXTAUTH_SECRET: JWT 시크릿
 - `캐시 운영` 화면에서 Redis 상태 API로 활성 여부 확인
 - 비활성 시 배너 노출 + 실행 버튼 비활성화
 
-### 12.6 Next ISR 보조 적용
+### 12.6 CSS 테마 캐시
+
+- 적용 테마 해석(`GET /api/publish/css-theme`)은 캐시하지 않는다. 할당·해제·본문 수정이 공개 화면에 바로 반영된다.
+- 테마 본문은 해시 URL(`/api/publish/css-theme/{해시}.css`)로 장기 캐시(`immutable`, ETag 지원)한다. 본문이 바뀌면 해시와 URL이 함께 바뀌므로 캐시 무효화 절차가 따로 필요 없다.
+- 구조와 키 계약은 [publish-structure.md](publish-structure.md)의 "CSS 테마 구조"와 "CSS 테마 키 계약"을 참조한다.
+
+### 12.7 Next ISR 보조 적용
 
 - `/` 및 `/contents`: `revalidate=60`
 - `/[...slug]`: `revalidate=120`

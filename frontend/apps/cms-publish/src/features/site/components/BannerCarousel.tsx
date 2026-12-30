@@ -128,7 +128,7 @@ export function BannerCarousel({
       ref={sectionRef}
       aria-label={strings.heroBannerRegion}
       aria-roledescription="캐러셀"
-      className="mb-10"
+      className="sunset-region-banner sunset-region-hero mb-10"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}

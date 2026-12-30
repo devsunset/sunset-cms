@@ -59,7 +59,7 @@ export default async function SitemapPage() {
   const page = pageStrings(locale);
   const menuTree = buildSiteMenuTree(siteTree, locale);
   return (
-    <section className="w-full">
+    <section className="sunset-screen-sitemap w-full">
       <header>
         <Breadcrumb
           ariaLabel={page.breadcrumb}
