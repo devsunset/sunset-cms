@@ -263,7 +263,7 @@ for port in [int(p) for p in sys.argv[1:]]:
         threading.Thread(target=srv.serve_forever, daemon=True).start()
 threading.Event().wait()
 PY
-python3 "$WORK/health.py" 18081 18082 13001 13000 &
+python3 "$WORK/health.py" 18081 18082 18093 13001 13000 &
 HEALTH_PIDS="$!"
 
 reset_state() { # <pipe: present|absent>
@@ -288,6 +288,7 @@ FE_AUTHOR_PORT=13001
 FE_PUBLISH_PORT=13000
 API_AUTHOR_PORT=18081
 API_PUBLISH_PORT=18082
+WORKER_PORT=18093
 ENV
   echo "stub" > "$WORK/repo/deploy/compose/initial-admin.txt"
   cp "$WORK/repo/deploy/compose/.env" "$WORK/env.before"
