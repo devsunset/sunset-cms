@@ -19,6 +19,7 @@ SUNSET CMS의 DB는 **최초 등록 기준선** 방식으로 관리한다. 빈 D
 | V10 | `V10__finance_portal_samples.sql` — 금융형 샘플 2종을 대형 금융 포털·디지털 뱅킹 골격 수준으로 교체(운영자가 수정한 샘플은 보존), 홈 지표 밴드 기본값과 소개·CSS 테마 가이드 비교 블록(탭·금리표·FAQ·CTA) 추가 |
 | V11 | `V11__css_theme_finance_screen_fixes.sql` — 금융 샘플 테마 2종 화면 검수 보정(히어로 소식 링크·헤더 검색 입력·주 버튼 대비·지표 숫자 줄바꿈) |
 | V12 | `V12__manual_content_and_posts.sql` — 관리자 메뉴 가이드 34건에 화면 구성·작업 절차·자주 묻는 질문 보강, 게시물 그룹별 기본 게시물 10건과 태그·작성자 연결 시드, 브랜드명 일반화 |
+| V13 | `V13__finance_samples_light.sql` — 금융형 샘플 2종을 밝은 배경·둥근 카드·넉넉한 여백·부드러운 타이포·빠른 메뉴 타일의 대형 금융 사이트 느낌으로 교체(운영자가 수정한 샘플은 보존) |
 | 의존성 | `cms-infra`에 `org.flywaydb:flyway-core` + `flyway-database-postgresql`. 버전은 Spring Boot BOM이 관리한다 |
 | 이력 테이블 | `flyway_schema_history`(기본 스키마) |
 
