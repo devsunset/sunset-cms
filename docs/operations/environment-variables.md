@@ -54,7 +54,7 @@
 | `CMS_AI_PROVIDER` | 아니오 | 제공자 표시명, 기본 `openai-compatible` |
 | `CMS_AI_MONTHLY_TOKEN_LIMIT` | 아니오 | 월 토큰 한도, 기본 1000000 |
 | `CMS_AI_TIMEOUT_SECONDS` | 아니오 | AI 호출 타임아웃, 기본 60 |
-| `CMS_GEO_CITATION_CHATGPT_API_KEY` 외 3종 | 아니오 | 인용 자동 확인용. 현재 수동 모드라 넣어도 기록을 만들지 않는다 |
+| `CMS_GEO_CITATION_CHATGPT_API_KEY` 외 3종 | 아니오 | 인용 자동 확인용 엔진 API 키. `CMS_GEO_CITATION_SITE_DOMAIN`과 함께 설정된 엔진만 worker가 자동 확인해 기록한다 |
 | `CMS_GEO_CITATION_CRON` | 아니오 | worker 인용 추적 잡 주기(Quartz cron), 기본 매일 06:00 |
 
 ## 자산 렌디션 (author)

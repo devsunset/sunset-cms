@@ -1,8 +1,6 @@
 # SUNSET CMS - 백엔드 개발 가이드
 
-> 현행화 기준: 현재 작업본 코드·의존성 파일. 패키지·계층 규칙의 정본은 `code-guide.md`다.
->
-> - Controller Swagger(OpenAPI) 어노테이션은 전 모듈 기준 누락 없이 적용 완료되었습니다.
+> 패키지·계층 규칙의 정본은 `code-guide.md`, 시스템 구조의 정본은 `../architecture/system-architecture.md`다.
 > - 코드 주석은 클래스 책임 중심으로 전면 보강되어, 신규 참여자가 계층 역할을 빠르게 파악할 수 있습니다.
 > - 배포/캐시/검색 운영 절차는 14, 15장의 정책을 최신 기준으로 유지합니다.
 
@@ -98,7 +96,7 @@ com.sunset.cms.author.<메뉴>[/<하위메뉴>]
 
 dto는 `request`/`response` 두 폴더만 두고, 비어도 `.gitkeep`으로 유지한다. `controller/`는 `*Controller`, `service/`는 `*Service`(지원 클래스는 `service/support/`), `mapper/`는 `*Mapper`만 둔다. 설정 클래스는 `*Configuration`으로 통일한다. 매퍼 XML은 인터페이스 패키지를 미러링한 `resources/mapper/.../mapper/XxxMapper.xml`에 둔다.
 
-공통 코드는 `cms-common`의 `com.sunset.cms.common.*`, 웹·보안 인프라는 `cms-infra`의 `com.sunset.cms.infra.*`, worker는 별도 데몬으로 `com.sunset.cms.worker.*`를 쓴다. 옛 복수형 패키지 트리(`assets`, `logs` 등)와 `dto/row`, `dto/params`, `dto/query`, `dto/entity`는 제거됐다.
+공통 코드는 `cms-common`의 `com.sunset.cms.common.*`, 웹·보안 인프라는 `cms-infra`의 `com.sunset.cms.infra.*`, worker는 별도 데몬으로 `com.sunset.cms.worker.*`를 쓴다. 패키지명은 단수형으로 쓰고, dto는 `request`/`response` 두 폴더만 둔다.
 
 ### 3.2 네이밍 규칙
 
@@ -263,7 +261,7 @@ public class ContentService {
 
     // 쓰기 트랜잭션 + 캐시 갱신
     @Transactional
-    @CachePut(cacheNames = "content:v4", key = "#result.id")
+    @CachePut(cacheNames = "content:v5", key = "#result.id")
     public ContentResponse create(ContentCreateRequest req, String authorId) {
         // 유효성 검증
         if (!self.isSlugAvailable(req.getSlug(), null, req.getSiteNodeId())) {
@@ -305,15 +303,15 @@ throw new BusinessException(ErrorCode.UNAUTHORIZED_ACCESS);
 
 ```java
 // 캐시 읽기
-@Cacheable(cacheNames = "content:v4", key = "#id")
+@Cacheable(cacheNames = "content:v5", key = "#id")
 public ContentResponse findById(Long id) { ... }
 
 // 캐시 갱신
-@CachePut(cacheNames = "content:v4", key = "#result.id")
+@CachePut(cacheNames = "content:v5", key = "#result.id")
 public ContentResponse update(Long id, ContentUpdateRequest req) { ... }
 
 // 캐시 삭제
-@CacheEvict(cacheNames = "content:v4", key = "#id")
+@CacheEvict(cacheNames = "content:v5", key = "#id")
 public void delete(Long id) { ... }
 ```
 

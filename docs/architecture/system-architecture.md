@@ -1,10 +1,6 @@
-# SUNSET CMS - 시스템 아키텍처 문서
+# SUNSET CMS 시스템 아키텍처
 
-> 현행화 기준: 현재 작업본 코드·의존성 파일
->
-> - 백엔드 Controller는 Author 46개, Publish 7개, Interface 0개(총 53개) 기준입니다.
-> - Controller 전역 Swagger(OpenAPI) 어노테이션 정비가 완료된 상태입니다.
-> - 공개 콘텐츠 캐시(`cms:pub:*`) 및 검색 재색인 운영 경로는 본 문서의 12, 13장을 최신으로 유지합니다.
+모듈 경계의 정본은 [module-boundaries.md](module-boundaries.md), publish 화면 구조의 정본은 [publish-structure.md](publish-structure.md), 코드 작성 규칙의 정본은 [../dev/code-guide.md](../dev/code-guide.md)다.
 
 ## 1. 시스템 개요
 
@@ -26,8 +22,11 @@ SUNSET CMS는 엔터프라이즈급 콘텐츠 관리 시스템으로, **백엔�
 ┌─────────────────────────────────────────────────────────────────────┐
 │                          클라이언트 (Browser)                        │
 ├────────────────────────────────┬────────────────────────────────────┤
-│   cms-author (내부 관리자)       │   cms-publish (공개 퍼블리싱)       │
-│   Next.js :3001                │   Next.js :3000                   │
+│   cms-author (내부 관리자)       │   publish-proxy (nginx) :3000     │
+│   Next.js :3001                │   캐시·압축·보안 헤더·TLS 옵션     │
+│                                │        ▼                          │
+│                                │   cms-publish (공개 퍼블리싱)      │
+│                                │   Next.js (내부 포트, 외부 비공개)  │
 │   ┌──────────────────────┐     │   ┌──────────────────────────┐   │
 │   │ API Routes (Proxy)   │     │   │ API Routes (Proxy)       │   │
 │   └──────────┬───────────┘     │   └──────────┬───────────────┘   │
@@ -54,11 +53,13 @@ SUNSET CMS는 엔터프라이즈급 콘텐츠 관리 시스템으로, **백엔�
 ├────────────────────────────────────────────────────────────────────┤
 │                      인프라스트럭처                                  │
 │   ┌────────────┐  ┌─────────────┐  ┌─────────────┐  ┌──────────┐ │
-│   │ PostgreSQL │  │    Redis    │  │Elasticsearch│  │ S3/Local │ │
+│   │ PostgreSQL │  │    Redis    │  │Elasticsearch│  │ Silo/S3  │ │
 │   │ (주 DB)    │  │ (캐시/세션)  │  │ (전문검색)   │  │ (파일)   │ │
 │   └────────────┘  └─────────────┘  └─────────────┘  └──────────┘ │
 └────────────────────────────────────────────────────────────────────┘
 ```
+
+공개 트래픽은 nginx 리버스 프록시(`publish-proxy`)를 거쳐 `cms-publish`로 들어간다. nginx는 정적 자산 immutable 캐시, 공개 페이지 공유 캐시, gzip/brotli 압축, 보안 헤더를 맡고 검색·개인화·A/B·API 응답은 캐시하지 않는다. TLS는 인증서를 설정하면 켜진다. Kubernetes에서는 publish-proxy와 fe-publish를 각각 복수 replica로 띄우고, 스탠드얼론 compose/Quadlet은 단일 구성에 헬스체크·자동 재시작을 적용한다. 설치별 상세는 [../install/](../install/) 문서를 본다.
 
 ---
 
@@ -79,8 +80,8 @@ cms-api-interface   (외부 연동 API 계약 DTO)
 |------|------|------|
 | **cms-common** | 공유 DTO, 예외, 유틸리티 | `ApiResponse<T>`, `BusinessException`, `ErrorCode` |
 | **cms-infra** | 인프라 설정 (보안, DB, 캐시, 검색, 감사) | Spring Security, MyBatis, Redis, Elasticsearch |
-| **cms-api-author** | 관리자용 REST API (CRUD + 워크플로) | 46개 컨트롤러, 인증 필수 |
-| **cms-api-publish** | 공개용 읽기 전용 API | 콘텐츠 조회, 검색, 자산 다운로드 |
+| **cms-api-author** | 관리자용 REST API (CRUD + 워크플로) | 47개 컨트롤러, 인증 필수 |
+| **cms-api-publish** | 공개용 읽기 전용 API | 8개 컨트롤러, 콘텐츠 조회, 검색, 자산 다운로드 |
 | **cms-api-interface** | 외부 연동 API 계약 DTO | 구현은 publish, X-API-Key 인증 필수 |
 | **cms-worker** | 백그라운드 작업 | Quartz 스케줄러, 배포/히트집계/메일 |
 
@@ -127,7 +128,7 @@ frontend/packages/
 | **이미지 처리** | ImageIO + WebP4J |
 | **엑셀 내보내기** | Apache POI 6.0.1 |
 | **로깅** | Logback + logstash-logback-encoder 9.0 (JSON 구조화) |
-| **암호화** | Jasypt (YAML 비밀 암호화), BCrypt + Pepper |
+| **비밀번호·비밀** | HMAC-SHA-256(Pepper) 다이제스트 후 BCrypt, 비밀은 환경 변수/Secret 주입 |
 
 ### 5.2 프론트엔드
 
@@ -260,7 +261,7 @@ SUPER_ADMIN
 
 ### 8.2 Redis
 
-- **캐시:** Spring Cache 추상화 (content:v4 등 버전 관리)
+- **캐시:** Spring Cache 추상화 (`content:v5` 등 이름 버전 관리)
 - **세션:** Spring Session Redis
 - **스트림:** 콘텐츠 히트 수집 (Redis Streams Consumer Group)
 
@@ -316,12 +317,15 @@ NEXTAUTH_SECRET: JWT 시크릿
 | 서비스 | 포트 |
 |--------|------|
 | cms-author (Frontend) | 3001 |
-| cms-publish (Frontend) | 3000 |
+| publish-proxy (nginx, 공개 진입점) | 3000 (HTTPS 3443, TLS 설정 시) |
+| cms-publish (Frontend) | 내부 포트 (호스트 비공개) |
 | cms-api-author (Backend) | 8081 (기본) |
 | cms-api-publish (Backend) | 8082 (기본) |
 | PostgreSQL | 5432 |
 | Redis | 6379 |
 | Elasticsearch | 9200 |
+| cms-worker (헬스체크) | 8093 |
+| Silo (S3 호환) | 9000 / 9001 (Console) |
 
 ---
 
@@ -432,9 +436,9 @@ NEXTAUTH_SECRET: JWT 시크릿
 
 ---
 
-## 15. 도메인 그룹 리팩토링 반영 (frontend)
+## 15. 프론트엔드 도메인 그룹
 
-`cms-author`는 기존 다수 feature 폴더를 다음 상위 도메인으로 통합해 유지보수 경계를 명확히 했습니다.
+`cms-author`의 feature 폴더는 다음 상위 도메인으로 나눈다.
 
 | 상위 도메인 | 포함 책임 (예시) |
 |-------------|------------------|
@@ -447,7 +451,7 @@ NEXTAUTH_SECRET: JWT 시크릿
 
 효과:
 
-- "기능명 단위 폴더 난립"을 줄이고, 라우트(`app/admin/**`)와 feature 경계가 1:1에 가깝게 매핑됩니다.
+- 라우트(`app/admin/**`)와 feature 경계가 1:1에 가깝게 매핑됩니다.
 - 신규 화면 추가 시 `app/admin/<domain>` + `features/<domain>` 조합으로 위치를 빠르게 찾을 수 있습니다.
 
 ---

@@ -1,10 +1,8 @@
 # SUNSET CMS - 프론트엔드 개발 가이드
 
-> 현행화 기준: 현재 작업본 코드·의존성 파일. 공통 규칙의 정본은 `code-guide.md`다.
+> 공통 규칙의 정본은 `code-guide.md`, 시스템 구조의 정본은 `../architecture/system-architecture.md`다.
 >
 > - `cms-author`/`cms-publish` 운영 메뉴와 API 프록시 경로는 현재 구현 상태 기준으로 유지됩니다.
-> - Publish 캐시/ISR 및 검색 운영 UI(`캐시 운영`, `검색 운영`)는 문서 하단 16, 17장을 최신 기준으로 유지합니다.
-> - 백엔드 Controller OpenAPI 정비 완료에 따라, 프론트엔드에서 참조하는 Swagger 스펙 일관성이 확보되었습니다.
 
 ## 1. 개발 환경 설정
 
@@ -818,13 +816,13 @@ CSP_MODE=report-only                   # CSP 모드 (report-only | enforce)
   - `apps/cms-publish/src/app/contents/page.tsx` → `revalidate = 60`
   - `apps/cms-publish/src/app/[...slug]/page.tsx` → `revalidate = 120`
   - `apps/cms-publish/src/app/contents/[slug]/page.tsx` → `revalidate = 180`
-- 기존 `dynamic = 'force-dynamic'` 강제 설정을 공개 읽기 페이지에서 완화
+- 공개 읽기 페이지는 `revalidate` 기반 ISR을 쓰고 `force-dynamic`을 강제하지 않는다
 
 ### 16.2 Publish 데이터 fetch 캐시 정책
 
 - 구현 위치: `apps/cms-publish/src/features/content/services/content.ts`
 - 주요 조회 API 호출을 `cache: 'no-store'`에서 `next.revalidate` 기반으로 전환
-- 조회수 수집 API(`/api/contents/hits`)는 기존처럼 동적 처리 유지
+- 조회수 수집 API(`/api/contents/hits`)는 동적 처리
 
 ### 16.3 cms-author 운영 UI 추가
 
@@ -868,9 +866,9 @@ CSP_MODE=report-only                   # CSP 모드 (report-only | enforce)
 
 ---
 
-## 18. 리팩토링 이후 feature 작성 기준 (권장)
+## 18. feature 작성 기준
 
-현재 `cms-author`는 `content/site/system/stats/logs/assets` 상위 도메인 그룹 기준으로 정리되어 있습니다. 신규 기능은 기존 경계를 따르되, 아래 규칙으로 파일 배치를 통일합니다.
+`cms-author`는 `content/site/system/stats/logs/assets` 상위 도메인 그룹을 쓴다. 신규 기능은 이 경계를 따르고, 아래 규칙으로 파일 배치를 통일합니다.
 
 | 파일 종류 | 권장 위치 |
 |-----------|----------|

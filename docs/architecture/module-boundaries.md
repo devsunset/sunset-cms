@@ -18,7 +18,7 @@ cms-worker (bootJar) ── cms-common만 의존하는 별도 데몬(cms-infra �
 |------|------|-----------|
 | cms-common | 응답 규약·예외·검증·유틸·메일·캐시 설정·JsonbTypeHandler·자산 키 규칙 | infra·Spring Web 구현에 의존하지 않는다. worker와 공유하는 단일 원본이다 |
 | cms-infra | author/publish 공통 웹 인프라(보안 필터 체인, 감사, 스토리지, ES, Flyway) | 도메인 규칙을 넣지 않는다. 두 앱이 함께 탑재하므로 한쪽 전용 빈은 조건부로 등록한다 |
-| cms-api-author | 관리자/작성 API 전체(컨트롤러 46개), Flyway 기준선 실행 주체 | publish 전용 공개 조회 로직을 넣지 않는다 |
+| cms-api-author | 관리자/작성 API 전체(컨트롤러 47개), Flyway 기준선 실행 주체 | publish 전용 공개 조회 로직을 넣지 않는다 |
 | cms-api-publish | 공개 발행 조회·검색·SEO 파일·조회수 수집(컨트롤러 7개), Flyway validate 전용 | DDL 실행 금지. 관리자 기능 중복 구현 금지 |
 | cms-api-interface | 외부 연동 API 계약 DTO | 구현은 publish 앱, 인증은 X-API-Key(`CMS_EXTERNAL_API_KEY`) 필수 |
 | cms-worker | Quartz 배치(배포 후처리·조회수·롤업·SEO 아티팩트·AI 인용) | 컨트롤러 없음. 별도 데몬으로 유지하며 cms-infra를 탑재하지 않는다 |

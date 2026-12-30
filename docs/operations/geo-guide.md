@@ -1,4 +1,4 @@
-# GEO 운영 가이드 (5단계)
+# GEO 운영 가이드
 
 범용 CMS의 GEO(생성형 엔진 최적화) 백엔드 운영 규칙이다. API 베이스는 `/api/admin/geo`, 스키마는 Flyway 최초 등록 기준선 `V1__initial_baseline.sql` (author가 실행, publish는 validate 전용, worker는 미실행).
 
@@ -61,7 +61,7 @@
 - CSV 가져오기: `POST /citations/import`, `Content-Type: text/csv`, 헤더 `engine,queryText,contentId,cited,citedUrl,checkedAt,note` (열 순서 무관, 따옴표 셀 지원). 행 단위 부분 성공: `{imported, failed, errors:[{line, message}]}`. `cited`는 true/false/1/0/Y/N/예/아니오 허용. `checkedAt`은 ISO 일시 또는 yyyy-MM-dd(Asia/Seoul), 비우면 적재 시각.
 - 대시보드: `GET /citations/dashboard?days=30`. 최근 N일(Asia/Seoul 날짜, 오늘 포함) 엔진별·일자별 확인 수/인용 수/인용률. 기록 없는 엔진·날짜도 0으로 채운다. 인용률은 소수 4자리 반올림.
 - 자동 확인: worker Quartz 잡(`geoCitation`, 기본 매일 06:00, `CMS_GEO_CITATION_CRON`으로 변경)이 활성 질의를 순회하며 엔진 공식 API를 직접 호출한다. 엔진별 키(`CMS_GEO_CITATION_<ENGINE>_API_KEY`)와 판정 기준 도메인(`CMS_GEO_CITATION_SITE_DOMAIN`)이 모두 설정된 엔진만 자동 확인하고, 응답에 기준 도메인 인용이 있으면 source=PROVIDER로 기록한다. 모델·엔드포인트는 `CMS_GEO_CITATION_<ENGINE>_MODEL`/`_BASE_URL`로 바꾼다. 미설정 엔진은 수동 입력·CSV로 기록한다.
-- 운영 절차(수동 모드): 질의 세트를 등록하고, 담당자가 각 엔진에서 질의해 인용 여부를 화면 입력 또는 CSV로 주기 기록한다. 대시보드 인용률을 주 단위로 확인한다.
+- 운영 절차: 질의 세트를 등록한다. 키와 기준 도메인이 설정된 엔진은 worker가 자동 확인해 기록하고, 미설정 엔진은 담당자가 화면 입력 또는 CSV로 기록한다. 대시보드 인용률을 주 단위로 확인한다.
 
 ## 6. AI 글쓰기 보조와 비용 관리
 
@@ -87,7 +87,7 @@
 | GEO_CITATION | READ/CREATE/UPDATE/DELETE | 전부 | 전부 | READ | READ/CREATE | READ |
 | GEO_AI | READ/CREATE/UPDATE | 전부 | 전부 | READ/UPDATE(승인·반려) | READ/CREATE | 없음 |
 
-V4가 권한과 함께 메뉴 행(GEO 점수/GEO 인용 추적/GEO AI 글쓰기, `sidebar_visible=FALSE`)과 역할×메뉴 접근/액션 시드를 만든다. RBAC 매트릭스 저장 시 권한이 메뉴 기준으로 재구성되므로 메뉴 행이 없으면 GEO 권한이 삭제된다. 프론트 화면 경로가 확정되면 메뉴 href (현재 `/admin/geo/scores`, `/admin/geo/citations`, `/admin/geo/ai`)와 `sidebar_visible`을 실제 경로에 맞게 UPDATE한다.
+메뉴와 역할×메뉴 권한 시드는 최초 등록 기준선에 포함된다. GEO 화면은 `/admin/geo`(점수), `/admin/geo?tab=citation`(인용 추적), `/admin/geo?tab=ai`(AI 글쓰기)다.
 
 ## 8. 환경 변수 목록
 
@@ -99,7 +99,8 @@ V4가 권한과 함께 메뉴 행(GEO 점수/GEO 인용 추적/GEO AI 글쓰기,
 | `CMS_AI_PROVIDER` | `openai-compatible` | 제공자 표시명 |
 | `CMS_AI_MONTHLY_TOKEN_LIMIT` | `1000000` | 월 토큰 한도 |
 | `CMS_AI_TIMEOUT_SECONDS` | `60` | AI 호출 타임아웃 |
-| `CMS_GEO_CITATION_CHATGPT_API_KEY` | (없음) | 인용 자동 확인용(현재 수동 모드, 연동 시 사용) |
+| `CMS_GEO_CITATION_CHATGPT_API_KEY` | (없음) | 인용 자동 확인용 엔진 API 키 |
+| `CMS_GEO_CITATION_SITE_DOMAIN` | (없음) | 자동 확인 인용 판정 기준 도메인. 키와 함께 설정된 엔진만 자동 확인 |
 | `CMS_GEO_CITATION_PERPLEXITY_API_KEY` | (없음) | 동일 |
 | `CMS_GEO_CITATION_GEMINI_API_KEY` | (없음) | 동일 |
 | `CMS_GEO_CITATION_CLAUDE_API_KEY` | (없음) | 동일 |

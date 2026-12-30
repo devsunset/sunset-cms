@@ -14,8 +14,7 @@
 - [프로젝트 구조](#프로젝트-구조)
 - [API 문서](#api-문서)
 - [SEO 공개 파일 엔드포인트](#seo-공개-파일-엔드포인트)
-- [공개 콘텐츠 캐시 운영](#공개-콘텐츠-캐시-운영)
-- [검색 인덱스 운영](#검색-인덱스-운영)
+- [공개 콘텐츠 캐시·검색 운영](#공개-콘텐츠-캐시검색-운영)
 - [라이선스](#라이선스)
 
 ---
@@ -34,6 +33,7 @@
 
 | 시스템명 | 역할 | 연동 방식 |
 |----------|------|-----------|
+| nginx publish-proxy | 공개 사이트 진입점. 캐시·압축·보안 헤더·TLS 옵션 | 리버스 프록시 |
 | Next.js SSR 렌더링 서버 | AI 크롤러가 읽을 수 있는 서버사이드 HTML 생성 | 내부 렌더링 |
 | PostgreSQL DB | 콘텐츠, 워크플로우, RBAC, 감사 데이터 저장 | 직접 연결 |
 | Redis | 세션 관리, 캐싱, 히트 수집 (Redis Streams) | 직접 연결 |
@@ -45,42 +45,42 @@
 
 ## 주요 기능
 
-| 기능 | 설명 | 상태 |
-|------|------|------|
-| 로그인/인증 | Spring Session(Redis) + NextAuth Credentials, RBAC 역할 기반 접근제어, 계정 잠금, 비밀번호 변경 강제 | 구현 완료 |
-| 대시보드 | 콘텐츠 현황, 처리 대기 현황 모니터링 | 구현 완료 |
-| 블록 기반 에디터 | Lexical 기반 커스텀 블록 편집기 (제목·본문·표·카드·목록·이미지·배너·레이아웃·CTA·파일·아코디언·인용·구분선·탭·갤러리·코드·동영상 17종) | 구현 완료 |
-| 콘텐츠 관리 (CRUD) | 콘텐츠 작성/수정/삭제/조회, 리비전 관리, 슬러그 검증 | 구현 완료 |
-| 콘텐츠 타입 관리 | 콘텐츠 타입 스키마 정의 (JSONB 메타데이터 필드) | 구현 완료 |
-| 콘텐츠 분류 (Taxonomy) | 카테고리/태그 분류 체계 관리 | 구현 완료 |
-| 사이트 트리 (Site Node) | 계층적 콘텐츠 구조 (부모/자식 경로) 관리 | 구현 완료 |
-| 다단계 결재 워크플로우 | DRAFT > PENDING_APPROVAL > MERGED > PUBLISHED 상태 관리, 승인 라인 설정 | 구현 완료 |
-| 배포 관리 | 즉시/예약 배포, 배포 이벤트 큐(Quartz 5초 폴링), Elasticsearch 인덱싱, 캐시 갱신 | 구현 완료 |
-| 통합 자산 관리 (DAM) | 업로드, 메타데이터, 버전 관리, WebP 변환, 휴지통, 자산 분류 관리(`/admin/assets/categories/manage` 등록·수정·삭제·검색·정렬, 자산 상세 분류 지정·목록 분류 필터, 연결 자산 있는 분류 삭제 차단) | 구현 완료 |
-| 사용자 및 권한 관리 | 계정 생성/승인, RBAC 매트릭스(SUPER_ADMIN > EDITOR > REVIEWER > AUTHOR > VIEWER), 메뉴별 권한 제어 | 구현 완료 |
-| 그룹(테넌트) 관리 | 전용 관리 화면(`/admin/system/groups`)에서 등록·수정·삭제·정렬, 구성원 검색·추가·제거·기본 그룹 지정, 그룹 추가 권한 설정(역할 권한에 더해 소속 사용자에게 적용, 설정은 RBAC_ADMIN 수정 권한 필요), 자산 저장소 그룹(ASSET_TENANT_GROUP) 자동 동기화, 사용 중 그룹 삭제 차단. 사용자 생성/수정 시 그룹 매핑, 자산 접근 그룹 판별 | 구현 완료 |
-| 계정 요청 관리 | 계정 신청 및 승인 워크플로우 | 구현 완료 |
-| 감사 로그 | HTTP 요청/응답 스냅샷 감사, PII 마스킹, XLSX 내보내기 | 구현 완료 |
-| 알림 센터 | 인박스 알림, 알림 템플릿 관리 | 구현 완료 |
-| 공통 코드 관리 | 계층적 마스터 데이터 (그룹/아이템/트리) | 구현 완료 |
-| 배너/팝업 관리 | 프로모션 배너 및 팝업 관리 | 구현 완료 |
-| 저자 관리 | 콘텐츠 저자 정보 관리 | 구현 완료 |
-| 게시물 (Posts) 관리 | 블로그/게시물 관리 | 구현 완료 |
-| 태그 관리 | 콘텐츠 태그 관리 | 구현 완료 |
-| 콘텐츠 통계 | 조회수 집계(Redis Streams), 일별/월별/연별 롤업, 자산 사용량 분석 | 구현 완료 |
-| 콘텐츠 검색 (Publish) | Elasticsearch 전문 검색, 슬러그/경로 기반 조회 | 구현 완료 |
-| 엑셀 내보내기 | 감사 로그, 사용자, 알림, 계정 요청 XLSX 내보내기 (Apache POI) | 구현 완료 |
-| API 문서화 (Swagger) | 백엔드 Controller(Author/Publish/Interface) 전체 OpenAPI 어노테이션 정비 | 구현 완료 |
-| 스키마 자동 생성 | JSON-LD(FAQPage, Article 등) 자동 생성 API | 구현 완료 |
-| GEO 점수 | 콘텐츠 AI 최적화 수준 100점 척도 산출·이력 | 구현 완료 |
-| AI 인용률 추적 | 질의 세트·수동/CSV 기록·대시보드 (엔진 자동 확인은 미연동) | 부분 구현 |
-| AI 글쓰기 보조 | OpenAI 호환 제공자 연동, 승인 후 반영, 월 토큰 한도 | 구현 완료 (키 설정 시) |
+| 기능 | 설명 |
+|------|------|
+| 로그인/인증 | Spring Session(Redis) + NextAuth Credentials, RBAC 역할 기반 접근제어, 계정 잠금, 비밀번호 변경 강제 |
+| 대시보드 | 콘텐츠 현황, 처리 대기 현황 모니터링 |
+| 블록 기반 에디터 | Lexical 기반 커스텀 블록 편집기 (제목·본문·표·카드·목록·이미지·배너·레이아웃·CTA·파일·아코디언·인용·구분선·탭·갤러리·코드·동영상 17종) |
+| 콘텐츠 관리 (CRUD) | 콘텐츠 작성/수정/삭제/조회, 리비전 관리, 슬러그 검증 |
+| 콘텐츠 타입 관리 | 콘텐츠 타입 스키마 정의 (JSONB 메타데이터 필드) |
+| 콘텐츠 분류 (Taxonomy) | 카테고리/태그 분류 체계 관리 |
+| 사이트 트리 (Site Node) | 계층적 콘텐츠 구조 (부모/자식 경로) 관리 |
+| 다단계 결재 워크플로우 | DRAFT > PENDING_APPROVAL > MERGED > PUBLISHED 상태 관리, 승인 라인 설정 |
+| 배포 관리 | 즉시/예약 배포, 배포 이벤트 큐(Quartz 5초 폴링), Elasticsearch 인덱싱, 캐시 갱신 |
+| 통합 자산 관리 (DAM) | 업로드, 메타데이터, 버전 관리, WebP 변환, 휴지통, 자산 분류 관리(`/admin/assets/categories/manage` 등록·수정·삭제·검색·정렬, 자산 상세 분류 지정·목록 분류 필터, 연결 자산 있는 분류 삭제 차단) |
+| 사용자 및 권한 관리 | 계정 생성/승인, RBAC 매트릭스(SUPER_ADMIN > EDITOR > REVIEWER > AUTHOR > VIEWER), 메뉴별 권한 제어 |
+| 그룹(테넌트) 관리 | 전용 관리 화면(`/admin/system/groups`)에서 등록·수정·삭제·정렬, 구성원 검색·추가·제거·기본 그룹 지정, 그룹 추가 권한 설정(역할 권한에 더해 소속 사용자에게 적용, 설정은 RBAC_ADMIN 수정 권한 필요), 자산 저장소 그룹(ASSET_TENANT_GROUP) 자동 동기화, 사용 중 그룹 삭제 차단. 사용자 생성/수정 시 그룹 매핑, 자산 접근 그룹 판별 |
+| 계정 요청 관리 | 계정 신청 및 승인 워크플로우 |
+| 감사 로그 | HTTP 요청/응답 스냅샷 감사, PII 마스킹, XLSX 내보내기 |
+| 알림 센터 | 인박스 알림, 알림 템플릿 관리 |
+| 공통 코드 관리 | 계층적 마스터 데이터 (그룹/아이템/트리) |
+| 배너/팝업 관리 | 프로모션 배너 및 팝업 관리 |
+| 저자 관리 | 콘텐츠 저자 정보 관리 |
+| 게시물 (Posts) 관리 | 블로그/게시물 관리 |
+| 태그 관리 | 콘텐츠 태그 관리 |
+| 콘텐츠 통계 | 조회수 집계(Redis Streams), 일별/월별/연별 롤업, 자산 사용량 분석 |
+| 콘텐츠 검색 (Publish) | Elasticsearch 전문 검색, 슬러그/경로 기반 조회 |
+| 엑셀 내보내기 | 감사 로그, 사용자, 알림, 계정 요청 XLSX 내보내기 (Apache POI) |
+| API 문서화 (Swagger) | 백엔드 Controller 전체 OpenAPI 어노테이션 |
+| 스키마 자동 생성 | JSON-LD(FAQPage, Article 등) 자동 생성 API |
+| GEO 점수 | 콘텐츠 AI 최적화 수준 100점 척도 산출·이력 |
+| AI 인용률 추적 | 질의 세트·엔진 자동 확인(키 설정 시)·수동/CSV 기록·대시보드 |
+| AI 글쓰기 보조 | OpenAI 호환 제공자 연동, 승인 후 반영, 월 토큰 한도 |
 
 ---
 
 ## 기술 스택
 
-> 상세 아키텍처: [docs/dev/architecture.md](docs/dev/architecture.md)
+> 상세 아키텍처: [docs/architecture/system-architecture.md](docs/architecture/system-architecture.md)
 
 ### Backend (`backend/` - Gradle 멀티모듈)
 
@@ -107,7 +107,7 @@
 |------|------|
 | `cms-common` | 공유 DTO(`ApiResponse`, `SearchResultResponse`), `ErrorCode`, 커스텀 검증, 유틸리티 |
 | `cms-infra` | Security, MyBatis, Redis, Elasticsearch, 감사, 스토리지 설정 |
-| `cms-api-author` | 관리자 API (46개 컨트롤러) - 콘텐츠 CRUD, 인증, 자산, 사용자, RBAC, 감사, 배포 등 |
+| `cms-api-author` | 관리자 API (47개 컨트롤러) - 콘텐츠 CRUD, 인증, 자산, 사용자, RBAC, 감사, 배포 등 |
 | `cms-api-publish` | 공개 API (읽기 전용) - 콘텐츠 조회, 검색, 자산 다운로드, 히트 수집 |
 | `cms-api-interface` | 외부 연동 API 계약 DTO 모듈(구현은 publish, X-API-Key 인증) |
 | `cms-worker` | 백그라운드 작업 - 배포 파이프라인(Quartz), 히트 집계(Redis Streams), 히트 롤업, 메일 |
@@ -135,7 +135,7 @@
 | 앱 | 포트 | 역할 |
 |----|------|------|
 | `cms-author` | 3001 | 내부 관리자 포털 - 콘텐츠 편집, 자산 관리, 사용자/RBAC, 배포, 감사 등 전체 기능 |
-| `cms-publish` | 3000 | 공개 퍼블리싱 - 서버 컴포넌트 중심 콘텐츠 조회, 검색 |
+| `cms-publish` | 내부 포트 | 공개 퍼블리싱 - 서버 컴포넌트 중심 콘텐츠 조회, 검색. 외부 진입은 nginx publish-proxy(3000) 경유 |
 
 **공유 패키지:**
 
@@ -193,10 +193,11 @@ full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 | 구분 | 포트 |
 |------|------|
 | Frontend Author (Next.js) | 3001 |
-| Frontend Publish (Next.js) | 3000 |
+| publish-proxy (nginx) | 3000 (HTTPS 3443, TLS 설정 시) |
+| Frontend Publish (Next.js) | 내부 포트 (호스트 비공개) |
 | Backend Author API | 8081 (기본) |
 | Backend Publish API | 8082 (기본) |
-| Backend Worker (스케줄/배치) | 별도 포트 |
+| Backend Worker (스케줄/배치, 헬스체크) | 8093 |
 | PostgreSQL | 5432 |
 | Redis | 6379 |
 | Elasticsearch | 9200 |
@@ -237,7 +238,7 @@ npm run dev:publish    # 공개 UI   -> http://localhost:3000
 # cms-author/.env.local
 AUTHOR_API_URL=http://localhost:8081
 AUTH_URL=http://localhost:3001
-AUTH_SECRET=...  # 32자 이상 무작위 값 이상 무작위 값>
+AUTH_SECRET=...  # 32자 이상 무작위 값
 ```
 
 > 서버 전용 URL은 브라우저에 노출되지 않으며, 관리자 API 호출은 `/api/admin/*` BFF를 경유합니다.
@@ -280,10 +281,9 @@ sunset-cms/
 │   │       ├── asset/                     # 자산(DAM), 스토리지
 │   │       ├── auth/                      # 로그인/로그아웃
 │   │       ├── content/                   # 콘텐츠·승인·배포·분류·타입
-│   │       ├── dashboard/                 # 대시보드
-│   │       ├── geo/                       # GEO 점수·AI 인용·AI 보조
+│   │       ├── home/                      # 대시보드
+│   │       ├── inbox/                     # 알림 인박스
 │   │       ├── log/                       # 감사 로그·내보내기
-│   │       ├── notification/              # 알림
 │   │       ├── site/                      # 저자·배너·팝업·게시물·태그·캐시·검색·SEO
 │   │       ├── stat/                      # 통계
 │   │       └── system/                    # 사용자·그룹·RBAC·공통코드·템플릿·계정요청
@@ -310,22 +310,21 @@ sunset-cms/
 │   │   │   └── src/
 │   │   │       ├── app/
 │   │   │       │   ├── (auth)/login/      # 로그인, 비밀번호 변경
-│   │   │       │   ├── admin/             # 도메인 그룹 라우트(assets/content/logs/notifications/site/stats/system)
+│   │   │       │   ├── admin/             # 도메인 그룹 라우트(assets/content/home/inbox/logs/site/stats/system)
 │   │   │       │   └── api/               # BFF 프록시, NextAuth
-│   │   │       ├── features/              # 기능 모듈(리팩토링 후 도메인 그룹)
+│   │   │       ├── features/              # 기능 모듈(도메인 그룹)
 │   │   │       │   ├── admin-layout/      # 관리자 셸(사이드바/헤더)
 │   │   │       │   ├── auth/              # 인증
 │   │   │       │   ├── assets/            # 자산/스토리지
 │   │   │       │   ├── content/           # 콘텐츠/스튜디오/타입/분류/배포
-│   │   │       │   ├── dashboard/         # 대시보드
+│   │   │       │   ├── home/              # 대시보드
+│   │   │       │   ├── inbox/             # 알림 인박스
 │   │   │       │   ├── logs/              # 감사/운영 로그
-│   │   │       │   ├── notifications/     # 알림
 │   │   │       │   ├── site/              # 사이트 관리(캐시/검색/SEO/태그/포스트)
 │   │   │       │   ├── stats/             # 통계
 │   │   │       │   └── system/            # 시스템 관리(RBAC/코드/그룹/계정요청)
-│   │   │       ├── shared/                # 공유 컴포넌트, 훅, 유틸
-│   │   │       └── pages/                 # 레거시 pages 라우트(호환)
-│   │   └── cms-publish/                   # 퍼블리싱 포털 (:3000)
+│   │   │       └── shared/                # 공유 컴포넌트, 훅, 유틸
+│   │   └── cms-publish/                   # 퍼블리싱 포털 (nginx publish-proxy :3000 경유)
 │   │       └── src/
 │   │           ├── app/                   # App Router + /api
 │   │           ├── features/              # content/search
@@ -337,17 +336,13 @@ sunset-cms/
 │       ├── cms-pages/                     # @sunset/cms-pages
 │       ├── cms-theme/                     # @sunset/cms-theme
 │       └── ui/                            # @sunset/ui
-├── deploy/                                # Podman Compose / Quadlet / Helm / Containerfile
-├── docs/
-│   ├── architecture/                      # API 정책·모듈 경계
+├── deploy/                                # Podman Compose / Quadlet / Helm / Containerfile / nginx 설정
+├── docs/                                  # 문서 목차는 docs/README.md
+│   ├── architecture/                      # 시스템 아키텍처·모듈 경계·publish 구조·API 정책
+│   ├── dev/                               # 코드 가이드·백엔드/프론트엔드 개발 가이드
 │   ├── install/                           # 설치 문서 (개발/단일 서버/Kubernetes)
 │   ├── operations/                        # 운영 문서 (백업/업그레이드/환경 변수 등)
-│   ├── commercial/                        # 라이선스·상용 준비 문서
-│   └── dev/                               # 개발 문서
-│       ├── architecture.md                # 시스템 아키텍처
-│       ├── code-guide.md                  # 코드 가이드 (전면 통일 규칙)
-│       ├── backend-guide.md               # 백엔드 개발 가이드
-│       └── frontend-guide.md              # 프론트엔드 개발 가이드
+│   └── commercial/                        # 멀티테넌시·과금·라이선스 문서
 ├── local_exec.bat                         # Windows 로컬 실행 스크립트
 ├── SECURITY.md
 └── README.md
@@ -361,7 +356,8 @@ sunset-cms/
   - Author: http://localhost:8081/swagger-ui.html
   - Publish: http://localhost:8082/swagger-ui.html
   - 운영(prod) 프로필에서는 Swagger UI가 비활성화됨
-- **아키텍처 상세**: [docs/dev/architecture.md](docs/dev/architecture.md)
+- **문서 목차**: [docs/README.md](docs/README.md)
+- **아키텍처 상세**: [docs/architecture/system-architecture.md](docs/architecture/system-architecture.md)
 - **코드 가이드 (전면 통일 규칙)**: [docs/dev/code-guide.md](docs/dev/code-guide.md)
 - **백엔드 개발 가이드**: [docs/dev/backend-guide.md](docs/dev/backend-guide.md)
 - **프론트엔드 개발 가이드**: [docs/dev/frontend-guide.md](docs/dev/frontend-guide.md)
@@ -386,52 +382,9 @@ sunset-cms/
 
 ---
 
-## 공개 콘텐츠 캐시 운영
+## 공개 콘텐츠 캐시·검색 운영
 
-SEO 공개 파일 4종(`sitemap.xml`, `robots.txt`, `llm.txt`, `ai.txt`)과 별도로, 공개 콘텐츠 조회 성능 최적화를 위해 아래 구조를 적용했습니다.
-
-- **권위 캐시 계층:** `cms-api-publish` Redis cache-aside
-  - 대상: `/api/contents`, `/api/contents/by-slug/*`, `/api/contents/by-path-prefix`, `/api/contents/resolve`, `/api/contents/modules/top-level`
-  - 키 prefix: `cms:pub:*`
-  - TTL:
-    - 상세/resolve: `cache.content-ttl-minutes` 기반
-    - 목록: 300초
-    - 모듈: 180초
-- **무효화:** `cms-worker`가 콘텐츠 배포 이벤트(`CONTENT_PUBLISHED/ARCHIVED/DELETED/...`) 처리 시 `cms:pub:*` 관련 키를 삭제
-- **운영자 수동 무효화:** `cms-author`에 `캐시 운영` 메뉴 추가
-  - API: `POST /api/admin/site/cache/publish/flush`
-  - scope: `ALL | CONTENT_ONLY | MODULES_ONLY`
-  - 권한: `SITE_CACHE:UPDATE` (상태·이력 조회는 `SITE_CACHE:READ`)
-  - Redis 활성 시 분산 rate-limit(1분 1회) 적용
-- **Redis 비활성 UX:** 메뉴는 유지하되, `캐시 운영` 화면에서 Redis 상태를 조회하여
-  - `Redis 비활성` 배너 노출
-  - 무효화 실행 버튼 비활성화
-- **Next 보조 캐시:** `cms-publish`는 페이지별 `revalidate` 기반 ISR 1차 적용
-  - `/` 및 `/contents`: 60초
-  - `/[...slug]`: 120초
-  - `/contents/[slug]`: 180초
-  - 조회수 수집 API(`/api/contents/hits`)는 기존과 동일하게 동적 처리 유지
-
----
-
-## 검색 인덱스 운영
-
-공개 검색(`GET /api/search`)은 Elasticsearch 인덱스(`cms_content`)를 조회합니다. 기존 발행 데이터 백필과 품질 개선을 위해 전체 재색인 운영 기능을 추가했습니다.
-
-- **관리 API:** `POST /api/admin/site/search/reindex-all`
-  - 쿼리 파라미터: `recreateIndex=true|false` (기본 `true`)
-  - 권한: `SUPER_ADMIN`
-  - 동작:
-    - `recreateIndex=true`: 인덱스 재생성 후 PUBLISHED 콘텐츠 전체 적재
-    - `recreateIndex=false`: 기존 인덱스 유지, 전체 upsert
-- **Author 운영 UI:** `사이트 관리 > 검색 운영`
-  - 체크 옵션: `인덱스 재생성 후 실행(권장)`
-  - 실행 결과: `totalPublished`, `indexedCount`, `failedCount`, `elapsedMs` 표시
-- **검색 정확도 개선:**
-  - 인덱싱 문서 필드에 `contentText` 추가
-  - `metadata` 내부 본문성 텍스트(`body`, `bodyHtml`, `content`, `text`, `description`, `summary`, `excerpt`)를 추출/정규화해 색인
-  - 검색 필드/가중치: `title^3`, `contentText^2`, `body`, `slug`
-  - 검색 시 `status=PUBLISHED` 필터 적용
+공개 콘텐츠 캐시(nginx 공유 캐시, Redis cache-aside, Next ISR)와 검색 인덱스 구조의 정본은 [시스템 아키텍처](docs/architecture/system-architecture.md) 12·13장이다. 운영자 수동 무효화는 관리자 `캐시 운영` 메뉴, 전체 재색인은 `사이트 관리 > 검색 운영` 메뉴에서 실행한다.
 
 ---
 

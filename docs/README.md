@@ -1,0 +1,45 @@
+# SUNSET CMS 문서
+
+문서는 주제별로 다섯 분류로 나눈다. 같은 주제의 정본은 한 문서만 두고, 다른 문서는 링크로 참조한다.
+
+## 아키텍처 (`architecture/`)
+
+시스템 구조와 경계 규칙의 정본이다.
+
+- [시스템 아키텍처](architecture/system-architecture.md) — 전체 구성도(nginx publish-proxy 포함), 데이터 흐름, 캐시·검색 구조
+- [백엔드 모듈 경계](architecture/module-boundaries.md) — 모듈 책임과 의존 방향
+- [Publish 구조](architecture/publish-structure.md) — 코딩 구성 페이지와 게시물 authoring, 템플릿·메뉴·배너 슬롯
+- [API 버전·응답 정책](architecture/api-policy.md)
+- [오류 코드 목록](architecture/error-codes.md) — 자동 생성, 직접 수정 금지
+
+## 개발 (`dev/`)
+
+코드 작성 규칙의 정본이다. 아키텍처 설명은 `architecture/`를 참조한다.
+
+- [코드 가이드](dev/code-guide.md) — 백엔드·프론트엔드 공통 통일 규칙
+- [백엔드 개발 가이드](dev/backend-guide.md)
+- [프론트엔드 개발 가이드](dev/frontend-guide.md)
+- [디자인 벤치마킹 가이드](dev/design-benchmark.md)
+
+## 설치 (`install/`)
+
+- [개발 환경 설치 (Podman Compose)](install/development-podman.md)
+- [단일 서버 설치 (루트리스 Podman + Quadlet)](install/single-server-podman.md)
+- [Kubernetes 설치 (Helm)](install/kubernetes-helm.md)
+
+## 운영 (`operations/`)
+
+- [환경 변수](operations/environment-variables.md)
+- [데이터베이스 최초 등록 기준선](operations/database-migration.md)
+- [백업과 복원](operations/backup-restore.md)
+- [업그레이드와 롤백](operations/upgrade-rollback.md)
+- [모니터링과 알림](operations/monitoring-alerting.md)
+- [성능 측정과 캐시 정책](operations/performance.md)
+- [GEO 운영 가이드](operations/geo-guide.md)
+- [RBAC 최고 관리자 권한 판정](operations/rbac-super-admin.md)
+- [의존성 업데이트 정책](operations/dependency-updates.md)
+
+## 상용 (`commercial/`)
+
+- [멀티테넌시·과금·라이선스](commercial/tenancy-billing-options.md)
+- [오픈소스 라이선스 의무](commercial/open-source-licenses.md)
