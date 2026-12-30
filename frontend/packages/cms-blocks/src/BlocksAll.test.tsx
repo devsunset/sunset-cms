@@ -708,7 +708,8 @@ describe('공개 기사 작성자·태그 연계', () => {
       },
     });
     render(<div>{node}</div>);
-    expect(screen.getByText('SUNSET 편집팀')).toBeInTheDocument();
+    // 작성자는 메타 행과 하단 작성자 컴포넌트에 함께 표시된다.
+    expect(screen.getAllByText('SUNSET 편집팀').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('공지사항')).toBeInTheDocument();
     expect(screen.getByText('#점검')).toBeInTheDocument();
     expect(screen.getByText('#안내')).toBeInTheDocument();
