@@ -46,7 +46,7 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다. 특정 업종에 묶이지 않�
 | 운영 흐름 | 작성 → 검토 → 승인 → 발행 → 만료, 리비전·휴지통 포함 |
 | 관리자 | 메뉴 33종, 스킨 3종(다크·라이트·선셋) 개인 설정 |
 | 콘텐츠 | 블록 17종, 템플릿 10종, 기본 콘텐츠 등록 상태로 시작 |
-| 배포 | Podman Compose · Quadlet · Kubernetes Helm, Docker 불필요 |
+| 배포 | Podman Compose · Quadlet · Kubernetes Helm |
 | 라이선스 | Apache License 2.0 |
 
 - **운영이 끊기지 않습니다** — 작성부터 결재, 발행, 만료, 휴지통까지 콘텐츠 생애주기가
