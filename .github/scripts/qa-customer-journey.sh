@@ -270,9 +270,13 @@ done
 expect_code "공개 검색 응답 (${WAITED}s)" "200"
 expect_contains "검색 결과에 발행 콘텐츠 slug" "$SLUG"
 
-# 11) sitemap 반영
+# 11) sitemap 반영 (XML로 출력되는지 Content-Type까지 확인)
+SITEMAP_HEADERS=$(curl -s --max-time 60 -o /dev/null -D - "$FE_PUBLISH/sitemap.xml" 2>/dev/null | tr -d '\r')
+case "$SITEMAP_HEADERS" in *[Cc]ontent-[Tt]ype:*xml*) pass "sitemap.xml Content-Type XML" ;;
+  *) fail "sitemap.xml Content-Type XML 아님: $(echo "$SITEMAP_HEADERS" | grep -i '^content-type' || echo '헤더 없음')" ;; esac
 req GET "$FE_PUBLISH/sitemap.xml" - -
 expect_code "sitemap.xml 응답" "200"
+expect_contains "sitemap.xml XML 선언" '<?xml'
 case "$BODY" in *sitemapindex*)
   req GET "$FE_PUBLISH/sitemap.xml?part=1" - -
   expect_code "sitemap part=1 응답" "200" ;;

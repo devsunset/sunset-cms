@@ -1,8 +1,37 @@
 import { NextResponse } from 'next/server';
 
+import {
+  EMPTY_SITEMAP_INDEX,
+  EMPTY_SITEMAP_URLSET,
+  normalizeSitemapXml,
+} from '@/features/site/lib/sitemap-xml';
 import { getPublishApiOrigin } from '@/shared/server/publish-api-origin';
 
 export const dynamic = 'force-dynamic';
+
+/** 브라우저·검색엔진이 XML로 해석하도록 Content-Type을 항상 XML로 고정한다. */
+function xmlResponse(body: string, status: number, cacheControl: string) {
+  return new NextResponse(body, {
+    status,
+    headers: {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': cacheControl,
+    },
+  });
+}
+
+/** 요청이 들어온 공개 origin. nginx 뒤에서는 전달 헤더를 우선한다. */
+function publicOrigin(request: Request): string {
+  const url = new URL(request.url);
+  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
+  const host = forwardedHost || request.headers.get('host') || url.host;
+  const proto =
+    forwardedProto === 'https' || forwardedProto === 'http'
+      ? forwardedProto
+      : url.protocol.replace(':', '');
+  return `${proto}://${host}`;
+}
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -12,20 +41,12 @@ export async function GET(request: Request) {
   try {
     upstream = await fetch(`${getPublishApiOrigin()}/sitemap.xml${query}`, { cache: 'no-store' });
   } catch {
-    return new NextResponse('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>', {
-      status: 502,
-      headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'no-store' },
-    });
+    return xmlResponse(part ? EMPTY_SITEMAP_URLSET : EMPTY_SITEMAP_INDEX, 502, 'no-store');
   }
   const body = await upstream.text();
-  const upstreamType = upstream.headers.get('content-type') ?? '';
-  const isXml = upstreamType.includes('xml') || body.trimStart().startsWith('<');
-  return new NextResponse(body, {
-    status: upstream.status,
-    headers: {
-      'Content-Type': isXml ? 'application/xml; charset=utf-8' : 'text/plain; charset=utf-8',
-      'Cache-Control': upstream.headers.get('cache-control') ?? 'no-store',
-    },
-  });
+  return xmlResponse(
+    normalizeSitemapXml(body, publicOrigin(request), part),
+    upstream.status,
+    upstream.headers.get('cache-control') ?? 'no-store',
+  );
 }
-
