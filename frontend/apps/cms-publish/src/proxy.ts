@@ -34,9 +34,13 @@ export function proxy(request: NextRequest) {
   }
 
   const suffix = publicPathSuffixForProxy();
-  const localeMatch = pathname.match(/^\/(ko|en)(\/.*)?$/);
-  const locale = localeMatch?.[1];
-  const localeStripped = locale ? localeMatch?.[2] || '/' : pathname;
+  let locale: string | undefined;
+  if (pathname === '/ko' || pathname.startsWith('/ko/')) {
+    locale = 'ko';
+  } else if (pathname === '/en' || pathname.startsWith('/en/')) {
+    locale = 'en';
+  }
+  const localeStripped = locale ? pathname.slice(3) || '/' : pathname;
   const internalPathname =
     suffix !== '' && localeStripped.endsWith(suffix)
       ? localeStripped.slice(0, -suffix.length) || '/'

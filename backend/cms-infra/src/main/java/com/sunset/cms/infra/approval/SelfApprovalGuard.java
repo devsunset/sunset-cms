@@ -18,7 +18,7 @@ public class SelfApprovalGuard {
     private final JdbcTemplate jdbcTemplate;
 
     public SelfApprovalGuard(ApprovalPolicyProperties properties) {
-        this(properties, null);
+        this(properties, (JdbcTemplate) null);
     }
 
     @Autowired
