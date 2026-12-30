@@ -1,4 +1,5 @@
 import type { ListStyle } from '../../../lib/binding-params';
+import type { ScreenLocale } from '../../../lib/locale';
 import type { ScreenBindingValues } from '../../../types';
 
 export type DefaultContentItem = Readonly<{
@@ -28,4 +29,7 @@ export type DefaultNodeContentsProps = Readonly<{
   /** 0부터 시작하는 현재 페이지. */
   page?: number;
   pageSize?: number;
+  locale?: ScreenLocale;
+  /** 언어별 메뉴 이름으로 이미 바꾼 제목(없으면 nodeName). */
+  localizedNodeName?: string | null;
 }>;

@@ -14,6 +14,7 @@ export {
   safeBindingHref,
 } from './lib/binding-params';
 export { buildPathPrefixContentHref } from './lib/build-path-prefix-content-href';
+export { localizedScreenHref, type ScreenLocale } from './lib/locale';
 export {
   getPublicPathSuffix,
   stripPublicPathSuffix,

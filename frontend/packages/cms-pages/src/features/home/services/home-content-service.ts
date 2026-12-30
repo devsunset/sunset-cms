@@ -65,10 +65,11 @@ function extractOgImage(
 
 export async function getLatestContents(
   size = 6,
+  locale: 'ko' | 'en' = 'ko',
 ): Promise<{ contents: HomeContentItem[]; error?: string }> {
   try {
     const res = await fetch(
-      `${getPublishApiOrigin()}/api/content/contents?page=0&size=${size}`,
+      `${getPublishApiOrigin()}/api/content/contents?page=0&size=${size}&locale=${locale}`,
       { next: { revalidate: 60 } },
     );
     const json = (await res.json()) as {
@@ -110,25 +111,51 @@ export async function getLatestContents(
  * 공개 상단 메뉴 실데이터. 홈 빠른 메뉴 타일이 운영자가 바꾼 메뉴명·경로를
  * 그대로 따라가게 한다. 실패하면 빈 배열을 돌려 화면이 기본 구성으로 폴백한다.
  */
-export async function getHomeMenus(): Promise<HomeMenuItem[]> {
+export async function getHomeMenus(
+  locale: 'ko' | 'en' = 'ko',
+): Promise<HomeMenuItem[]> {
   try {
     const res = await fetch(
-      `${getPublishApiOrigin()}/api/content/contents/modules/top-level`,
+      `${getPublishApiOrigin()}/api/content/contents/modules/tree`,
       { next: { revalidate: 60 } },
     );
     if (!res.ok) return [];
     const json = (await res.json()) as {
       success?: boolean;
-      data?: HomeMenuItem[];
+      data?: Array<HomeMenuItem & { parentId?: number | null }>;
     };
     if (!json.success || !Array.isArray(json.data)) return [];
+    const root = json.data.find((node) => node.parentId == null);
+    const topLevel = root
+      ? json.data.filter((node) => node.parentId === root.id)
+      : json.data.filter(
+          (node) =>
+            !node.path
+              .trim()
+              .replace(/^\/+|\/+$/g, '')
+              .includes('/'),
+        );
     const seen = new Set<string>();
-    return json.data.filter((menu) => {
-      const key = menu.path.trim().replace(/^\/+|\/+$/g, '');
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+    return topLevel
+      .filter((menu) => {
+        const key = menu.path.trim().replace(/^\/+|\/+$/g, '');
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map((menu) => {
+        const localized =
+          menu.nameI18n && Object.hasOwn(menu.nameI18n, locale)
+            ? Reflect.get(menu.nameI18n, locale)
+            : undefined;
+        return {
+          ...menu,
+          name:
+            typeof localized === 'string' && localized.trim()
+              ? localized.trim()
+              : menu.name,
+        };
+      });
   } catch {
     return [];
   }

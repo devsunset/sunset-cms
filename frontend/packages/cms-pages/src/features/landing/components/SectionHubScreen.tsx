@@ -1,4 +1,5 @@
 import { parseBindingParams } from '../../../lib/binding-params';
+import { screenText } from '../../../lib/locale';
 import { NodeContentsList } from '../../default/components/NodeContentsList';
 import type { DefaultNodeContentsProps } from '../../default/types/default-types';
 import {
@@ -16,7 +17,12 @@ import {
  */
 export function SectionHubScreen(props: DefaultNodeContentsProps) {
   const params = parseBindingParams(props.bindingParams);
-  const title = params.title || props.nodeName?.trim() || props.path;
+  const locale = props.locale ?? 'ko';
+  const title =
+    params.title ||
+    props.localizedNodeName?.trim() ||
+    props.nodeName?.trim() ||
+    props.path;
   return (
     <div className="space-y-16 sm:space-y-20">
       <PageHero
@@ -28,20 +34,30 @@ export function SectionHubScreen(props: DefaultNodeContentsProps) {
         ctaHref={params.ctaHref || undefined}
         secondaryLabel={params.secondaryLabel || undefined}
         secondaryHref={params.secondaryHref || undefined}
+        locale={locale}
       />
       {params.quickLinks.length > 0 ? (
-        <QuickLinkIndex links={params.quickLinks} ariaLabel="섹션 바로가기" />
+        <QuickLinkIndex
+          links={params.quickLinks}
+          ariaLabel={screenText(locale, '섹션 바로가기', 'Section shortcuts')}
+          locale={locale}
+        />
       ) : null}
-      {params.stats.length > 0 ? <StatBand stats={params.stats} /> : null}
+      {params.stats.length > 0 ? (
+        <StatBand stats={params.stats} locale={locale} />
+      ) : null}
       {params.features.length > 0 ? (
         <section>
-          <SectionHeader title="주요 안내" />
-          <FeatureGrid features={params.features} />
+          <SectionHeader
+            title={screenText(locale, '주요 안내', 'Highlights')}
+            locale={locale}
+          />
+          <FeatureGrid features={params.features} locale={locale} />
         </section>
       ) : null}
       <NodeContentsList
         path={props.path}
-        title="최신 콘텐츠"
+        title={screenText(locale, '최신 콘텐츠', 'Latest contents')}
         total={props.total}
         listError={props.listError}
         contents={props.contents}
@@ -50,6 +66,7 @@ export function SectionHubScreen(props: DefaultNodeContentsProps) {
         pageSize={props.pageSize}
         showSearch={params.showSearch}
         hideHeader
+        locale={locale}
       />
     </div>
   );

@@ -15,6 +15,7 @@ public record SiteNodeInternalResponse(
         String nodeRole,
         String bindingType,
         String bindingRef,
-        Map<String, Object> bindingParams
+        Map<String, Object> bindingParams,
+        Map<String, Object> nameI18n
 ) {
 }

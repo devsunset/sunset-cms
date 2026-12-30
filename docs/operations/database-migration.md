@@ -9,6 +9,7 @@ SUNSET CMS의 DB는 **최초 등록 기준선** 방식으로 관리한다. 빈 D
 | 기준선 위치 | `backend/cms-infra/src/main/resources/db/migration/` |
 | V1 | `V1__initial_baseline.sql` — 도메인·GEO·그룹 권한·자산 분류·Quartz 스키마와 기본 시드(역할·권한·메뉴·공개 메뉴·기본 템플릿 5종·기본 페이지 10건)를 담은 단일 파일 |
 | V2 | `V2__public_menu_content_binding.sql` — 전체 메뉴 하위 노드와 기본 콘텐츠 11건 연결, 운영 원칙 페이지 등록, 소개 페이지 블록 17종 완성 |
+| V3 | `V3__english_default_contents.sql` — 영어 기본 콘텐츠 5건(소개·공지·가이드·FAQ·자료실). 같은 슬러그가 있으면 건너뛴다 |
 | 의존성 | `cms-infra`에 `org.flywaydb:flyway-core` + `flyway-database-postgresql`. 버전은 Spring Boot BOM이 관리한다 |
 | 이력 테이블 | `flyway_schema_history`(기본 스키마) |
 
@@ -44,7 +45,7 @@ SUNSET CMS의 DB는 **최초 등록 기준선** 방식으로 관리한다. 빈 D
 ## 적용 절차 (빈 DB)
 
 1. 빈 PostgreSQL 데이터베이스를 준비한다(스키마 수동 적용 금지).
-2. author를 기동한다. Flyway가 V1 기준선과 V2 보정을 차례로 적용한다. 기본 템플릿 5종(tpl-article/tpl-page/tpl-notice/tpl-faq/tpl-guide)과 공개 메뉴(소개·공지사항·가이드·FAQ·자료실, 하위 메뉴 포함) 및 기본 페이지 11건이 PUBLISHED 상태로 함께 등록된다.
+2. author를 기동한다. Flyway가 V1 기준선과 후속 마이그레이션을 차례로 적용한다. 기본 템플릿 5종(tpl-article/tpl-page/tpl-notice/tpl-faq/tpl-guide)과 공개 메뉴(소개·공지사항·가이드·FAQ·자료실, 하위 메뉴 포함), 한국어 기본 페이지 11건과 영어 기본 콘텐츠 5건이 PUBLISHED 상태로 함께 등록된다.
 3. `cms_user`가 비어 있으면 부트스트랩 관리자 생성이 필요하다. `CMS_BOOTSTRAP_ADMIN_PASSWORD`(12자 이상)를 주입해 author를 기동하고, 생성 후 환경에서 제거한다(`environment-variables.md` 참조). 기준선 시드에 계정은 없다.
 4. author 헬스 확인 후 publish/worker를 기동한다.
 

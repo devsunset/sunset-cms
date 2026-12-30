@@ -12,6 +12,7 @@ import java.util.Map;
 
 public record ResolvedPathResponse(
         String nodeName,
+        Map<String, Object> nodeNameI18n,
         String path,
         String nodeRole,
         String bindingType,

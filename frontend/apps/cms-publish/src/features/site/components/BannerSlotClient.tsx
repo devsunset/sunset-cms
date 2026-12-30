@@ -7,7 +7,7 @@ import {
   selectBannersForVisitor,
   type VisitorContext,
 } from '../lib/banner-targeting';
-import { chromeStrings, type SiteLocale } from '../lib/locale';
+import { chromeStrings, localizedHref, type SiteLocale } from '../lib/locale';
 import type { PublicBanner } from '../types/site';
 import { BannerCarousel } from './BannerCarousel';
 import { TopBannerBar } from './TopBannerBar';
@@ -29,8 +29,16 @@ function sendBannerEvent(
   });
   try {
     const url = `/api/site/banners/${banner.id}/events`;
-    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-      if (navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))) {
+    if (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.sendBeacon === 'function'
+    ) {
+      if (
+        navigator.sendBeacon(
+          url,
+          new Blob([body], { type: 'application/json' }),
+        )
+      ) {
         return;
       }
     }
@@ -159,6 +167,7 @@ export function BannerSlotClient({
       <BannerCarousel
         banners={selected}
         strings={strings}
+        locale={locale}
         onBannerClick={onBannerClick}
         onBannerVisible={recordImpression}
       />
@@ -169,13 +178,18 @@ export function BannerSlotClient({
       <TopBannerBar
         banners={selected}
         strings={strings}
+        locale={locale}
         onBannerClick={onBannerClick}
         onBannerVisible={recordImpression}
       />
     );
   }
   return (
-    <section ref={stackRef} aria-label={strings.bannerRegion} className="mb-6 space-y-3">
+    <section
+      ref={stackRef}
+      aria-label={strings.bannerRegion}
+      className="mb-6 space-y-3"
+    >
       {selected.map((banner) => {
         const className =
           'block overflow-hidden rounded-xl border border-border bg-card text-card-foreground';
@@ -183,10 +197,12 @@ export function BannerSlotClient({
           <a
             key={banner.id}
             data-banner-id={banner.id}
-            href={banner.linkUrl}
+            href={localizedHref(banner.linkUrl, locale)}
             target={banner.targetWindow === 'BLANK' ? '_blank' : undefined}
             rel={
-              banner.targetWindow === 'BLANK' ? 'noopener noreferrer' : undefined
+              banner.targetWindow === 'BLANK'
+                ? 'noopener noreferrer'
+                : undefined
             }
             aria-label={banner.title || strings.bannerLink}
             onClick={() => onBannerClick(banner)}

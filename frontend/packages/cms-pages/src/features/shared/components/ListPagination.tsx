@@ -1,5 +1,10 @@
 import Link from 'next/link';
 
+import {
+  localizedScreenHref,
+  type ScreenLocale,
+  screenText,
+} from '../../../lib/locale';
 import { withPublicPathSuffix } from '../../../lib/public-path-suffix';
 
 /**
@@ -11,12 +16,14 @@ export function ListPagination({
   page,
   pageSize,
   total,
+  locale = 'ko',
 }: Readonly<{
   basePath: string;
   /** 0부터 시작 */
   page: number;
   pageSize: number;
   total: number;
+  locale?: ScreenLocale;
 }>) {
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
   if (totalPages <= 1) return null;
@@ -27,23 +34,26 @@ export function ListPagination({
     (_, i) => start + i,
   ).filter((n) => n < totalPages);
   const hrefFor = (target: number): string =>
-    withPublicPathSuffix(
-      target === 0 ? basePath : `${basePath}?page=${target + 1}`,
+    localizedScreenHref(
+      withPublicPathSuffix(
+        target === 0 ? basePath : `${basePath}?page=${target + 1}`,
+      ),
+      locale,
     );
   const linkClass =
     'text-muted-foreground hover:text-foreground inline-flex h-11 min-w-11 items-center justify-center px-3 text-[15px] tabular-nums transition-colors';
   return (
     <nav
-      aria-label="목록 페이지"
+      aria-label={screenText(locale, '목록 페이지', 'List pages')}
       className="mt-10 flex flex-wrap items-center justify-center gap-1"
     >
       {current > 0 ? (
         <Link href={hrefFor(current - 1)} className={linkClass} rel="prev">
-          이전
+          {screenText(locale, '이전', 'Previous')}
         </Link>
       ) : (
         <span aria-hidden="true" className={`${linkClass} opacity-40`}>
-          이전
+          {screenText(locale, '이전', 'Previous')}
         </span>
       )}
       {numbers.map((n) =>
@@ -63,11 +73,11 @@ export function ListPagination({
       )}
       {current < totalPages - 1 ? (
         <Link href={hrefFor(current + 1)} className={linkClass} rel="next">
-          다음
+          {screenText(locale, '다음', 'Next')}
         </Link>
       ) : (
         <span aria-hidden="true" className={`${linkClass} opacity-40`}>
-          다음
+          {screenText(locale, '다음', 'Next')}
         </span>
       )}
     </nav>

@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { CHROME_STRINGS, type ChromeStrings } from '../lib/locale';
+import {
+  CHROME_STRINGS,
+  type ChromeStrings,
+  localizedHref,
+  type SiteLocale,
+} from '../lib/locale';
 import type { PublicBanner } from '../types/site';
 
 /**
@@ -13,11 +18,13 @@ import type { PublicBanner } from '../types/site';
 export function BannerCarousel({
   banners,
   strings = CHROME_STRINGS.ko,
+  locale = 'ko',
   onBannerClick,
   onBannerVisible,
 }: Readonly<{
   banners: readonly PublicBanner[];
   strings?: ChromeStrings;
+  locale?: SiteLocale;
   onBannerClick?: (banner: PublicBanner) => void;
   /** 현재 슬라이드가 화면에 실제로 보일 때 호출(노출 기록용). */
   onBannerVisible?: (banner: PublicBanner) => void;
@@ -129,7 +136,7 @@ export function BannerCarousel({
     >
       {banner.linkUrl ? (
         <a
-          href={banner.linkUrl}
+          href={localizedHref(banner.linkUrl, locale)}
           target={banner.targetWindow === 'BLANK' ? '_blank' : undefined}
           rel={
             banner.targetWindow === 'BLANK' ? 'noopener noreferrer' : undefined

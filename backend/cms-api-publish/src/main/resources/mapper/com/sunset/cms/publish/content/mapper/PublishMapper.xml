@@ -179,6 +179,10 @@
               )
             </otherwise>
           </choose>
+          <if test="locale != null">
+            AND split_part(lower(COALESCE(
+                  c.metadata -> 'page' -> 'meta' ->> 'language', 'ko')), '-', 1) = #{locale}
+          </if>
         ORDER BY c.updated_at DESC
         LIMIT #{limit} OFFSET #{offset}
     </select>
@@ -202,6 +206,10 @@
               )
             </otherwise>
           </choose>
+          <if test="locale != null">
+            AND split_part(lower(COALESCE(
+                  c.metadata -> 'page' -> 'meta' ->> 'language', 'ko')), '-', 1) = #{locale}
+          </if>
     </select>
 
     <select id="selectPublishedBySiteNodeId" resultMap="publishContentResult">
@@ -267,11 +275,13 @@
             <arg column="binding_ref" javaType="java.lang.String"/>
             <arg column="binding_params" javaType="java.util.Map"
                  typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="name_i18n" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
         </constructor>
     </resultMap>
 
     <select id="selectSiteNodeByPath" resultMap="siteNodeRowResult">
-        SELECT id, name, path, node_role, binding_type, binding_ref, binding_params
+        SELECT id, name, path, node_role, binding_type, binding_ref, binding_params, name_i18n
         FROM cms_site_node
         WHERE (path = #{path} OR path = ('/' || #{path}))
           AND status = 'ACTIVE'

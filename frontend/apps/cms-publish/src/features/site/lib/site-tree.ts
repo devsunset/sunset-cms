@@ -1,3 +1,5 @@
+import { localizedHref, type SiteLocale,stripLocalePrefix } from './locale';
+
 import { stripPublicPathSuffix, withPublicPathSuffix } from '@sunset/cms-pages';
 
 /** GET /api/content/contents/modules/tree 노드(평면 목록). */
@@ -28,13 +30,16 @@ export function normalizeNodePath(path: string): string {
   return path.trim().replace(/^\/+|\/+$/g, '');
 }
 
-function nodeHref(node: SiteTreeNode): { href: string; external: boolean } {
+function nodeHref(
+  node: SiteTreeNode,
+  locale: SiteLocale,
+): { href: string; external: boolean } {
   if (node.bindingType === 'EXTERNAL_URL' && node.bindingRef?.trim()) {
     return { href: node.bindingRef.trim(), external: true };
   }
   const path = normalizeNodePath(node.path);
   return {
-    href: path ? withPublicPathSuffix(`/${path}`) : '/',
+    href: localizedHref(path ? withPublicPathSuffix(`/${path}`) : '/', locale),
     external: false,
   };
 }
@@ -56,7 +61,7 @@ function localizedName(node: SiteTreeNode, locale: string): string {
 
 export function buildSiteMenuTree(
   nodes: readonly SiteTreeNode[],
-  locale: string = 'ko',
+  locale: SiteLocale = 'ko',
 ): SiteMenuNode[] {
   const usable = nodes.filter((node) => node.name.trim().length > 0);
   const root = usable.find((node) => node.parentId == null);
@@ -72,7 +77,7 @@ export function buildSiteMenuTree(
       (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.id - b.id,
     );
   const build = (node: SiteTreeNode, depth: number): SiteMenuNode => {
-    const { href, external } = nodeHref(node);
+    const { href, external } = nodeHref(node, locale);
     return {
       id: String(node.id),
       name: localizedName(node, locale),
@@ -104,7 +109,9 @@ export function findCurrentSection(
   tree: readonly SiteMenuNode[],
   pathname: string,
 ): SiteMenuNode | null {
-  const current = normalizeNodePath(stripPublicPathSuffix(pathname));
+  const current = normalizeNodePath(
+    stripPublicPathSuffix(stripLocalePrefix(pathname)),
+  );
   if (!current) return null;
   return (
     tree.find(
@@ -120,7 +127,9 @@ export function findMenuTrail(
   tree: readonly SiteMenuNode[],
   pathname: string,
 ): SiteMenuNode[] {
-  const current = normalizeNodePath(stripPublicPathSuffix(pathname));
+  const current = normalizeNodePath(
+    stripPublicPathSuffix(stripLocalePrefix(pathname)),
+  );
   if (!current) return [];
   const trail: SiteMenuNode[] = [];
   let level: readonly SiteMenuNode[] = tree;

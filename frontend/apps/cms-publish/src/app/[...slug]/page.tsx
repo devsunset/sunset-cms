@@ -16,6 +16,12 @@ import {
   getPublishedContentsByPathPrefix,
   resolvePublishedPath,
 } from '@/features/content/services/content';
+import {
+  localizedHref,
+  pageStrings,
+  type SiteLocale,
+} from '@/features/site/lib/locale';
+import { getSiteLocale } from '@/features/site/services/locale-server';
 
 import { ContentArticleView } from '@sunset/cms-blocks';
 import {
@@ -28,6 +34,22 @@ import {
 } from '@sunset/cms-pages';
 
 export const revalidate = 120;
+
+function localizedNodeName(
+  resolved: {
+    nodeName?: string | null;
+    nodeNameI18n?: Record<string, unknown> | null;
+  },
+  locale: SiteLocale,
+): string | null {
+  const raw =
+    resolved.nodeNameI18n && Object.hasOwn(resolved.nodeNameI18n, locale)
+      ? Reflect.get(resolved.nodeNameI18n, locale)
+      : null;
+  return typeof raw === 'string' && raw.trim()
+    ? raw.trim()
+    : (resolved.nodeName ?? null);
+}
 
 export async function generateMetadata({
   params,
@@ -69,22 +91,26 @@ export default async function ResolvedPathPage({
   const { page: pageParam } = await searchParams;
   const page = Math.max(0, (Number.parseInt(pageParam ?? '1', 10) || 1) - 1);
   const path = `/${slug.join('/')}`;
+  const locale = await getSiteLocale();
+  const pageText = pageStrings(locale);
   const { resolved, error } = await resolvePublishedPath(path);
   if (error) {
     // 백엔드 장애를 404로 위장하지 않는다 (기동 직후 원인 파악 가능하게).
     return (
       <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         <h1 className="text-3xl font-semibold tracking-tight break-keep">
-          일시적인 오류가 발생했습니다
+          {locale === 'en'
+            ? 'A temporary error occurred'
+            : '일시적인 오류가 발생했습니다'}
         </h1>
         <p className="border-destructive bg-destructive/5 text-destructive mt-3 border-l-2 px-3 py-2 text-sm">
           {error}
         </p>
         <Link
-          href="/"
+          href={localizedHref('/', locale)}
           className="text-primary mt-6 inline-block hover:underline"
         >
-          홈으로 이동
+          {locale === 'en' ? 'Go to home' : '홈으로 이동'}
         </Link>
       </section>
     );
@@ -113,10 +139,12 @@ export default async function ResolvedPathPage({
       contents,
       total,
       error: listError,
-    } = await getPublishedContentsByPathPrefix(path, page, pageSize);
+    } = await getPublishedContentsByPathPrefix(path, page, pageSize, locale);
     return renderPathPrefixNodeScreen(pathPrefixScreenRef, {
       path,
       nodeName: resolved.nodeName,
+      localizedNodeName: localizedNodeName(resolved, locale),
+      locale,
       total,
       page,
       pageSize,
@@ -141,6 +169,7 @@ export default async function ResolvedPathPage({
       <AppScreenPage
         screenKey={resolved.bindingRef ?? 'UNKNOWN_SCREEN'}
         bindingParams={resolved.bindingParams}
+        locale={locale}
       />
     );
   }
@@ -153,7 +182,8 @@ export default async function ResolvedPathPage({
   // 사이트 경로로 직접 열린 페이지다. 게시일은 표시하되 게시 상태 칩은
   // 노출하지 않고, 복귀·이전/다음 글은 상위 목록 기준으로 연결한다.
   const parentPath = slug.length > 1 ? `/${slug.slice(0, -1).join('/')}` : '/';
-  const parentLabel = slug.length > 1 ? '상위 목록으로' : '홈으로';
+  const homeLabel = locale === 'en' ? 'Home' : '홈으로';
+  const parentLabel = slug.length > 1 ? pageText.backToList : homeLabel;
 
   // 같은 상위 목록의 형제 글에서 이전(더 오래된)·다음(더 최근) 글을 찾는다.
   let prev: { title: string; href: string } | null = null;
@@ -163,6 +193,7 @@ export default async function ResolvedPathPage({
       parentPath,
       0,
       30,
+      locale,
     );
     const index = siblings.findIndex(
       (item) =>
@@ -173,10 +204,13 @@ export default async function ResolvedPathPage({
       item?.slug
         ? {
             title: item.title,
-            href: buildPublishedContentListHref({
-              ...item,
-              siteNodePath: item.siteNodePath ?? parentPath,
-            }),
+            href: localizedHref(
+              buildPublishedContentListHref({
+                ...item,
+                siteNodePath: item.siteNodePath ?? parentPath,
+              }),
+              locale,
+            ),
           }
         : null;
     if (index >= 0) {
@@ -198,12 +232,14 @@ export default async function ResolvedPathPage({
         title={content.title}
         publishedAt={content.publishedAt ?? content.createdAt}
         metadata={content.metadata}
+        locale={locale}
         afterCard={
           <ArticleFooterNav
-            listHref={withPublicPathSuffix(parentPath)}
+            listHref={localizedHref(withPublicPathSuffix(parentPath), locale)}
             listLabel={
-              slug.length > 1 ? '목록으로 돌아가기' : '홈으로 돌아가기'
+              slug.length > 1 ? pageText.backToList : pageText.backToHome
             }
+            locale={locale}
             prev={prev}
             next={next}
             title={content.title}
@@ -211,11 +247,11 @@ export default async function ResolvedPathPage({
         }
         beforeCard={
           <nav
-            aria-label="현재 위치"
+            aria-label={pageText.breadcrumb}
             className="mb-4 flex items-center gap-1.5 text-sm"
           >
             <Link
-              href={withPublicPathSuffix(parentPath)}
+              href={localizedHref(withPublicPathSuffix(parentPath), locale)}
               className="text-primary inline-flex min-h-11 shrink-0 items-center font-medium underline-offset-4 hover:underline"
             >
               {parentLabel}
@@ -227,10 +263,10 @@ export default async function ResolvedPathPage({
               aria-current="page"
               className="text-muted-foreground min-w-0 truncate"
               title={
-                resolved.nodeName?.trim() ? resolved.nodeName : content.title
+                localizedNodeName(resolved, locale)?.trim() || content.title
               }
             >
-              {resolved.nodeName?.trim() ? resolved.nodeName : content.title}
+              {localizedNodeName(resolved, locale)?.trim() || content.title}
             </span>
           </nav>
         }

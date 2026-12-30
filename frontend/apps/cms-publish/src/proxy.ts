@@ -22,9 +22,10 @@ function withPathnameHeader(request: NextRequest, pathname: string): Headers {
 }
 
 /**
- * 언어 URL 접두사(/ko, /en)와 .html 접미사를 내부 라우팅으로 바꾼다.
- * 지원 언어는 KO/EN이며 접두사가 표시 언어를 결정한다(x-locale 헤더와
- * 쿠키에 반영). 접두사 없는 경로는 기존처럼 쿠키·Accept-Language로 정한다.
+ * 공개 URL은 슬러그 기반을 유지한다(언어 접두사 없음). 표시 언어는
+ * KO/EN 버튼 선택(쿠키)이 결정한다. 옛 /ko·/en 접두사 주소로 들어오면
+ * 선택 언어를 쿠키에 저장하고 접두사 없는 슬러그 주소로 보낸다.
+ * .html 접미사는 내부 라우팅에서만 떼어 낸다.
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -40,32 +41,22 @@ export function proxy(request: NextRequest) {
   } else if (pathname === '/en' || pathname.startsWith('/en/')) {
     locale = 'en';
   }
-  const localeStripped = locale ? pathname.slice(3) || '/' : pathname;
-  const internalPathname =
-    suffix !== '' && localeStripped.endsWith(suffix)
-      ? localeStripped.slice(0, -suffix.length) || '/'
-      : localeStripped;
-  const requestHeaders = withPathnameHeader(request, internalPathname);
-  if (locale) {
-    requestHeaders.set('x-locale', locale);
-  }
-  const withLocaleCookie = (response: NextResponse) => {
-    if (locale) {
-      response.cookies.set('sunset-locale', locale, {
-        path: '/',
-        maxAge: 60 * 60 * 24 * 365,
-        sameSite: 'lax',
-      });
-    }
-    return response;
-  };
   if (locale) {
     const url = request.nextUrl.clone();
-    url.pathname = internalPathname;
-    return withLocaleCookie(
-      NextResponse.rewrite(url, { request: { headers: requestHeaders } }),
-    );
+    url.pathname = pathname.slice(3) || '/';
+    const response = NextResponse.redirect(url, 307);
+    response.cookies.set('sunset-locale', locale, {
+      path: '/',
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: 'lax',
+    });
+    return response;
   }
+  const internalPathname =
+    suffix !== '' && pathname.endsWith(suffix)
+      ? pathname.slice(0, -suffix.length) || '/'
+      : pathname;
+  const requestHeaders = withPathnameHeader(request, internalPathname);
 
   if (suffix === '') {
     return NextResponse.next({

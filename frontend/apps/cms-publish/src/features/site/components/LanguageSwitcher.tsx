@@ -1,8 +1,7 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
-
 import {
+  languageSwitchHref,
   LOCALE_COOKIE,
   localeLabel,
   type SiteLocale,
@@ -10,8 +9,9 @@ import {
 } from '../lib/locale';
 
 /**
- * 언어 전환(KO/EN). URL 접두사(/ko·/en)로 이동해 표시 언어를 바꾸고
- * 선택을 쿠키에도 저장한다.
+ * 언어 전환(KO/EN). 슬러그 URL은 그대로 두고 선택을 쿠키에 저장한 뒤
+ * 전체 문서를 다시 불러온다. 루트 레이아웃(헤더·푸터·html lang)은 소프트
+ * 내비게이션에서 다시 렌더되지 않으므로 전체 문서 이동으로 전환한다.
  */
 export function LanguageSwitcher({
   locale,
@@ -23,13 +23,17 @@ export function LanguageSwitcher({
   /** touch: 모바일 전체 메뉴 패널용 44px 터치 타깃. */
   size?: 'default' | 'touch';
 }>) {
-  const router = useRouter();
-  const pathname = usePathname() ?? '/';
   const select = (next: SiteLocale) => {
     if (next === locale) return;
     document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
-    const stripped = pathname.replace(/^\/(ko|en)(?=\/|$)/, '') || '/';
-    router.push(stripped === '/' ? `/${next}` : `/${next}${stripped}`);
+    window.location.assign(
+      languageSwitchHref(
+        window.location.pathname,
+        window.location.search,
+        window.location.hash,
+        next,
+      ),
+    );
   };
   return (
     <span

@@ -1,6 +1,10 @@
 import Link from 'next/link';
 
-import { chromeStrings, pageStrings } from '@/features/site/lib/locale';
+import {
+  chromeStrings,
+  localizedHref,
+  pageStrings,
+} from '@/features/site/lib/locale';
 import { getSiteLocale } from '@/features/site/services/locale-server';
 
 import {
@@ -39,7 +43,7 @@ export async function HomePage() {
         </p>
         <div className="mt-8 flex">
           <Link
-            href={withPublicPathSuffix('/search')}
+            href={localizedHref(withPublicPathSuffix('/search'), locale)}
             className="bg-foreground text-background hover:bg-primary hover:text-primary-foreground inline-flex h-12 items-center justify-center rounded-full px-7 text-[15px] font-medium transition-colors"
           >
             {chrome.searchButton}
@@ -53,7 +57,7 @@ export async function HomePage() {
             {strings.latestContents}
           </h2>
           <Link
-            href={withPublicPathSuffix('/contents')}
+            href={localizedHref(withPublicPathSuffix('/contents'), locale)}
             className="text-primary inline-flex min-h-11 shrink-0 items-center text-sm font-medium underline-offset-4 hover:underline"
           >
             {strings.viewAll}
@@ -76,7 +80,7 @@ export async function HomePage() {
               return (
                 <Link
                   key={c.id}
-                  href={buildPublishedContentListHref(c)}
+                  href={localizedHref(buildPublishedContentListHref(c), locale)}
                   className="group border-border flex items-start gap-5 border-b py-6 sm:gap-8"
                 >
                   <span className="min-w-0 flex-1">

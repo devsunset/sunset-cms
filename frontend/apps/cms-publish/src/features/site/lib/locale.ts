@@ -19,12 +19,53 @@ export const LOCALE_LABELS: Record<SiteLocale, string> = {
   en: 'English',
 };
 
-export function isSiteLocale(value: string | null | undefined): value is SiteLocale {
-  return value != null && (SUPPORTED_LOCALES as readonly string[]).includes(value);
+/** URL 첫 구간이 지원 언어 접두사(/ko·/en)면 그 언어를 돌려준다. */
+export function localeFromPathname(pathname: string): SiteLocale | null {
+  const first = pathname.split('/').filter(Boolean)[0];
+  return isSiteLocale(first) ? first : null;
+}
+
+/** 언어 접두사를 뺀 내부 경로. 접두사가 없으면 그대로 돌려준다. */
+export function stripLocalePrefix(pathname: string): string {
+  if (!localeFromPathname(pathname)) return pathname || '/';
+  return pathname.replace(/^\/(?:ko|en)(?=\/|$)/, '') || '/';
+}
+
+/**
+ * 내부 링크는 슬러그 기반 URL을 유지한다(언어 접두사 없음).
+ * 표시 언어는 KO/EN 버튼 선택(쿠키)이 결정하므로, 링크에 접두사가
+ * 섞여 있으면 떼어 내고 그 외 경로는 그대로 돌려준다.
+ */
+export function localizedHref(href: string, _locale: SiteLocale): string {
+  if (!href.startsWith('/') || href.startsWith('//')) return href;
+  const tailIndex = href.search(/[?#]/);
+  const rawPath = tailIndex >= 0 ? href.slice(0, tailIndex) : href;
+  const suffix = tailIndex >= 0 ? href.slice(tailIndex) : '';
+  return `${stripLocalePrefix(rawPath)}${suffix}`;
+}
+
+/** 언어 전환 목적지: 슬러그 URL·쿼리·해시를 그대로 유지한다. */
+export function languageSwitchHref(
+  pathname: string,
+  search: string,
+  hash: string,
+  _next: SiteLocale,
+): string {
+  return `${stripLocalePrefix(pathname || '/')}${search}${hash}`;
+}
+
+export function isSiteLocale(
+  value: string | null | undefined,
+): value is SiteLocale {
+  return (
+    value != null && (SUPPORTED_LOCALES as readonly string[]).includes(value)
+  );
 }
 
 /** 'en-US'·'EN' 등을 지원 언어 코드로 정규화한다. 지원하지 않으면 null. */
-export function normalizeSiteLocale(value: string | null | undefined): SiteLocale | null {
+export function normalizeSiteLocale(
+  value: string | null | undefined,
+): SiteLocale | null {
   if (!value) return null;
   const primary = value.trim().toLowerCase().split('-')[0];
   return isSiteLocale(primary) ? primary : null;
@@ -96,7 +137,8 @@ export const CHROME_STRINGS = {
     bannerLink: '배너 링크',
     topBannerClose: '띠배너 닫기 (오늘 하루 보지 않기)',
     carouselSelect: '배너 선택',
-    carouselItem: (index: number, title: string) => `${index}번째 배너: ${title}`,
+    carouselItem: (index: number, title: string) =>
+      `${index}번째 배너: ${title}`,
     carouselPlay: '배너 자동 재생',
     carouselPause: '배너 자동 재생 일시정지',
     carouselPrev: '이전 배너',
@@ -129,7 +171,8 @@ export const CHROME_STRINGS = {
     guideHeading: 'Guide',
     footerIntro:
       'Manage the whole content workflow in one flow: authoring, approval, publishing, and search/AI visibility.',
-    copyrightNote: 'Published content belongs to its authors and the site operator.',
+    copyrightNote:
+      'Published content belongs to its authors and the site operator.',
     languageNav: 'Language',
     bannerRegion: 'Banner',
     heroBannerRegion: 'Featured banners',
@@ -157,7 +200,7 @@ export function localeLabel(locale: SiteLocale): string {
   return locale === 'en' ? LOCALE_LABELS.en : LOCALE_LABELS.ko;
 }
 
-/** 클라이언트 컴포넌트용: 쿠키에서 선택 언어를 읽는다(없으면 기본 ko). */
+/** 클라이언트 컴포넌트용: 쿠키(버튼 선택) → 기본(ko) 순으로 읽는다. */
 export function clientSiteLocale(): SiteLocale {
   if (typeof document === 'undefined') return DEFAULT_LOCALE;
   const match = document.cookie.match(
@@ -179,6 +222,7 @@ export const PAGE_STRINGS = {
     totalCount: (total: number) => `전체 ${total}건`,
     contentNotFound: '콘텐츠를 찾을 수 없습니다.',
     backToList: '목록으로 돌아가기',
+    backToHome: '홈으로 돌아가기',
     searchIntro: '게시된 모든 안내와 공지를 제목과 본문으로 한 번에 찾으세요.',
     searchPlaceholder: '예: 처음 시작하기, 템플릿, 발행 절차',
     searchClear: '검색어 지우기',
@@ -186,7 +230,13 @@ export const PAGE_STRINGS = {
     searching: '검색 중',
     searchGuide: '검색 안내',
     suggestedSearches: '추천 검색어',
-    suggestedTerms: ['처음 시작하기', '템플릿', '발행 절차', '공지사항', 'GEO 점수'],
+    suggestedTerms: [
+      '처음 시작하기',
+      '템플릿',
+      '발행 절차',
+      '공지사항',
+      'GEO 점수',
+    ],
     searchGuideText:
       '찾으시는 안내의 핵심 단어를 입력해 보세요. 예를 들어 가이드 제목, 템플릿 이름, 공지 주제를 입력하면 관련 콘텐츠를 찾아드립니다.',
     recentSearches: '최근 검색어',
@@ -205,6 +255,10 @@ export const PAGE_STRINGS = {
     shortcutNav: '바로가기',
     xmlSitemap: 'XML 사이트맵',
     popupClose: '팝업 닫기',
+    articleNav: '글 이동',
+    previousArticle: '이전 글',
+    nextArticle: '다음 글',
+    otherLanguages: '다른 언어로 보기',
     close: '닫기',
   },
   en: {
@@ -218,6 +272,7 @@ export const PAGE_STRINGS = {
     totalCount: (total: number) => `${total} total`,
     contentNotFound: 'Content not found.',
     backToList: 'Back to list',
+    backToHome: 'Back to home',
     searchIntro: 'Search all published guides and notices by title and body.',
     searchPlaceholder: 'e.g. getting started, template, publishing',
     searchClear: 'Clear search term',
@@ -225,12 +280,19 @@ export const PAGE_STRINGS = {
     searching: 'Searching',
     searchGuide: 'Search guide',
     suggestedSearches: 'Suggested searches',
-    suggestedTerms: ['getting started', 'template', 'publishing', 'notice', 'GEO score'],
+    suggestedTerms: [
+      'getting started',
+      'template',
+      'publishing',
+      'notice',
+      'GEO score',
+    ],
     searchGuideText:
       'Enter a keyword from the guide you are looking for, such as a guide title, template name, or notice topic.',
     recentSearches: 'Recent searches',
     clearAll: 'Clear all',
-    searchFallbackPrefix: 'Not sure what to look for? Start with the latest posts in',
+    searchFallbackPrefix:
+      'Not sure what to look for? Start with the latest posts in',
     searchFallbackSuffix: '.',
     searchResults: 'Search results',
     resultCount: (total: number) => `${total} results`,
@@ -244,6 +306,10 @@ export const PAGE_STRINGS = {
     shortcutNav: 'Shortcuts',
     xmlSitemap: 'XML sitemap',
     popupClose: 'Close popup',
+    articleNav: 'Article navigation',
+    previousArticle: 'Previous article',
+    nextArticle: 'Next article',
+    otherLanguages: 'View in another language',
     close: 'Close',
   },
 } as const;

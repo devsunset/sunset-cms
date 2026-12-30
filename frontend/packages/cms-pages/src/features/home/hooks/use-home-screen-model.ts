@@ -1,10 +1,13 @@
 import { use } from 'react';
 
-import { getHomeMenus, getLatestContents } from '../services/home-content-service';
+import {
+  getHomeMenus,
+  getLatestContents,
+} from '../services/home-content-service';
 
-export function useHomeScreenModel() {
+export function useHomeScreenModel(locale: 'ko' | 'en' = 'ko') {
   const [{ contents, error }, menus] = use(
-    Promise.all([getLatestContents(12), getHomeMenus()]),
+    Promise.all([getLatestContents(12, locale), getHomeMenus(locale)]),
   );
   return {
     contents,

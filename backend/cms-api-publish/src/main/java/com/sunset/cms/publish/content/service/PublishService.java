@@ -117,18 +117,27 @@ public class PublishService {
      */
     @Transactional(readOnly = true)
     public SearchResultResponse<ContentResponse> findPublishedByPathPrefix(String rawPath, int page, int size) {
+        return findPublishedByPathPrefix(rawPath, page, size, null);
+    }
+
+    /** locale(ko/en)이 있으면 해당 언어 콘텐츠만 반환한다. */
+    @Transactional(readOnly = true)
+    public SearchResultResponse<ContentResponse> findPublishedByPathPrefix(String rawPath, int page, int size, String locale) {
         int normalizedPage = CommonUtil.normalizePage(page);
         int normalizedSize = normalizePageSize(size);
         String normalized = normalizePath(rawPath);
-        String key = KEY_LIST_PATH_PREFIX + normalized + ":page:" + normalizedPage + ":size:" + normalizedSize + ":sort:updatedAt-desc";
+        String lang = locale != null && locale.trim().toLowerCase(java.util.Locale.ROOT)
+                .matches("[a-z]{2}") ? locale.trim().toLowerCase(java.util.Locale.ROOT) : null;
+        String key = KEY_LIST_PATH_PREFIX + normalized + ":page:" + normalizedPage + ":size:" + normalizedSize
+                + ":locale:" + (lang == null ? "all" : lang) + ":sort:updatedAt-desc";
         return readThrough(
                 key,
                 new TypeReference<>() {},
                 () -> {
                     int offset = normalizedPage * normalizedSize;
                     List<ContentResponse> items =
-                            ContentResponse.fromList(publishMapper.selectPublishedByPathPrefix(normalized, offset, normalizedSize));
-                    long total = publishMapper.countPublishedByPathPrefix(normalized);
+                            ContentResponse.fromList(publishMapper.selectPublishedByPathPrefix(normalized, offset, normalizedSize, lang));
+                    long total = publishMapper.countPublishedByPathPrefix(normalized, lang);
                     // 범위 초과 페이지에서도 전체 건수는 실제 total을 유지한다(빈 상태 위장 방지).
                     return SearchResultResponse.of(total, normalizedPage, normalizedSize,
                             items == null ? List.of() : items);
@@ -214,6 +223,7 @@ public class PublishService {
                     }
                     return new ResolvedPathResponse(
                             node.name(),
+                            node.nameI18n(),
                             toDisplayPath(normalized),
                             node.nodeRole(),
                             bindingType,
@@ -253,6 +263,7 @@ public class PublishService {
         }
         return new ResolvedPathResponse(
                 content.title(),
+                null,
                 toDisplayPath(fullPath),
                 "LEAF_CMS",
                 "CMS_CONTENT",

@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
-import { clientSiteLocale, pageStrings } from '../lib/locale';
+import {
+  clientSiteLocale,
+  localizedHref,
+  pageStrings,
+  stripLocalePrefix,
+} from '../lib/locale';
 import {
   dismissButtonLabel,
   isPopupDismissed,
@@ -29,9 +34,10 @@ export function PopupModal() {
       ? 'MOBILE'
       : 'WEB';
     // 공개 경로는 .html 접미사가 붙을 수 있어 target_path 접두 매칭 전에 제거한다.
-    const path = pathname.endsWith('.html')
-      ? pathname.slice(0, -'.html'.length) || '/'
-      : pathname;
+    const internalPath = stripLocalePrefix(pathname);
+    const path = internalPath.endsWith('.html')
+      ? internalPath.slice(0, -'.html'.length) || '/'
+      : internalPath;
     void fetchPublicPopups(channel, path).then((popups) => {
       if (cancelled) return;
       const now = new Date();
@@ -159,7 +165,7 @@ export function PopupModal() {
         </div>
         {current.linkUrl ? (
           <a
-            href={current.linkUrl}
+            href={localizedHref(current.linkUrl, locale)}
             target={current.openInNewWindow ? '_blank' : undefined}
             rel={current.openInNewWindow ? 'noopener noreferrer' : undefined}
             className="block"

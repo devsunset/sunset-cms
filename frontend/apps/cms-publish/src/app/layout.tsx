@@ -7,7 +7,7 @@ import {
 import { BannerSlot } from '@/features/site/components/BannerSlot';
 import { PopupModal } from '@/features/site/components/PopupModal';
 import { SiteFooter, SiteHeader } from '@/features/site/components/SiteChrome';
-import { chromeStrings } from '@/features/site/lib/locale';
+import { chromeStrings, localizedHref } from '@/features/site/lib/locale';
 import { buildSiteMenuTree } from '@/features/site/lib/site-tree';
 import { getSiteLocale } from '@/features/site/services/locale-server';
 import { getSiteTree } from '@/features/site/services/site-server';
@@ -92,12 +92,19 @@ export default async function RootLayout({ children }: RootLayoutProps) {
       : menus.map((menu) => ({
           id: String(menu.id),
           name: menu.name,
-          href: toMenuHref(menu.path),
+          href: localizedHref(toMenuHref(menu.path), locale),
           segment: firstSegment(menu.path),
         }));
   const gnbItems = [
     ...(showRootLink
-      ? [{ id: 'root', name: rootDisplayLabel, href: '/', segment: '' }]
+      ? [
+          {
+            id: 'root',
+            name: rootDisplayLabel,
+            href: localizedHref('/', locale),
+            segment: '',
+          },
+        ]
       : []),
     ...topMenus,
   ];
@@ -118,14 +125,12 @@ export default async function RootLayout({ children }: RootLayoutProps) {
     .filter((menu) => ['공지사항', '가이드', 'FAQ'].includes(menu.name.trim()))
     .map((menu) => ({
       id: String(menu.id),
-      href: toMenuHref(menu.path),
+      href: localizedHref(toMenuHref(menu.path), locale),
       guideLabel: guideLabelOf(menu.name.trim()),
     }));
 
-  const contentsHref = withPublicPathSuffix('/contents');
-  const searchHref = withPublicPathSuffix('/search');
-  // 사이트맵 화면 링크는 접미사를 붙이지 않는다. /sitemap.html로 만들면
-  // sitemap.xml 라우트와 헷갈려 XML로 열리는 환경이 있다.
+  const contentsHref = localizedHref(withPublicPathSuffix('/contents'), locale);
+  const searchHref = localizedHref(withPublicPathSuffix('/search'), locale);
   const sitemapHref = '/sitemap';
 
   return (

@@ -56,9 +56,10 @@ public class PublishController {
     public ResponseEntity<ApiResponse<SearchResultResponse<ContentResponse>>> getByPathPrefix(
             @RequestParam(defaultValue = "/") String path,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String locale
     ) {
-        return ResponseEntity.ok(ApiResponse.ok(publishService.findPublishedByPathPrefix(path, page, size)));
+        return ResponseEntity.ok(ApiResponse.ok(publishService.findPublishedByPathPrefix(path, page, size, locale)));
     }
 
     @Operation(summary = "상단 모듈 메뉴 조회", description = "루트(Home) 하위 1레벨 ACTIVE LEAF_MODULE 노드 목록을 반환한다.")

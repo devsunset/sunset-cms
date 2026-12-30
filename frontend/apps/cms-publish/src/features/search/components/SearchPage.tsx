@@ -6,6 +6,7 @@ import Link from 'next/link';
 import {
   chromeStrings,
   clientSiteLocale,
+  localizedHref,
   pageStrings,
 } from '../../site/lib/locale';
 import { searchContents } from '../services/search';
@@ -170,7 +171,7 @@ export function SearchPage() {
           className="text-muted-foreground flex items-center gap-1.5 text-sm"
         >
           <Link
-            href="/"
+            href={localizedHref('/', locale)}
             className="hover:text-foreground inline-flex min-h-11 shrink-0 items-center transition-colors"
           >
             {chrome.home}
@@ -267,7 +268,7 @@ export function SearchPage() {
           <p className="text-muted-foreground text-sm">
             {strings.searchFallbackPrefix}{' '}
             <Link
-              href={withPublicPathSuffix('/contents')}
+              href={localizedHref(withPublicPathSuffix('/contents'), locale)}
               className="text-primary hover:underline"
             >
               {chrome.allContents}
@@ -329,7 +330,7 @@ export function SearchPage() {
               ) : (
                 <Link
                   key={String(item.id ?? idx)}
-                  href={path}
+                  href={localizedHref(path, locale)}
                   className={cardClass}
                 >
                   {card}
@@ -361,7 +362,7 @@ export function SearchPage() {
             {strings.noSearchResultsHint}
           </p>
           <Link
-            href={withPublicPathSuffix('/contents')}
+            href={localizedHref(withPublicPathSuffix('/contents'), locale)}
             className="border-input text-foreground hover:border-foreground mt-5 inline-flex h-11 items-center justify-center rounded-full border px-5 text-sm font-medium transition-colors"
           >
             {strings.viewAllContents}

@@ -2,17 +2,31 @@ import Link from 'next/link';
 
 import type { ListStyle } from '../../../lib/binding-params';
 import { formatPublicDate } from '../../../lib/format-public-date';
+import {
+  localizedScreenHref,
+  type ScreenLocale,
+  screenText,
+} from '../../../lib/locale';
 import { withPublicPathSuffix } from '../../../lib/public-path-suffix';
 import { buildPublishedContentListHref } from '../../../lib/published-content-href';
 import { ListPagination } from '../../shared/components/ListPagination';
 import type { DefaultContentItem } from '../types/default-types';
 
-const MENU_DESCRIPTIONS: Record<string, string> = {
-  소개: 'SUNSET CMS의 기능과 이용 순서를 안내합니다.',
-  공지사항: '운영 정책과 변경 사항을 게시합니다.',
-  가이드: '로그인부터 발행까지 단계별 사용법입니다.',
-  FAQ: '자주 묻는 질문과 답변을 모았습니다.',
-  자료실: '서식과 운영 문서를 확인할 수 있습니다.',
+const MENU_DESCRIPTIONS: Record<ScreenLocale, Record<string, string>> = {
+  ko: {
+    소개: 'SUNSET CMS의 기능과 이용 순서를 안내합니다.',
+    공지사항: '운영 정책과 변경 사항을 게시합니다.',
+    가이드: '로그인부터 발행까지 단계별 사용법입니다.',
+    FAQ: '자주 묻는 질문과 답변을 모았습니다.',
+    자료실: '서식과 운영 문서를 확인할 수 있습니다.',
+  },
+  en: {
+    About: 'Learn what SUNSET CMS does and how to use it.',
+    Notices: 'Policies and changes are posted here.',
+    Guide: 'Step-by-step guidance from sign-in to publishing.',
+    FAQ: 'Frequently asked questions and answers.',
+    Resources: 'Forms and operating documents.',
+  },
 };
 
 type ListProps = Readonly<{
@@ -29,13 +43,14 @@ type ListProps = Readonly<{
   showSearch?: boolean;
   /** 섹션 허브처럼 상위 히어로가 머리말을 대신할 때 목록 머리말을 숨긴다. */
   hideHeader?: boolean;
+  locale?: ScreenLocale;
 }>;
 
 function categoryOf(item: DefaultContentItem, fallback: string): string {
   return item.category?.trim() ? item.category : fallback;
 }
 
-function ArticleRows({ path, title, contents }: ListProps) {
+function ArticleRows({ path, title, contents, locale = 'ko' }: ListProps) {
   return (
     <ol>
       {contents.map((item) => {
@@ -43,7 +58,13 @@ function ArticleRows({ path, title, contents }: ListProps) {
         return (
           <li key={item.id} className="border-border border-b">
             <Link
-              href={buildPublishedContentListHref({ ...item, siteNodePath: item.siteNodePath ?? path })}
+              href={localizedScreenHref(
+                buildPublishedContentListHref({
+                  ...item,
+                  siteNodePath: item.siteNodePath ?? path,
+                }),
+                locale,
+              )}
               className="group flex items-start gap-5 py-6 sm:gap-8"
             >
               <span className="min-w-0 flex-1">
@@ -93,6 +114,7 @@ function BoardRows({
   contents,
   page = 0,
   pageSize = 20,
+  locale = 'ko',
 }: ListProps) {
   return (
     <div className="overflow-x-auto">
@@ -100,16 +122,16 @@ function BoardRows({
         <thead>
           <tr className="border-border text-muted-foreground border-b text-xs font-semibold tracking-[0.08em] uppercase">
             <th scope="col" className="w-16 py-3 pr-4 font-semibold">
-              번호
+              {screenText(locale, '번호', 'No.')}
             </th>
             <th scope="col" className="w-28 py-3 pr-4 font-semibold">
-              구분
+              {screenText(locale, '구분', 'Category')}
             </th>
             <th scope="col" className="py-3 pr-4 font-semibold">
-              제목
+              {screenText(locale, '제목', 'Title')}
             </th>
             <th scope="col" className="w-28 py-3 text-right font-semibold">
-              게시일
+              {screenText(locale, '게시일', 'Date')}
             </th>
           </tr>
         </thead>
@@ -124,7 +146,13 @@ function BoardRows({
               </td>
               <td className="min-w-0 py-1 pr-4">
                 <Link
-                  href={buildPublishedContentListHref({ ...item, siteNodePath: item.siteNodePath ?? path })}
+                  href={localizedScreenHref(
+                    buildPublishedContentListHref({
+                      ...item,
+                      siteNodePath: item.siteNodePath ?? path,
+                    }),
+                    locale,
+                  )}
                   className="text-foreground inline-flex min-h-11 items-center text-[15px] font-medium break-keep hover:underline hover:underline-offset-4"
                   title={item.title}
                 >
@@ -143,7 +171,7 @@ function BoardRows({
 }
 
 /** 카드형: 이미지·킥커·제목·요약 격자. 서비스·상품 소개 목록용. */
-function CardGrid({ path, title, contents }: ListProps) {
+function CardGrid({ path, title, contents, locale = 'ko' }: ListProps) {
   return (
     <ol className="grid gap-x-8 gap-y-12 pt-8 sm:grid-cols-2 lg:grid-cols-3">
       {contents.map((item) => {
@@ -151,7 +179,13 @@ function CardGrid({ path, title, contents }: ListProps) {
         return (
           <li key={item.id} className="min-w-0">
             <Link
-              href={buildPublishedContentListHref({ ...item, siteNodePath: item.siteNodePath ?? path })}
+              href={localizedScreenHref(
+                buildPublishedContentListHref({
+                  ...item,
+                  siteNodePath: item.siteNodePath ?? path,
+                }),
+                locale,
+              )}
               className="group block"
             >
               {item.ogImage ? (
@@ -200,13 +234,19 @@ function CardGrid({ path, title, contents }: ListProps) {
 }
 
 /** 갤러리형: 이미지 중심 격자. 이미지가 없으면 제목 타일로 대신한다. */
-function GalleryGrid({ path, title, contents }: ListProps) {
+function GalleryGrid({ path, title, contents, locale = 'ko' }: ListProps) {
   return (
     <ol className="grid grid-cols-2 gap-4 pt-8 lg:grid-cols-4">
       {contents.map((item) => (
         <li key={item.id} className="min-w-0">
           <Link
-            href={buildPublishedContentListHref({ ...item, siteNodePath: item.siteNodePath ?? path })}
+            href={localizedScreenHref(
+              buildPublishedContentListHref({
+                ...item,
+                siteNodePath: item.siteNodePath ?? path,
+              }),
+              locale,
+            )}
             className="group block"
           >
             {item.ogImage ? (
@@ -260,8 +300,14 @@ export function NodeContentsList(props: ListProps) {
     pageSize = 20,
     showSearch = true,
     hideHeader = false,
+    locale = 'ko',
   } = props;
-  const description = props.description || MENU_DESCRIPTIONS[title.trim()];
+  const description =
+    props.description ||
+    Reflect.get(
+      locale === 'en' ? MENU_DESCRIPTIONS.en : MENU_DESCRIPTIONS.ko,
+      title.trim(),
+    );
   const listNode = (() => {
     switch (listStyle) {
       case 'board':
@@ -278,24 +324,34 @@ export function NodeContentsList(props: ListProps) {
     total > 0 ? (
       <div className="border-border border-b px-6 py-16 text-center">
         <p className="text-muted-foreground">
-          이 페이지에는 콘텐츠가 없습니다. 전체 {total}건 중 다른 페이지를
-          확인하세요.
+          {screenText(
+            locale,
+            `이 페이지에는 콘텐츠가 없습니다. 전체 ${total}건 중 다른 페이지를 확인하세요.`,
+            `No contents on this page. Try another page (${total} total).`,
+          )}
         </p>
         <ListPagination
           basePath={path}
           page={page}
           pageSize={pageSize}
           total={total}
+          locale={locale}
         />
       </div>
     ) : (
       <div className="border-border border-b px-6 py-16 text-center">
-        <p className="text-muted-foreground">아직 게시된 콘텐츠가 없습니다.</p>
+        <p className="text-muted-foreground">
+          {screenText(
+            locale,
+            '아직 게시된 콘텐츠가 없습니다.',
+            'No published contents yet.',
+          )}
+        </p>
         <Link
-          href="/"
+          href={localizedScreenHref('/', locale)}
           className="border-input text-foreground hover:border-foreground mt-5 inline-flex h-11 items-center justify-center rounded-full border px-5 text-sm font-medium transition-colors"
         >
-          홈으로 이동
+          {screenText(locale, '홈으로 이동', 'Go to home')}
         </Link>
       </div>
     );
@@ -304,14 +360,14 @@ export function NodeContentsList(props: ListProps) {
       {hideHeader ? null : (
         <header className="pt-2 sm:pt-4">
           <nav
-            aria-label="현재 위치"
+            aria-label={screenText(locale, '현재 위치', 'Breadcrumb')}
             className="text-muted-foreground flex items-center gap-1.5 text-sm"
           >
             <Link
-              href="/"
+              href={localizedScreenHref('/', locale)}
               className="hover:text-foreground inline-flex min-h-11 shrink-0 items-center transition-colors"
             >
-              홈
+              {screenText(locale, '홈', 'Home')}
             </Link>
             <span aria-hidden="true">/</span>
             <span
@@ -341,14 +397,18 @@ export function NodeContentsList(props: ListProps) {
         className={`border-border flex items-center justify-between gap-4 border-b ${hideHeader ? '' : 'mt-8'}`}
       >
         <p className="text-foreground -mb-px inline-flex min-h-11 items-center border-b-2 border-[hsl(var(--sunset-amber))] text-[15px] font-semibold">
-          게시된 콘텐츠 {total}건
+          {screenText(
+            locale,
+            `게시된 콘텐츠 ${total}건`,
+            `${total} published contents`,
+          )}
         </p>
         {showSearch ? (
           <Link
-            href={withPublicPathSuffix('/search')}
+            href={localizedScreenHref(withPublicPathSuffix('/search'), locale)}
             className="text-muted-foreground hover:text-foreground inline-flex min-h-11 shrink-0 items-center text-[15px] transition-colors"
           >
-            통합검색
+            {screenText(locale, '통합검색', 'Search')}
           </Link>
         ) : null}
       </div>
@@ -367,6 +427,7 @@ export function NodeContentsList(props: ListProps) {
             page={page}
             pageSize={pageSize}
             total={total}
+            locale={locale}
           />
         </>
       ) : (

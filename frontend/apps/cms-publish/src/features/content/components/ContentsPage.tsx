@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import {
   chromeStrings,
+  localizedHref,
   pageStrings,
 } from '@/features/site/lib/locale';
 import { getSiteLocale } from '@/features/site/services/locale-server';
@@ -59,7 +60,7 @@ export async function ContentsPage({
           className="text-muted-foreground flex items-center gap-1.5 text-sm"
         >
           <Link
-            href="/"
+            href={localizedHref('/', locale)}
             className="hover:text-foreground inline-flex min-h-11 shrink-0 items-center transition-colors"
           >
             {chrome.home}
@@ -98,8 +99,11 @@ export async function ContentsPage({
             {categories.map((category) => (
               <Link
                 key={category}
-                href={withPublicPathSuffix(
-                  `/search?q=${encodeURIComponent(category)}`,
+                href={localizedHref(
+                  withPublicPathSuffix(
+                    `/search?q=${encodeURIComponent(category)}`,
+                  ),
+                  locale,
                 )}
                 className="text-muted-foreground hover:text-foreground inline-flex min-h-11 shrink-0 items-center text-[15px] whitespace-nowrap transition-colors"
               >
@@ -109,7 +113,10 @@ export async function ContentsPage({
           </nav>
           <ol>
             {contents.map((content) => {
-              const href = buildPublishedContentListHref(content);
+              const href = localizedHref(
+                buildPublishedContentListHref(content),
+                locale,
+              );
               const summary = contentSummary(content.metadata);
               const category = contentCategory(content.metadata);
               const language = contentLanguage(content.metadata);
@@ -174,7 +181,7 @@ export async function ContentsPage({
             })}
           </ol>
           <ListPagination
-            basePath="/contents"
+            basePath={localizedHref('/contents', locale)}
             page={page}
             pageSize={PAGE_SIZE}
             total={total}

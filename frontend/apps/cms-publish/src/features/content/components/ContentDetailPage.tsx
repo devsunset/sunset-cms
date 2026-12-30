@@ -1,6 +1,10 @@
 import Link from 'next/link';
 
-import { chromeStrings, pageStrings } from '@/features/site/lib/locale';
+import {
+  chromeStrings,
+  localizedHref,
+  pageStrings,
+} from '@/features/site/lib/locale';
 import { getSiteLocale } from '@/features/site/services/locale-server';
 
 import { getContentBySlug, getPublishedContents } from '../services/content';
@@ -35,7 +39,7 @@ export async function ContentDetailPage({
           {error ? undefined : page.contentNotFound}
         </p>
         <Link
-          href={withPublicPathSuffix('/contents')}
+          href={localizedHref(withPublicPathSuffix('/contents'), locale)}
           className="text-primary hover:underline"
         >
           {page.backToList}
@@ -45,7 +49,7 @@ export async function ContentDetailPage({
   }
 
   // 전체 목록 기준 이전(더 오래된)·다음(더 최근) 글.
-  const { contents: siblings } = await getPublishedContents(0, 50);
+  const { contents: siblings } = await getPublishedContents(0, 50, locale);
   const index = siblings.findIndex(
     (item) =>
       item.id === content.id ||
@@ -55,8 +59,9 @@ export async function ContentDetailPage({
     item?.slug
       ? {
           title: item.title,
-          href: withPublicPathSuffix(
-            `/contents/${encodeURIComponent(item.slug)}`,
+          href: localizedHref(
+            withPublicPathSuffix(`/contents/${encodeURIComponent(item.slug)}`),
+            locale,
           ),
         }
       : null;
@@ -72,39 +77,41 @@ export async function ContentDetailPage({
         title={content.title}
         createdAt={content.publishedAt ?? content.createdAt}
         metadata={content.metadata}
+        locale={locale}
         beforeCard={
           <>
-          <ContentLanguageLinks metadata={content.metadata} />
-          <nav
-            aria-label={page.breadcrumb}
-            className="mb-4 flex items-center gap-1.5 text-sm"
-          >
-            <Link
-              href={withPublicPathSuffix('/contents')}
-              className="text-primary inline-flex min-h-11 shrink-0 items-center font-medium underline-offset-4 hover:underline"
+            <ContentLanguageLinks metadata={content.metadata} locale={locale} />
+            <nav
+              aria-label={page.breadcrumb}
+              className="mb-4 flex items-center gap-1.5 text-sm"
             >
-              {strings.allContents}
-            </Link>
-            <span aria-hidden="true" className="text-muted-foreground">
-              /
-            </span>
-            <span
-              aria-current="page"
-              className="text-muted-foreground min-w-0 truncate"
-              title={content.title}
-            >
-              {content.title}
-            </span>
-          </nav>
+              <Link
+                href={localizedHref(withPublicPathSuffix('/contents'), locale)}
+                className="text-primary inline-flex min-h-11 shrink-0 items-center font-medium underline-offset-4 hover:underline"
+              >
+                {strings.allContents}
+              </Link>
+              <span aria-hidden="true" className="text-muted-foreground">
+                /
+              </span>
+              <span
+                aria-current="page"
+                className="text-muted-foreground min-w-0 truncate"
+                title={content.title}
+              >
+                {content.title}
+              </span>
+            </nav>
           </>
         }
         afterCard={
           <ArticleFooterNav
-            listHref={withPublicPathSuffix('/contents')}
+            listHref={localizedHref(withPublicPathSuffix('/contents'), locale)}
             listLabel={page.backToList}
             prev={prev}
             next={next}
             title={content.title}
+            locale={locale}
           />
         }
       />

@@ -5,6 +5,11 @@ import type {
   BindingLink,
   BindingStat,
 } from '../../../lib/binding-params';
+import {
+  localizedScreenHref,
+  type ScreenLocale,
+  screenText,
+} from '../../../lib/locale';
 import { withPublicPathSuffix } from '../../../lib/public-path-suffix';
 
 /**
@@ -16,8 +21,10 @@ import { withPublicPathSuffix } from '../../../lib/public-path-suffix';
 export const KICKER =
   'text-xs font-semibold uppercase tracking-[0.14em] text-primary';
 
-export function codedHref(href: string): string {
-  return href.startsWith('/') ? withPublicPathSuffix(href) : href;
+export function codedHref(href: string, locale: ScreenLocale = 'ko'): string {
+  return href.startsWith('/')
+    ? localizedScreenHref(withPublicPathSuffix(href), locale)
+    : href;
 }
 
 export function PageHero({
@@ -29,6 +36,7 @@ export function PageHero({
   ctaHref,
   secondaryLabel,
   secondaryHref,
+  locale = 'ko',
 }: Readonly<{
   eyebrow?: string;
   title: string;
@@ -38,6 +46,7 @@ export function PageHero({
   ctaHref?: string;
   secondaryLabel?: string;
   secondaryHref?: string;
+  locale?: ScreenLocale;
 }>) {
   const hasCta = Boolean(ctaLabel && ctaHref);
   const hasSecondary = Boolean(secondaryLabel && secondaryHref);
@@ -64,7 +73,7 @@ export function PageHero({
             <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
               {hasCta ? (
                 <Link
-                  href={codedHref(ctaHref ?? '/')}
+                  href={codedHref(ctaHref ?? '/', locale)}
                   className="bg-foreground text-background hover:bg-primary hover:text-primary-foreground inline-flex h-12 items-center justify-center rounded-full px-7 text-[15px] font-medium transition-colors"
                 >
                   {ctaLabel}
@@ -72,7 +81,7 @@ export function PageHero({
               ) : null}
               {hasSecondary ? (
                 <Link
-                  href={codedHref(secondaryHref ?? '/')}
+                  href={codedHref(secondaryHref ?? '/', locale)}
                   className="text-foreground hover:text-primary inline-flex min-h-11 items-center text-[15px] font-medium underline underline-offset-4 transition-colors"
                 >
                   {secondaryLabel}
@@ -100,11 +109,13 @@ export function SectionHeader({
   description,
   href,
   linkLabel,
+  locale = 'ko',
 }: Readonly<{
   title: string;
   description?: string;
   href?: string;
   linkLabel?: string;
+  locale?: ScreenLocale;
 }>) {
   return (
     <div className="border-border mb-2 flex items-end justify-between gap-4 border-b pb-5">
@@ -120,7 +131,7 @@ export function SectionHeader({
       </div>
       {href && linkLabel ? (
         <Link
-          href={codedHref(href)}
+          href={codedHref(href, locale)}
           className="text-primary inline-flex min-h-11 shrink-0 items-center text-sm font-medium underline-offset-4 hover:underline"
         >
           {linkLabel}
@@ -132,7 +143,8 @@ export function SectionHeader({
 
 export function FeatureGrid({
   features,
-}: Readonly<{ features: readonly BindingFeature[] }>) {
+  locale = 'ko',
+}: Readonly<{ features: readonly BindingFeature[]; locale?: ScreenLocale }>) {
   if (features.length === 0) return null;
   return (
     <div className="grid gap-x-8 gap-y-10 pt-8 sm:grid-cols-2 lg:grid-cols-4">
@@ -151,10 +163,10 @@ export function FeatureGrid({
           ) : null}
           {feature.href ? (
             <Link
-              href={codedHref(feature.href)}
+              href={codedHref(feature.href, locale)}
               className="text-primary mt-auto inline-flex min-h-11 items-center pt-4 text-sm font-medium underline-offset-4 hover:underline"
             >
-              {feature.label || '자세히 보기'}
+              {feature.label || screenText(locale, '자세히 보기', 'Learn more')}
             </Link>
           ) : null}
         </article>
@@ -165,10 +177,14 @@ export function FeatureGrid({
 
 export function StatBand({
   stats,
-}: Readonly<{ stats: readonly BindingStat[] }>) {
+  locale = 'ko',
+}: Readonly<{ stats: readonly BindingStat[]; locale?: ScreenLocale }>) {
   if (stats.length === 0) return null;
   return (
-    <section aria-label="주요 지표" className="border-border border-y">
+    <section
+      aria-label={screenText(locale, '주요 지표', 'Key metrics')}
+      className="border-border border-y"
+    >
       <dl className="grid grid-cols-2 lg:grid-cols-4">
         {stats.map((stat, index) => (
           <div
@@ -190,11 +206,18 @@ export function StatBand({
 
 export function QuickLinkIndex({
   links,
-  ariaLabel = '바로가기',
-}: Readonly<{ links: readonly BindingLink[]; ariaLabel?: string }>) {
+  ariaLabel,
+  locale = 'ko',
+}: Readonly<{
+  links: readonly BindingLink[];
+  ariaLabel?: string;
+  locale?: ScreenLocale;
+}>) {
   if (links.length === 0) return null;
   return (
-    <section aria-label={ariaLabel}>
+    <section
+      aria-label={ariaLabel ?? screenText(locale, '바로가기', 'Shortcuts')}
+    >
       <ul className="border-border border-t">
         {links.map((link) => (
           <li
@@ -202,7 +225,7 @@ export function QuickLinkIndex({
             className="border-border border-b"
           >
             <Link
-              href={codedHref(link.href)}
+              href={codedHref(link.href, locale)}
               className="group flex min-h-11 flex-col gap-1 py-5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-10"
             >
               <span className="text-foreground shrink-0 text-xl font-semibold tracking-tight group-hover:underline group-hover:underline-offset-4 sm:text-2xl">
@@ -229,6 +252,7 @@ export function CtaBand({
   ctaHref,
   secondaryLabel,
   secondaryHref,
+  locale = 'ko',
 }: Readonly<{
   eyebrow?: string;
   title: string;
@@ -237,6 +261,7 @@ export function CtaBand({
   ctaHref?: string;
   secondaryLabel?: string;
   secondaryHref?: string;
+  locale?: ScreenLocale;
 }>) {
   return (
     <section className="bg-[hsl(var(--sunset-ink))] px-6 py-12 text-white sm:px-12 sm:py-16">
@@ -257,14 +282,14 @@ export function CtaBand({
         {ctaLabel && ctaHref ? (
           <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
             <Link
-              href={codedHref(ctaHref)}
+              href={codedHref(ctaHref, locale)}
               className="inline-flex h-12 w-full items-center justify-center rounded-full bg-white px-6 text-[15px] font-medium text-[hsl(var(--sunset-ink))] transition-colors hover:bg-[hsl(var(--sunset-amber))] sm:w-auto sm:flex-1 lg:w-full lg:flex-none"
             >
               {ctaLabel}
             </Link>
             {secondaryLabel && secondaryHref ? (
               <Link
-                href={codedHref(secondaryHref)}
+                href={codedHref(secondaryHref, locale)}
                 className="inline-flex h-12 w-full items-center justify-center rounded-full border border-white/40 px-6 text-[15px] font-medium text-white transition-colors hover:border-white sm:w-auto sm:flex-1 lg:w-full lg:flex-none"
               >
                 {secondaryLabel}

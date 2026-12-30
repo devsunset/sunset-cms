@@ -36,10 +36,13 @@ public interface PublishMapper {
     List<ContentInternalResponse> selectPublishedByPathPrefix(
             @Param("pathPrefix") String pathPrefix,
             @Param("offset") int offset,
-            @Param("limit") int limit
+            @Param("limit") int limit,
+            @Param("locale") String locale
     );
 
-    long countPublishedByPathPrefix(@Param("pathPrefix") String pathPrefix);
+    long countPublishedByPathPrefix(
+            @Param("pathPrefix") String pathPrefix,
+            @Param("locale") String locale);
 
     ContentInternalResponse selectPublishedBySiteNodeId(@Param("siteNodeId") Long siteNodeId);
 

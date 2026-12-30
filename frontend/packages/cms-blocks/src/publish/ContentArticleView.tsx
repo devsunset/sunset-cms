@@ -15,6 +15,7 @@ type VariantRecord = Readonly<{
   beforeCard?: ReactNode;
   afterCard?: ReactNode;
   sanitizeHtml?: SanitizeHtmlFn;
+  locale?: 'ko' | 'en';
 }>;
 
 /**
@@ -29,6 +30,7 @@ type VariantPage = Readonly<{
   beforeCard?: ReactNode;
   afterCard?: ReactNode;
   sanitizeHtml?: SanitizeHtmlFn;
+  locale?: 'ko' | 'en';
 }>;
 
 type VariantDraft = Readonly<{
@@ -329,6 +331,7 @@ const STEP_HEADING = /^(\d+)\s*단계\s*[:：]?\s*(.*)$/;
 async function guideBody(
   blocks: readonly AnyContentBlock[],
   sanitizeHtml: SanitizeHtmlFn,
+  locale: 'ko' | 'en' = 'ko',
 ): Promise<ReactNode> {
   const steps = blocks
     .filter((block) => block.type === 'HEADING')
@@ -364,11 +367,11 @@ async function guideBody(
   return (
     <div className="space-y-8">
       <nav
-        aria-label="가이드 단계 요약"
+        aria-label={locale === 'en' ? 'Guide steps' : '가이드 단계 요약'}
         className="border-border border-y py-5"
       >
         <p className="text-foreground text-lg font-semibold tracking-tight">
-          이 가이드의 단계
+          {locale === 'en' ? 'Steps in this guide' : '이 가이드의 단계'}
         </p>
         <ol className="mt-3 grid gap-x-8 sm:grid-cols-2">
           {steps.map((step) => (
@@ -401,6 +404,7 @@ async function guideBody(
 async function tocBody(
   blocks: readonly AnyContentBlock[],
   sanitizeHtml: SanitizeHtmlFn,
+  locale: 'ko' | 'en' = 'ko',
 ): Promise<ReactNode> {
   const headings = blocks
     .filter(
@@ -428,9 +432,12 @@ async function tocBody(
   });
   return (
     <div className="space-y-8">
-      <nav aria-label="이 글의 목차" className="border-border border-y py-5">
+      <nav
+        aria-label={locale === 'en' ? 'Table of contents' : '이 글의 목차'}
+        className="border-border border-y py-5"
+      >
         <p className="text-foreground text-lg font-semibold tracking-tight">
-          이 글의 목차
+          {locale === 'en' ? 'Table of contents' : '이 글의 목차'}
         </p>
         <ol className="mt-3 grid gap-x-8 sm:grid-cols-2">
           {headings.map((heading, index) => (
@@ -460,20 +467,21 @@ async function articleBody(
   metadata: Record<string, unknown> | null | undefined,
   title: string,
   sanitizeHtml: SanitizeHtmlFn,
+  locale: 'ko' | 'en' = 'ko',
 ): Promise<ReactNode> {
   const blocks = metadata ? parseBlocksFromMetadata(metadata) : null;
   const visible = blocks ? dropDuplicateTitleBlock(blocks, title) : [];
   if (visible.length === 0) {
     return (
       <div className="prose prose-sm text-muted-foreground max-w-none">
-        내용 없음
+        {locale === 'en' ? 'No content' : '내용 없음'}
       </div>
     );
   }
   const type = articleContentType(metadata);
   if (type === 'FAQ') return faqBody(visible, sanitizeHtml);
-  if (type === 'GUIDE') return guideBody(visible, sanitizeHtml);
-  return tocBody(visible, sanitizeHtml);
+  if (type === 'GUIDE') return guideBody(visible, sanitizeHtml, locale);
+  return tocBody(visible, sanitizeHtml, locale);
 }
 
 async function articleBodyFromDraft(
@@ -497,10 +505,12 @@ function ArticleHeader({
   title,
   metadata,
   dateLabel,
+  locale = 'ko',
 }: Readonly<{
   title: string;
   metadata: Record<string, unknown> | null | undefined;
   dateLabel: string;
+  locale?: 'ko' | 'en';
 }>) {
   const category = articleCategoryLabel(metadata);
   const lead = articleLeadText(metadata);
@@ -515,14 +525,24 @@ function ArticleHeader({
   const bylineParts: string[] = [];
   if (author)
     bylineParts.push(authorDetail ? `${author} (${authorDetail})` : author);
-  if (dateLabel) bylineParts.push(`게시일 ${dateLabel}`);
-  if (readingTime > 0) bylineParts.push(`읽는 시간 약 ${readingTime}분`);
+  if (dateLabel)
+    bylineParts.push(
+      locale === 'en' ? `Published ${dateLabel}` : `게시일 ${dateLabel}`,
+    );
+  if (readingTime > 0)
+    bylineParts.push(
+      locale === 'en'
+        ? `About ${readingTime} min read`
+        : `읽는 시간 약 ${readingTime}분`,
+    );
   return (
     <header className="pt-2 sm:pt-4">
       {category || isImportantNotice ? (
         <p className="text-primary flex flex-wrap items-center gap-x-3 text-xs font-semibold tracking-[0.14em] uppercase">
           {category ? <span>{category}</span> : null}
-          {isImportantNotice ? <span>중요</span> : null}
+          {isImportantNotice ? (
+            <span>{locale === 'en' ? 'Important' : '중요'}</span>
+          ) : null}
         </p>
       ) : null}
       <h1 className="text-foreground mt-3 text-4xl leading-[1.15] font-semibold tracking-tight break-keep sm:text-[44px]">
@@ -558,12 +578,16 @@ function ArticleHeader({
 /** 태그는 본문 하단에 텍스트로만 표시한다(칩 장치 없음). */
 function ArticleTags({
   metadata,
-}: Readonly<{ metadata: Record<string, unknown> | null | undefined }>) {
+  locale = 'ko',
+}: Readonly<{
+  metadata: Record<string, unknown> | null | undefined;
+  locale?: 'ko' | 'en';
+}>) {
   const tags = articleTags(metadata);
   if (tags.length === 0) return null;
   return (
     <ul
-      aria-label="태그"
+      aria-label={locale === 'en' ? 'Tags' : '태그'}
       className="border-border text-muted-foreground mt-12 flex flex-wrap gap-x-4 gap-y-2 border-t pt-6 text-sm"
     >
       {tags.map((tag) => (
@@ -595,7 +619,8 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
   }
 
   const { title, metadata, beforeCard, afterCard } = props;
-  const body = await articleBody(metadata, title, sanitize);
+  const locale = props.locale ?? 'ko';
+  const body = await articleBody(metadata, title, sanitize, locale);
   const widthClass = ARTICLE_WIDTH_CLASS[articleLayout(metadata)];
   const dateLabel = formatArticleDate(
     props.variant === 'page' ? props.publishedAt : props.createdAt,
@@ -603,11 +628,16 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
   return (
     <article className={`mx-auto w-full ${widthClass}`}>
       {beforeCard}
-      <ArticleHeader title={title} metadata={metadata} dateLabel={dateLabel} />
+      <ArticleHeader
+        title={title}
+        metadata={metadata}
+        dateLabel={dateLabel}
+        locale={locale}
+      />
       <div className="sunset-article-body overflow-x-hidden py-8 sm:py-10">
         {body}
       </div>
-      <ArticleTags metadata={metadata} />
+      <ArticleTags metadata={metadata} locale={locale} />
       {afterCard}
     </article>
   );

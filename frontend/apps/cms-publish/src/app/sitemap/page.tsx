@@ -2,7 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { getTopLevelModuleMenus } from '@/features/content/services/content';
-import { chromeStrings, pageStrings } from '@/features/site/lib/locale';
+import {
+  chromeStrings,
+  localizedHref,
+  pageStrings,
+} from '@/features/site/lib/locale';
 import {
   buildSiteMenuTree,
   type SiteMenuNode,
@@ -62,7 +66,7 @@ export default async function SitemapPage() {
           className="text-muted-foreground flex items-center gap-1.5 text-sm"
         >
           <Link
-            href="/"
+            href={localizedHref('/', locale)}
             className="hover:text-foreground inline-flex min-h-11 shrink-0 items-center transition-colors"
           >
             {strings.home}
@@ -101,8 +105,11 @@ export default async function SitemapPage() {
           {menus.map((menu) => (
             <li key={menu.id} className="border-border border-b">
               <Link
-                href={withPublicPathSuffix(
-                  menu.path.startsWith('/') ? menu.path : `/${menu.path}`,
+                href={localizedHref(
+                  withPublicPathSuffix(
+                    menu.path.startsWith('/') ? menu.path : `/${menu.path}`,
+                  ),
+                  locale,
                 )}
                 className="text-foreground flex min-h-11 items-center py-3 text-xl font-semibold tracking-tight hover:underline hover:underline-offset-4"
               >
@@ -118,13 +125,13 @@ export default async function SitemapPage() {
         className="border-border mt-14 flex flex-wrap gap-x-8 border-t pt-4"
       >
         <Link
-          href={withPublicPathSuffix('/contents')}
+          href={localizedHref(withPublicPathSuffix('/contents'), locale)}
           className="text-primary inline-flex min-h-11 items-center text-[15px] font-medium underline-offset-4 hover:underline"
         >
           {strings.allContents}
         </Link>
         <Link
-          href={withPublicPathSuffix('/search')}
+          href={localizedHref(withPublicPathSuffix('/search'), locale)}
           className="text-primary inline-flex min-h-11 items-center text-[15px] font-medium underline-offset-4 hover:underline"
         >
           {strings.search}

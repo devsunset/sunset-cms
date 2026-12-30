@@ -1,6 +1,12 @@
 import Link from 'next/link';
 
-import { localeLabel, normalizeSiteLocale } from '@/features/site/lib/locale';
+import {
+  localeLabel,
+  localizedHref,
+  normalizeSiteLocale,
+  pageStrings,
+  type SiteLocale,
+} from '@/features/site/lib/locale';
 
 import { contentAlternates, contentLanguage } from '../lib/content-summary';
 
@@ -11,7 +17,11 @@ import { contentAlternates, contentLanguage } from '../lib/content-summary';
  */
 export function ContentLanguageLinks({
   metadata,
-}: Readonly<{ metadata: Record<string, unknown> | null | undefined }>) {
+  locale = 'ko',
+}: Readonly<{
+  metadata: Record<string, unknown> | null | undefined;
+  locale?: SiteLocale;
+}>) {
   const alternates = contentAlternates(metadata);
   if (alternates.length === 0) return null;
   const current = contentLanguage(metadata);
@@ -20,7 +30,10 @@ export function ContentLanguageLinks({
     return locale ? localeLabel(locale) : hreflang.toUpperCase();
   };
   return (
-    <nav aria-label="다른 언어로 보기" className="mb-4 flex flex-wrap items-center gap-2">
+    <nav
+      aria-label={pageStrings(locale).otherLanguages}
+      className="mb-4 flex flex-wrap items-center gap-2"
+    >
       {current ? (
         <span
           aria-current="true"
@@ -34,7 +47,14 @@ export function ContentLanguageLinks({
         .map((alternate) => (
           <Link
             key={`${alternate.hreflang}-${alternate.href}`}
-            href={alternate.href}
+            href={
+              normalizeSiteLocale(alternate.hreflang)
+                ? localizedHref(
+                    alternate.href,
+                    normalizeSiteLocale(alternate.hreflang) as SiteLocale,
+                  )
+                : alternate.href
+            }
             hrefLang={alternate.hreflang}
             className="border-border text-muted-foreground hover:border-foreground hover:text-foreground inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors"
           >

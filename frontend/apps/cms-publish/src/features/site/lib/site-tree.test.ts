@@ -92,6 +92,10 @@ describe('buildSiteMenuTree', () => {
       '외부',
     ]);
     expect(buildSiteMenuTree(localized, 'ko')[0].name).toBe('소개');
+    expect(buildSiteMenuTree(localized, 'en')[0].href).toBe('/menu1.html');
+    expect(buildSiteMenuTree(localized, 'en')[2].href).toBe(
+      'https://example.com',
+    );
   });
 
   it('빈 목록은 빈 트리다', () => {
@@ -108,6 +112,12 @@ describe('findCurrentSection / findMenuTrail', () => {
     expect(
       findMenuTrail(tree, '/service/deposit.html').map((n) => n.name),
     ).toEqual(['서비스', '예금']);
+    expect(findCurrentSection(tree, '/en/service/deposit.html')?.name).toBe(
+      '서비스',
+    );
+    expect(
+      findMenuTrail(tree, '/ko/service/deposit/fixed.html').map((n) => n.name),
+    ).toEqual(['서비스', '예금', '정기예금']);
     expect(findCurrentSection(tree, '/')).toBeNull();
     expect(findMenuTrail(tree, '/unknown')).toEqual([]);
   });

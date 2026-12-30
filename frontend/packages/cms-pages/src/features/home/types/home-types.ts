@@ -16,4 +16,5 @@ export type HomeMenuItem = Readonly<{
   id: number;
   name: string;
   path: string;
+  nameI18n?: Record<string, unknown> | null;
 }>;

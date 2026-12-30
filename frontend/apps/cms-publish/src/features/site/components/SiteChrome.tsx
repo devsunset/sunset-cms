@@ -3,7 +3,12 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-import { chromeStrings, type SiteLocale } from '../lib/locale';
+import {
+  chromeStrings,
+  localizedHref,
+  type SiteLocale,
+  stripLocalePrefix,
+} from '../lib/locale';
 import {
   findCurrentSection,
   normalizeNodePath,
@@ -102,7 +107,7 @@ function SearchIcon({
 
 /** 현재 경로 첫 구간(.html 접미사 제거). '/'는 빈 문자열. */
 function useCurrentSegment(): string {
-  const pathname = usePathname() ?? '/';
+  const pathname = stripLocalePrefix(usePathname() ?? '/');
   const internal = pathname.endsWith('.html')
     ? pathname.slice(0, -'.html'.length) || '/'
     : pathname;
@@ -125,7 +130,7 @@ export function SiteHeader({
   locale?: SiteLocale;
 }>) {
   const strings = chromeStrings(locale);
-  const pathname = usePathname() ?? '/';
+  const pathname = stripLocalePrefix(usePathname() ?? '/');
   const currentSection = findCurrentSection(menuTree, pathname);
   const currentPath = normalizeNodePath(
     pathname.endsWith('.html') ? pathname.slice(0, -'.html'.length) : pathname,
@@ -175,15 +180,18 @@ export function SiteHeader({
           >
             <Link
               href={contentsHref}
-              className={`hidden min-h-9 items-center whitespace-nowrap transition-colors hover:text-foreground sm:inline-flex ${isUtilityCurrent('contents') ? 'text-foreground font-semibold' : ''}`}
+              className={`hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex ${isUtilityCurrent('contents') ? 'text-foreground font-semibold' : ''}`}
             >
               {strings.allContents}
             </Link>
-            <span aria-hidden="true" className="bg-border hidden h-3 w-px sm:block" />
+            <span
+              aria-hidden="true"
+              className="bg-border hidden h-3 w-px sm:block"
+            />
             <Link
               href={searchHref}
               aria-current={isUtilityCurrent('search') ? 'page' : undefined}
-              className={`hidden min-h-9 items-center whitespace-nowrap transition-colors hover:text-foreground sm:inline-flex ${isUtilityCurrent('search') ? 'text-foreground font-semibold' : ''}`}
+              className={`hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex ${isUtilityCurrent('search') ? 'text-foreground font-semibold' : ''}`}
             >
               {strings.search}
             </Link>
@@ -194,11 +202,14 @@ export function SiteHeader({
             <Link
               href={sitemapHref}
               aria-current={isUtilityCurrent('sitemap') ? 'page' : undefined}
-              className={`hidden min-h-9 items-center whitespace-nowrap transition-colors hover:text-foreground sm:inline-flex ${isUtilityCurrent('sitemap') ? 'text-foreground font-semibold' : ''}`}
+              className={`hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex ${isUtilityCurrent('sitemap') ? 'text-foreground font-semibold' : ''}`}
             >
               {strings.sitemap}
             </Link>
-            <span aria-hidden="true" className="bg-border hidden h-3 w-px sm:block" />
+            <span
+              aria-hidden="true"
+              className="bg-border hidden h-3 w-px sm:block"
+            />
             <LanguageSwitcher locale={locale} ariaLabel={strings.languageNav} />
           </nav>
         </div>
@@ -206,7 +217,7 @@ export function SiteHeader({
       {/* 마스헤드: 큰 로고와 검색. 모바일은 검색 아이콘+전체메뉴로 접는다. */}
       <div className={`${SHELL} flex items-center gap-3 py-3 lg:py-4`}>
         <Link
-          href="/"
+          href={localizedHref('/', locale)}
           className="flex min-h-11 shrink-0 items-center gap-3"
           aria-label={strings.homeAria}
         >
@@ -517,7 +528,7 @@ export function SiteFooter({
         <div className={`grid gap-10 pb-12 sm:grid-cols-2 ${hasMenuTree ? 'md:grid-cols-[1.5fr_1fr]' : 'md:grid-cols-[1.5fr_1fr_1fr_1fr]'}`}>
           <div>
             <Link
-              href="/"
+              href={localizedHref('/', locale)}
               className="flex min-h-11 items-center gap-3"
               aria-label={strings.homeAria}
             >
@@ -535,7 +546,7 @@ export function SiteFooter({
             <h2 className={FOOTER_HEADING}>{strings.menuHeading}</h2>
             <ul className="border-border mt-2 border-t pt-2">
               <li>
-                <Link href="/" className={FOOTER_LINK}>
+                <Link href={localizedHref('/', locale)} className={FOOTER_LINK}>
                   {strings.home}
                 </Link>
               </li>

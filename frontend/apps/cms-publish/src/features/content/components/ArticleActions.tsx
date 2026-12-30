@@ -2,9 +2,14 @@
 
 import { useState } from 'react';
 
+import { clientSiteLocale } from '@/features/site/lib/locale';
+
 /** 게시물 공유(링크 복사·시스템 공유)와 인쇄. */
 export function ArticleActions({ title }: Readonly<{ title: string }>) {
   const [copied, setCopied] = useState(false);
+  const en = clientSiteLocale() === 'en';
+  const shareLabel = en ? 'Share' : '공유하기';
+  const copiedLabel = en ? 'Link copied' : '링크가 복사됐습니다';
 
   const share = async () => {
     const url = window.location.href;
@@ -35,14 +40,14 @@ export function ArticleActions({ title }: Readonly<{ title: string }>) {
         onClick={() => void share()}
         className={buttonClass}
       >
-        {copied ? '링크가 복사됐습니다' : '공유하기'}
+        {copied ? copiedLabel : shareLabel}
       </button>
       <button
         type="button"
         onClick={() => window.print()}
         className={buttonClass}
       >
-        인쇄하기
+        {en ? 'Print' : '인쇄하기'}
       </button>
     </div>
   );

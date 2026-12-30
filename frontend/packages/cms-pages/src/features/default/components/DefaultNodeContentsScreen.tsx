@@ -19,6 +19,7 @@ export function DefaultNodeContentsScreen(props: DefaultNodeContentsProps) {
       page={props.page}
       pageSize={props.pageSize}
       showSearch={params.showSearch}
+      locale={props.locale}
     />
   );
 }

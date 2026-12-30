@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { pageStrings, type SiteLocale } from '@/features/site/lib/locale';
+
 import { ArticleActions } from './ArticleActions';
 
 export type ArticleNeighbor = Readonly<{ title: string; href: string }>;
@@ -15,21 +17,27 @@ export function ArticleFooterNav({
   prev,
   next,
   title,
+  locale = 'ko',
 }: Readonly<{
   listHref: string;
   listLabel: string;
   prev?: ArticleNeighbor | null;
   next?: ArticleNeighbor | null;
   title?: string;
+  locale?: SiteLocale;
 }>) {
+  const strings = pageStrings(locale);
   return (
-    <nav aria-label="글 이동" className="border-border mt-12 border-t">
+    <nav
+      aria-label={strings.articleNav}
+      className="border-border mt-12 border-t"
+    >
       {title ? <ArticleActions title={title} /> : null}
       <div className="divide-border border-border grid grid-cols-2 divide-x border-b">
         {prev ? (
           <Link href={prev.href} className="group block min-h-11 py-5 pr-5">
             <span className="text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase">
-              이전 글
+              {strings.previousArticle}
             </span>
             <span
               className="text-foreground mt-1.5 line-clamp-2 block text-[15px] leading-snug font-medium break-keep group-hover:underline group-hover:underline-offset-4"
@@ -47,7 +55,7 @@ export function ArticleFooterNav({
             className="group block min-h-11 py-5 pl-5 text-right"
           >
             <span className="text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase">
-              다음 글
+              {strings.nextArticle}
             </span>
             <span
               className="text-foreground mt-1.5 line-clamp-2 block text-[15px] leading-snug font-medium break-keep group-hover:underline group-hover:underline-offset-4"

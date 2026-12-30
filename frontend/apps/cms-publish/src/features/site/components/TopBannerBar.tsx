@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from 'react';
 
-import { CHROME_STRINGS, type ChromeStrings } from '../lib/locale';
+import {
+  CHROME_STRINGS,
+  type ChromeStrings,
+  localizedHref,
+  type SiteLocale,
+} from '../lib/locale';
 import type { PublicBanner } from '../types/site';
 
 const DISMISS_KEY_PREFIX = 'sunset:top-banner-dismissed:';
@@ -14,11 +19,13 @@ const DISMISS_KEY_PREFIX = 'sunset:top-banner-dismissed:';
 export function TopBannerBar({
   banners,
   strings = CHROME_STRINGS.ko,
+  locale = 'ko',
   onBannerClick,
   onBannerVisible,
 }: Readonly<{
   banners: readonly PublicBanner[];
   strings?: ChromeStrings;
+  locale?: SiteLocale;
   onBannerClick?: (banner: PublicBanner) => void;
   /** 실제로 표시될 때만 호출(오늘 닫은 배너는 노출로 세지 않는다). */
   onBannerVisible?: (banner: PublicBanner) => void;
@@ -75,7 +82,7 @@ export function TopBannerBar({
       <div className="mx-auto flex w-full max-w-[1240px] items-center gap-3 px-4 sm:px-6 lg:px-8">
         {banner.linkUrl ? (
           <a
-            href={banner.linkUrl}
+            href={localizedHref(banner.linkUrl, locale)}
             target={banner.targetWindow === 'BLANK' ? '_blank' : undefined}
             rel={
               banner.targetWindow === 'BLANK'

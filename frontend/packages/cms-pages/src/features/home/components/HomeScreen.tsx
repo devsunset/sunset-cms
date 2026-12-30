@@ -2,6 +2,11 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 
 import { parseBindingParams } from '../../../lib/binding-params';
+import {
+  localizedScreenHref,
+  type ScreenLocale,
+  screenText,
+} from '../../../lib/locale';
 import { withPublicPathSuffix } from '../../../lib/public-path-suffix';
 import { buildPublishedContentListHref } from '../../../lib/published-content-href';
 import type { ScreenProps } from '../../../types';
@@ -18,48 +23,68 @@ function formatHomeDate(input: string | null | undefined): string {
   return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
 }
 
-const MENU_DESCRIPTIONS: Record<string, string> = {
-  소개: 'SUNSET CMS의 기능과 이용 순서를 안내합니다.',
-  공지사항: '운영 정책과 변경 사항을 게시합니다.',
-  가이드: '로그인부터 발행까지 단계별 사용법입니다.',
-  FAQ: '자주 묻는 질문과 답변을 모았습니다.',
-  자료실: '서식과 운영 문서를 확인할 수 있습니다.',
+const MENU_DESCRIPTIONS: Record<ScreenLocale, Record<string, string>> = {
+  ko: {
+    소개: 'SUNSET CMS의 기능과 이용 순서를 안내합니다.',
+    공지사항: '운영 정책과 변경 사항을 게시합니다.',
+    가이드: '로그인부터 발행까지 단계별 사용법입니다.',
+    FAQ: '자주 묻는 질문과 답변을 모았습니다.',
+    자료실: '서식과 운영 문서를 확인할 수 있습니다.',
+  },
+  en: {
+    About: 'Learn what SUNSET CMS does and how to use it.',
+    Notices: 'Policies and changes are posted here.',
+    Guide: 'Step-by-step guidance from sign-in to publishing.',
+    FAQ: 'Frequently asked questions and answers.',
+    Resources: 'Forms and operating documents.',
+  },
 };
 
-const FEATURES = [
-  {
-    title: '템플릿으로 빠르게 작성',
-    description:
-      '기본 글·일반 페이지·공지·FAQ·가이드, 목적에 맞는 서식으로 바로 시작합니다.',
-    slug: 'writing-with-templates',
-    fallbackMenu: '가이드',
-    linkLabel: '템플릿 안내 보기',
-  },
-  {
-    title: '결재를 거친 발행',
-    description:
-      '작성한 콘텐츠는 결재 승인을 거쳐 발행되고, 수정은 새 리비전으로 이력이 남습니다.',
-    slug: 'getting-started',
-    fallbackMenu: '가이드',
-    linkLabel: '발행 절차 보기',
-  },
-  {
-    title: '검색·AI 노출 최적화',
-    description:
-      'SEO 설명, AI 요약, FAQ 구조화 데이터로 검색과 AI 인용 가능성을 높입니다.',
-    slug: 'about-sunset-cms',
-    fallbackMenu: '소개',
-    linkLabel: '소개에서 확인하기',
-  },
-  {
-    title: '통합검색으로 한 번에',
-    description:
-      '게시된 모든 콘텐츠를 제목과 본문으로 검색해 필요한 안내를 바로 찾습니다.',
-    slug: '',
-    fallbackMenu: '',
-    linkLabel: '지금 검색하기',
-  },
-] as const;
+function defaultFeatures(locale: ScreenLocale) {
+  const t = (ko: string, en: string) => screenText(locale, ko, en);
+  return [
+    {
+      title: t('템플릿으로 빠르게 작성', 'Write faster with templates'),
+      description: t(
+        '기본 글·일반 페이지·공지·FAQ·가이드, 목적에 맞는 서식으로 바로 시작합니다.',
+        'Start right away with formats for articles, pages, notices, FAQs, and guides.',
+      ),
+      slug: 'writing-with-templates',
+      fallbackMenu: '가이드',
+      linkLabel: t('템플릿 안내 보기', 'About templates'),
+    },
+    {
+      title: t('결재를 거친 발행', 'Publish through approval'),
+      description: t(
+        '작성한 콘텐츠는 결재 승인을 거쳐 발행되고, 수정은 새 리비전으로 이력이 남습니다.',
+        'Content is published after approval, and every edit leaves a revision history.',
+      ),
+      slug: 'getting-started',
+      fallbackMenu: '가이드',
+      linkLabel: t('발행 절차 보기', 'Publishing workflow'),
+    },
+    {
+      title: t('검색·AI 노출 최적화', 'Search and AI visibility'),
+      description: t(
+        'SEO 설명, AI 요약, FAQ 구조화 데이터로 검색과 AI 인용 가능성을 높입니다.',
+        'SEO descriptions, AI summaries, and FAQ structured data improve search and AI citation.',
+      ),
+      slug: 'about-sunset-cms',
+      fallbackMenu: '소개',
+      linkLabel: t('소개에서 확인하기', 'See the overview'),
+    },
+    {
+      title: t('통합검색으로 한 번에', 'Search everything at once'),
+      description: t(
+        '게시된 모든 콘텐츠를 제목과 본문으로 검색해 필요한 안내를 바로 찾습니다.',
+        'Search every published title and body to find guidance immediately.',
+      ),
+      slug: '',
+      fallbackMenu: '',
+      linkLabel: t('지금 검색하기', 'Search now'),
+    },
+  ] as const;
+}
 
 const KICKER = 'text-xs font-semibold uppercase tracking-[0.14em] text-primary';
 
@@ -68,11 +93,13 @@ function SectionHeader({
   description,
   href,
   linkLabel,
+  locale = 'ko',
 }: Readonly<{
   title: string;
   description?: string;
   href: string;
   linkLabel: string;
+  locale?: ScreenLocale;
 }>) {
   return (
     <div className="border-border mb-2 flex items-end justify-between gap-4 border-b pb-5">
@@ -87,7 +114,7 @@ function SectionHeader({
         ) : null}
       </div>
       <Link
-        href={withPublicPathSuffix(href)}
+        href={localizedScreenHref(withPublicPathSuffix(href), locale)}
         className="text-primary inline-flex min-h-11 shrink-0 items-center text-sm font-medium underline-offset-4 hover:underline"
       >
         {linkLabel}
@@ -100,11 +127,16 @@ function SectionHeader({
 function ArticleRow({
   item,
   category,
-}: Readonly<{ item: HomeContentItem; category: string }>) {
+  locale = 'ko',
+}: Readonly<{
+  item: HomeContentItem;
+  category: string;
+  locale?: ScreenLocale;
+}>) {
   const date = formatHomeDate(item.publishedAt ?? item.createdAt);
   return (
     <Link
-      href={buildPublishedContentListHref(item)}
+      href={localizedScreenHref(buildPublishedContentListHref(item), locale)}
       className="group border-border flex items-start gap-5 border-b py-6 sm:gap-8"
     >
       <span className="min-w-0 flex-1">
@@ -157,16 +189,24 @@ const HOME_SECTION_KEYS = [
  * 지표·기능 소개는 루트 노드 binding_params로 운영자가 바꾼다(없으면 기본 구성).
  */
 export function HomeScreen(props: ScreenProps) {
+  const locale = props.locale ?? 'ko';
+  const t = (ko: string, en: string) => screenText(locale, ko, en);
   const params = parseBindingParams(props.bindingParams);
   const title = params.title || 'SUNSET CMS';
   const eyebrow = params.eyebrow || 'Content Operations Platform';
   const subtitle =
     params.subtitle ||
-    '작성부터 결재, 발행, 검색·AI 노출까지 하나의 흐름으로 관리하세요';
+    t(
+      '작성부터 결재, 발행, 검색·AI 노출까지 하나의 흐름으로 관리하세요',
+      'Manage authoring, approval, publishing, and search/AI visibility in one flow',
+    );
   const description =
     params.description ||
-    '템플릿으로 빠르게 작성하고, 결재를 거쳐 발행하고, 구조화 데이터로 검색과 AI가 정확히 인용하게 만듭니다.';
-  const { contents, menus, hasContents, error } = useHomeScreenModel();
+    t(
+      '템플릿으로 빠르게 작성하고, 결재를 거쳐 발행하고, 구조화 데이터로 검색과 AI가 정확히 인용하게 만듭니다.',
+      'Write with templates, publish through approval, and let structured data help search and AI cite you accurately.',
+    );
+  const { contents, menus, hasContents, error } = useHomeScreenModel(locale);
   const quickMenus = menus;
   const menuNameByPath = new Map(
     quickMenus.map((menu) => [menu.path.replace(/^\/+|\/+$/g, ''), menu.name]),
@@ -174,11 +214,12 @@ export function HomeScreen(props: ScreenProps) {
   const categoryOf = (item: HomeContentItem): string => {
     const segment =
       (item.siteNodePath ?? '').replace(/^\/+|\/+$/g, '').split('/')[0] ?? '';
-    return menuNameByPath.get(segment) ?? '콘텐츠';
+    return menuNameByPath.get(segment) ?? t('콘텐츠', 'Contents');
   };
   const noticeSegment =
-    quickMenus.find((menu) => menu.name.trim() === '공지사항')?.path
-      .replace(/^\/+|\/+$/g, '')
+    quickMenus
+      .find((menu) => ['공지사항', 'Notices'].includes(menu.name.trim()))
+      ?.path.replace(/^\/+|\/+$/g, '')
       .split('/')[0] ?? 'menu2';
   const notices = contents.filter(
     (item) =>
@@ -203,37 +244,50 @@ export function HomeScreen(props: ScreenProps) {
   // CTA·기능 링크는 실데이터(콘텐츠 슬러그·메뉴 경로)에서 찾고,
   // 없을 때만 같은 이름의 메뉴, 그래도 없으면 전체 콘텐츠로 보낸다.
   const menuPathByName = (name: string): string => {
-    const menu = quickMenus.find((item) => item.name.trim() === name);
+    const aliases = new Map<string, string[]>([
+      ['가이드', ['가이드', 'Guide']],
+      ['소개', ['소개', 'About']],
+      ['공지사항', ['공지사항', 'Notices']],
+      ['FAQ', ['FAQ']],
+    ]);
+    const menu = quickMenus.find((item) =>
+      (aliases.get(name) ?? [name]).includes(item.name.trim()),
+    );
     if (!menu) return '/contents';
     return menu.path.startsWith('/') ? menu.path : `/${menu.path}`;
   };
-  const homeFeatures =
-    params.featuresConfigured
-      ? params.features.map((feature) => ({
-          title: feature.title,
-          description: feature.description,
-          slug: '',
-          fallbackMenu: '',
-          linkLabel: feature.label || '자세히 보기',
-          href: feature.href ?? '',
-        }))
-      : FEATURES.map((feature) => ({ ...feature, href: '' }));
+  const homeFeatures = params.featuresConfigured
+    ? params.features.map((feature) => ({
+        title: feature.title,
+        description: feature.description,
+        slug: '',
+        fallbackMenu: '',
+        linkLabel: feature.label || t('자세히 보기', 'Learn more'),
+        href: feature.href ?? '',
+      }))
+    : defaultFeatures(locale).map((feature) => ({ ...feature, href: '' }));
   const hrefForSlug = (slug: string, fallbackMenu: string): string => {
     const item = contents.find((content) => content.slug === slug);
-    if (item) return buildPublishedContentListHref(item);
-    return withPublicPathSuffix(menuPathByName(fallbackMenu));
+    if (item)
+      return localizedScreenHref(buildPublishedContentListHref(item), locale);
+    return localizedScreenHref(
+      withPublicPathSuffix(menuPathByName(fallbackMenu)),
+      locale,
+    );
   };
   const bindingHref = (href: string): string =>
-    href.startsWith('/') ? withPublicPathSuffix(href) : href;
+    href.startsWith('/')
+      ? localizedScreenHref(withPublicPathSuffix(href), locale)
+      : href;
   const primaryCta = {
-    label: params.ctaLabel || '처음 시작하기',
+    label: params.ctaLabel || t('처음 시작하기', 'Get started'),
     href:
       params.ctaLabel && params.ctaHref
         ? bindingHref(params.ctaHref)
         : hrefForSlug('getting-started', '가이드'),
   };
   const secondaryCta = {
-    label: params.secondaryLabel || 'SUNSET CMS 소개',
+    label: params.secondaryLabel || t('SUNSET CMS 소개', 'About SUNSET CMS'),
     href:
       params.secondaryLabel && params.secondaryHref
         ? bindingHref(params.secondaryHref)
@@ -242,7 +296,7 @@ export function HomeScreen(props: ScreenProps) {
   const featureHref = (feature: (typeof homeFeatures)[number]): string => {
     if (feature.href) {
       return feature.href.startsWith('/')
-        ? withPublicPathSuffix(feature.href)
+        ? localizedScreenHref(withPublicPathSuffix(feature.href), locale)
         : feature.href;
     }
     if (feature.slug) return hrefForSlug(feature.slug, feature.fallbackMenu);
@@ -281,12 +335,22 @@ export function HomeScreen(props: ScreenProps) {
               </Link>
             </div>
             <ul className="border-border text-muted-foreground mt-12 flex flex-wrap gap-x-8 gap-y-2 border-t pt-5 text-sm">
-              <li>기본 템플릿 5종</li>
-              <li>결재 발행·리비전 이력</li>
-              <li>GEO 점수·AI 인용 추적</li>
+              <li>{t('기본 템플릿 5종', '5 starter templates')}</li>
+              <li>
+                {t(
+                  '결재 발행·리비전 이력',
+                  'Approval publishing and revisions',
+                )}
+              </li>
+              <li>
+                {t(
+                  'GEO 점수·AI 인용 추적',
+                  'GEO score and AI citation tracking',
+                )}
+              </li>
             </ul>
           </div>
-          <aside className="min-w-0" aria-label="최신 소식">
+          <aside className="min-w-0" aria-label={t('최신 소식', 'Latest news')}>
             {params.heroImageUrl ? (
               // 운영자 지정 히어로 이미지(next/image 도메인 제한 회피)
               // eslint-disable-next-line @next/next/no-img-element
@@ -298,13 +362,16 @@ export function HomeScreen(props: ScreenProps) {
             ) : null}
             <div className="border-border flex items-center justify-between gap-3 border-b pb-3">
               <h2 className="text-foreground text-sm font-semibold tracking-tight">
-                최신 소식
+                {t('최신 소식', 'Latest news')}
               </h2>
               <Link
-                href={withPublicPathSuffix('/contents')}
+                href={localizedScreenHref(
+                  withPublicPathSuffix('/contents'),
+                  locale,
+                )}
                 className="text-primary inline-flex min-h-11 shrink-0 items-center text-sm font-medium underline-offset-4 hover:underline"
               >
-                전체 보기
+                {t('전체 보기', 'View all')}
               </Link>
             </div>
             {noticeList.length > 0 ? (
@@ -312,7 +379,10 @@ export function HomeScreen(props: ScreenProps) {
                 {noticeList.map((item) => (
                   <li key={item.id} className="border-border border-b">
                     <Link
-                      href={buildPublishedContentListHref(item)}
+                      href={localizedScreenHref(
+                        buildPublishedContentListHref(item),
+                        locale,
+                      )}
                       className="group block min-h-11 py-4"
                     >
                       <span
@@ -334,15 +404,24 @@ export function HomeScreen(props: ScreenProps) {
             ) : (
               <p className="border-border text-muted-foreground border-b py-4 text-sm leading-relaxed break-keep">
                 {error
-                  ? '최신 소식을 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.'
-                  : '게시된 소식이 아직 없습니다. 공지사항에서 새 소식을 확인하세요.'}
+                  ? t(
+                      '최신 소식을 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.',
+                      'Could not load the latest news. Please try again shortly.',
+                    )
+                  : t(
+                      '게시된 소식이 아직 없습니다. 공지사항에서 새 소식을 확인하세요.',
+                      'No news published yet. Check Notices for updates.',
+                    )}
               </p>
             )}
             <Link
-              href={withPublicPathSuffix(menuPathByName('공지사항'))}
+              href={localizedScreenHref(
+                withPublicPathSuffix(menuPathByName('공지사항')),
+                locale,
+              )}
               className="text-foreground hover:text-primary mt-4 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 transition-colors"
             >
-              공지사항 바로가기
+              {t('공지사항 바로가기', 'Go to Notices')}
             </Link>
           </aside>
         </div>
@@ -350,13 +429,16 @@ export function HomeScreen(props: ScreenProps) {
     ],
     [
       'quickMenu',
-      <section key="quickMenu" aria-label="빠른 메뉴">
+      <section key="quickMenu" aria-label={t('빠른 메뉴', 'Quick menus')}>
         <ul className="border-border border-t">
           {quickMenus.map((menu) => (
             <li key={menu.id} className="border-border border-b">
               <Link
-                href={withPublicPathSuffix(
-                  menu.path.startsWith('/') ? menu.path : `/${menu.path}`,
+                href={localizedScreenHref(
+                  withPublicPathSuffix(
+                    menu.path.startsWith('/') ? menu.path : `/${menu.path}`,
+                  ),
+                  locale,
                 )}
                 className="group flex min-h-11 flex-col gap-1 py-5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-10"
               >
@@ -364,8 +446,14 @@ export function HomeScreen(props: ScreenProps) {
                   {menu.name}
                 </span>
                 <span className="text-muted-foreground text-sm leading-relaxed break-keep sm:max-w-md sm:text-right sm:text-base">
-                  {MENU_DESCRIPTIONS[menu.name.trim()] ??
-                    '게시된 콘텐츠를 확인하세요.'}
+                  {Reflect.get(
+                      locale === 'en' ? MENU_DESCRIPTIONS.en : MENU_DESCRIPTIONS.ko,
+                      menu.name.trim(),
+                    ) ??
+                    t(
+                      '게시된 콘텐츠를 확인하세요.',
+                      'Browse published contents.',
+                    )}
                 </span>
               </Link>
             </li>
@@ -377,10 +465,14 @@ export function HomeScreen(props: ScreenProps) {
       'latest',
       <section key="latest">
         <SectionHeader
-          title="최신 콘텐츠"
-          description="최근에 발행된 안내와 공지를 한눈에 확인하세요."
+          title={t('최신 콘텐츠', 'Latest contents')}
+          description={t(
+            '최근에 발행된 안내와 공지를 한눈에 확인하세요.',
+            'See recently published guides and notices at a glance.',
+          )}
           href="/contents"
-          linkLabel="전체 보기"
+          linkLabel={t('전체 보기', 'View all')}
+          locale={locale}
         />
         {error ? (
           <p className="border-destructive bg-destructive/5 text-destructive mt-4 border-l-2 px-4 py-3 text-sm">
@@ -394,13 +486,14 @@ export function HomeScreen(props: ScreenProps) {
                 key={item.id}
                 item={item}
                 category={categoryOf(item)}
+                locale={locale}
               />
             ))}
           </div>
         ) : (
           !error && (
             <p className="border-border text-muted-foreground border-b px-6 py-16 text-center">
-              게시된 콘텐츠가 없습니다.
+              {t('게시된 콘텐츠가 없습니다.', 'No published contents yet.')}
             </p>
           )
         )}
@@ -409,37 +502,41 @@ export function HomeScreen(props: ScreenProps) {
     [
       'features',
       homeFeatures.length === 0 ? null : (
-      <section key="features">
-        <SectionHeader
-          title="이렇게 운영합니다"
-          description="작성에서 노출까지, 단계마다 필요한 도구가 준비되어 있습니다."
-          href={menuPathByName('가이드')}
-          linkLabel="가이드 보기"
-        />
-        <div className="grid gap-x-8 gap-y-10 pt-8 sm:grid-cols-2 lg:grid-cols-4">
-          {homeFeatures.map((feature) => (
-            <article
-              key={feature.title}
-              className="border-border flex min-w-0 flex-col border-t pt-5"
-            >
-              <h3 className="text-foreground text-lg leading-snug font-semibold tracking-tight break-keep">
-                {feature.title}
-              </h3>
-              <p className="text-muted-foreground mt-2 text-sm leading-relaxed break-keep">
-                {feature.description}
-              </p>
-              {featureHref(feature) ? (
-                <Link
-                  href={featureHref(feature)}
-                  className="text-primary mt-auto inline-flex min-h-11 items-center pt-4 text-sm font-medium underline-offset-4 hover:underline"
-                >
-                  {feature.linkLabel}
-                </Link>
-              ) : null}
-            </article>
-          ))}
-        </div>
-      </section>
+        <section key="features">
+          <SectionHeader
+            title={t('이렇게 운영합니다', 'How it works')}
+            description={t(
+              '작성에서 노출까지, 단계마다 필요한 도구가 준비되어 있습니다.',
+              'From authoring to visibility, the tools for every step.',
+            )}
+            href={menuPathByName('가이드')}
+            linkLabel={t('가이드 보기', 'View guide')}
+            locale={locale}
+          />
+          <div className="grid gap-x-8 gap-y-10 pt-8 sm:grid-cols-2 lg:grid-cols-4">
+            {homeFeatures.map((feature) => (
+              <article
+                key={feature.title}
+                className="border-border flex min-w-0 flex-col border-t pt-5"
+              >
+                <h3 className="text-foreground text-lg leading-snug font-semibold tracking-tight break-keep">
+                  {feature.title}
+                </h3>
+                <p className="text-muted-foreground mt-2 text-sm leading-relaxed break-keep">
+                  {feature.description}
+                </p>
+                {featureHref(feature) ? (
+                  <Link
+                    href={featureHref(feature)}
+                    className="text-primary mt-auto inline-flex min-h-11 items-center pt-4 text-sm font-medium underline-offset-4 hover:underline"
+                  >
+                    {feature.linkLabel}
+                  </Link>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        </section>
       ),
     ],
     [
@@ -454,11 +551,16 @@ export function HomeScreen(props: ScreenProps) {
               Get started
             </p>
             <h2 className="mt-4 text-3xl leading-tight font-semibold tracking-tight break-keep sm:text-4xl">
-              처음이신가요? 가이드부터 따라 해 보세요
+              {t(
+                '처음이신가요? 가이드부터 따라 해 보세요',
+                'New here? Start with the guide',
+              )}
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-relaxed break-keep text-white/70 sm:text-base">
-              로그인부터 첫 발행까지 단계별로 안내합니다. 궁금한 점은 FAQ에서
-              바로 확인할 수 있습니다.
+              {t(
+                '로그인부터 첫 발행까지 단계별로 안내합니다. 궁금한 점은 FAQ에서 바로 확인할 수 있습니다.',
+                'Step-by-step from sign-in to your first publish. Answers are in the FAQ.',
+              )}
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
@@ -472,7 +574,7 @@ export function HomeScreen(props: ScreenProps) {
               href={hrefForSlug('faq', 'FAQ')}
               className="inline-flex h-12 w-full items-center justify-center rounded-full border border-white/40 px-6 text-[15px] font-medium text-white transition-colors hover:border-white sm:w-auto sm:flex-1 lg:w-full lg:flex-none"
             >
-              자주 묻는 질문
+              {t('자주 묻는 질문', 'Frequently asked questions')}
             </Link>
           </div>
         </div>
@@ -480,7 +582,9 @@ export function HomeScreen(props: ScreenProps) {
     ],
     [
       'stats',
-      params.stats.length > 0 ? <StatBand stats={params.stats} /> : null,
+      params.stats.length > 0 ? (
+        <StatBand stats={params.stats} locale={locale} />
+      ) : null,
     ],
   ]);
   const requested = params.sections?.filter((key) =>

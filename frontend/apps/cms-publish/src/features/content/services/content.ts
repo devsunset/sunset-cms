@@ -118,6 +118,7 @@ export async function getContentBySlug(
 
 export type ResolvedPathResult = Readonly<{
   nodeName?: string | null;
+  nodeNameI18n?: Record<string, unknown> | null;
   path: string;
   nodeRole: string | null;
   bindingType: 'NONE' | 'CMS_CONTENT' | 'APP_SCREEN' | 'EXTERNAL_URL' | null;
@@ -244,10 +245,11 @@ export async function getPublishedContentsByPathPrefix(
   path: string,
   page = 0,
   size = 20,
+  locale?: string,
 ): Promise<{ contents: ContentListItem[]; total: number; error?: string }> {
   try {
     const res = await fetch(
-      `${getPublishApiOrigin()}/api/content/contents/by-path-prefix?path=${encodeURIComponent(path)}&page=${page}&size=${size}`,
+      `${getPublishApiOrigin()}/api/content/contents/by-path-prefix?path=${encodeURIComponent(path)}&page=${page}&size=${size}${locale ? `&locale=${encodeURIComponent(locale)}` : ''}`,
       FETCH_CACHE_LIST,
     );
     const json = await fetchJson<{
