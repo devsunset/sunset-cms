@@ -452,6 +452,17 @@ Windows는 `update-module.bat changed`, `update-module.bat api-author`,
 `update-module.bat nginx` 처럼 실행합니다. 모듈 목록은 `--list`
 (Windows `-List`), 실행 계획만 보려면 `--dry-run`(Windows `-DryRun`)입니다.
 
+모듈별 개별 스크립트도 있습니다. 통합 스크립트에 위임하므로 동작은 같습니다.
+
+| 모듈 | Linux | Windows |
+|---|---|---|
+| 백엔드 author | `./update-api-author.sh` | `update-api-author.bat` |
+| 백엔드 publish | `./update-api-publish.sh` | `update-api-publish.bat` |
+| 백엔드 worker | `./update-worker.sh` | `update-worker.bat` |
+| 프론트엔드 author | `./update-fe-author.sh` | `update-fe-author.bat` |
+| 프론트엔드 publish | `./update-fe-publish.sh` | `update-fe-publish.bat` |
+| nginx 설정 reload | `./update-nginx.sh` | `update-nginx.bat` |
+
 설치 방식은 규모에 따라 고릅니다.
 
 | 방식 | 대상 | 문서 |
@@ -523,8 +534,9 @@ sunset-cms/
 ├── docs/           # 아키텍처 · 개발 · 설치 · 운영 · 상용 문서
 ├── full-setup.bat  # Windows 원클릭 설치 · 기동
 ├── full-setup.sh   # Linux 원클릭 설치 · 기동
-├── update-module.bat # Windows 모듈별 반영 (데이터 유지)
-└── update-module.sh  # Linux 모듈별 반영 (데이터 유지)
+├── update-module.bat # Windows 모듈별 반영 통합 (데이터 유지)
+├── update-module.sh  # Linux 모듈별 반영 통합 (데이터 유지)
+└── update-*.bat/.sh  # 모듈별 개별 반영 (api-author·api-publish·worker·fe-author·fe-publish·nginx)
 ```
 
 ---

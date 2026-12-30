@@ -96,6 +96,19 @@ full-setup 재실행과 달리 기존 콘텐츠·계정이 그대로 유지됩�
 Windows는 같은 인자로 `update-module.bat` 를 실행합니다
 (예: `update-module.bat changed`, 옵션은 `-Pull`·`-DryRun`·`-List`).
 
+모듈별 개별 스크립트도 같은 방식으로 씁니다. 통합 스크립트에 위임합니다.
+
+| 모듈 | Linux | Windows |
+|---|---|---|
+| 백엔드 author | `./update-api-author.sh` | `update-api-author.bat` |
+| 백엔드 publish | `./update-api-publish.sh` | `update-api-publish.bat` |
+| 백엔드 worker | `./update-worker.sh` | `update-worker.bat` |
+| 프론트엔드 author | `./update-fe-author.sh` | `update-fe-author.bat` |
+| 프론트엔드 publish | `./update-fe-publish.sh` | `update-fe-publish.bat` |
+| nginx 설정 reload | `./update-nginx.sh` | `update-nginx.bat` |
+
+개별 스크립트도 `--pull`·`--dry-run`(Windows `-Pull`·`-DryRun`) 옵션을 받습니다.
+
 동작 원칙:
 
 - 모듈 이미지를 먼저 빌드하고, 성공한 경우에만 그 컨테이너를 교체합니다.

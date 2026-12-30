@@ -773,6 +773,12 @@ jobs:
           ./update-module.sh --dry-run all
           ./update-module.sh --dry-run nginx
           ./update-module.sh --dry-run changed
+          for m in api-author api-publish worker fe-author fe-publish nginx; do
+            bash -n "update-$m.sh"
+            "./update-$m.sh" --dry-run > /dev/null
+            test -f "update-$m.bat"
+            grep -q 'scripts\\update-module.ps1' "update-$m.bat"
+          done
           if ./update-module.sh no-such-module; then
             echo "unknown module must fail"; exit 1
           fi
