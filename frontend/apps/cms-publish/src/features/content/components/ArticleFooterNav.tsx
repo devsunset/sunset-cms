@@ -51,8 +51,7 @@ export function ArticleFooterNav({
                 {strings.previousArticle}
               </span>
               <span
-                className="text-foreground mt-1.5 line-clamp-2 block text-[15px] leading-snug font-medium break-keep group-hover:underline group-hover:underline-offset-4"
-                title={prev.title}
+                className="text-foreground mt-1.5 line-clamp-2 block text-[15px] leading-snug font-medium break-keep transition-colors group-hover:text-primary"
               >
                 {prev.title}
               </span>
@@ -69,8 +68,7 @@ export function ArticleFooterNav({
                 {strings.nextArticle}
               </span>
               <span
-                className="text-foreground mt-1.5 line-clamp-2 block text-[15px] leading-snug font-medium break-keep group-hover:underline group-hover:underline-offset-4"
-                title={next.title}
+                className="text-foreground mt-1.5 line-clamp-2 block text-[15px] leading-snug font-medium break-keep transition-colors group-hover:text-primary"
               >
                 {next.title}
               </span>

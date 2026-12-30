@@ -90,8 +90,7 @@ export async function HomePage() {
                       </span>
                     ) : null}
                     <span
-                      className="text-foreground mt-1.5 line-clamp-2 block text-xl leading-snug font-semibold tracking-tight break-keep group-hover:underline group-hover:underline-offset-4 sm:text-2xl"
-                      title={c.title}
+                      className="text-foreground mt-1.5 line-clamp-2 block text-xl leading-snug font-semibold tracking-tight break-keep transition-colors group-hover:text-primary sm:text-2xl"
                     >
                       {c.title}
                     </span>

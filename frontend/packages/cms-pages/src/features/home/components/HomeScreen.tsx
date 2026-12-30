@@ -142,15 +142,13 @@ function ArticleRow({
       <span className="min-w-0 flex-1">
         <span className={KICKER}>{category}</span>
         <span
-          className="text-foreground mt-1.5 line-clamp-2 block text-xl leading-snug font-semibold tracking-tight break-keep group-hover:underline group-hover:underline-offset-4 sm:text-2xl"
-          title={item.title}
+          className="text-foreground mt-1.5 line-clamp-2 block text-xl leading-snug font-semibold tracking-tight break-keep transition-colors group-hover:text-primary sm:text-2xl"
         >
           {item.title}
         </span>
         {item.summary ? (
           <span
             className="text-muted-foreground mt-2 line-clamp-2 block max-w-3xl text-sm leading-relaxed break-keep sm:text-base"
-            title={item.summary}
           >
             {item.summary}
           </span>
@@ -386,8 +384,7 @@ export function HomeScreen(props: ScreenProps) {
                       className="group block min-h-11 py-4"
                     >
                       <span
-                        className="text-foreground block leading-snug font-medium break-keep group-hover:underline group-hover:underline-offset-4"
-                        title={item.title}
+                        className="text-foreground block leading-snug font-medium break-keep transition-colors group-hover:text-primary"
                       >
                         {item.title}
                       </span>
@@ -442,7 +439,7 @@ export function HomeScreen(props: ScreenProps) {
                 )}
                 className="group flex min-h-11 flex-col gap-1 py-5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-10"
               >
-                <span className="text-foreground shrink-0 text-xl font-semibold tracking-tight group-hover:underline group-hover:underline-offset-4 sm:text-2xl">
+                <span className="text-foreground shrink-0 text-xl font-semibold tracking-tight transition-colors group-hover:text-primary sm:text-2xl">
                   {menu.name}
                 </span>
                 <span className="text-muted-foreground text-sm leading-relaxed break-keep sm:max-w-md sm:text-right sm:text-base">

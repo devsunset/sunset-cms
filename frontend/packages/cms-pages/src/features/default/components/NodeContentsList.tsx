@@ -73,8 +73,7 @@ function ArticleRows({ path, title, contents, locale = 'ko' }: ListProps) {
                   {categoryOf(item, title)}
                 </span>
                 <span
-                  className="text-foreground mt-1.5 line-clamp-2 block text-xl leading-snug font-semibold tracking-tight break-keep group-hover:underline group-hover:underline-offset-4 sm:text-2xl"
-                  title={item.title}
+                  className="text-foreground mt-1.5 line-clamp-2 block text-xl leading-snug font-semibold tracking-tight break-keep transition-colors group-hover:text-primary sm:text-2xl"
                 >
                   {item.title}
                 </span>
@@ -155,7 +154,6 @@ function BoardRows({
                     locale,
                   )}
                   className="text-foreground inline-flex min-h-11 items-center text-[15px] font-medium break-keep hover:underline hover:underline-offset-4"
-                  title={item.title}
                 >
                   <span className="line-clamp-1">{item.title}</span>
                 </Link>
@@ -211,8 +209,7 @@ function CardGrid({ path, title, contents, locale = 'ko' }: ListProps) {
                 {categoryOf(item, title)}
               </span>
               <span
-                className="text-foreground mt-1.5 line-clamp-2 block text-xl leading-snug font-semibold tracking-tight break-keep group-hover:underline group-hover:underline-offset-4"
-                title={item.title}
+                className="text-foreground mt-1.5 line-clamp-2 block text-xl leading-snug font-semibold tracking-tight break-keep transition-colors group-hover:text-primary"
               >
                 {item.title}
               </span>
@@ -269,8 +266,7 @@ function GalleryGrid({ path, title, contents, locale = 'ko' }: ListProps) {
               </span>
             )}
             <span
-              className="text-foreground mt-3 line-clamp-2 block text-[15px] leading-snug font-medium break-keep group-hover:underline group-hover:underline-offset-4"
-              title={item.title}
+              className="text-foreground mt-3 line-clamp-2 block text-[15px] leading-snug font-medium break-keep transition-colors group-hover:text-primary"
             >
               {item.title}
             </span>
