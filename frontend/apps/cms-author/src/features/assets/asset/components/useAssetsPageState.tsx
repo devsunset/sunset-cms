@@ -14,8 +14,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { fetchAssetCategories } from '@/features/assets/categories/services/asset-categories';
-import type { AssetCategoryItem } from '@/features/assets/categories/types';
 import { GROUP_SELECTION_ALL } from '@/features/assets/asset/components/asset-upload/AssetUploadWizard';
 import { type AssetDetailPanelTabKey } from '@/features/assets/asset/components/AssetDetailsPanel';
 import { type AssetListSortBy, type AssetListSortDir, type AssetListViewMode } from '@/features/assets/asset/components/AssetListDisplayOptions';
@@ -29,6 +27,8 @@ import { useDeleteAsset } from '@/features/assets/asset/hooks/useDeleteAsset';
 import { useDragMarqueeSelection } from '@/features/assets/asset/hooks/useDragMarqueeSelection';
 import { useUpdateAsset } from '@/features/assets/asset/hooks/useUpdateAsset';
 import { type AssetResponse } from '@/features/assets/asset/types/asset';
+import { fetchAssetCategories } from '@/features/assets/categories/services/asset-categories';
+import type { AssetCategoryItem } from '@/features/assets/categories/types';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';

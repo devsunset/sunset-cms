@@ -9,9 +9,9 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 
-import type { AssetCategoryItem } from '@/features/assets/categories/types';
 import { formatBytes } from '@/features/assets/asset/lib/constants/asset-upload-policy';
 import { type AssetResponse } from '@/features/assets/asset/types/asset';
+import type { AssetCategoryItem } from '@/features/assets/categories/types';
 import { IconChevronDown, IconChevronUp } from '@/shared/components/UiIcons';
 
 import { approvalStatusDisplay } from './AssetComplianceWorkflow';

@@ -11,13 +11,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 
-import { fetchAssetCategories } from '@/features/assets/categories/services/asset-categories';
-import type { AssetCategoryItem } from '@/features/assets/categories/types';
 import { AssetVersionPanelSection } from '@/features/assets/asset/components/AssetVersionPanelSection';
 import { useAssetMetadataSchema } from '@/features/assets/asset/hooks/useAssetMetadataSchema';
 import { useUpdateAsset } from '@/features/assets/asset/hooks/useUpdateAsset';
 import { requestRenditionReprocess } from '@/features/assets/asset/services/assets';
 import { type AssetResponse } from '@/features/assets/asset/types/asset';
+import { fetchAssetCategories } from '@/features/assets/categories/services/asset-categories';
+import type { AssetCategoryItem } from '@/features/assets/categories/types';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { useToastMutationError } from '@/shared/hooks/useToastMutationError';
