@@ -21,13 +21,12 @@ export type { SiteMenuNode };
  * 판정하면 처음 연 페이지의 메뉴가 계속 선택된 것으로 남는다.
  * 흰 배경 + 잉크 + 앰버 1색. 활성 메뉴는 잉크 글자 + 앰버 밑줄.
  * 메뉴 트리(menuTree)가 있으면 GNB 메가메뉴(2~3단계)·섹션 LNB·모바일
- * 아코디언·푸터 사이트맵을 구성하고, 없으면 1단계 메뉴만으로 동작한다.
+ * 아코디언을 구성하고, 없으면 1단계 메뉴만으로 동작한다.
+ * 푸터는 사이트 메뉴를 다시 나열하지 않고 브랜드·바로가기·저작권만 둔다.
  */
 const SHELL = 'mx-auto w-full max-w-[1240px] px-4 sm:px-6 lg:px-8';
 const FOOTER_LINK =
   'inline-flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-foreground';
-const FOOTER_HEADING =
-  'text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground';
 const GNB_LINK =
   'inline-flex h-12 items-center px-4 text-[15px] font-medium tracking-tight text-muted-foreground transition-colors hover:text-foreground xl:px-5';
 const GNB_LINK_CURRENT =
@@ -39,19 +38,6 @@ export type SiteMenuItem = Readonly<{
   href: string;
   /** 메뉴 판정용 경로 첫 구간. 홈은 빈 문자열. */
   segment: string;
-}>;
-
-export type SiteFooterMenu = Readonly<{
-  id: string;
-  name: string;
-  href: string;
-  segment: string;
-}>;
-
-export type SiteGuideMenu = Readonly<{
-  id: string;
-  href: string;
-  guideLabel: string;
 }>;
 
 /** 브랜드 심볼: 지평선 위로 지는 해(선셋). 파비콘(icon.svg)·새 로고와 같은 도형이다. */
@@ -177,15 +163,18 @@ export function SiteHeader({
           >
             <Link
               href={contentsHref}
-              className={`hidden min-h-9 items-center whitespace-nowrap transition-colors hover:text-foreground sm:inline-flex ${isUtilityCurrent('contents') ? 'text-foreground font-semibold' : ''}`}
+              className={`hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex ${isUtilityCurrent('contents') ? 'text-foreground font-semibold' : ''}`}
             >
               {strings.allContents}
             </Link>
-            <span aria-hidden="true" className="bg-border hidden h-3 w-px sm:block" />
+            <span
+              aria-hidden="true"
+              className="bg-border hidden h-3 w-px sm:block"
+            />
             <Link
               href={searchHref}
               aria-current={isUtilityCurrent('search') ? 'page' : undefined}
-              className={`hidden min-h-9 items-center whitespace-nowrap transition-colors hover:text-foreground sm:inline-flex ${isUtilityCurrent('search') ? 'text-foreground font-semibold' : ''}`}
+              className={`hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex ${isUtilityCurrent('search') ? 'text-foreground font-semibold' : ''}`}
             >
               {strings.search}
             </Link>
@@ -196,11 +185,14 @@ export function SiteHeader({
             <Link
               href={sitemapHref}
               aria-current={isUtilityCurrent('sitemap') ? 'page' : undefined}
-              className={`hidden min-h-9 items-center whitespace-nowrap transition-colors hover:text-foreground sm:inline-flex ${isUtilityCurrent('sitemap') ? 'text-foreground font-semibold' : ''}`}
+              className={`hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex ${isUtilityCurrent('sitemap') ? 'text-foreground font-semibold' : ''}`}
             >
               {strings.sitemap}
             </Link>
-            <span aria-hidden="true" className="bg-border hidden h-3 w-px sm:block" />
+            <span
+              aria-hidden="true"
+              className="bg-border hidden h-3 w-px sm:block"
+            />
             <LanguageSwitcher locale={locale} ariaLabel={strings.languageNav} />
           </nav>
         </div>
@@ -401,7 +393,10 @@ export function SiteHeader({
         className="border-border relative hidden border-y lg:block"
         onMouseLeave={() => setOpenMenuId(null)}
       >
-        <nav aria-label={strings.mainNav} className={`${SHELL} flex items-stretch`}>
+        <nav
+          aria-label={strings.mainNav}
+          className={`${SHELL} flex items-stretch`}
+        >
           {gnbItems.map((item) => (
             <span
               key={item.id}
@@ -417,7 +412,10 @@ export function SiteHeader({
                 className={`${GNB_LINK} ${item.current ? GNB_LINK_CURRENT : ''}`}
               >
                 {item.name}
-                <span aria-hidden="true" className="text-muted-foreground ml-1 text-[10px]">
+                <span
+                  aria-hidden="true"
+                  className="text-muted-foreground ml-1 text-[10px]"
+                >
                   ▾
                 </span>
               </Link>
@@ -436,13 +434,29 @@ export function SiteHeader({
               className={`${GNB_LINK} ${isUtilityCurrent('contents') ? GNB_LINK_CURRENT : ''}`}
             >
               {strings.allContents}
-              <span aria-hidden="true" className="text-muted-foreground ml-1 text-[10px]">
+              <span
+                aria-hidden="true"
+                className="text-muted-foreground ml-1 text-[10px]"
+              >
                 ▾
               </span>
             </Link>
           </span>
         </nav>
-        {[...gnbItems.map((item) => ({ id: item.id, name: item.name, href: item.href, children: treeBySegment.get(item.segment)?.children ?? menuTree })), { id: 'all-contents', name: strings.allContents, href: contentsHref, children: menuTree }].map((panel) =>
+        {[
+          ...gnbItems.map((item) => ({
+            id: item.id,
+            name: item.name,
+            href: item.href,
+            children: treeBySegment.get(item.segment)?.children ?? menuTree,
+          })),
+          {
+            id: 'all-contents',
+            name: strings.allContents,
+            href: contentsHref,
+            children: menuTree,
+          },
+        ].map((panel) =>
           openMenuId === panel.id ? (
             <div
               key={`mega-${panel.id}`}
@@ -461,7 +475,9 @@ export function SiteHeader({
                     <li key={child.id} className="min-w-0">
                       <Link
                         href={child.href}
-                        aria-current={currentPath === child.path ? 'page' : undefined}
+                        aria-current={
+                          currentPath === child.path ? 'page' : undefined
+                        }
                         className={`text-foreground inline-flex min-h-11 items-center text-[15px] font-semibold tracking-tight underline-offset-4 hover:underline ${currentPath === child.path ? 'text-primary' : ''}`}
                       >
                         {child.name}
@@ -494,65 +510,24 @@ export function SiteHeader({
 }
 
 export function SiteFooter({
-  menus,
-  guideMenus,
   year,
   contentsHref,
   searchHref,
-  menuTree = [],
   sitemapHref = '/sitemap',
   locale = 'ko',
 }: Readonly<{
-  menus: readonly SiteFooterMenu[];
-  guideMenus: readonly SiteGuideMenu[];
   year: number;
   contentsHref: string;
   searchHref: string;
-  menuTree?: readonly SiteMenuNode[];
   sitemapHref?: string;
   locale?: SiteLocale;
 }>) {
   const strings = chromeStrings(locale);
   const currentSegment = useCurrentSegment();
-  const isMenuCurrent = (segment: string) =>
-    currentSegment !== '' && segment === currentSegment;
-  // 푸터 메뉴는 사이트맵 트리 하나로만 보여 준다. 트리가 있을 때 아래
-  // 메뉴·이용 안내 열을 또 두면 같은 메뉴가 두 번 나온다.
-  const hasMenuTree = menuTree.some((node) => node.children.length > 0);
   return (
     <footer className="border-border bg-background shrink-0 border-t">
-      <div className={`${SHELL} pt-12`}>
-        {hasMenuTree ? (
-          <nav
-            aria-label={strings.footerSitemap}
-            className="border-border mb-12 border-b pb-10"
-          >
-            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
-              {menuTree.map((node) => (
-                <div key={node.id} className="min-w-0">
-                  <Link
-                    href={node.href}
-                    className="text-foreground inline-flex min-h-11 items-center text-[15px] font-semibold tracking-tight underline-offset-4 hover:underline"
-                  >
-                    {node.name}
-                  </Link>
-                  {node.children.length > 0 ? (
-                    <ul>
-                      {(node?.children ?? []).map((child) => (
-                        <li key={child.id}>
-                          <Link href={child.href} className={FOOTER_LINK}>
-                            {child.name}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          </nav>
-        ) : null}
-        <div className={`grid gap-10 pb-12 sm:grid-cols-2 ${hasMenuTree ? 'md:grid-cols-[1.5fr_1fr]' : 'md:grid-cols-[1.5fr_1fr_1fr_1fr]'}`}>
+      <div className={SHELL}>
+        <div className="flex flex-col gap-6 py-10 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <Link
               href="/"
@@ -564,35 +539,12 @@ export function SiteFooter({
                 SUNSET CMS
               </span>
             </Link>
-            <p className="text-muted-foreground mt-4 max-w-xs text-sm leading-relaxed break-keep">
+            <p className="text-muted-foreground mt-3 max-w-xs text-sm leading-relaxed break-keep">
               {strings.footerIntro}
             </p>
           </div>
-          {hasMenuTree ? null : (
-          <nav aria-label={strings.footerMainNav}>
-            <h2 className={FOOTER_HEADING}>{strings.menuHeading}</h2>
-            <ul className="border-border mt-2 border-t pt-2">
-              <li>
-                <Link href="/" className={FOOTER_LINK}>
-                  {strings.home}
-                </Link>
-              </li>
-              {menus.map((menu) => (
-                <li key={menu.id}>
-                  <Link
-                    href={menu.href}
-                    className={`${FOOTER_LINK} ${isMenuCurrent(menu.segment) ? 'text-foreground font-semibold' : ''}`}
-                  >
-                    {menu.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          )}
           <nav aria-label={strings.footerShortcutNav}>
-            <h2 className={FOOTER_HEADING}>{strings.shortcutHeading}</h2>
-            <ul className="border-border mt-2 border-t pt-2">
+            <ul className="flex flex-wrap items-center gap-x-6">
               <li>
                 <Link href={contentsHref} className={FOOTER_LINK}>
                   {strings.allContents}
@@ -606,6 +558,9 @@ export function SiteFooter({
               <li>
                 <Link
                   href={sitemapHref}
+                  aria-current={
+                    currentSegment === 'sitemap' ? 'page' : undefined
+                  }
                   className={`${FOOTER_LINK} ${currentSegment === 'sitemap' ? 'text-foreground font-semibold' : ''}`}
                 >
                   {strings.sitemap}
@@ -613,20 +568,6 @@ export function SiteFooter({
               </li>
             </ul>
           </nav>
-          {!hasMenuTree && guideMenus.length > 0 ? (
-            <nav aria-label={strings.footerGuideNav}>
-              <h2 className={FOOTER_HEADING}>{strings.guideHeading}</h2>
-              <ul className="border-border mt-2 border-t pt-2">
-                {guideMenus.map((menu) => (
-                  <li key={menu.id}>
-                    <Link href={menu.href} className={FOOTER_LINK}>
-                      {menu.guideLabel}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ) : null}
         </div>
         <div className="border-border text-muted-foreground flex flex-col items-start justify-between gap-2 border-t py-6 text-xs sm:flex-row sm:items-center">
           <p>&copy; {year} SUNSET CMS. All rights reserved.</p>

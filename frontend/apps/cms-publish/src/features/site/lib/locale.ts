@@ -120,13 +120,7 @@ export const CHROME_STRINGS = {
     sectionNav: (name: string) => `${name} 하위 메뉴`,
     home: '홈',
     skipToContent: '본문으로 바로가기',
-    footerSitemap: '푸터 사이트맵',
-    footerMainNav: '푸터 주 메뉴',
     footerShortcutNav: '푸터 바로가기',
-    footerGuideNav: '푸터 이용 안내',
-    menuHeading: '메뉴',
-    shortcutHeading: '바로가기',
-    guideHeading: '이용 안내',
     footerIntro:
       '작성, 결재, 발행, 검색·AI 노출까지 콘텐츠 운영의 전 과정을 하나의 흐름으로 관리합니다.',
     copyrightNote: '게시된 콘텐츠의 저작권은 각 작성자와 운영 주체에 있습니다.',
@@ -162,13 +156,7 @@ export const CHROME_STRINGS = {
     sectionNav: (name: string) => `${name} sub menu`,
     home: 'Home',
     skipToContent: 'Skip to content',
-    footerSitemap: 'Footer sitemap',
-    footerMainNav: 'Footer main menu',
     footerShortcutNav: 'Footer shortcuts',
-    footerGuideNav: 'Footer guide',
-    menuHeading: 'Menu',
-    shortcutHeading: 'Shortcuts',
-    guideHeading: 'Guide',
     footerIntro:
       'Manage the whole content workflow in one flow: authoring, approval, publishing, and search/AI visibility.',
     copyrightNote:

@@ -108,27 +108,6 @@ export default async function RootLayout({ children }: RootLayoutProps) {
       : []),
     ...topMenus,
   ];
-  const footerMenus = topMenus;
-
-  // 푸터 '이용 안내'는 실제 메뉴 데이터에서 시작 지점만 골라 링크한다.
-  const guideLabelOf = (name: string): string => {
-    if (locale === 'en') {
-      if (name === '공지사항') return 'Policies and changes';
-      if (name === '가이드') return 'Step-by-step guide';
-      return 'Frequently asked questions';
-    }
-    if (name === '공지사항') return '운영 정책·변경 사항';
-    if (name === '가이드') return '단계별 사용법';
-    return '자주 묻는 질문';
-  };
-  const guideMenus = menus
-    .filter((menu) => ['공지사항', '가이드', 'FAQ'].includes(menu.name.trim()))
-    .map((menu) => ({
-      id: String(menu.id),
-      href: localizedHref(toMenuHref(menu.path), locale),
-      guideLabel: guideLabelOf(menu.name.trim()),
-    }));
-
   const contentsHref = localizedHref(withPublicPathSuffix('/contents'), locale);
   const searchHref = localizedHref(withPublicPathSuffix('/search'), locale);
   const sitemapHref = '/sitemap';
@@ -177,12 +156,9 @@ export default async function RootLayout({ children }: RootLayoutProps) {
               </main>
               <PopupModal />
               <SiteFooter
-                menus={footerMenus}
-                guideMenus={guideMenus}
                 year={year}
                 contentsHref={contentsHref}
                 searchHref={searchHref}
-                menuTree={menuTree}
                 sitemapHref={sitemapHref}
                 locale={locale}
               />
