@@ -85,12 +85,11 @@ export function GroupNavIcon({ name }: Readonly<{ name: ShellGroupIconKey }>) {
           className={cls}
           aria-hidden
         >
+          <path d="M12 20h9" strokeLinecap="round" />
           <path
-            d="M4 19V5a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"
+            d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"
             strokeLinejoin="round"
           />
-          <path d="M8 10h8" strokeLinecap="round" />
-          <path d="M8 14h5" strokeLinecap="round" />
         </svg>
       );
     case 'resource':

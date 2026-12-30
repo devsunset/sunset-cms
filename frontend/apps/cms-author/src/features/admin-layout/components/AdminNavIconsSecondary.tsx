@@ -226,8 +226,12 @@ export function buildAdminNavIconsSecondary(cls: string): Partial<Record<MenuIco
         className={cls}
         aria-hidden
       >
-        <path d="M4 4h16v10l-3 4H7l-3-4V4z" strokeLinejoin="round" />
-        <path d="M8 14h8" strokeLinecap="round" />
+        <path
+          d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"
+          strokeLinecap="round"
+        />
+        <circle cx="9" cy="7" r="4" />
+        <path d="m16 11 2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
     audit: (
