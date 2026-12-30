@@ -5,7 +5,7 @@
 - Elasticsearch 서버와 Java 클라이언트 버전은 함께 올립니다.
 - 업데이트는 CI 전체(백엔드/프론트/통합/E2E/배포 검증) 통과 후 병합합니다.
 - 메이저 버전 업데이트는 자동 병합 대상이 아닙니다. 아래는 계획 작업으로 분리해 코드 수정과 함께 올립니다.
-  - `react`/`react-dom` 19, `zod` 4, Next.js 16, Tailwind CSS 4, ESLint 10, Lexical 0.54, Node.js 26 LTS는 TypeScript는 7.1(native, `@typescript/native` 별칭)과 6.0(typescript-eslint용 `typescript` 별칭)을 병행한다. `next-auth` v5는 아직 안정판이 없어 `5.0.0-beta.32`를 유지한다.
+  - `react`/`react-dom` 19, `zod` 4, Next.js 16, Tailwind CSS 4, ESLint 10, Lexical 0.54, Node.js 26 LTS는 TypeScript는 7.1(native, `@typescript/native` 별칭)과 6.0(typescript-eslint용 `typescript` 별칭)을 병행한다. `next-auth` v5는 아직 안정판이 없어 `5.0.0-beta.32`를 정확히 고정(pin)해 유지한다. caret 선언으로 검증되지 않은 베타가 자동으로 들어오지 않게 하고, 베타 보안 권고가 나오면 고정 버전을 올려 lint·typecheck·E2E로 검증한 뒤 반영한다.
   - `@lexical/*`는 패키지끼리 버전이 맞아야 하므로 그룹으로 묶어 한 PR로 올린다. 하나만 올리면 타입이 어긋나 CI가 실패한다.
   - 백엔드는 Java 25, Spring Boot 4.2.1, Gradle 9.9.4, MyBatis 4.1.0, Elasticsearch 9.6.0(서버 이미지 포함), springdoc-openapi 3.3.1, poi-ooxml 6.0.1, AWS SDK BOM 2.61.7를 사용한다.
   - `@types/node`는 실제 런타임(Node 26 LTS)보다 높은 메이저로 올리지 않는다. 타입만 앞서가면 없는 API를 써도 타입 검사를 통과한다.

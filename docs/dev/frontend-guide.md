@@ -35,6 +35,8 @@ npm run lint:fix        # ESLint 자동 수정
 npm run format          # Prettier 포맷팅
 ```
 
+`frontend/.npmrc`의 `legacy-peer-deps=true`는 peer 의존성이 자동 설치되지 않는 문제를 피하기 위한 설정이다. 해제하면 의존성 트리 전체의 peer 충돌이 드러날 수 있으므로, 해제할 때는 별도 작업으로 분리해 전체 설치·빌드를 검증한다.
+
 ---
 
 ## 2. 모노레포 구조
