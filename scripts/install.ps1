@@ -200,9 +200,25 @@ if (Test-Cmd 'wsl') {
 if ($wslOk) {
     Info 'WSL2 사용 가능'
 } elseif ($DryRun) {
-    Info '[dry-run] WSL2가 없으면 관리자 PowerShell에서 wsl --install 후 재부팅을 안내하고 중단합니다.'
+    Info '[dry-run] WSL2가 없으면 wsl --update와 wsl --install --no-distribution으로 자동 복구를 시도하고, 그래도 안 되면 재부팅을 안내하고 중단합니다.'
 } else {
-    Die 3 'WSL2가 준비되지 않았습니다. 관리자 권한 PowerShell에서 "wsl --install" 을 실행하고 재부팅한 뒤 install.bat 를 다시 실행하세요. (Podman 머신은 기본으로 WSL2를 사용합니다. Hyper-V를 쓰려면 Podman Desktop에서 provider를 바꾸세요.)'
+    Warn 'WSL2가 준비되지 않아 자동 복구를 시도합니다(wsl --update).'
+    if (Test-Cmd 'wsl') {
+        & wsl --update
+        & wsl --status *> $null
+        if ($LASTEXITCODE -eq 0) { $wslOk = $true }
+    }
+    if (-not $wslOk -and (Test-Cmd 'wsl')) {
+        Info 'WSL을 설치합니다(wsl --install --no-distribution).'
+        & wsl --install --no-distribution
+        & wsl --status *> $null
+        if ($LASTEXITCODE -eq 0) { $wslOk = $true }
+    }
+    if ($wslOk) {
+        Info 'WSL2 자동 복구 완료'
+    } else {
+        Die 3 'WSL2 자동 복구에 실패했습니다. PC를 재부팅한 뒤 install.bat 를 다시 실행하세요. 그래도 안 되면 관리자 권한 PowerShell에서 "wsl --install" 을 실행하고 재부팅하세요.'
+    }
 }
 
 # ---------------------------------------------------------------- Podman 설치
@@ -238,19 +254,41 @@ if ($DryRun) {
         Info 'Podman 머신이 없어 새로 만듭니다(CPU 4, 메모리 8GB, 디스크 60GB).'
         & podman machine init --cpus 4 --memory 8192 --disk-size 60
         if ($LASTEXITCODE -ne 0) {
-            Die 3 'podman machine init에 실패했습니다. WSL2 상태(wsl --status)와 가상화 활성화(BIOS/UEFI)를 확인한 뒤 다시 실행하세요.'
+            Warn 'Podman 머신 생성에 실패해 자동 복구 후 다시 시도합니다(WSL 업데이트, WSL 종료).'
+            if (Test-Cmd 'wsl') { & wsl --update; & wsl --shutdown }
+            Start-Sleep -Seconds 5
+            & podman machine init --cpus 4 --memory 8192 --disk-size 60
+            if ($LASTEXITCODE -ne 0) {
+                Die 3 'Podman 머신 생성 자동 복구에 실패했습니다. PC를 재부팅한 뒤 install.bat 를 다시 실행하세요. 그래도 안 되면 BIOS/UEFI 가상화 활성화를 확인하세요.'
+            }
         }
     } else {
         Info '기존 Podman 머신 사용'
     }
     & podman info *> $null
     if ($LASTEXITCODE -ne 0) {
-        Info 'Podman 머신을 시작합니다.'
-        & podman machine start
-        & podman info *> $null
-        if ($LASTEXITCODE -ne 0) {
-            Die 3 'Podman 머신이 시작되지 않았습니다. "podman machine start" 출력과 WSL2 상태를 확인하세요.'
+        $machineStarted = $false
+        for ($attempt = 1; $attempt -le 3; $attempt++) {
+            Info "Podman 머신을 시작합니다(시도 $attempt/3)."
+            & podman machine start
+            for ($wait = 0; $wait -lt 6; $wait++) {
+                & podman info *> $null
+                if ($LASTEXITCODE -eq 0) { $machineStarted = $true; break }
+                Start-Sleep -Seconds 5
+            }
+            if ($machineStarted) { break }
+            if ($attempt -lt 3) {
+                Warn 'Podman 머신이 시작되지 않아 자동 복구합니다(WSL 업데이트, 머신 중지, WSL 종료 후 재시작).'
+                if (Test-Cmd 'wsl') { & wsl --update }
+                & podman machine stop *> $null
+                if (Test-Cmd 'wsl') { & wsl --shutdown }
+                Start-Sleep -Seconds 5
+            }
         }
+        if (-not $machineStarted) {
+            Die 3 'Podman 머신 자동 복구에 실패했습니다. PC를 재부팅한 뒤 install.bat 를 다시 실행하세요.'
+        }
+        Info 'Podman 머신 시작 완료'
     } else {
         Info 'Podman 머신 이미 실행 중'
     }
