@@ -1350,7 +1350,7 @@ CREATE TABLE cms_user (
     phone VARCHAR(50),
     timezone VARCHAR(50) DEFAULT 'Asia/Seoul',
     locale VARCHAR(10) DEFAULT 'ko',
-    admin_skin VARCHAR(20) NOT NULL DEFAULT 'dark'
+    admin_skin VARCHAR(20) NOT NULL DEFAULT 'light'
         CHECK (admin_skin IN ('light', 'dark', 'sunset')),
     -- 관리자 개인 스킨(라이트/다크/선셋). 계정별 저장, 재로그인 유지
     role_id VARCHAR(50) NOT NULL REFERENCES cms_role(role_id) ON UPDATE CASCADE,

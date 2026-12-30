@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 본인 개인 설정(관리자 스킨) 전용 서비스.
  *
- * <p>인증 사용자 본인 계정에만 적용되며, 저장값이 없으면 다크 스킨이 기본이다.
+ * <p>인증 사용자 본인 계정에만 적용되며, 저장값이 없으면 라이트 스킨이 기본이다.
  * 재로그인·다른 브라우저에서도 같은 스킨이 유지되도록 계정에 저장한다.
  */
 @Service
@@ -22,10 +22,10 @@ public class AdminUserPreferenceService {
 
     private final CmsUserAdminMapper cmsUserAdminMapper;
 
-    /** 본인 개인 설정(관리자 스킨) 조회. 저장값이 없으면 다크가 기본이다. */
+    /** 본인 개인 설정(관리자 스킨) 조회. 저장값이 없으면 라이트가 기본이다. */
     public AdminUserPreferenceResponse getMyPreferences(UserPrincipal principal) {
         String skin = cmsUserAdminMapper.selectAdminSkinByUserId(principal.userId());
-        return new AdminUserPreferenceResponse(skin == null || skin.isBlank() ? "dark" : skin);
+        return new AdminUserPreferenceResponse(skin == null || skin.isBlank() ? "light" : skin);
     }
 
     /** 본인 개인 설정(관리자 스킨) 저장. 본인 계정에만 적용된다. */

@@ -1,7 +1,7 @@
 /**
  * 관리자 스킨(테마) 유틸.
  *
- * 스킨 3종: dark(다크, 기본) · light(라이트) · sunset(선셋).
+ * 스킨 3종: light(라이트, 기본) · dark(다크) · sunset(선셋).
  * - dark는 `<html>`의 `dark` 클래스, sunset은 `data-skin="sunset"` 속성으로 적용되며
  *   globals.css / sunset-design.css 토큰이 전체 화면에 즉시 반영된다.
  * - 선택값은 localStorage에 캐시해 초기 깜빡임(FOUC)을 막고,
@@ -19,8 +19,8 @@ export const SKIN_OPTIONS: ReadonlyArray<{
   label: string;
   description: string;
 }> = [
-  { value: 'dark', label: '다크', description: '절제된 다크 작업 영역 (기본)' },
-  { value: 'light', label: '라이트', description: '밝은 뉴트럴 작업 영역' },
+  { value: 'light', label: '라이트', description: '밝은 뉴트럴 작업 영역 (기본)' },
+  { value: 'dark', label: '다크', description: '절제된 다크 작업 영역' },
   { value: 'sunset', label: '선셋', description: '따뜻한 종이 톤 작업 영역' },
 ];
 
@@ -30,12 +30,13 @@ export function isAdminSkin(value: unknown): value is AdminSkin {
 
 export function resolveInitialTheme(
   stored: string | null | undefined,
-  prefersDark: boolean,
+  _prefersDark: boolean,
 ): AdminTheme {
   if (stored === 'dark' || stored === 'light') {
     return stored;
   }
-  return prefersDark ? 'dark' : 'light';
+  // 기본 테마는 라이트다. 저장된 개인 설정이 있을 때만 그 값을 따른다.
+  return 'light';
 }
 
 export function resolveInitialSkin(
@@ -45,8 +46,8 @@ export function resolveInitialSkin(
   if (isAdminSkin(stored)) {
     return stored;
   }
-  // 기본 스킨은 절제된 다크. 개인 설정에서 라이트/선셋으로 바꿀 수 있다.
-  return 'dark';
+  // 기본 스킨은 라이트. 개인 설정에서 다크/선셋으로 바꿀 수 있다.
+  return 'light';
 }
 
 /** 스킨 변경 이벤트: 헤더 아이콘·개인 설정이 계정 저장 스킨 적용을 즉시 따라간다. */
@@ -103,4 +104,4 @@ export function currentTheme(): AdminTheme {
  * 초기 렌더 전 실행 스크립트(문자열). 저장된 스킨 → 시스템 선호 순으로
  * 클래스/속성을 먼저 붙여 다른 스킨 화면이 번쩍이지 않게 한다.
  */
-export const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('${SKIN_STORAGE_KEY}');if(s!=='light'&&s!=='dark'&&s!=='sunset'){var t=localStorage.getItem('${THEME_STORAGE_KEY}');s=(t==='dark'||t==='light')?t:'dark';}if(s==='dark'){document.documentElement.classList.add('dark');}if(s==='sunset'){document.documentElement.dataset.skin='sunset';}document.documentElement.style.colorScheme=s==='dark'?'dark':'light';}catch(e){}})();`;
+export const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('${SKIN_STORAGE_KEY}');if(s!=='light'&&s!=='dark'&&s!=='sunset'){var t=localStorage.getItem('${THEME_STORAGE_KEY}');s=(t==='dark'||t==='light')?t:'light';}if(s==='dark'){document.documentElement.classList.add('dark');}if(s==='sunset'){document.documentElement.dataset.skin='sunset';}document.documentElement.style.colorScheme=s==='dark'?'dark':'light';}catch(e){}})();`;

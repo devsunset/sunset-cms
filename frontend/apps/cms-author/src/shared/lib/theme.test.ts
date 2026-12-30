@@ -19,10 +19,10 @@ afterEach(() => {
 });
 
 describe('resolveInitialTheme', () => {
-  it('저장값을 우선하고 없으면 시스템 선호를 따른다', () => {
+  it('저장값을 우선하고 없으면 라이트가 기본이다', () => {
     expect(resolveInitialTheme('dark', false)).toBe('dark');
     expect(resolveInitialTheme('light', true)).toBe('light');
-    expect(resolveInitialTheme(null, true)).toBe('dark');
+    expect(resolveInitialTheme(null, true)).toBe('light');
     expect(resolveInitialTheme('bogus', false)).toBe('light');
   });
 });
@@ -58,7 +58,7 @@ describe('applySkin', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(currentSkin()).toBe('light');
     expect(resolveInitialSkin('sunset', true)).toBe('sunset');
-    expect(resolveInitialSkin('bogus', true)).toBe('dark');
-    expect(resolveInitialSkin(null, false)).toBe('dark');
+    expect(resolveInitialSkin('bogus', true)).toBe('light');
+    expect(resolveInitialSkin(null, false)).toBe('light');
   });
 });

@@ -34,7 +34,7 @@ export function SkinSettingsSection() {
   const { push: toast } = useToast();
   // 첫 렌더부터 실제 스킨을 보여준다('light' 고정 초기값의 깜빡임 방지).
   const [skin, setSkin] = useState<AdminSkin>(() =>
-    typeof document === 'undefined' ? 'dark' : currentSkin(),
+    typeof document === 'undefined' ? 'light' : currentSkin(),
   );
   const [saving, setSaving] = useState<AdminSkin | null>(null);
 

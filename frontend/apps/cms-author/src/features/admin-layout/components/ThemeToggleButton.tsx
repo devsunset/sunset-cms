@@ -84,7 +84,7 @@ function SkinIcon({ skin }: Readonly<{ skin: AdminSkin }>) {
 export function ThemeToggleButton() {
   const { push: toast } = useToast();
   const [skin, setSkin] = useState<AdminSkin>(() =>
-    typeof document === 'undefined' ? 'dark' : currentSkin(),
+    typeof document === 'undefined' ? 'light' : currentSkin(),
   );
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -122,7 +122,7 @@ export function ThemeToggleButton() {
   }, [open]);
 
   const currentLabel =
-    SKIN_OPTIONS.find((option) => option.value === skin)?.label ?? '다크';
+    SKIN_OPTIONS.find((option) => option.value === skin)?.label ?? '라이트';
 
   const onSelect = async (next: AdminSkin) => {
     setOpen(false);
