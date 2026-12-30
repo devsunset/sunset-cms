@@ -65,8 +65,9 @@ data_id() { echo "$BODY" | jq -r '.data.id // empty' 2>/dev/null; }
 # 생성 응답이 Boolean인 API(태그/배너/팝업/저자/게시물 그룹/게시물)는 목록에서 고유값으로 ID를 찾는다.
 lookup_id() { # <목록URL> <필드> <값>
   req GET "$1" "$AJAR" -
-  echo "$BODY" | jq -r --arg f "$2" --arg v "$3" \
-    '[((.data // []) | if type == "array" then . else (.items // []) end)[] | select(.[$f] == $v) | .id][0] // empty' 2>/dev/null
+  # BODY는 2000자로 잘려 있어 기본 시드 목록처럼 긴 응답은 JSON 파싱이 깨진다. 원본 파일로 조회한다.
+  jq -r --arg f "$2" --arg v "$3" \
+    '[((.data // []) | if type == "array" then . else (.items // []) end)[] | select(.[$f] == $v) | .id][0] // empty' /tmp/qa-api-body 2>/dev/null
 }
 
 AJAR=/tmp/qa-api-admin.jar; VJAR=/tmp/qa-api-viewer.jar; AUJAR=/tmp/qa-api-author.jar
