@@ -994,6 +994,18 @@ if ($DryRun) {
     Info "최초 관리자 계정 확인: $AdminUserid (SUPER_ADMIN)"
 }
 
+# 빌드할 때마다 쌓이는 dangling 이미지(<none>:<none>)만 정리한다.
+# 사용 중 이미지는 건드리지 않으며(-a 사용 금지), 실패해도 설치는 성공이다.
+if ($DryRun) {
+    Info '[dry-run] podman image prune -f 로 dangling 이미지만 정리합니다.'
+} else {
+    Resolve-PodmanExe | Out-Null
+    $podmanCmd = if ($script:PodmanExe) { $script:PodmanExe } else { 'podman' }
+    Info 'dangling 이미지 정리 중 (podman image prune -f)'
+    & $podmanCmd image prune -f | Out-Null
+    if ($LASTEXITCODE -ne 0) { Warn 'dangling 이미지 정리에 실패했습니다. 설치 자체는 정상입니다.' }
+}
+
 # -------------------------------------------------------------------- 완료
 Write-Host "`n============================================================"
 Write-Host 'SUNSET CMS 셋업 완료 (초기화 후 새로 등록됨)'

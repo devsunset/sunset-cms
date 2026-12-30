@@ -295,4 +295,13 @@ for m in "${SELECTED[@]}"; do
     fi
 done
 
+# 빌드할 때마다 쌓이는 dangling 이미지(<none>:<none>)만 정리한다.
+# 사용 중 이미지는 건드리지 않으며(-a 사용 금지), 실패해도 반영은 성공이다.
+info "dangling 이미지 정리 중 (podman image prune -f)"
+if [ "$DRY_RUN" = "1" ]; then
+    printf '[dry-run] podman image prune -f\n'
+elif ! podman image prune -f >/dev/null 2>&1; then
+    warn "dangling 이미지 정리에 실패했습니다. 모듈 반영 자체는 정상입니다."
+fi
+
 info "완료: ${SELECTED[*]}"

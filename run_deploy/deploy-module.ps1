@@ -288,4 +288,14 @@ foreach ($m in $selected) {
     if ($m -eq 'nginx') { Reload-Nginx } else { Deploy-Module $m }
 }
 
+# 빌드할 때마다 쌓이는 dangling 이미지(<none>:<none>)만 정리한다.
+# 사용 중 이미지는 건드리지 않으며(-a 사용 금지), 실패해도 반영은 성공이다.
+Info 'dangling 이미지 정리 중 (podman image prune -f)'
+if ($DryRun) {
+    Write-Host '[dry-run] podman image prune -f'
+} else {
+    & podman image prune -f | Out-Null
+    if ($LASTEXITCODE -ne 0) { Warn 'dangling 이미지 정리에 실패했습니다. 모듈 반영 자체는 정상입니다.' }
+}
+
 Info "완료: $($selected -join ' ')"

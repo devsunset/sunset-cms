@@ -627,6 +627,15 @@ else
   info "최초 관리자 계정 확인: $ADMIN_USERID (SUPER_ADMIN)"
 fi
 
+# 빌드할 때마다 쌓이는 dangling 이미지(<none>:<none>)만 정리한다.
+# 사용 중 이미지는 건드리지 않으며(-a 사용 금지), 실패해도 설치는 성공이다.
+if [ "$DRY_RUN" = "1" ]; then
+  info "[dry-run] podman image prune -f 로 dangling 이미지만 정리합니다."
+elif command -v podman >/dev/null 2>&1; then
+  info "dangling 이미지 정리 중 (podman image prune -f)"
+  podman image prune -f >/dev/null 2>&1 || warn "dangling 이미지 정리에 실패했습니다. 설치 자체는 정상입니다."
+fi
+
 # -------------------------------------------------------------------- 완료
 printf '\n============================================================\n'
 printf 'SUNSET CMS 셋업 완료 (초기화 후 새로 등록됨)\n'
