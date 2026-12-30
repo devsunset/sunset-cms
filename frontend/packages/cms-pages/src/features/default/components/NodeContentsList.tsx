@@ -359,7 +359,7 @@ export function NodeContentsList(props: ListProps) {
   return (
     <section className="w-full">
       {hideHeader ? null : (
-        <header className="pt-2 sm:pt-4">
+        <header>
           <Breadcrumb
             ariaLabel={screenText(locale, '현재 위치', 'Breadcrumb')}
             items={[
@@ -375,7 +375,7 @@ export function NodeContentsList(props: ListProps) {
               {props.eyebrow}
             </p>
           ) : null}
-          <h1 className="text-foreground mt-2 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
+          <h1 className="text-foreground mt-3 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
             {title}
           </h1>
           {description ? (

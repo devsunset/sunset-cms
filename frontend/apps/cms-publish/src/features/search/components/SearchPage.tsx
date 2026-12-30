@@ -165,7 +165,7 @@ export function SearchPage() {
 
   return (
     <div className="space-y-10">
-      <header className="pt-2 sm:pt-4">
+      <header>
         <Breadcrumb
           ariaLabel={strings.breadcrumb}
           items={[
@@ -173,7 +173,7 @@ export function SearchPage() {
             { label: chrome.search },
           ]}
         />
-        <h1 className="text-foreground mt-2 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
+        <h1 className="text-foreground mt-3 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
           {chrome.search}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-base leading-relaxed break-keep">

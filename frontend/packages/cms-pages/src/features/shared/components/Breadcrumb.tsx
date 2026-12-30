@@ -55,20 +55,20 @@ export function Breadcrumb({
   if (items.length === 0) return null;
   return (
     <nav aria-label={ariaLabel} className={className}>
-      <ol className="border-border bg-muted/50 inline-flex max-w-full items-center gap-0.5 rounded-full border py-1 pr-3.5 pl-1.5 text-[13px] shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_1px_2px_rgba(15,23,42,0.05)]">
+      <ol className="inline-flex max-w-full items-center gap-1 text-[13px] tracking-tight">
         {items.map((item, index) => {
           const isCurrent = index === items.length - 1;
           return (
             <li
               key={`${index}-${item.label}`}
-              className="flex min-w-0 items-center gap-0.5"
+              className="flex min-w-0 items-center gap-1"
             >
               {index > 0 ? <ChevronIcon /> : null}
               {isCurrent || !item.href ? (
                 <span
                   aria-current={isCurrent ? 'page' : undefined}
                   title={item.label}
-                  className="text-foreground inline-flex min-h-9 min-w-0 items-center gap-1.5 px-1.5 font-semibold"
+                  className="text-foreground inline-flex min-h-9 min-w-0 items-center gap-1.5 px-0.5 font-semibold"
                 >
                   <span
                     aria-hidden="true"
@@ -79,7 +79,7 @@ export function Breadcrumb({
               ) : (
                 <Link
                   href={item.href}
-                  className="text-muted-foreground hover:bg-background hover:text-foreground focus-visible:ring-ring inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 font-medium transition-all hover:shadow-sm focus-visible:ring-2 focus-visible:outline-none"
+                  className={`text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex min-h-9 shrink-0 items-center gap-1.5 font-medium underline-offset-4 transition-colors hover:underline hover:decoration-[hsl(var(--sunset-amber))] hover:decoration-2 focus-visible:ring-2 focus-visible:outline-none ${index === 0 ? 'px-0' : 'px-0.5'}`}
                 >
                   {index === 0 ? <HomeIcon /> : null}
                   {item.label}

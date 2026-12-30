@@ -146,7 +146,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
           <div className="subtle-scrollbar bg-background min-h-0 flex-1 overflow-y-auto">
             <div className="flex min-h-full flex-col">
               <main id="main-content" className="flex-1">
-                <div className={`${SHELL} py-8 sm:py-12`}>
+                <div className={`${SHELL} pt-6 pb-8 sm:pt-8 sm:pb-12`}>
                   <BannerSlot placement={BANNER_PLACEMENTS.commonTop} />
                   {children}
                   <div className="mt-16">

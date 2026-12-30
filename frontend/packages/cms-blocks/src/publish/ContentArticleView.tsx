@@ -520,7 +520,7 @@ function ArticleHeader({
   if (dateLabel) bylineParts.push(`게시일 ${dateLabel}`);
   if (readingTime > 0) bylineParts.push(`읽는 시간 약 ${readingTime}분`);
   return (
-    <header className="pt-2 sm:pt-4">
+    <header>
       {category || isImportantNotice ? (
         <p className="text-primary flex flex-wrap items-center gap-x-3 text-xs font-semibold tracking-[0.14em] uppercase">
           {category ? <span>{category}</span> : null}
@@ -636,15 +636,22 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
     props.variant === 'page' ? props.publishedAt : props.createdAt,
   );
   return (
-    <article className={`mx-auto w-full ${widthClass}`}>
+    <>
+      {/* breadcrumb는 좁은 본문 폭이 아니라 메뉴·로고와 같은 셸 시작선에 맞춘다. */}
       {beforeCard}
-      <ArticleHeader title={title} metadata={metadata} dateLabel={dateLabel} />
-      <div className="sunset-article-body overflow-x-hidden py-8 sm:py-10">
-        {body}
-      </div>
-      <ArticleTags metadata={metadata} />
-      <ArticleAuthorCard metadata={metadata} />
-      {afterCard}
-    </article>
+      <article className={`mx-auto w-full ${widthClass}`}>
+        <ArticleHeader
+          title={title}
+          metadata={metadata}
+          dateLabel={dateLabel}
+        />
+        <div className="sunset-article-body overflow-x-hidden py-8 sm:py-10">
+          {body}
+        </div>
+        <ArticleTags metadata={metadata} />
+        <ArticleAuthorCard metadata={metadata} />
+        {afterCard}
+      </article>
+    </>
   );
 }

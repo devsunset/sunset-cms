@@ -60,7 +60,7 @@ export default async function SitemapPage() {
   const menuTree = buildSiteMenuTree(siteTree, locale);
   return (
     <section className="w-full">
-      <header className="pt-2 sm:pt-4">
+      <header>
         <Breadcrumb
           ariaLabel={page.breadcrumb}
           items={[
@@ -68,7 +68,7 @@ export default async function SitemapPage() {
             { label: strings.sitemap },
           ]}
         />
-        <h1 className="text-foreground mt-2 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
+        <h1 className="text-foreground mt-3 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
           {strings.sitemap}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-base leading-relaxed break-keep">

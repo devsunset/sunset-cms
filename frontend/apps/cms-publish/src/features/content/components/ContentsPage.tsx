@@ -55,7 +55,7 @@ export async function ContentsPage({
 
   return (
     <div>
-      <header className="pt-2 sm:pt-4">
+      <header>
         <Breadcrumb
           ariaLabel={strings.breadcrumb}
           items={[
@@ -63,7 +63,7 @@ export async function ContentsPage({
             { label: chrome.allContents },
           ]}
         />
-        <h1 className="text-foreground mt-2 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
+        <h1 className="text-foreground mt-3 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
           {chrome.allContents}
         </h1>
         <p className="text-muted-foreground mt-3 max-w-2xl text-base leading-relaxed break-keep">
