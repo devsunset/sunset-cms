@@ -16,7 +16,13 @@ import {
 export function LanguageSwitcher({
   locale,
   ariaLabel,
-}: Readonly<{ locale: SiteLocale; ariaLabel: string }>) {
+  size = 'default',
+}: Readonly<{
+  locale: SiteLocale;
+  ariaLabel: string;
+  /** touch: 모바일 전체 메뉴 패널용 44px 터치 타깃. */
+  size?: 'default' | 'touch';
+}>) {
   const router = useRouter();
   const select = (next: SiteLocale) => {
     if (next === locale) return;
@@ -36,7 +42,9 @@ export function LanguageSwitcher({
           aria-pressed={code === locale}
           aria-label={localeLabel(code)}
           onClick={() => select(code)}
-          className={`inline-flex min-h-9 items-center px-2.5 text-xs font-semibold tracking-wide uppercase transition-colors ${
+          className={`inline-flex items-center text-xs font-semibold tracking-wide uppercase transition-colors ${
+            size === 'touch' ? 'min-h-11 px-4' : 'min-h-9 px-2.5'
+          } ${
             code === locale
               ? 'bg-foreground text-background'
               : 'text-muted-foreground hover:text-foreground'

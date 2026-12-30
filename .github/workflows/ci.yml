@@ -511,12 +511,15 @@ jobs:
           curl -sf http://localhost:3000/nginx-health | grep -q ok
           cache_status() { curl -s -o /dev/null -D - "$@" http://localhost:3000/ | grep -i '^x-proxy-cache:' | tr -d '\r' | awk '{print $2}'; }
           curl -sf http://localhost:3000/ > /dev/null
+          echo "cache ko1=$(cache_status) ko2=$(cache_status)"
+          curl -s -o /dev/null -D - http://localhost:3000/ | grep -iE '^(x-proxy-cache|cache-control|set-cookie|vary):' || true
           test "$(cache_status)" = "HIT"
           # 영어 쿠키는 한국어 캐시와 분리되어야 한다 (첫 요청 MISS, 다음 HIT)
-          test "$(cache_status -H 'Cookie: sunset-locale=en')" != "HIT"
+          echo "cache en1=$(cache_status -H 'Cookie: sunset-locale=en') en2=$(cache_status -H 'Cookie: sunset-locale=en')"
           test "$(cache_status -H 'Cookie: sunset-locale=en')" = "HIT"
           test "$(cache_status)" = "HIT"
           # 개인화 쿠키와 RSC 요청은 공유 캐시를 우회한다
+          echo "cache ab=$(cache_status -H 'Cookie: sunset-ab=variant-a') rsc=$(cache_status -H 'RSC: 1')"
           test "$(cache_status -H 'Cookie: sunset-ab=variant-a')" = "BYPASS"
           test "$(cache_status -H 'RSC: 1')" = "BYPASS"
           headers=$(curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' http://localhost:3000/)

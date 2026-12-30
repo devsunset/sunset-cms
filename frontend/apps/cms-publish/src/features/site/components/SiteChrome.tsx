@@ -162,8 +162,14 @@ export function SiteHeader({
   };
   return (
     <header className="bg-card shrink-0">
-      {/* 유틸리티 바: 날짜와 보조 링크만 얇게 */}
-      <div className="border-border text-muted-foreground border-b">
+      {/*
+        유틸리티 바: 날짜와 보조 링크만 얇게.
+        640px 미만에서는 보조 링크가 이미 숨겨져 날짜·언어만 남으므로 바를
+        접는다. 섹션 LNB까지 붙는 목록·상세에서 헤더가 150px로 커지는 것을
+        막기 위해서다(마스헤드 68 + LNB 45 = 113px). 언어 전환은 모바일
+        전체 메뉴 패널 하단에서 같은 기능으로 제공한다.
+      */}
+      <div className="border-border text-muted-foreground hidden border-b sm:block">
         <div
           className={`${SHELL} flex h-9 items-center justify-between gap-4 text-xs`}
         >
@@ -387,6 +393,17 @@ export function SiteHeader({
                   {strings.sitemap}
                 </Link>
               </nav>
+              {/* 유틸리티 바가 접히는 640px 미만에서만 언어 전환을 여기에 둔다. */}
+              <div className="border-border mt-2 flex items-center justify-between gap-3 border-t px-3 pt-2 sm:hidden">
+                <span className="text-muted-foreground text-[15px] font-medium">
+                  {strings.languageNav}
+                </span>
+                <LanguageSwitcher
+                  locale={locale}
+                  ariaLabel={strings.languageNav}
+                  size="touch"
+                />
+              </div>
             </div>
           </details>
         </div>
