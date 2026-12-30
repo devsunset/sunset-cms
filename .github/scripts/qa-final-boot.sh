@@ -198,6 +198,34 @@ expect_contains "통합검색 안내 문구" "통합검색"
 expect_absent "통합검색 금융 잔재 문구 없음" "상품명"
 expect_no_error_text "통합검색"
 
+# 8-1) 관리 데이터 연동 실측: 배너·팝업·태그·작성자·게시물 관리 데이터가
+#      기본 콘텐츠 게시물과 공개 화면에 실제로 닿는지 확인한다.
+req GET "$PUBLISH/api/site/banners?placement=HOME_TOP" - -
+expect_code "공개 배너 API" "200"
+expect_contains "기본 배너가 공개 API에 노출" "SUNSET CMS 환영 배너"
+req GET "$PUBLISH/api/site/popups?channel=WEB&path=%2F" - -
+expect_code "공개 팝업 API" "200"
+req GET "$FE_PUBLISH/menu1/overview" - -
+expect_contains "소개 게시물 하단 작성자 컴포넌트" "작성자"
+expect_contains "소개 게시물 작성자 sunset" "sunset"
+expect_contains "소개 게시물 태그 표시" "#SUNSET CMS"
+req POST "$AUTHOR/api/auth/login" "$JAR" \
+  "$(jq -n --arg u "$ADMIN_ID" --arg p "$BOOT_PW" '{userId:$u,password:$p,force:true}')"
+expect_code "관리 데이터 확인용 재로그인" "200"
+req GET "$AUTHOR/api/admin/site/banners" "$JAR" -
+expect_code "배너 관리 목록" "200"
+expect_contains "배너 관리에 기본 배너" "SUNSET CMS 환영 배너"
+req GET "$AUTHOR/api/admin/site/popups" "$JAR" -
+expect_code "팝업 관리 목록" "200"
+req GET "$AUTHOR/api/admin/site/tags" "$JAR" -
+expect_code "태그 관리 목록" "200"
+expect_contains "태그 관리에 기본 태그" "SUNSET CMS"
+req GET "$AUTHOR/api/admin/site/authors" "$JAR" -
+expect_code "작성자 관리 목록" "200"
+expect_contains "작성자 관리에 sunset" "sunset"
+req POST "$AUTHOR/api/auth/logout" "$JAR" -
+expect_code "관리 데이터 확인 후 로그아웃" "200 204"
+
 # 9) 관리자 포털 로그인 화면
 req GET "$FE_AUTHOR/login" - -
 expect_code "관리자 포털 로그인 화면 렌더링" "200"
