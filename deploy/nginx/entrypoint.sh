@@ -109,6 +109,16 @@ if [ -n "$TLS_CERT" ] || [ -n "$TLS_KEY" ]; then
     if [ ! -f "$TLS_CERT" ] || [ ! -f "$TLS_KEY" ]; then
         fail "TLS certificate/key not found (NGINX_TLS_CERT/NGINX_TLS_KEY)"
     fi
+    if [ ! -r "$TLS_CERT" ] || [ ! -r "$TLS_KEY" ]; then
+        fail "TLS certificate/key not readable by the nginx user (uid 10001); check mount file permissions"
+    fi
+    # Copy into /tmp so nginx (non-root) can read them regardless of the
+    # mounted files' ownership, without widening their permissions.
+    cp "$TLS_CERT" /tmp/tls.crt
+    cp "$TLS_KEY" /tmp/tls.key
+    chmod 600 /tmp/tls.crt /tmp/tls.key
+    TLS_CERT=/tmp/tls.crt
+    TLS_KEY=/tmp/tls.key
     cat > /tmp/tls-server.conf <<EOF
     server {
         listen ${TLS_LISTEN_PORT} ssl;

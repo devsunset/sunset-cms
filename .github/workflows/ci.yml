@@ -548,12 +548,14 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' \
             -keyout deploy/compose/nginx-certs/tls.key \
             -out deploy/compose/nginx-certs/tls.crt 2> /dev/null
+          chmod 644 deploy/compose/nginx-certs/tls.key
           cp /tmp/ci.env /tmp/ci.env.bak
           printf 'NGINX_TLS_CERT=/etc/nginx/certs/tls.crt\nNGINX_TLS_KEY=/etc/nginx/certs/tls.key\nNGINX_TLS_REDIRECT_PORT=3443\n' >> /tmp/ci.env
           podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env up -d --force-recreate publish-proxy
           for i in $(seq 1 30); do curl -sfk https://localhost:3443/nginx-health > /dev/null && break; sleep 2; done
           curl -sfk https://localhost:3443/nginx-health | grep -q ok
-          curl -s -o /dev/null -D - http://localhost:3000/ | grep -qi '^location: https://localhost:3443/'
+          curl -s -o /dev/null -D - http://localhost:3000/ | tee /tmp/redirect-headers.txt
+          grep -qi '^location: https://localhost:3443/' /tmp/redirect-headers.txt
           curl -sf http://localhost:3000/nginx-health | grep -q ok
           mv /tmp/ci.env.bak /tmp/ci.env
           rm -f deploy/compose/nginx-certs/tls.crt deploy/compose/nginx-certs/tls.key
