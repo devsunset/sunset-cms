@@ -794,7 +794,7 @@ jobs:
           sudo mkdir -p /etc/nginx
           sudo cp deploy/nginx/nginx.conf.template /etc/nginx/nginx.conf.template
           PATH="/tmp/fakebin:$PATH" sh deploy/nginx/entrypoint.sh --render-only
-          grep -q -- '-t -c /tmp/nginx.conf' /tmp/nginx-calls.log
+          grep -q -- '-t -p /tmp/ -c /tmp/nginx.conf' /tmp/nginx-calls.log
           if grep -qE '^__[A-Z_]+__$' /tmp/nginx.conf; then
             echo "unrendered placeholder remains"; exit 1
           fi
