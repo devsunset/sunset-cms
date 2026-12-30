@@ -49,7 +49,7 @@ export function LanguageSwitcher({
           aria-label={localeLabel(code)}
           onClick={() => select(code)}
           className={`inline-flex items-center text-xs font-semibold tracking-wide uppercase transition-colors ${
-            size === 'touch' ? 'min-h-11 px-4' : 'min-h-9 px-2.5'
+            size === 'touch' ? 'min-h-11 px-4' : 'h-6 px-2.5'
           } ${
             code === locale
               ? 'bg-foreground text-background'
