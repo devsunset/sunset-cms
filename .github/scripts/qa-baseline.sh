@@ -58,7 +58,7 @@ expect_db "공개 메뉴 기본형 이름" \
 expect_db "기본 페이지 11건 발행·활성 리비전 연결" \
   "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets')" "11"
 expect_db "기본 페이지 GEO 메타 충족" \
-  "SELECT count(*) FROM cms_content WHERE slug IN ('about-sunset-cms','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets') AND length(metadata->'page'->'geo'->>'aiSummary') >= 80 AND jsonb_array_length(metadata->'page'->'geo'->'faqSchema') >= 3 AND coalesce(metadata->'page'->'source'->>'name','') <> ''" "10"
+  "SELECT count(*) FROM cms_content WHERE slug IN ('about-sunset-cms','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets') AND length(metadata->'page'->'geo'->>'aiSummary') >= 80 AND jsonb_array_length(metadata->'page'->'geo'->'faqSchema') >= 3 AND coalesce(metadata->'page'->'source'->>'name','') <> ''" "11"
 
 expect_db "관리자 메뉴별 가이드 게시물 33건" \
   "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug LIKE 'admin-guide-%'" "33"

@@ -15,6 +15,7 @@ type VariantRecord = Readonly<{
   beforeCard?: ReactNode;
   afterCard?: ReactNode;
   sanitizeHtml?: SanitizeHtmlFn;
+  locale?: 'ko' | 'en';
 }>;
 
 /**
@@ -29,6 +30,7 @@ type VariantPage = Readonly<{
   beforeCard?: ReactNode;
   afterCard?: ReactNode;
   sanitizeHtml?: SanitizeHtmlFn;
+  locale?: 'ko' | 'en';
 }>;
 
 type VariantDraft = Readonly<{
