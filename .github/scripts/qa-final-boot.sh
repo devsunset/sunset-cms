@@ -57,10 +57,16 @@ expect_no_error_text() {
 }
 
 # 1) 헬스체크: liveness + readiness + 프론트 헬스
+#    readiness는 기동 작업(검색 자동 색인 등)이 끝나야 ACCEPTING_TRAFFIC이
+#    되므로 단발 검사 대신 제한 시간까지 기다린다. 그래도 200이 아니면 실패다.
 for url in "$AUTHOR/actuator/health/liveness" "$AUTHOR/actuator/health/readiness" \
            "$PUBLISH/actuator/health/liveness" "$PUBLISH/actuator/health/readiness" \
            "$FE_AUTHOR/api/health" "$FE_PUBLISH/api/health"; do
-  req GET "$url" - -
+  for attempt in $(seq 1 36); do
+    req GET "$url" - -
+    [ "$CODE" = "200" ] && break
+    [ "$attempt" -lt 36 ] && sleep 5
+  done
   expect_code "헬스체크 $url" "200"
 done
 
@@ -209,22 +215,9 @@ req GET "$FE_PUBLISH/menu1/overview" - -
 expect_contains "소개 게시물 하단 작성자 컴포넌트" "작성자"
 expect_contains "소개 게시물 작성자 sunset" "sunset"
 expect_contains "소개 게시물 태그 표시" "#SUNSET CMS"
-req POST "$AUTHOR/api/auth/login" "$JAR" \
-  "$(jq -n --arg u "$ADMIN_ID" --arg p "$BOOT_PW" '{userId:$u,password:$p,force:true}')"
-expect_code "관리 데이터 확인용 재로그인" "200"
-req GET "$AUTHOR/api/admin/site/banners" "$JAR" -
-expect_code "배너 관리 목록" "200"
-expect_contains "배너 관리에 기본 배너" "SUNSET CMS 환영 배너"
-req GET "$AUTHOR/api/admin/site/popups" "$JAR" -
-expect_code "팝업 관리 목록" "200"
-req GET "$AUTHOR/api/admin/site/tags" "$JAR" -
-expect_code "태그 관리 목록" "200"
-expect_contains "태그 관리에 기본 태그" "SUNSET CMS"
-req GET "$AUTHOR/api/admin/site/authors" "$JAR" -
-expect_code "작성자 관리 목록" "200"
-expect_contains "작성자 관리에 sunset" "sunset"
-req POST "$AUTHOR/api/auth/logout" "$JAR" -
-expect_code "관리 데이터 확인 후 로그아웃" "200 204"
+# 관리자 관리 목록(배너·팝업·태그·작성자) 확인은 비밀번호 강제 변경 전에는
+# 403(PASSWORD_CHANGE_REQUIRED)으로 차단되는 것이 정상 동작이라, 변경 후
+# 재로그인하는 고객 여정(qa-customer-journey)에서 확인한다.
 
 # 9) 관리자 포털 로그인 화면
 req GET "$FE_AUTHOR/login" - -

@@ -569,7 +569,7 @@ function ArticleTags({
       className="border-border text-muted-foreground mt-12 flex flex-wrap gap-x-4 gap-y-2 border-t pt-6 text-sm"
     >
       {tags.map((tag) => (
-        <li key={tag}>#{tag}</li>
+        <li key={tag}>{`#${tag}`}</li>
       ))}
     </ul>
   );

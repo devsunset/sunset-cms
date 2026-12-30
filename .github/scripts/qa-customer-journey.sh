@@ -130,6 +130,20 @@ fi
 req GET "$AUTHOR/api/content/contents" "$JAR" -
 expect_code "재로그인 후 일반 API 허용" "200"
 
+# 4-1) 기본 관리 데이터 연동: 배너·팝업·태그·작성자 관리 목록에 기본값이
+#      실제로 들어 있어야 한다(비밀번호 변경 전에는 차단되므로 여기서 확인).
+req GET "$AUTHOR/api/admin/site/banners" "$JAR" -
+expect_code "배너 관리 목록" "200"
+expect_contains "배너 관리에 기본 배너" "SUNSET CMS 환영 배너"
+req GET "$AUTHOR/api/admin/site/popups" "$JAR" -
+expect_code "팝업 관리 목록" "200"
+req GET "$AUTHOR/api/admin/site/tags" "$JAR" -
+expect_code "태그 관리 목록" "200"
+expect_contains "태그 관리에 기본 태그" "SUNSET CMS"
+req GET "$AUTHOR/api/admin/site/authors" "$JAR" -
+expect_code "작성자 관리 목록" "200"
+expect_contains "작성자 관리에 sunset" "sunset"
+
 # 5) 결재 라인: 수동 설정 없이 기본 라인(본인뿐)이 있어야 한다(빈 설치 고객 여정)
 req GET "$AUTHOR/api/admin/content/approval-lines/me" "$JAR" -
 expect_code "내 결재 라인 조회" "200"
