@@ -103,7 +103,6 @@ deploy/compose/.env
 .claude/
 .data/
 deliverables/
-docs/architecture/
 tmp/
 temp/
 *.tmp

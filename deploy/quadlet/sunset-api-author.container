@@ -29,6 +29,14 @@ Secret=sunset-minio-user,type=env,target=STORAGE_CLOUD_ACCESS_KEY
 Secret=sunset-minio-password,type=env,target=STORAGE_CLOUD_SECRET_KEY
 Secret=sunset-password-pepper,type=env,target=CMS_AUTH_PASSWORD_PEPPER
 Secret=sunset-signed-url-secret,type=env,target=CMS_STORAGE_SIGNED_URL_SECRET
+Environment=CMS_AI_PROVIDER=
+Environment=CMS_AI_BASE_URL=
+Environment=CMS_AI_MODEL=
+Environment=CMS_AI_MONTHLY_TOKEN_LIMIT=
+Environment=CMS_AI_TIMEOUT_SECONDS=
+Environment=CMS_GEO_CITATION_CRON=
+Environment=CMS_GEO_CITATION_SITE_DOMAIN=
+Environment=CMS_BOOTSTRAP_ADMIN_USERID=admin
 Environment=SERVER_PORT=8081
 Secret=sunset-bootstrap-admin-password,type=env,target=CMS_BOOTSTRAP_ADMIN_PASSWORD
 ReadOnly=true

@@ -10,7 +10,7 @@ cms-common (java-library, 최하위)
 cms-infra (java-library) ── 보안·감사·스토리지·ES·MyBatis·Flyway 기준선
    ↑ implementation
 cms-api-author (bootJar)   cms-api-publish (bootJar)
-cms-api-interface (계약 전용, 현재 엔드포인트 없음)
+cms-api-interface (외부 연동 API 계약 DTO)
 cms-worker (bootJar) ── cms-common만 의존하는 별도 데몬(cms-infra 미탑재)
 ```
 
@@ -20,17 +20,17 @@ cms-worker (bootJar) ── cms-common만 의존하는 별도 데몬(cms-infra �
 | cms-infra | author/publish 공통 웹 인프라(보안 필터 체인, 감사, 스토리지, ES, Flyway) | 도메인 규칙을 넣지 않는다. 두 앱이 함께 탑재하므로 한쪽 전용 빈은 조건부로 등록한다 |
 | cms-api-author | 관리자/작성 API 전체(컨트롤러 46개), Flyway 기준선 실행 주체 | publish 전용 공개 조회 로직을 넣지 않는다 |
 | cms-api-publish | 공개 발행 조회·검색·SEO 파일·조회수 수집(컨트롤러 7개), Flyway validate 전용 | DDL 실행 금지. 관리자 기능 중복 구현 금지 |
-| cms-api-interface | 외부 연동 API 계약 자리(현재 비어 있음) | 실기능 전 호스트 앱·인증 방식 결정 필수, permitAll 금지 |
-| cms-worker | Quartz 배치(배포 후처리·조회수·롤업·SEO 아티팩트·AI 인용) | 컨트롤러 없음. 별도 데몬 유지가 확정 결정이며 cms-infra를 탑재하지 않는다 |
+| cms-api-interface | 외부 연동 API 계약 DTO | 구현은 publish 앱, 인증은 X-API-Key(`CMS_EXTERNAL_API_KEY`) 필수 |
+| cms-worker | Quartz 배치(배포 후처리·조회수·롤업·SEO 아티팩트·AI 인용) | 컨트롤러 없음. 별도 데몬으로 유지하며 cms-infra를 탑재하지 않는다 |
 
 주의 사항:
 
 - author/publish는 `scanBasePackages="com.sunset.cms"`라 탑재 모듈의 빈이 전부 스캔된다. infra/common에 빈을 추가하면 탑재 앱 모두에 들어간다는 전제로 조건을 설계한다(예: `FlywayValidateOnlyConfiguration`은 `cms.flyway.mode=validate`일 때만 등록).
 - 같은 이름의 빈이 common과 infra에 중복 등록되면 기동이 실패한다. `Jackson2ObjectMapperConfiguration`, `RedisCacheConfiguration`, `JsonbTypeHandler`는 worker와 공유하므로 `cms-common` 단일 원본만 둔다.
 
-## 운영 결정
+## 운영 규칙
 
 - 스토리지 타입은 전 앱·전 프로필 `cloud` 기본으로 통일했다 (`CMS_STORAGE_TYPE`로 전환 가능하되 전 앱 동일 설정 필수).
 - worker Redis는 전 프로필 활성화했다. 끄면 조회수 flush와 publish 캐시 무효화가 중단된다.
-- `/api/api-interface/**`에 permitAll 규칙을 두지 않는다.
+- 외부 연동 API(`/api/external/v1/**`)는 경로만 열고 X-API-Key 인증을 서비스가 강제한다.
 - DB는 마이그레이션 누적이 아닌 최초 등록 기준선 하나로 관리한다. 상세는 `docs/operations/database-migration.md`를 본다.

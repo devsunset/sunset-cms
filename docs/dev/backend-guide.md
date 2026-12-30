@@ -73,7 +73,7 @@ backend/
 cms-api-author ─┐
 cms-api-publish ┼─▶ cms-infra ─▶ cms-common
 cms-worker ─────▶ cms-common (별도 데몬, cms-infra 미탑재)
-cms-api-interface (계약 전용, 현재 엔드포인트 없음)
+cms-api-interface (외부 연동 API 계약 DTO)
 ```
 
 > **규칙:** 상위 모듈은 하위 모듈을 참조할 수 없음. cms-common은 어디에도 의존하지 않음.
@@ -690,7 +690,7 @@ class ContentControllerTest {
 
 ---
 
-## 14. 공개 콘텐츠 캐시 구현 가이드 (2026-04 반영)
+## 14. 공개 콘텐츠 캐시 구현 가이드
 
 ### 14.1 Publish API 캐시 전략
 
@@ -731,7 +731,7 @@ class ContentControllerTest {
 
 ---
 
-## 15. 검색 인덱스 재색인/정확도 개선 가이드 (2026-04 반영)
+## 15. 검색 인덱스 재색인/정확도 개선 가이드
 
 ### 15.1 전체 재색인 운영 API
 

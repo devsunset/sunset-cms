@@ -60,7 +60,7 @@
 - 기록: `GET /citations?engine=&from=&to=`(from/to는 ISO 일시 또는 yyyy-MM-dd, 날짜만 오면 해당 날짜 포함), `POST /citations`(수동), `DELETE /citations/{id}`.
 - CSV 가져오기: `POST /citations/import`, `Content-Type: text/csv`, 헤더 `engine,queryText,contentId,cited,citedUrl,checkedAt,note` (열 순서 무관, 따옴표 셀 지원). 행 단위 부분 성공: `{imported, failed, errors:[{line, message}]}`. `cited`는 true/false/1/0/Y/N/예/아니오 허용. `checkedAt`은 ISO 일시 또는 yyyy-MM-dd(Asia/Seoul), 비우면 적재 시각.
 - 대시보드: `GET /citations/dashboard?days=30`. 최근 N일(Asia/Seoul 날짜, 오늘 포함) 엔진별·일자별 확인 수/인용 수/인용률. 기록 없는 엔진·날짜도 0으로 채운다. 인용률은 소수 4자리 반올림.
-- 자동 확인: worker Quartz 잡(`geoCitation`, 기본 매일 06:00, `CMS_GEO_CITATION_CRON`으로 변경)이 활성 질의를 순회한다. **엔진별 공식 API 연동은 약관·비용 정책 결정이 선행돼야 하므로 현재는 수동 모드다.** 키 환경 변수가 있어도 실제 클라이언트 구현 전에는 기록을 만들지 않고 로그만 남긴다(가짜 데이터 금지). 연동 시 author `GeoCitationProvider`와 worker `GeoCitationCheckProvider` 구현을 추가하면 기록 source=PROVIDER로 적재된다.
+- 자동 확인: worker Quartz 잡(`geoCitation`, 기본 매일 06:00, `CMS_GEO_CITATION_CRON`으로 변경)이 활성 질의를 순회하며 엔진 공식 API를 직접 호출한다. 엔진별 키(`CMS_GEO_CITATION_<ENGINE>_API_KEY`)와 판정 기준 도메인(`CMS_GEO_CITATION_SITE_DOMAIN`)이 모두 설정된 엔진만 자동 확인하고, 응답에 기준 도메인 인용이 있으면 source=PROVIDER로 기록한다. 모델·엔드포인트는 `CMS_GEO_CITATION_<ENGINE>_MODEL`/`_BASE_URL`로 바꾼다. 미설정 엔진은 수동 입력·CSV로 기록한다.
 - 운영 절차(수동 모드): 질의 세트를 등록하고, 담당자가 각 엔진에서 질의해 인용 여부를 화면 입력 또는 CSV로 주기 기록한다. 대시보드 인용률을 주 단위로 확인한다.
 
 ## 6. AI 글쓰기 보조와 비용 관리

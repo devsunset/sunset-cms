@@ -1,12 +1,12 @@
-# RBAC 최고 관리자(SUPER_ADMIN) 권한 판정 결정
+# RBAC 최고 관리자(SUPER_ADMIN) 권한 판정
 
-## 결정
+## 규칙
 
 최고 관리자(`ROLE_SUPER_ADMIN`)는 `PermBean.has(resource, action)`에서도 DB 권한 테이블 (`cms_role_permission`)을 거치지 않고 통과한다. 단, 리소스/액션이 비어 있으면 거부한다. 그 외 역할은 기존대로 DB 권한 키(`리소스:액션`) 정확 일치로 판정한다.
 
 `isSuperAdmin()`·`canAccessUser()`의 기존 우회와 같은 기준(principal의 역할 문자열이 정확히 `ROLE_SUPER_ADMIN`)을 쓴다.
 
-## 근거
+## 이유
 
 1. **시드 의도**: 베이스라인 마이그레이션은 SUPER_ADMIN에 "전 리소스 전 액션"을 부여한다. 전권이 설계 의도이며, 테이블 행은 그 표현일 뿐 제한 장치가 아니다.
 2. **영구 잠금 방지**: RBAC 관리 API(`RbacAdminController`) 자체가 `@perm.has('RBAC_ADMIN', ...)`로 보호된다. 메뉴 매트릭스 저장 시 `syncRolePermissionsFromMenuMatrix`는 메뉴 `resource_code`에 해당하는 역할 권한만 재구성하고 메뉴 없는 코드(`ASSET`, `ASSET_DAM` 등)는 보존하지만, SUPER_ADMIN의 `RBAC_ADMIN` 행이 지워지면 권한을 되돌릴 API 자체에 접근할 수 없는 영구 잠금이 된다.

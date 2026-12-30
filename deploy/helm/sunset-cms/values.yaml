@@ -33,8 +33,20 @@ config:
   # Required when storageEndpoint is an in-cluster hostname browsers cannot resolve.
   storagePublicEndpoint: ""
   storageBucket: cms-files
-  corsAllowedOrigins: ""
+  corsAllowedOrigins: "https://www.example.com,https://author.example.com"
   authUrl: "https://author.example.com"
+  # AI 글쓰기/GEO 인용 자동 확인. API 키는 existingSecret에
+  # CMS_AI_API_KEY, CMS_GEO_CITATION_<ENGINE>_API_KEY 키로 넣는다.
+  aiProvider: ""
+  aiBaseUrl: ""
+  aiModel: ""
+  aiMonthlyTokenLimit: ""
+  aiTimeoutSeconds: ""
+  geoCitationCron: ""
+  geoCitationSiteDomain: ""
+  # 백엔드 자체 TLS. keystoreSecretName을 지정하면 Secret의 keystore.p12를
+  # 마운트하고 비밀번호는 existingSecret의 SERVER_SSL_KEY_STORE_PASSWORD를 쓴다.
+  serverSslKeystoreSecretName: ""
 
 services:
   apiAuthor:

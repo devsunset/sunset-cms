@@ -1,6 +1,6 @@
 # API 버전·응답 정책
 
-기준: 2026-12-27 개편 4단계. 현재 API는 `/api/**` 경로에 버전 접두사가 없는 상태이며, 이를 **v1**으로 간주한다. 프론트엔드 BFF와 백엔드가 같은 릴리스로 배포되는 동안에는 경로를 바꾸지 않는다.
+현재 API는 `/api/**` 경로에 버전 접두사가 없는 상태이며, 이를 **v1**으로 간주한다. 프론트엔드 BFF와 백엔드가 같은 릴리스로 배포되는 동안에는 경로를 바꾸지 않는다.
 
 ## 버전 정책
 
@@ -16,7 +16,10 @@
 - 클라이언트는 HTTP 상태와 오류 코드를 기준으로 분기하고, 메시지 문자열에 의존하지 않는다.
 - 인증 실패(401)와 권한 부족(403)은 `ApiAwareAuthenticationEntryPoint` / `ApiAwareAccessDeniedHandler`가 같은 봉투 형식으로 응답한다.
 
-## 남은 과제
+- 오류 코드 목록은 `docs/architecture/error-codes.md`에 자동 생성된다(`scripts/generate-error-codes.py`, CI에서 최신 여부 검사).
 
-- 오류 코드 목록의 문서 자동 생성(OpenAPI 확장) 검토.
-- v2가 필요해지는 시점에 경로 버전 vs 헤더 버전 중 경로 버전을 기본으로 한다.
+## 외부 연동 API
+
+- `GET /api/external/v1/contents`, `GET /api/external/v1/contents/{slug}`는 `X-API-Key` 헤더 인증이 필수다.
+- 키는 `CMS_EXTERNAL_API_KEY` 환경 변수로 주입한다. 미설정·불일치는 401, 클라이언트 IP별 분당 120회 초과는 429다.
+- 계약 DTO는 `cms-api-interface` 모듈에 두고 구현은 publish 앱이 담당한다.

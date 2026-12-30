@@ -109,7 +109,7 @@
 | `cms-infra` | Security, MyBatis, Redis, Elasticsearch, 감사, 스토리지 설정 |
 | `cms-api-author` | 관리자 API (46개 컨트롤러) - 콘텐츠 CRUD, 인증, 자산, 사용자, RBAC, 감사, 배포 등 |
 | `cms-api-publish` | 공개 API (읽기 전용) - 콘텐츠 조회, 검색, 자산 다운로드, 히트 수집 |
-| `cms-api-interface` | 외부 연동 계약 전용 모듈(현재 엔드포인트 없음, 인증 방식 결정 전 추가 금지) |
+| `cms-api-interface` | 외부 연동 API 계약 DTO 모듈(구현은 publish, X-API-Key 인증) |
 | `cms-worker` | 백그라운드 작업 - 배포 파이프라인(Quartz), 히트 집계(Redis Streams), 히트 롤업, 메일 |
 
 ### Frontend (`frontend/` - npm workspaces 모노레포)
@@ -295,7 +295,7 @@ sunset-cms/
 │   │       ├── search/                    # Elasticsearch 검색
 │   │       ├── seo/                       # SEO 공개 파일
 │   │       └── site/                      # 공개 사이트 정보
-│   ├── cms-api-interface/                 # 외부 연동 계약(현재 엔드포인트 없음)
+│   ├── cms-api-interface/                 # 외부 연동 API 계약 DTO
 │   └── cms-worker/                        # 백그라운드 작업
 │       └── src/main/java/.../worker/
 │           ├── config/                    # worker 전용 ES·MyBatis·Quartz 설정

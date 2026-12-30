@@ -70,7 +70,7 @@ SUNSET CMS는 엔터프라이즈급 콘텐츠 관리 시스템으로, **백엔�
 cms-api-author  ──┐
 cms-api-publish ──┼──▶ cms-infra ──▶ cms-common
 cms-worker      ───▶ cms-common (별도 데몬, cms-infra 미탑재)
-cms-api-interface   (계약 전용, 현재 엔드포인트 없음)
+cms-api-interface   (외부 연동 API 계약 DTO)
 ```
 
 ### 3.2 각 모듈 역할
@@ -81,7 +81,7 @@ cms-api-interface   (계약 전용, 현재 엔드포인트 없음)
 | **cms-infra** | 인프라 설정 (보안, DB, 캐시, 검색, 감사) | Spring Security, MyBatis, Redis, Elasticsearch |
 | **cms-api-author** | 관리자용 REST API (CRUD + 워크플로) | 46개 컨트롤러, 인증 필수 |
 | **cms-api-publish** | 공개용 읽기 전용 API | 콘텐츠 조회, 검색, 자산 다운로드 |
-| **cms-api-interface** | 외부 연동 계약 자리 | 현재 엔드포인트 없음. 인증 방식 결정 전 추가 금지 |
+| **cms-api-interface** | 외부 연동 API 계약 DTO | 구현은 publish, X-API-Key 인증 필수 |
 | **cms-worker** | 백그라운드 작업 | Quartz 스케줄러, 배포/히트집계/메일 |
 
 ---
@@ -335,7 +335,7 @@ NEXTAUTH_SECRET: JWT 시크릿
 
 ---
 
-## 12. 공개 콘텐츠 캐시 아키텍처 (2026-04 반영)
+## 12. 공개 콘텐츠 캐시 아키텍처
 
 ### 12.1 캐시 계층
 
@@ -389,7 +389,7 @@ NEXTAUTH_SECRET: JWT 시크릿
 
 ---
 
-## 13. 검색 인덱스 아키텍처 (2026-04 반영)
+## 13. 검색 인덱스 아키텍처
 
 ### 13.1 검색 데이터 흐름
 

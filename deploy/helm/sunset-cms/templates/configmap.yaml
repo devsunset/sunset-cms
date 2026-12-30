@@ -20,3 +20,10 @@ data:
   STORAGE_CLOUD_BUCKET: {{ .Values.config.storageBucket | quote }}
   CORS_ALLOWED_ORIGINS: {{ .Values.config.corsAllowedOrigins | quote }}
   AUTH_URL: {{ .Values.config.authUrl | quote }}
+  CMS_AI_PROVIDER: {{ .Values.config.aiProvider | quote }}
+  CMS_AI_BASE_URL: {{ .Values.config.aiBaseUrl | quote }}
+  CMS_AI_MODEL: {{ .Values.config.aiModel | quote }}
+  CMS_AI_MONTHLY_TOKEN_LIMIT: {{ .Values.config.aiMonthlyTokenLimit | quote }}
+  CMS_AI_TIMEOUT_SECONDS: {{ .Values.config.aiTimeoutSeconds | quote }}
+  CMS_GEO_CITATION_CRON: {{ .Values.config.geoCitationCron | quote }}
+  CMS_GEO_CITATION_SITE_DOMAIN: {{ .Values.config.geoCitationSiteDomain | quote }}

@@ -149,9 +149,11 @@ public class SecurityConfiguration {
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")
                         .access((authenticationSupplier, context) -> new AuthorizationDecision(swaggerEnabled))
                         .requestMatchers("/actuator/prometheus").hasRole("SUPER_ADMIN")
-                        // 외부 연동 API(cms-api-interface)는 계약 전용이며 엔드포인트가 없다.
-                        // 실기능 추가 시 API 키/HMAC/mTLS 인증을 먼저 적용한다(permitAll 금지).
+                        // 외부 연동 API는 X-API-Key 헤더 인증을 컨트롤러 서비스가 강제한다.
+                        // 키 미설정·불일치는 401이며, 경로만 열어 둔다.
                         // Publish: allow-public-content-read=true 시 GET /api/content/contents·/api/search·POST /api/content/contents/hits 인증 없이 허용
+                        .requestMatchers(HttpMethod.GET, "/api/external/v1/contents", "/api/external/v1/contents/**")
+                        .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/content/contents", "/api/content/contents/**")
                         .access((authenticationSupplier, context) ->
                                 new AuthorizationDecision(allowPublicContentRead || isAuthenticated(authenticationSupplier))

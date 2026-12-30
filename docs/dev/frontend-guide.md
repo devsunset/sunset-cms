@@ -809,7 +809,7 @@ CSP_MODE=report-only                   # CSP 모드 (report-only | enforce)
 
 ---
 
-## 16. 공개 콘텐츠 캐시/ISR 반영 사항 (2026-04)
+## 16. 공개 콘텐츠 캐시/ISR 가이드
 
 ### 16.1 cms-publish ISR 1차 적용
 
@@ -839,7 +839,7 @@ CSP_MODE=report-only                   # CSP 모드 (report-only | enforce)
 
 ---
 
-## 17. 검색 인덱스 운영 UI 반영 사항 (2026-04)
+## 17. 검색 인덱스 운영 UI 가이드
 
 ### 17.1 cms-author 검색 운영 페이지
 

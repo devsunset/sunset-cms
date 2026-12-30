@@ -36,7 +36,7 @@
 | `STORAGE_CLOUD_BUCKET` | 아니오 | 기본 `cms-files` |
 | `STORAGE_CLOUD_PRESIGNED_URL_EXPIRY` | 아니오 | presigned URL 만료(초), 기본 3600 |
 | `CORS_ALLOWED_ORIGINS` | prod 필수 | 허용 origin 목록. local/dev는 `*` |
-| `SERVER_SSL_KEY_STORE_PASSWORD` | prod 필수 | TLS 키스토어 비밀번호. `SERVER_SSL_ENABLED=false`여도 prod 프로필이 기본값 없이 요구하므로 주입 필요(플레이스홀더 해석 실패 가능, 미확인) |
+| `SERVER_SSL_KEY_STORE_PASSWORD` | prod 필수 | TLS 키스토어 비밀번호. `SERVER_SSL_ENABLED=false`여도 prod 프로필이 기본값 없이 요구하므로 주입 필요 |
 | `SERVER_SSL_TRUST_STORE_PASSWORD` | prod 필수 | TLS 트러스트스토어 비밀번호. 위와 동일 |
 | `SERVER_SSL_ENABLED` | 아니오 | 백엔드 자체 TLS 사용 여부. Quadlet/Helm 기본값은 `false`(프록시/Ingress에서 TLS 종단) |
 | `CMS_STORAGE_PUBLIC_BASE_URL` | 아니오 | 자산 공개 URL 베이스. 비우면 상대 경로 사용 |
@@ -133,5 +133,14 @@
 
 ## 배포 형태별 주입 누락 주의
 
-- Quadlet 유닛에는 `CORS_ALLOWED_ORIGINS`, `SERVER_SSL_*_PASSWORD`, `CMS_AI_*`/`CMS_GEO_*`가 기본으로 없다. 설치 문서 (`docs/install/single-server-podman.md`)의 보완 절차를 따른다.
-- Helm 차트에는 `CMS_AI_*`/`CMS_GEO_*`와 백엔드 TLS 키스토어 주입이 없다. `config.corsAllowedOrigins`를 비우면 CORS가 깨지므로 반드시 채운다.
+- Quadlet 유닛에는 `CORS_ALLOWED_ORIGINS` 기본값과 `CMS_AI_*`/`CMS_GEO_*` 빈 자리표시자가 있다. 운영 값으로 교체한다.
+- Helm 차트는 `config.ai*`/`config.geoCitation*` 값과 existingSecret의 API 키로 AI/GEO를 주입한다. 백엔드 TLS 키스토어는 `config.serverSslKeystoreSecretName`으로 마운트한다. `config.corsAllowedOrigins`는 운영 도메인으로 반드시 교체한다.
+
+## 외부 연동·라이선스
+
+| 변수 | 용도 |
+|---|---|
+| `CMS_EXTERNAL_API_KEY` | 외부 연동 API X-API-Key. 미설정 시 외부 API는 401 |
+| `CMS_LICENSE_FILE` | 오프라인 서명 라이선스 파일 경로 |
+| `CMS_LICENSE_PUBLIC_KEY` | 라이선스 검증 공개키(PEM 본문 Base64) |
+| `CMS_GEO_CITATION_SITE_DOMAIN` | AI 인용 자동 확인 판정 기준 도메인 |

@@ -61,15 +61,15 @@ systemctl --user restart sunset-api-author sunset-api-publish sunset-worker suns
 - 헬스체크 실패는 `podman healthcheck run <컨테이너>`로 재현.
 - 백업/복원은 `docs/operations/backup-restore.md`를 보세요.
 
-## 설치 전에 유닛에서 반드시 바꿀 값 (현재 기본값의 한계)
+## 설치 전에 유닛에서 바꿀 값
 
 아래는 `deploy/quadlet/*.container` 기본값 그대로는 운영 도메인에서 동작하지 않거나 기동이 실패할 수 있는 항목이다. 설치 스크립트로 유닛을 복사한 뒤 `~/.config/containers/systemd/`의 사본을 수정하고 `systemctl --user daemon-reload`를 실행한다.
 
 1. `sunset-fe-author.container`의 `AUTH_URL=http://localhost:3001`을 관리자 포털의 실제 공개 origin(예: `https://author.example.com`)으로 바꾼다. 바꾸지 않으면 로그인 쿠키·리다이렉트가 깨진다.
 2. 백엔드 3개 유닛(author/publish/worker)의 `CORS_ALLOWED_ORIGINS` 기본값은 `http://localhost:3000,http://localhost:3001`이다. 운영 도메인에서는 각 유닛 값을 실제 공개 origin(예: `https://www.example.com,https://author.example.com`)으로 교체한다.
 3. 백엔드 TLS는 유닛에서 `SERVER_SSL_ENABLED=false`로 꺼져 있고, prod 프로필의 `SERVER_SSL_KEY_STORE_PASSWORD`/`SERVER_SSL_TRUST_STORE_PASSWORD`는 빈 기본값이라 설정하지 않아도 기동된다. 백엔드 자체 TLS를 켤 때만 키스토어 마운트와 두 비밀번호 주입이 필요하다.
-4. GEO AI 글쓰기·인용 추적을 쓰려면 `CMS_AI_*`, `CMS_GEO_*` 환경 변수를 author/worker 유닛에 추가해야 한다(`docs/operations/geo-guide.md`). 기본 유닛에는 없어서 해당 기능은 비활성 상태로 뜬다.
-5. 최초 관리자 ID를 바꾸려면 author 유닛에 `Environment=CMS_BOOTSTRAP_ADMIN_USERID=<id>`를 추가한다(기본 `admin`).
+4. GEO AI 글쓰기·인용 추적은 author/worker 유닛의 `CMS_AI_*`, `CMS_GEO_*` 자리표시자에 운영 값을 채운다(`docs/operations/geo-guide.md`). API 키는 podman secret으로 주입한다.
+5. 최초 관리자 ID는 author 유닛의 `CMS_BOOTSTRAP_ADMIN_USERID` 값으로 바꾼다(기본 `admin`).
 
 ## 최초 기동 후 확인 순서
 

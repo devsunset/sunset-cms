@@ -55,6 +55,13 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
   (dict "key" "STORAGE_CLOUD_PUBLIC_ENDPOINT" "value" $root.Values.config.storagePublicEndpoint)
   (dict "key" "STORAGE_CLOUD_BUCKET" "value" $root.Values.config.storageBucket)
   (dict "key" "CORS_ALLOWED_ORIGINS" "value" $root.Values.config.corsAllowedOrigins)
+  (dict "key" "CMS_AI_PROVIDER" "value" $root.Values.config.aiProvider)
+  (dict "key" "CMS_AI_BASE_URL" "value" $root.Values.config.aiBaseUrl)
+  (dict "key" "CMS_AI_MODEL" "value" $root.Values.config.aiModel)
+  (dict "key" "CMS_AI_MONTHLY_TOKEN_LIMIT" "value" $root.Values.config.aiMonthlyTokenLimit)
+  (dict "key" "CMS_AI_TIMEOUT_SECONDS" "value" $root.Values.config.aiTimeoutSeconds)
+  (dict "key" "CMS_GEO_CITATION_CRON" "value" $root.Values.config.geoCitationCron)
+  (dict "key" "CMS_GEO_CITATION_SITE_DOMAIN" "value" $root.Values.config.geoCitationSiteDomain)
 -}}
 {{- range $item := $cfg }}
 - name: {{ $item.key }}
@@ -67,6 +74,16 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{- range $key := list "SPRING_DATASOURCE_PASSWORD" "SPRING_DATA_REDIS_PASSWORD" "ELASTICSEARCH_PASSWORD" "STORAGE_CLOUD_ACCESS_KEY" "STORAGE_CLOUD_SECRET_KEY" "CMS_AUTH_PASSWORD_PEPPER" "CMS_STORAGE_SIGNED_URL_SECRET" }}
 - name: {{ $key }}
   valueFrom: { secretKeyRef: { name: {{ $root.Values.existingSecret }}, key: {{ $key }} } }
+{{- end }}
+{{- range $key := list "CMS_AI_API_KEY" "CMS_GEO_CITATION_CHATGPT_API_KEY" "CMS_GEO_CITATION_PERPLEXITY_API_KEY" "CMS_GEO_CITATION_GEMINI_API_KEY" "CMS_GEO_CITATION_CLAUDE_API_KEY" "SERVER_SSL_KEY_STORE_PASSWORD" "SERVER_SSL_TRUST_STORE_PASSWORD" }}
+- name: {{ $key }}
+  valueFrom: { secretKeyRef: { name: {{ $root.Values.existingSecret }}, key: {{ $key }}, optional: true } }
+{{- end }}
+{{- if $root.Values.config.serverSslKeystoreSecretName }}
+- name: SERVER_SSL_KEY_STORE
+  value: /etc/sunset/keystore/keystore.p12
+- name: SERVER_SSL_KEY_STORE_TYPE
+  value: PKCS12
 {{- end }}
 {{- end -}}
 {{- define "sunset.podSecurity" -}}

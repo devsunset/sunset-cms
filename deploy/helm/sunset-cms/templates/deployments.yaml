@@ -146,12 +146,22 @@ spec:
               mountPath: /etc/nginx/certs
               readOnly: true
             {{- end }}
+            {{- if and (eq $def.kind "backend") $root.Values.config.serverSslKeystoreSecretName }}
+            - name: keystore
+              mountPath: /etc/sunset/keystore
+              readOnly: true
+            {{- end }}
       volumes:
         - name: tmp
           emptyDir:
             # The proxy cache alone may use 512m under /tmp; give the proxy
             # headroom so temp files do not evict/fail against the limit.
             sizeLimit: {{ if eq $name "publish-proxy" }}1Gi{{ else }}512Mi{{ end }}
+        {{- if and (eq $def.kind "backend") $root.Values.config.serverSslKeystoreSecretName }}
+        - name: keystore
+          secret:
+            secretName: {{ $root.Values.config.serverSslKeystoreSecretName }}
+        {{- end }}
         {{- if and (eq $name "publish-proxy") $def.svc.tlsSecretName }}
         - name: tls
           secret:
