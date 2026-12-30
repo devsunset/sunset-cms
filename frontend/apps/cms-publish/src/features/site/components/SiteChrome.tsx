@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -127,7 +126,6 @@ export function SiteHeader({
 }>) {
   const strings = chromeStrings(locale);
   const pathname = usePathname() ?? '/';
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const currentSection = findCurrentSection(menuTree, pathname);
   const currentPath = normalizeNodePath(
     pathname.endsWith('.html') ? pathname.slice(0, -'.html'.length) : pathname,
@@ -394,139 +392,28 @@ export function SiteHeader({
           </details>
         </div>
       </div>
-      {/* GNB 행: 헤어라인 사이, 데스크톱 전용. 하위 메뉴가 있으면 메가메뉴를 펼친다. */}
-      <div
-        className="border-border relative hidden border-y lg:block"
-        onMouseLeave={() => setOpenMenuId(null)}
-      >
+      {/* GNB 행: 헤어라인 사이, 데스크톱 전용. 호버 펼침 없이 클릭으로 이동하고
+          하위 메뉴는 아래 섹션 LNB에서 선택한다. */}
+      <div className="border-border relative hidden border-y lg:block">
         <nav aria-label={strings.mainNav} className={`${SHELL} flex items-stretch`}>
-          {gnbItems.map((item) => {
-            const node = treeBySegment.get(item.segment);
-            const hasChildren = (node?.children.length ?? 0) > 0;
-            return (
-              <span
-                key={item.id}
-                className="flex"
-                onMouseEnter={() => setOpenMenuId(item.id)}
-                onFocus={() => setOpenMenuId(item.id)}
-              >
-                <Link
-                  href={item.href}
-                  aria-current={item.current ? 'page' : undefined}
-                  aria-haspopup="true"
-                  aria-expanded={openMenuId === item.id}
-                  className={`${GNB_LINK} ${item.current ? GNB_LINK_CURRENT : ''}`}
-                >
-                  {item.name}
-                  {hasChildren ? (
-                    <span
-                      aria-hidden="true"
-                      className="text-muted-foreground ml-1 text-[10px]"
-                    >
-                      ▾
-                    </span>
-                  ) : null}
-                </Link>
-              </span>
-            );
-          })}
+          {gnbItems.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              aria-current={item.current ? 'page' : undefined}
+              className={`${GNB_LINK} ${item.current ? GNB_LINK_CURRENT : ''}`}
+            >
+              {item.name}
+            </Link>
+          ))}
           <Link
             href={contentsHref}
             aria-current={isUtilityCurrent('contents') ? 'page' : undefined}
             className={`${GNB_LINK} ml-auto ${isUtilityCurrent('contents') ? GNB_LINK_CURRENT : ''}`}
-            onMouseEnter={() => setOpenMenuId('all-contents')}
-            onFocus={() => setOpenMenuId('all-contents')}
-            aria-haspopup="true"
-            aria-expanded={openMenuId === 'all-contents'}
           >
             {strings.allContents}
           </Link>
         </nav>
-        {gnbItems.map((item) => {
-          const node = treeBySegment.get(item.segment);
-          if (openMenuId !== item.id) {
-            return null;
-          }
-          return (
-            <div
-              key={`mega-${item.id}`}
-              className="border-border bg-card absolute inset-x-0 top-full z-40 border-b shadow-[0_24px_48px_-24px_hsl(var(--sunset-shadow)/0.35)]"
-              onMouseEnter={() => setOpenMenuId(item.id)}
-            >
-              <div
-                className={`${SHELL} grid gap-10 py-8 lg:grid-cols-[220px_1fr]`}
-              >
-                <div>
-                  <Link
-                    href={item.href}
-                    className="text-foreground inline-flex min-h-11 items-center text-xl font-semibold tracking-tight underline-offset-4 hover:underline"
-                  >
-                    {strings.viewAll(item.name)}
-                  </Link>
-                </div>
-                <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
-                  {(node?.children ?? []).map((child) => (
-                    <li key={child.id} className="min-w-0">
-                      <Link
-                        href={child.href}
-                        aria-current={
-                          currentPath === child.path ? 'page' : undefined
-                        }
-                        className={`text-foreground inline-flex min-h-11 items-center text-[15px] font-semibold tracking-tight underline-offset-4 hover:underline ${currentPath === child.path ? 'text-primary' : ''}`}
-                      >
-                        {child.name}
-                      </Link>
-                      {child.children.length > 0 ? (
-                        <ul>
-                          {child.children.map((grand) => (
-                            <li key={grand.id}>
-                              <Link
-                                href={grand.href}
-                                aria-current={ariaCurrentFor(grand.path)}
-                                className={`text-muted-foreground hover:text-foreground inline-flex min-h-9 items-center text-sm transition-colors ${isPathCurrent(grand.path) ? 'text-foreground font-semibold' : ''}`}
-                              >
-                                {grand.name}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          );
-        })}
-        {openMenuId === 'all-contents' ? (
-          <div
-            className="border-border bg-card absolute inset-x-0 top-full z-40 border-b shadow-[0_24px_48px_-24px_hsl(var(--sunset-shadow)/0.35)]"
-            onMouseEnter={() => setOpenMenuId('all-contents')}
-          >
-            <div className={`${SHELL} grid gap-10 py-8 lg:grid-cols-[220px_1fr]`}>
-              <div>
-                <Link
-                  href={contentsHref}
-                  className="text-foreground inline-flex min-h-11 items-center text-xl font-semibold tracking-tight underline-offset-4 hover:underline"
-                >
-                  {strings.viewAll(strings.allContents)}
-                </Link>
-              </div>
-              <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
-                {menuTree.map((node) => (
-                  <li key={node.id}>
-                    <Link
-                      href={node.href}
-                      className="text-foreground inline-flex min-h-11 items-center text-[15px] font-semibold tracking-tight underline-offset-4 hover:underline"
-                    >
-                      {node.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        ) : null}
       </div>
       {/* 섹션 LNB: 현재 1단계 메뉴에 하위 메뉴가 있을 때만 표시한다. */}
       {currentSection && currentSection.children.length > 0 ? (
