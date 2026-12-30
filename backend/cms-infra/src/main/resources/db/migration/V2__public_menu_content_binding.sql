@@ -811,3 +811,21 @@ WHERE r.content_id = c.id
   AND r.workflow_status = 'MERGED'
   AND jsonb_typeof(r.metadata -> 'blocks') = 'array'
   AND r.metadata::text NOT LIKE '%소개를 더 자세히%';
+
+-- 8) 새로 등록한 기본 콘텐츠의 활성 리비전 연결을 보장한다.
+INSERT INTO cms_content_revision (content_id, title, slug, metadata, content_type_id, workflow_status, version)
+SELECT c.id, c.title, c.slug, c.metadata, c.content_type_id, 'MERGED', 1
+FROM cms_content c
+WHERE (c.slug = 'operating-principles' OR c.slug LIKE 'admin-guide-%')
+  AND NOT EXISTS (
+      SELECT 1 FROM cms_content_revision r
+      WHERE r.content_id = c.id AND r.workflow_status = 'MERGED'
+  );
+
+UPDATE cms_content c
+SET active_revision_id = r.id
+FROM cms_content_revision r
+WHERE r.content_id = c.id
+  AND r.workflow_status = 'MERGED'
+  AND (c.slug = 'operating-principles' OR c.slug LIKE 'admin-guide-%')
+  AND c.active_revision_id IS NULL;

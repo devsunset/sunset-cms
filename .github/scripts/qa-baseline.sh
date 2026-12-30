@@ -56,7 +56,7 @@ expect_db "공개 메뉴 기본형 이름" \
   "SELECT string_agg(name, ',' ORDER BY sort_order) FROM cms_site_node WHERE parent_id = (SELECT id FROM cms_site_node WHERE parent_id IS NULL)" \
   "소개,공지사항,가이드,FAQ,자료실"
 expect_db "기본 페이지 11건 발행·활성 리비전 연결" \
-  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets')" "10"
+  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets')" "11"
 expect_db "기본 페이지 GEO 메타 충족" \
   "SELECT count(*) FROM cms_content WHERE slug IN ('about-sunset-cms','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets') AND length(metadata->'page'->'geo'->>'aiSummary') >= 80 AND jsonb_array_length(metadata->'page'->'geo'->'faqSchema') >= 3 AND coalesce(metadata->'page'->'source'->>'name','') <> ''" "10"
 
