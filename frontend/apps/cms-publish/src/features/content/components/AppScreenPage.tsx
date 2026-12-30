@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation';
 
-
 import { getAppScreen } from '@sunset/cms-pages';
 
 export function AppScreenPage({

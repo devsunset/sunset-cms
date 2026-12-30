@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { chromeStrings, type SiteLocale } from '../lib/locale';
@@ -443,7 +443,7 @@ export function SiteHeader({
           </span>
         </nav>
         {[...gnbItems.map((item) => ({ id: item.id, name: item.name, href: item.href, children: treeBySegment.get(item.segment)?.children ?? menuTree })), { id: 'all-contents', name: strings.allContents, href: contentsHref, children: menuTree }].map((panel) =>
-          openMenuId !== panel.id ? null : (
+          openMenuId === panel.id ? (
             <div
               key={`mega-${panel.id}`}
               className="border-border bg-card absolute inset-x-0 top-full z-40 border-b shadow-[0_24px_48px_-24px_hsl(var(--sunset-shadow)/0.35)]"
@@ -486,7 +486,7 @@ export function SiteHeader({
                 </ul>
               </div>
             </div>
-          ),
+          ) : null,
         )}
       </div>
     </header>
