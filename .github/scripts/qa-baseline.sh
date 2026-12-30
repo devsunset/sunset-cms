@@ -67,7 +67,7 @@ expect_db "관리자 메뉴별 가이드 게시물 34건" \
 expect_db "관리자 메뉴 34종(CSS 테마 포함)" \
   "SELECT count(*) FROM cms_menu" "34"
 expect_db "CSS 테마 샘플 5종 등록" \
-  "SELECT count(*) FROM cms_css_theme WHERE name LIKE '샘플 — %'" "5"
+  "SELECT count(*) FROM cms_css_theme WHERE name IN ('기본','딥 네이비 기업형','웜 페이퍼 매거진형','모노크롬 미니멀형','하이 콘트라스트 접근성형')" "5"
 
 # 4) 관리자 로그인 후 템플릿 API 확인
 jar=/tmp/qa-baseline.jar
