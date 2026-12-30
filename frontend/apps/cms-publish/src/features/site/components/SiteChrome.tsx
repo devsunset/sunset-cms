@@ -1,14 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 
-import {
-  chromeStrings,
-  localizedHref,
-  type SiteLocale,
-  stripLocalePrefix,
-} from '../lib/locale';
+import { chromeStrings, type SiteLocale } from '../lib/locale';
 import {
   findCurrentSection,
   normalizeNodePath,
@@ -107,7 +103,7 @@ function SearchIcon({
 
 /** 현재 경로 첫 구간(.html 접미사 제거). '/'는 빈 문자열. */
 function useCurrentSegment(): string {
-  const pathname = stripLocalePrefix(usePathname() ?? '/');
+  const pathname = usePathname() ?? '/';
   const internal = pathname.endsWith('.html')
     ? pathname.slice(0, -'.html'.length) || '/'
     : pathname;
@@ -130,7 +126,8 @@ export function SiteHeader({
   locale?: SiteLocale;
 }>) {
   const strings = chromeStrings(locale);
-  const pathname = stripLocalePrefix(usePathname() ?? '/');
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const pathname = usePathname() ?? '/';
   const currentSection = findCurrentSection(menuTree, pathname);
   const currentPath = normalizeNodePath(
     pathname.endsWith('.html') ? pathname.slice(0, -'.html'.length) : pathname,
@@ -180,18 +177,15 @@ export function SiteHeader({
           >
             <Link
               href={contentsHref}
-              className={`hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex ${isUtilityCurrent('contents') ? 'text-foreground font-semibold' : ''}`}
+              className={`hidden min-h-9 items-center whitespace-nowrap transition-colors hover:text-foreground sm:inline-flex ${isUtilityCurrent('contents') ? 'text-foreground font-semibold' : ''}`}
             >
               {strings.allContents}
             </Link>
-            <span
-              aria-hidden="true"
-              className="bg-border hidden h-3 w-px sm:block"
-            />
+            <span aria-hidden="true" className="bg-border hidden h-3 w-px sm:block" />
             <Link
               href={searchHref}
               aria-current={isUtilityCurrent('search') ? 'page' : undefined}
-              className={`hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex ${isUtilityCurrent('search') ? 'text-foreground font-semibold' : ''}`}
+              className={`hidden min-h-9 items-center whitespace-nowrap transition-colors hover:text-foreground sm:inline-flex ${isUtilityCurrent('search') ? 'text-foreground font-semibold' : ''}`}
             >
               {strings.search}
             </Link>
@@ -202,14 +196,11 @@ export function SiteHeader({
             <Link
               href={sitemapHref}
               aria-current={isUtilityCurrent('sitemap') ? 'page' : undefined}
-              className={`hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex ${isUtilityCurrent('sitemap') ? 'text-foreground font-semibold' : ''}`}
+              className={`hidden min-h-9 items-center whitespace-nowrap transition-colors hover:text-foreground sm:inline-flex ${isUtilityCurrent('sitemap') ? 'text-foreground font-semibold' : ''}`}
             >
               {strings.sitemap}
             </Link>
-            <span
-              aria-hidden="true"
-              className="bg-border hidden h-3 w-px sm:block"
-            />
+            <span aria-hidden="true" className="bg-border hidden h-3 w-px sm:block" />
             <LanguageSwitcher locale={locale} ariaLabel={strings.languageNav} />
           </nav>
         </div>
@@ -217,7 +208,7 @@ export function SiteHeader({
       {/* 마스헤드: 큰 로고와 검색. 모바일은 검색 아이콘+전체메뉴로 접는다. */}
       <div className={`${SHELL} flex items-center gap-3 py-3 lg:py-4`}>
         <Link
-          href={localizedHref('/', locale)}
+          href="/"
           className="flex min-h-11 shrink-0 items-center gap-3"
           aria-label={strings.homeAria}
         >
@@ -403,65 +394,101 @@ export function SiteHeader({
           </details>
         </div>
       </div>
-      {/* GNB 행: 헤어라인 사이, 데스크톱 전용. 호버 펼침 없이 클릭으로 이동하고
-          하위 메뉴는 아래 섹션 LNB에서 선택한다. */}
-      <div className="border-border relative hidden border-y lg:block">
+      {/* GNB 행: 헤어라인 사이, 데스크톱 전용. 전 메뉴 호버로 같은 메가 패널을
+          열고, 하위 메뉴가 많아도 패널 안에서 스크롤해 전부 닿을 수 있다.
+          하단 섹션 표시는 두지 않는다. */}
+      <div
+        className="border-border relative hidden border-y lg:block"
+        onMouseLeave={() => setOpenMenuId(null)}
+      >
         <nav aria-label={strings.mainNav} className={`${SHELL} flex items-stretch`}>
           {gnbItems.map((item) => (
-            <Link
+            <span
               key={item.id}
-              href={item.href}
-              aria-current={item.current ? 'page' : undefined}
-              className={`${GNB_LINK} ${item.current ? GNB_LINK_CURRENT : ''}`}
+              className="flex"
+              onMouseEnter={() => setOpenMenuId(item.id)}
+              onFocus={() => setOpenMenuId(item.id)}
             >
-              {item.name}
-            </Link>
+              <Link
+                href={item.href}
+                aria-current={item.current ? 'page' : undefined}
+                aria-haspopup="true"
+                aria-expanded={openMenuId === item.id}
+                className={`${GNB_LINK} ${item.current ? GNB_LINK_CURRENT : ''}`}
+              >
+                {item.name}
+                <span aria-hidden="true" className="text-muted-foreground ml-1 text-[10px]">
+                  ▾
+                </span>
+              </Link>
+            </span>
           ))}
-          <Link
-            href={contentsHref}
-            aria-current={isUtilityCurrent('contents') ? 'page' : undefined}
-            className={`${GNB_LINK} ml-auto ${isUtilityCurrent('contents') ? GNB_LINK_CURRENT : ''}`}
-          >
-            {strings.allContents}
-          </Link>
-        </nav>
-      </div>
-      {/* 섹션 LNB: 현재 1단계 메뉴에 하위 메뉴가 있을 때만 표시한다. */}
-      {currentSection && currentSection.children.length > 0 ? (
-        <div className="border-border bg-background border-b">
-          <nav
-            aria-label={strings.sectionNav(currentSection.name)}
-            className={`${SHELL} flex items-center gap-1 overflow-x-auto`}
+          <span
+            className="ml-auto flex"
+            onMouseEnter={() => setOpenMenuId('all-contents')}
+            onFocus={() => setOpenMenuId('all-contents')}
           >
             <Link
-              href={currentSection.href}
-              aria-current={
-                currentPath === currentSection.path ? 'page' : undefined
-              }
-              className={`inline-flex h-11 shrink-0 items-center px-3 text-sm font-semibold whitespace-nowrap transition-colors ${currentPath === currentSection.path ? 'text-foreground shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : 'text-muted-foreground hover:text-foreground'}`}
+              href={contentsHref}
+              aria-current={isUtilityCurrent('contents') ? 'page' : undefined}
+              aria-haspopup="true"
+              aria-expanded={openMenuId === 'all-contents'}
+              className={`${GNB_LINK} ${isUtilityCurrent('contents') ? GNB_LINK_CURRENT : ''}`}
             >
-              {strings.viewSectionAll(currentSection.name)}
+              {strings.allContents}
+              <span aria-hidden="true" className="text-muted-foreground ml-1 text-[10px]">
+                ▾
+              </span>
             </Link>
-            {currentSection.children.map((child) => {
-              const active =
-                currentPath === child.path ||
-                currentPath.startsWith(`${child.path}/`);
-              return (
+          </span>
+        </nav>
+        {[...gnbItems.map((item) => ({ id: item.id, name: item.name, href: item.href, children: treeBySegment.get(item.segment)?.children ?? menuTree })), { id: 'all-contents', name: strings.allContents, href: contentsHref, children: menuTree }].map((panel) =>
+          openMenuId !== panel.id ? null : (
+            <div
+              key={`mega-${panel.id}`}
+              className="border-border bg-card absolute inset-x-0 top-full z-40 border-b shadow-[0_24px_48px_-24px_hsl(var(--sunset-shadow)/0.35)]"
+              onMouseEnter={() => setOpenMenuId(panel.id)}
+            >
+              <div className={`${SHELL} max-h-[70dvh] overflow-y-auto py-8`}>
                 <Link
-                  key={child.id}
-                  href={child.href}
-                  aria-current={ariaCurrentFor(child.path)}
-                  className={`inline-flex h-11 shrink-0 items-center px-3 text-sm whitespace-nowrap transition-colors ${active ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : 'text-muted-foreground hover:text-foreground'}`}
+                  href={panel.href}
+                  className="text-foreground inline-flex min-h-11 items-center text-xl font-semibold tracking-tight underline-offset-4 hover:underline"
                 >
-                  {child.name}
+                  {strings.viewAll(panel.name)}
                 </Link>
-              );
-            })}
-          </nav>
-        </div>
-      ) : (
-        <div className="border-border border-b lg:hidden" aria-hidden="true" />
-      )}
+                <ul className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {panel.children.map((child) => (
+                    <li key={child.id} className="min-w-0">
+                      <Link
+                        href={child.href}
+                        aria-current={currentPath === child.path ? 'page' : undefined}
+                        className={`text-foreground inline-flex min-h-11 items-center text-[15px] font-semibold tracking-tight underline-offset-4 hover:underline ${currentPath === child.path ? 'text-primary' : ''}`}
+                      >
+                        {child.name}
+                      </Link>
+                      {child.children.length > 0 ? (
+                        <ul>
+                          {child.children.map((grand) => (
+                            <li key={grand.id}>
+                              <Link
+                                href={grand.href}
+                                aria-current={ariaCurrentFor(grand.path)}
+                                className={`text-muted-foreground hover:text-foreground inline-flex min-h-9 items-center text-sm transition-colors ${isPathCurrent(grand.path) ? 'text-foreground font-semibold' : ''}`}
+                              >
+                                {grand.name}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ),
+        )}
+      </div>
     </header>
   );
 }
@@ -528,7 +555,7 @@ export function SiteFooter({
         <div className={`grid gap-10 pb-12 sm:grid-cols-2 ${hasMenuTree ? 'md:grid-cols-[1.5fr_1fr]' : 'md:grid-cols-[1.5fr_1fr_1fr_1fr]'}`}>
           <div>
             <Link
-              href={localizedHref('/', locale)}
+              href="/"
               className="flex min-h-11 items-center gap-3"
               aria-label={strings.homeAria}
             >
@@ -546,7 +573,7 @@ export function SiteFooter({
             <h2 className={FOOTER_HEADING}>{strings.menuHeading}</h2>
             <ul className="border-border mt-2 border-t pt-2">
               <li>
-                <Link href={localizedHref('/', locale)} className={FOOTER_LINK}>
+                <Link href="/" className={FOOTER_LINK}>
                   {strings.home}
                 </Link>
               </li>
