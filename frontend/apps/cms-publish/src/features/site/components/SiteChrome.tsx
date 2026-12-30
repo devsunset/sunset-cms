@@ -52,18 +52,11 @@ function BrandMark({
       aria-hidden="true"
       focusable="false"
     >
-      <rect x="2" y="2" width="60" height="60" rx="14" fill="#18181B" />
-      <path d="M19 39a13 13 0 0 1 26 0Z" fill="#E29E28" />
-      <rect x="13" y="39" width="38" height="3.5" rx="1.75" fill="#FAFAFA" />
-      <rect
-        x="22"
-        y="47"
-        width="20"
-        height="3"
-        rx="1.5"
-        fill="#E29E28"
-        opacity="0.55"
-      />
+      <rect x="2" y="2" width="60" height="60" rx="13" fill="#18181B" />
+      <path d="M19 36a13 13 0 0 1 26 0Z" fill="#F59E0B" />
+      <rect x="13" y="36" width="38" height="3.5" rx="1.75" fill="#FFFFFF" />
+      <rect x="20" y="44.5" width="24" height="3" rx="1.5" fill="#A1A1AA" />
+      <rect x="25" y="51" width="14" height="3" rx="1.5" fill="#F59E0B" />
     </svg>
   );
 }
