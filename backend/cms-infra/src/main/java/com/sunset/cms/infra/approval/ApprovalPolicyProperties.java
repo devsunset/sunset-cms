@@ -22,4 +22,12 @@ public class ApprovalPolicyProperties {
      * 반려·취소는 본인도 할 수 있다.
      */
     private boolean preventSelfApproval = true;
+
+    /**
+     * 단일 최고 관리자 예외. 기본 ON이며, 활성 SUPER_ADMIN이 한 명뿐이고
+     * 그 본인이 승인자이면 자기 승인을 허용한다(승인자가 없어 업무가
+     * 영구히 막히는 것을 방지). 끄려면
+     * {@code CMS_APPROVAL_ALLOW_SINGLE_ADMIN_SELF_APPROVAL=false}.
+     */
+    private boolean allowSingleAdminSelfApproval = true;
 }

@@ -4,7 +4,7 @@ import { safeBindingHref } from '@sunset/cms-pages';
  * 사이트 노드 `binding_params`의 템플릿별 설정 폼 모델.
  *
  * publish 해석 단일 지점은 `@sunset/cms-pages`의 `parseBindingParams`이며,
- * 여기서 만드는 키·값 규칙은 그 해석과 일치해야 한다(docs/publish-templates.md).
+ * 여기서 만드는 키·값 규칙은 그 해석과 일치해야 한다(docs/architecture/publish-structure.md).
  * 폼이 다루지 않는 키(미지 키·다른 템플릿 키)는 그대로 보존한다.
  */
 

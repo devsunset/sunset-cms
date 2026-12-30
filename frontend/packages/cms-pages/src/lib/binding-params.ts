@@ -5,7 +5,7 @@ import type { ScreenBindingValues } from '../types';
  *
  * 사이트 노드의 `binding_params`(JSON)가 화면으로 그대로 내려오므로,
  * 각 템플릿은 여기서 검증된 값만 쓴다. 잘못된 타입·빈 문자열은 기본값으로
- * 떨어져 화면이 깨지지 않는다. 지원 키는 docs/publish-templates.md 참고.
+ * 떨어져 화면이 깨지지 않는다. 지원 키는 docs/architecture/publish-structure.md 참고.
  */
 
 export type ListStyle = 'article' | 'board' | 'card' | 'gallery';

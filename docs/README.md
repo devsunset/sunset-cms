@@ -29,6 +29,7 @@
 
 ## 운영 (`operations/`)
 
+- [운영 정책](operations/policy.md)
 - [환경 변수](operations/environment-variables.md)
 - [데이터베이스 최초 등록 기준선](operations/database-migration.md)
 - [백업과 복원](operations/backup-restore.md)

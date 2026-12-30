@@ -2,7 +2,9 @@ package com.sunset.cms.infra.approval;
 
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
@@ -10,10 +12,51 @@ import org.springframework.stereotype.Component;
  * ({@code cms.approval.prevent-self-approval}, 기본 ON)을 동일하게 적용한다.
  */
 @Component
-@RequiredArgsConstructor
 public class SelfApprovalGuard {
 
     private final ApprovalPolicyProperties properties;
+    private final JdbcTemplate jdbcTemplate;
+
+    public SelfApprovalGuard(ApprovalPolicyProperties properties) {
+        this(properties, null);
+    }
+
+    @Autowired
+    public SelfApprovalGuard(ApprovalPolicyProperties properties,
+            ObjectProvider<JdbcTemplate> jdbcTemplateProvider) {
+        this.properties = properties;
+        this.jdbcTemplate = jdbcTemplateProvider == null ? null : jdbcTemplateProvider.getIfAvailable();
+    }
+
+    private SelfApprovalGuard(ApprovalPolicyProperties properties, JdbcTemplate jdbcTemplate) {
+        this.properties = properties;
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    /**
+     * 단일 최고 관리자 예외: 예외 설정이 켜져 있고 활성 SUPER_ADMIN이
+     * 승인자 한 명뿐이면 자기 승인을 허용한다. DB로 확인할 수 없으면
+     * 예외를 적용하지 않는다.
+     */
+    private boolean isSingleAdminException(String actorUserId) {
+        if (!properties.isAllowSingleAdminSelfApproval() || jdbcTemplate == null) {
+            return false;
+        }
+        try {
+            Long count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM cms_user WHERE role_id = 'SUPER_ADMIN' AND account_status = 'ACTIVE'",
+                    Long.class);
+            if (count == null || count != 1L) {
+                return false;
+            }
+            String soleAdmin = jdbcTemplate.queryForObject(
+                    "SELECT userid FROM cms_user WHERE role_id = 'SUPER_ADMIN' AND account_status = 'ACTIVE'",
+                    String.class);
+            return actorUserId.equals(soleAdmin);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
 
     /** 자기 승인 방지가 켜져 있는지. 우회 경로(직접 발행 등)의 조건 분기에 쓴다. */
     public boolean isPreventSelfApproval() {
@@ -40,7 +83,7 @@ public class SelfApprovalGuard {
         boolean same = ignoreCase
                 ? requesterUserId.trim().equalsIgnoreCase(actorUserId.trim())
                 : requesterUserId.trim().equals(actorUserId.trim());
-        if (same) {
+        if (same && !isSingleAdminException(actorUserId.trim())) {
             throw new BusinessException(ErrorCode.SELF_APPROVAL_NOT_ALLOWED);
         }
     }

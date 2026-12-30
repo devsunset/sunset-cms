@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 import {
   LOCALE_COOKIE,
@@ -10,8 +10,8 @@ import {
 } from '../lib/locale';
 
 /**
- * 언어 전환(KO/EN). 선택을 쿠키에 저장하고 서버 컴포넌트를 다시 렌더해
- * 메뉴·배너·크롬 문구가 선택 언어로 바뀐다.
+ * 언어 전환(KO/EN). URL 접두사(/ko·/en)로 이동해 표시 언어를 바꾸고
+ * 선택을 쿠키에도 저장한다.
  */
 export function LanguageSwitcher({
   locale,
@@ -24,10 +24,12 @@ export function LanguageSwitcher({
   size?: 'default' | 'touch';
 }>) {
   const router = useRouter();
+  const pathname = usePathname() ?? '/';
   const select = (next: SiteLocale) => {
     if (next === locale) return;
     document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
-    router.refresh();
+    const stripped = pathname.replace(/^\/(ko|en)(?=\/|$)/, '') || '/';
+    router.push(stripped === '/' ? `/${next}` : `/${next}${stripped}`);
   };
   return (
     <span
