@@ -262,7 +262,7 @@ export function SiteHeader({
                 <path d="m6 9 6 6 6-6" />
               </svg>
             </summary>
-            <div className="border-border bg-card absolute top-[calc(100%+8px)] right-0 z-40 w-[min(320px,calc(100vw-2rem))] rounded-xl border p-3 shadow-lg">
+            <div className="sunset-region-lnb border-border bg-card absolute top-[calc(100%+8px)] right-0 z-40 w-[min(320px,calc(100vw-2rem))] rounded-xl border p-3 shadow-lg">
               <form action={searchHref} method="get" role="search">
                 <label className="border-input bg-background focus-within:border-foreground flex h-11 items-stretch overflow-hidden rounded-full border">
                   <span className="sr-only">{strings.search}</span>

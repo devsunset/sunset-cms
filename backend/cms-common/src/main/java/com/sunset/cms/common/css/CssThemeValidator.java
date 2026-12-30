@@ -25,7 +25,7 @@ public final class CssThemeValidator {
     public static final int MAX_CSS_BYTES = 512 * 1024;
 
     private static final Pattern EXTERNAL_IMPORT = Pattern.compile(
-            "@import\\s+(?:url\\(\\s*)?[\"']?\\s*(?:[a-z][a-z0-9+.-]*:|//)");
+            "@import\\s*(?:url\\(\\s*)?[\"']?\\s*(?:[a-z][a-z0-9+.-]*:|//|/\\\\|\\\\\\\\)");
     private static final Pattern SCRIPT_URL = Pattern.compile(
             "url\\(\\s*[\"']?\\s*(?:javascript|vbscript|livescript|mocha)\\s*:");
     private static final Pattern DATA_URL = Pattern.compile(
@@ -52,7 +52,9 @@ public final class CssThemeValidator {
             return errors;
         }
         String normalized = normalize(cssBody).toLowerCase(Locale.ROOT);
-        collect(errors, normalized, EXTERNAL_IMPORT,
+        // 공백 없는 @import"..."와 탭·제어문자를 끼운 주소도 브라우저가 외부 주소로 해석하므로
+        // 제어문자를 제거한 사본에서 검사한다.
+        collectCompact(errors, normalized, EXTERNAL_IMPORT,
                 "외부 CSS 파일을 불러오는 @import는 사용할 수 없습니다. 필요한 스타일을 이 테마 안에 직접 붙여 넣어 주세요.");
         // 브라우저 URL 해석은 탭·줄바꿈을 지우므로, 그 문자를 제거한 사본에서도 스크립트 URL을 찾는다.
         collectCompact(errors, normalized, SCRIPT_URL,
@@ -96,7 +98,7 @@ public final class CssThemeValidator {
         List<Integer> originIndex = new ArrayList<>(text.length());
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
-            if (c == '\t' || c == '\r' || c == '\f' || c == '\n') {
+            if (c <= 0x20 || c == 0x7F) {
                 continue;
             }
             compact.append(c);
@@ -126,9 +128,10 @@ public final class CssThemeValidator {
     static String normalize(String cssBody) {
         StringBuilder out = new StringBuilder(cssBody.length());
         int i = 0;
+        char quote = 0;
         while (i < cssBody.length()) {
             char c = cssBody.charAt(i);
-            if (c == '/' && i + 1 < cssBody.length() && cssBody.charAt(i + 1) == '*') {
+            if (quote == 0 && c == '/' && i + 1 < cssBody.length() && cssBody.charAt(i + 1) == '*') {
                 int end = cssBody.indexOf("*/", i + 2);
                 int stop = end < 0 ? cssBody.length() : end + 2;
                 for (int j = i; j < stop; j++) {
@@ -138,6 +141,11 @@ public final class CssThemeValidator {
             } else if (c == '\\' && i + 1 < cssBody.length()) {
                 i = appendEscape(cssBody, i, out);
             } else {
+                if (quote == 0 && (c == '"' || c == '\'')) {
+                    quote = c;
+                } else if (quote == c) {
+                    quote = 0;
+                }
                 out.append(c);
                 i++;
             }
@@ -152,6 +160,9 @@ public final class CssThemeValidator {
         if (next == '\n' || next == '\r' || next == '\f') {
             // 문자열 줄바꿈 이스케이프: 줄 번호 유지를 위해 줄바꿈만 남긴다.
             out.append('\n');
+            if (next == '\r' && i + 1 < cssBody.length() && cssBody.charAt(i + 1) == '\n') {
+                return i + 2;
+            }
             return i + 1;
         }
         if (isHex(next)) {
@@ -161,12 +172,17 @@ public final class CssThemeValidator {
             }
             int codePoint = Integer.parseInt(cssBody.substring(start, i), 16);
             if (i < cssBody.length() && isCssWhitespace(cssBody.charAt(i))) {
-                if (cssBody.charAt(i) == '\n') {
+                if (cssBody.charAt(i) == '\n' || cssBody.charAt(i) == '\r') {
                     out.append('\n');
+                }
+                if (cssBody.charAt(i) == '\r' && i + 1 < cssBody.length() && cssBody.charAt(i + 1) == '\n') {
+                    i++;
                 }
                 i++;
             }
-            out.appendCodePoint(codePoint == 0 ? 0xFFFD : codePoint);
+            boolean invalid = codePoint == 0 || codePoint > 0x10FFFF
+                    || (codePoint >= 0xD800 && codePoint <= 0xDFFF);
+            out.appendCodePoint(invalid ? 0xFFFD : codePoint);
             return i;
         }
         out.append(next);

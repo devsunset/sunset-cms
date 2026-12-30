@@ -1,5 +1,8 @@
 import { getPublishApiOrigin } from '../../../shared/server/publish-api-origin';
-import { resolvePublishedPath } from '../../content/services/content';
+import {
+  getContentBySlug,
+  resolvePublishedPath,
+} from '../../content/services/content';
 import {
   cssThemeQuery,
   cssThemeTargetForPath,
@@ -25,6 +28,16 @@ export async function resolveCssThemeUrlForPath(
       const { resolved } = await resolvePublishedPath(path);
       contentId = resolved?.content?.id ?? null;
       contentMenuId = resolved?.content?.siteNodeId ?? null;
+      // 검색·이전/다음 링크가 쓰는 /contents/{slug} 경로는 노드 경로 해석으로
+      // 게시물을 찾지 못하므로 slug로 직접 조회해 개별·메뉴 테마를 적용한다.
+      const slugMatch = /^\/contents\/([^/]+)$/.exec(path);
+      if (contentId == null && slugMatch) {
+        const { content } = await getContentBySlug(
+          decodeURIComponent(slugMatch[1]),
+        );
+        contentId = content?.id ?? null;
+        contentMenuId = content?.siteNodeId ?? null;
+      }
     }
     const target = cssThemeTargetForPath(
       path,

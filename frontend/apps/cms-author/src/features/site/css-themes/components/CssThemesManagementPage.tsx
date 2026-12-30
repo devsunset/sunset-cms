@@ -39,6 +39,7 @@ import {
   rollbackCssTheme,
   unapplyCssTheme,
   updateCssTheme,
+  validateCssTheme,
 } from '@/features/site/css-themes/services/css-themes';
 import {
   CSS_THEME_SCOPE_LABEL,
@@ -409,12 +410,20 @@ export function CssThemesManagementPage() {
     const unknownAll = [...editorUnknownKeys, ...editorUnknownSelectors];
     if (unknownAll.length > 0) {
       const ok = await confirmAction(
-        `알 수 없는 키 ${unknownAll.length}개(${unknownAll.join(', ')})는 공개 화면에 반영되지 않습니다. 그래도 저장하시겠습니까?`,
+        `알 수 없는 키 ${unknownAll.length}개(${unknownAll.join(', ')})는 공개 화면 요소와 맞지 않을 수 있습니다. 그래도 저장하시겠습니까?`,
       );
       if (!ok) return;
     }
     setBusyAction('save');
     try {
+      const validationErrors = await validateCssTheme(editorCss);
+      if (validationErrors.length > 0) {
+        pushToast({
+          title: `CSS 검사 오류 ${validationErrors.length}건: ${validationErrors.join(' ')}`,
+          variant: 'warning',
+        });
+        return;
+      }
       if (editorThemeId == null) {
         const created = await createCssTheme({
           name,
@@ -481,7 +490,9 @@ export function CssThemesManagementPage() {
       let themeId = selectedTheme?.id ?? null;
       if (themeId == null && selectedSample != null) {
         const existing = themes.find(
-          (theme) => theme.name === selectedSample.name,
+          (theme) =>
+            theme.name === selectedSample.name &&
+            theme.cssText === selectedSample.cssText,
         );
         if (existing != null) {
           themeId = existing.id;
@@ -594,26 +605,45 @@ export function CssThemesManagementPage() {
 
   const galleryItems = useMemo(() => {
     const query = galleryQuery.trim().toLowerCase();
-    const samples = SAMPLE_CSS_THEMES.map((sample) => ({
-      kind: 'sample' as const,
-      sample,
-      theme: null as CssThemeItem | null,
-      name: sample.name,
-      description: sample.description,
-      cssText: sample.cssText,
-      applied: false,
-      updatedAt: '',
-    }));
-    const uploaded = themes.map((theme) => ({
-      kind: 'theme' as const,
-      sample: null as SampleCssTheme | null,
-      theme,
-      name: theme.name,
-      description: theme.description ?? '',
-      cssText: theme.cssText,
-      applied: theme.applications.length > 0,
-      updatedAt: theme.updatedAt ?? theme.createdAt ?? '',
-    }));
+    // 시드된 샘플 테마와 내장 샘플 카드가 같은 이름·본문이면 카드 한 장으로 합친다.
+    const seededSampleIds = new Set(
+      themes
+        .filter((theme) =>
+          SAMPLE_CSS_THEMES.some(
+            (sample) =>
+              sample.name === theme.name && sample.cssText === theme.cssText,
+          ),
+        )
+        .map((theme) => theme.id),
+    );
+    const samples = SAMPLE_CSS_THEMES.map((sample) => {
+      const seeded = themes.find(
+        (theme) =>
+          theme.name === sample.name && theme.cssText === sample.cssText,
+      );
+      return {
+        kind: 'sample' as const,
+        sample,
+        theme: null as CssThemeItem | null,
+        name: sample.name,
+        description: sample.description,
+        cssText: sample.cssText,
+        applied: (seeded?.applications.length ?? 0) > 0,
+        updatedAt: seeded?.updatedAt ?? seeded?.createdAt ?? '',
+      };
+    });
+    const uploaded = themes
+      .filter((theme) => !seededSampleIds.has(theme.id))
+      .map((theme) => ({
+        kind: 'theme' as const,
+        sample: null as SampleCssTheme | null,
+        theme,
+        name: theme.name,
+        description: theme.description ?? '',
+        cssText: theme.cssText,
+        applied: theme.applications.length > 0,
+        updatedAt: theme.updatedAt ?? theme.createdAt ?? '',
+      }));
     const filtered = [...samples, ...uploaded].filter((item) => {
       if (galleryFilter === 'SAMPLE' && item.kind !== 'sample') return false;
       if (galleryFilter === 'UPLOADED' && item.kind !== 'theme') return false;
@@ -1345,7 +1375,7 @@ export function CssThemesManagementPage() {
             className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
           >
             <p className="font-semibold">
-              알 수 없는 키가 있습니다. 공개 화면에 반영되지 않습니다.
+              알 수 없는 키가 있습니다. 공개 화면 요소와 맞지 않을 수 있습니다.
             </p>
             {editorUnknownKeys.length > 0 ? (
               <p className="mt-1">

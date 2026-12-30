@@ -39,6 +39,19 @@ class CssThemeValidatorTest {
     }
 
     @Test
+    void blocksExternalImportBypasses() {
+        assertThat(CssThemeValidator.validate("@import\"https://evil.invalid/x.css\";")).isNotEmpty();
+        assertThat(CssThemeValidator.validate("@import \"ht\ttps://evil.invalid/x.css\";")).isNotEmpty();
+        assertThat(CssThemeValidator.validate("@import \"/\\\\evil.invalid/x.css\";")).isNotEmpty();
+        assertThat(CssThemeValidator.validate("@\\69\r\nmport \"https://evil.invalid/x.css\";"))
+                .isNotEmpty();
+        assertThat(CssThemeValidator.validate(
+                        ".a{content:\"/*\";width:expression(alert(1))} .b{content:\"*/\"}"))
+                .isNotEmpty();
+        assertThat(CssThemeValidator.validate(".a{content:\"\\ffffff\"}")).isEmpty();
+    }
+
+    @Test
     void blocksScriptUrlsEvenWithTabs() {
         assertThat(CssThemeValidator.validate(".a { background: url(javascript:alert(1)); }"))
                 .isNotEmpty();

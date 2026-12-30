@@ -152,6 +152,32 @@ describe('미리보기 격리와 회귀', () => {
     expect(scoped).not.toMatch(/(^|\n)body\s*\{/);
   });
 
+  it('@import·@font-face·@keyframes가 관리자 화면으로 새지 않는다', () => {
+    const scoped = scopeCssThemeCss(
+      '@import "/css/base.css"; :root { --sunset-background: 0 0% 0%; } ' +
+        '@font-face { font-family: X; src: url(x.woff2); } ' +
+        '@keyframes fade { from { opacity: 0; } } .a { animation: fade 1s; }',
+    );
+    expect(scoped).not.toContain('@import');
+    expect(scoped).not.toContain('@font-face');
+    expect(scoped).toContain(
+      `@keyframes ${CSS_THEME_PREVIEW_SCOPE_CLASS}-fade`,
+    );
+    expect(scoped).toContain(
+      `animation: ${CSS_THEME_PREVIEW_SCOPE_CLASS}-fade 1s`,
+    );
+    expect(scoped).not.toMatch(/(^|\n):root\s*\{/);
+  });
+
+  it('키 이름 대소문자가 다르면 알 수 없는 키로 경고한다', () => {
+    expect(findUnknownKeys(':root { --Sunset-Amber: 32 92% 50%; }')).toEqual([
+      '--Sunset-Amber',
+    ]);
+    expect(findUnknownSelectors('.Sunset-Block-Card { color: red; }')).toEqual([
+      '.Sunset-Block-Card',
+    ]);
+  });
+
   it('미리보기 HTML은 실제 영역·블록 키와 테마 CSS를 그대로 쓴다', () => {
     const html = buildCssThemePreviewHtml(SAMPLE_CSS_THEMES[1].cssText);
     expect(html).toContain('sunset-region-header');

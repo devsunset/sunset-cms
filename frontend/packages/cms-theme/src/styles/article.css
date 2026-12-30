@@ -74,6 +74,7 @@
 }
 /* 본문 첫 블록이 제목이면 블록 간격(space-y-6) 위에 제목 위 여백이 이중으로 붙지 않게 한다. */
 .sunset-article-body > div > div:first-child > :is(h1, h2, h3, h4),
+.sunset-article-body > div > div:first-child > div > :is(h1, h2, h3, h4),
 .sunset-article-body > div:first-child > :is(h1, h2, h3, h4) {
   margin-top: 0;
 }

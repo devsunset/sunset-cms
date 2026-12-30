@@ -63,6 +63,13 @@ public class PublishCssThemeController {
             @PathVariable @Pattern(regexp = "[0-9a-f]{64}", message = "CSS 테마 해시 형식이 올바르지 않습니다.")
             String contentHash,
             HttpServletRequest request) {
+        String cssBody = publishCssThemeService.cssBodyByHash(contentHash);
+        if (cssBody == null) {
+            return ResponseEntity.status(404)
+                    .contentType(TEXT_CSS_UTF8)
+                    .cacheControl(CacheControl.noStore())
+                    .body("/* CSS theme not found. */\n");
+        }
         String eTag = "\"" + contentHash + "\"";
         String ifNoneMatch = request.getHeader(HttpHeaders.IF_NONE_MATCH);
         if (ifNoneMatch != null && (ifNoneMatch.contains(eTag) || "*".equals(ifNoneMatch.trim()))) {
@@ -70,13 +77,6 @@ public class PublishCssThemeController {
                     .eTag(eTag)
                     .cacheControl(longCache())
                     .build();
-        }
-        String cssBody = publishCssThemeService.cssBodyByHash(contentHash);
-        if (cssBody == null) {
-            return ResponseEntity.status(404)
-                    .contentType(TEXT_CSS_UTF8)
-                    .cacheControl(CacheControl.noStore())
-                    .body("/* CSS theme not found. */\n");
         }
         return ResponseEntity.ok()
                 .contentType(TEXT_CSS_UTF8)

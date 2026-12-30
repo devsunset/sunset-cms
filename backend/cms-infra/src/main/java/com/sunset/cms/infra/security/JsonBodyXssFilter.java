@@ -38,7 +38,9 @@ import java.util.Set;
 public class JsonBodyXssFilter extends OncePerRequestFilter {
 
     @SuppressWarnings("java:S2068")
-    private static final Set<String> EXCLUDED_KEYS = Set.of("password", "refreshToken", "body");
+    // cssBody는 CSS 본문이라 따옴표·>·&를 이스케이프하면 선택자가 깨진다.
+    // 저장 시 CssThemeValidator가 위험 구문을 차단하므로 원문 그대로 통과시킨다.
+    private static final Set<String> EXCLUDED_KEYS = Set.of("password", "refreshtoken", "body", "cssbody");
     private static final int MAX_BODY_SIZE = 2 * 1024 * 1024; // 2MB
 
     private final ObjectMapper objectMapper;

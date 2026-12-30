@@ -24,14 +24,14 @@ export function parseCssVariables(
   const vars = new Map<string, string>();
   const withoutComments = cssText.replace(/\/\*[\s\S]*?\*\//g, '');
   for (const match of withoutComments.matchAll(DECLARATION_PATTERN)) {
-    const key = match[1].toLowerCase();
+    const key = match[1];
     const value = match[2].trim();
     if (value.length > 0) vars.set(key, value);
   }
   return vars;
 }
 
-/** 허용 목록에 없는 키(선언 순서 유지). 적용해도 공개 화면에 반영되지 않는다. */
+/** 허용 목록에 없는 키(선언 순서 유지). 이름은 대소문자를 구분한다. */
 export function findUnknownKeys(
   cssText: string,
   knownKeys: ReadonlySet<string> = CSS_THEME_KEY_SET,

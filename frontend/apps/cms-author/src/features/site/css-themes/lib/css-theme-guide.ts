@@ -69,7 +69,10 @@ export function findUnknownSelectors(cssText: string): readonly string[] {
   const unknown = new Set<string>();
   for (const match of withoutComments.matchAll(CLASS_SELECTOR_PATTERN)) {
     const className = match[1];
-    if (className.startsWith('sunset-') && !KNOWN_SELECTOR_SET.has(className)) {
+    if (
+      className.toLowerCase().startsWith('sunset-') &&
+      !KNOWN_SELECTOR_SET.has(className)
+    ) {
       unknown.add(`.${className}`);
     }
   }
@@ -98,8 +101,8 @@ export const CSS_THEME_GUIDE_RULES: readonly string[] = [
   '바꾸지 않은 키는 기본값이 그대로 적용되므로, 바꾸고 싶은 키만 선언하면 됩니다.',
   '블록·영역·화면 선택자 안에서는 토큰 변수를 참조하세요. 예: .sunset-block-card { border-color: hsl(var(--sunset-border)); }',
   '화면별로 다르게 꾸미려면 화면 키와 조합합니다. 예: .sunset-screen-home .sunset-block-card { ... }',
-  '@import, url() 외부 리소스, position: fixed 같은 레이아웃 탈출 선언은 사용할 수 없습니다.',
-  '알 수 없는 키(목록에 없는 변수·sunset-* 클래스)는 공개 화면에 반영되지 않으니 저장 전 경고를 확인하세요.',
+  '외부 @import와 스크립트 URL(javascript: 등)은 저장 시 차단됩니다. 그 밖의 CSS는 공개 화면에 그대로 적용되므로 미리보기로 확인하세요.',
+  '알 수 없는 키(목록에 없는 변수·sunset-* 클래스)는 공개 화면 요소와 맞지 않을 수 있으니 저장 전 경고를 확인하세요. 변수·클래스 이름은 대소문자를 구분합니다.',
   '적용 범위는 전체 → 메뉴 → 게시물 순으로 좁은 범위가 우선합니다. 메인 범위는 홈 화면에만 적용됩니다.',
 ];
 

@@ -49,13 +49,28 @@ export function scopeCssThemeCss(
   scopeClass: string = CSS_THEME_PREVIEW_SCOPE_CLASS,
 ): string {
   const scope = `.${scopeClass}`;
-  const withoutComments = cssText.replace(/\/\*[\s\S]*?\*\//g, '');
+  // @import 문장은 미리보기에서 제거한다(상대 @import가 관리자 문서로 새는 것 방지).
+  // @keyframes 이름은 스코프 접두사를 붙여 관리자 애니메이션과 충돌하지 않게 한다.
+  let prepared = cssText.replace(/@import\b[^;{]*;/gi, '');
+  for (const match of prepared.matchAll(
+    /@keyframes\s+([_a-zA-Z][_a-zA-Z0-9-]*)/g,
+  )) {
+    const name = match[1];
+    prepared = prepared.replace(
+      // eslint-disable-next-line security/detect-non-literal-regexp -- 이름은 식별자 패턴으로 검증됐다.
+      new RegExp(`\\b${name}\\b`, 'g'),
+      `${scopeClass}-${name}`,
+    );
+  }
+  const withoutComments = prepared.replace(/\/\*[\s\S]*?\*\//g, '');
   let output = '';
   let index = 0;
   while (index < withoutComments.length) {
     const open = withoutComments.indexOf('{', index);
     if (open < 0) break;
-    const prelude = withoutComments.slice(index, open).trim();
+    const rawPrelude = withoutComments.slice(index, open).trim();
+    // 세미콜론 문장(@import 등) 뒤에 오는 규칙만 실제 prelude다.
+    const prelude = rawPrelude.slice(rawPrelude.lastIndexOf(';') + 1).trim();
     // 짝 맞는 닫는 중괄호 찾기
     let depth = 1;
     let cursor = open + 1;
@@ -68,8 +83,10 @@ export function scopeCssThemeCss(
     const body = withoutComments.slice(open + 1, cursor - 1);
     if (/^@(media|supports|layer)\b/.test(prelude)) {
       output += `${prelude} { ${scopeCssThemeCss(body, scopeClass)} }\n`;
+    } else if (/^@font-face\b/.test(prelude)) {
+      // 전역 폰트 등록은 관리자 화면 폰트를 바꿀 수 있어 미리보기에서 제외한다.
     } else if (prelude.startsWith('@')) {
-      // @keyframes 등은 선택자 스코프 대상이 아니다.
+      // @keyframes(접두사 적용됨) 등은 선택자 스코프 대상이 아니다.
       output += `${prelude} { ${body} }\n`;
     } else if (prelude) {
       const scoped = splitSelectors(prelude)

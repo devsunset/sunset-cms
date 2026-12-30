@@ -60,12 +60,21 @@
         ORDER BY cand.priority ASC, cand.depth ASC
         LIMIT 1
     </select>
+    <!-- 해시 URL은 불변이어야 하므로 현재 본문뿐 아니라 버전 이력의 옛 본문도 찾는다.
+         캐시된 공개 HTML이 옛 해시를 참조해도 무스타일 화면이 되지 않는다. -->
     <select id="selectThemeByHash" resultMap="resolvedRowResult">
-        SELECT t.id AS theme_id, t.name, t.css_body, t.version, t.content_hash,
-               NULL AS scope, NULL AS target_id
-        FROM cms_css_theme t
-        WHERE t.content_hash = #{contentHash}
-        ORDER BY t.id ASC
+        SELECT theme_id, name, css_body, version, content_hash, NULL AS scope, NULL AS target_id
+        FROM (
+            SELECT t.id AS theme_id, t.name, t.css_body, t.version, t.content_hash, 0 AS source_order
+            FROM cms_css_theme t
+            WHERE t.content_hash = #{contentHash}
+            UNION ALL
+            SELECT v.theme_id, t.name, v.css_body, v.version, v.content_hash, 1 AS source_order
+            FROM cms_css_theme_version v
+            JOIN cms_css_theme t ON t.id = v.theme_id
+            WHERE v.content_hash = #{contentHash}
+        ) found
+        ORDER BY source_order ASC, theme_id ASC
         LIMIT 1
     </select>
 </mapper>

@@ -89,7 +89,7 @@ const BODY_HTML = `
       </div>
     </article>
   </main>
-  <footer class="sunset-region-footer" data-css-keys=".sunset-region-footer --sunset-ink-2">
+  <footer class="sunset-region-footer" data-css-keys=".sunset-region-footer --sunset-ink">
     <span>SUNSET CMS</span><span>개인정보처리방침 · 이용약관</span>
   </footer>
 </div>

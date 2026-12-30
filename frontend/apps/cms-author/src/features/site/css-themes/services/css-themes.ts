@@ -126,6 +126,26 @@ export async function fetchCssThemes(): Promise<readonly CssThemeItem[]> {
   );
 }
 
+/** 저장 전 검사: 차단 규칙 위반을 줄 번호 목록으로 받는다. */
+export async function validateCssTheme(
+  cssText: string,
+): Promise<readonly string[]> {
+  const body = normalizeApiResponse<{
+    valid?: boolean;
+    errors?: readonly { line?: number; message?: string }[];
+  }>(
+    await apiFetchJson(`${BASE}/validate`, {
+      method: 'POST',
+      body: JSON.stringify({ cssBody: cssText }),
+    }),
+  );
+  if (!body.success)
+    throw new Error(body.message || 'CSS 검사에 실패했습니다.');
+  return (body.data?.errors ?? []).map(
+    (error) => error.message ?? `${error.line ?? 1}번째 줄을 확인해 주세요.`,
+  );
+}
+
 export async function createCssTheme(
   request: CssThemeWriteRequest,
 ): Promise<CssThemeItem | null> {
