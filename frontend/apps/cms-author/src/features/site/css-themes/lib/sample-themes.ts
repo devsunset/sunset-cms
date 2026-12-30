@@ -121,6 +121,8 @@ body { background: hsl(var(--sunset-background)); color: hsl(var(--sunset-foregr
 .sunset-screen-home .sunset-block-card { min-height: 100%; }
 .sunset-region-article h1 { text-transform: uppercase; letter-spacing: -0.01em; }
 .sunset-region-article h2 { border-bottom: 3px solid hsl(var(--sunset-primary)); padding-bottom: 0.3em; }
+
+.sunset-region-hero :is(h1, h2, p, li, span) { color: hsl(0 0% 100%); }
 `,
   },
   {
@@ -184,6 +186,8 @@ body { background: hsl(var(--sunset-background)); color: hsl(var(--sunset-foregr
 .sunset-region-article h1 { font-family: var(--sunset-font-sans); font-weight: 500; font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.12; text-align: center; }
 .sunset-region-article h2 { font-family: var(--sunset-font-sans); font-style: italic; }
 .sunset-region-breadcrumb { text-align: center; font-style: italic; }
+
+.sunset-region-hero aside { text-align: left; }
 `,
   },
   {

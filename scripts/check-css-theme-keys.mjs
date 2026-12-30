@@ -184,6 +184,18 @@ const seedSql = read(
 const seedSamples = [
   ...seedSql.matchAll(/\('([^']+)',\s*'([^']+)',\s*\$css\$([\s\S]*?)\$css\$\)/g),
 ].map((m) => ({ name: m[1], description: m[2], css: m[3] }));
+// 이후 마이그레이션(V6 등)이 시드 샘플 뒤에 덧붙이는 규칙까지 적용해 비교한다.
+const migrationDir = 'backend/cms-infra/src/main/resources/db/migration';
+for (const file of readdirSync(join(ROOT, migrationDir)).sort()) {
+  if (!/^V[5-9]\d*__.*\.sql$/.test(file)) continue;
+  const sql = read(`${migrationDir}/${file}`);
+  for (const m of sql.matchAll(
+    /css_body \|\| E'\\n([\s\S]*?)\\n'[\s\S]*?WHERE name = '([^']+)'/g,
+  )) {
+    const target = seedSamples.find((sample) => sample.name === m[2]);
+    if (target) target.css += `\n${m[1]}\n`;
+  }
+}
 if (adminSamples.length !== 5)
   fail(`관리자 샘플이 5종이 아닙니다: ${adminSamples.length}종`);
 if (seedSamples.length !== 5)
