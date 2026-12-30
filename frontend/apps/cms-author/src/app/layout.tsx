@@ -10,7 +10,7 @@ import { Providers } from './providers';
 import '../styles/globals.css';
 
 export const metadata: Metadata = {
-  title: 'SUNSET CMS',
+  title: { default: 'SUNSET CMS Author', template: '%s | SUNSET CMS Author' },
   description: 'SUNSET CMS 관리자',
   icons: {
     icon: '/icon.svg',
