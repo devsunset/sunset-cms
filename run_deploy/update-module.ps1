@@ -2,11 +2,11 @@
 #
 # git pull 로 받은 변경을, 구동 중인 스택을 내리지 않고 모듈별로 반영한다.
 # 데이터(볼륨)와 비밀값(deploy/compose/.env)은 건드리지 않는다.
-# 초기화 설치가 필요하면 full-setup.bat 를 쓴다.
+# 초기화 설치가 필요하면 루트의 full-setup.bat 를 쓴다.
 #
 # 사용법 (저장소 루트에서):
-#   update-module.bat <모듈...> [-Pull] [-DryRun]
-#   update-module.bat -List
+#   run_deploy\update-module.bat <모듈...> [-Pull] [-DryRun]
+#   run_deploy\update-module.bat -List
 #
 # 모듈:
 #   api-author api-publish worker fe-author fe-publish

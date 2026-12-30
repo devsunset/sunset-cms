@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SUNSET CMS nginx 설정만 무중단 reload (Linux)
 #
-# 사용법: ./update-nginx.sh [--pull] [--dry-run]
-# 통합 스크립트 update-module.sh 에 위임한다.
+# 사용법: ./run_deploy/update-nginx.sh [--pull] [--dry-run]
+# 통합 스크립트 run_deploy/update-module.sh 에 위임한다.
 # 구동 중인 다른 모듈, 데이터(볼륨), 비밀값은 그대로 유지된다.
 set -uo pipefail
 cd "$(dirname "$0")" || exit 1

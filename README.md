@@ -442,26 +442,26 @@ full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 `update-module` 스크립트를 씁니다. 데이터와 비밀값은 그대로 유지됩니다.
 
 ```bash
-./update-module.sh changed        # 변경 파일로 모듈 자동 판정
-./update-module.sh api-author     # 특정 모듈만 재빌드·교체
-./update-module.sh nginx          # nginx 설정만 무중단 reload
-./update-module.sh all --pull     # pull 후 앱 모듈 전부 반영
+./run_deploy/update-module.sh changed        # 변경 파일로 모듈 자동 판정
+./run_deploy/update-module.sh api-author     # 특정 모듈만 재빌드·교체
+./run_deploy/update-module.sh nginx          # nginx 설정만 무중단 reload
+./run_deploy/update-module.sh all --pull     # pull 후 앱 모듈 전부 반영
 ```
 
-Windows는 `update-module.bat changed`, `update-module.bat api-author`,
-`update-module.bat nginx` 처럼 실행합니다. 모듈 목록은 `--list`
+Windows는 `run_deploy\update-module.bat changed`, `run_deploy\update-module.bat api-author`,
+`run_deploy\update-module.bat nginx` 처럼 실행합니다. 모듈 목록은 `--list`
 (Windows `-List`), 실행 계획만 보려면 `--dry-run`(Windows `-DryRun`)입니다.
 
 모듈별 개별 스크립트도 있습니다. 통합 스크립트에 위임하므로 동작은 같습니다.
 
 | 모듈 | Linux | Windows |
 |---|---|---|
-| 백엔드 author | `./update-api-author.sh` | `update-api-author.bat` |
-| 백엔드 publish | `./update-api-publish.sh` | `update-api-publish.bat` |
-| 백엔드 worker | `./update-worker.sh` | `update-worker.bat` |
-| 프론트엔드 author | `./update-fe-author.sh` | `update-fe-author.bat` |
-| 프론트엔드 publish | `./update-fe-publish.sh` | `update-fe-publish.bat` |
-| nginx 설정 reload | `./update-nginx.sh` | `update-nginx.bat` |
+| 백엔드 author | `./run_deploy/update-api-author.sh` | `run_deploy\update-api-author.bat` |
+| 백엔드 publish | `./run_deploy/update-api-publish.sh` | `run_deploy\update-api-publish.bat` |
+| 백엔드 worker | `./run_deploy/update-worker.sh` | `run_deploy\update-worker.bat` |
+| 프론트엔드 author | `./run_deploy/update-fe-author.sh` | `run_deploy\update-fe-author.bat` |
+| 프론트엔드 publish | `./run_deploy/update-fe-publish.sh` | `run_deploy\update-fe-publish.bat` |
+| nginx 설정 reload | `./run_deploy/update-nginx.sh` | `run_deploy\update-nginx.bat` |
 
 설치 방식은 규모에 따라 고릅니다.
 
@@ -534,9 +534,7 @@ sunset-cms/
 ├── docs/           # 아키텍처 · 개발 · 설치 · 운영 · 상용 문서
 ├── full-setup.bat  # Windows 원클릭 설치 · 기동
 ├── full-setup.sh   # Linux 원클릭 설치 · 기동
-├── update-module.bat # Windows 모듈별 반영 통합 (데이터 유지)
-├── update-module.sh  # Linux 모듈별 반영 통합 (데이터 유지)
-└── update-*.bat/.sh  # 모듈별 개별 반영 (api-author·api-publish·worker·fe-author·fe-publish·nginx)
+└── run_deploy/     # 모듈별 반영 스크립트 (통합 update-module + 모듈별 개별, bat/sh)
 ```
 
 ---
