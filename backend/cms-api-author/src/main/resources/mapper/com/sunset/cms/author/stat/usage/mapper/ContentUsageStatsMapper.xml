@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.stat.usage.mapper.ContentUsageStatsMapper">
+    <resultMap id="dailyCountMap" type="com.sunset.cms.author.stat.usage.dto.response.AdminStatsDailyCountInternalResponse">
+        <constructor>
+            <arg column="stat_date" javaType="java.time.LocalDate"/>
+            <arg column="count" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="labelCountMap" type="com.sunset.cms.author.stat.usage.dto.response.AdminStatsLabelCountInternalResponse">
+        <constructor>
+            <arg column="key" javaType="java.lang.String"/>
+            <arg column="label" javaType="java.lang.String"/>
+            <arg column="value" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="topContentRowMap" type="com.sunset.cms.author.stat.usage.dto.response.AdminContentUsageTopContentInternalResponse">
+        <constructor>
+            <arg column="content_id" javaType="java.lang.Long"/>
+            <arg column="content_title" javaType="java.lang.String"/>
+            <arg column="total_views" javaType="java.lang.Long"/>
+            <arg column="average_views_per_day" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <select id="sumViewsBetween" resultType="long">
+        SELECT COALESCE(SUM(view_count), 0)::bigint
+        FROM cms_content_hit_day_summary
+        WHERE stat_date &gt;= #{from}
+          AND stat_date &lt;= #{to}
+    </select>
+
+    <select id="countViewedContentsBetween" resultType="long">
+        SELECT COUNT(DISTINCT content_id)::bigint
+        FROM cms_content_hit_day_summary
+        WHERE stat_date &gt;= #{from}
+          AND stat_date &lt;= #{to}
+    </select>
+
+    <select id="maxDailyViewsBetween" resultType="long">
+        SELECT COALESCE(MAX(day_total), 0)::bigint
+        FROM (
+            SELECT stat_date, COALESCE(SUM(view_count), 0)::bigint AS day_total
+            FROM cms_content_hit_day_summary
+            WHERE stat_date &gt;= #{from}
+              AND stat_date &lt;= #{to}
+            GROUP BY stat_date
+        ) t
+    </select>
+
+    <select id="selectViewsDaily" resultMap="dailyCountMap">
+        SELECT stat_date AS stat_date,
+               COALESCE(SUM(view_count), 0)::bigint AS count
+        FROM cms_content_hit_day_summary
+        WHERE stat_date &gt;= #{from}
+          AND stat_date &lt;= #{to}
+        GROUP BY stat_date
+        ORDER BY stat_date ASC
+    </select>
+
+    <select id="selectTopReferrers" resultMap="labelCountMap">
+        SELECT r.referrer_normalized AS key,
+               r.referrer_normalized AS label,
+               COALESCE(SUM(r.view_count), 0)::bigint AS value
+        FROM cms_content_hit_day_referrer_summary r
+        WHERE r.stat_date &gt;= #{from}
+          AND r.stat_date &lt;= #{to}
+        GROUP BY r.referrer_normalized
+        ORDER BY value DESC, r.referrer_normalized ASC
+        LIMIT 7
+    </select>
+
+    <select id="selectTopDevices" resultMap="labelCountMap">
+        WITH grouped AS (
+            SELECT CASE
+                       WHEN u.user_agent_normalized IS NULL OR btrim(u.user_agent_normalized) = '' THEN 'UNKNOWN'
+                       WHEN UPPER(u.user_agent_normalized) IN ('UNKNOWN', 'OTHER') THEN UPPER(u.user_agent_normalized)
+                       WHEN u.user_agent_normalized ILIKE '%Edg/%' THEN 'EDGE'
+                       WHEN u.user_agent_normalized ILIKE '%Whale/%' THEN 'WHALE'
+                       WHEN u.user_agent_normalized ILIKE '%SamsungBrowser/%' THEN 'SAMSUNG'
+                       WHEN u.user_agent_normalized ILIKE '%Firefox/%' THEN 'FIREFOX'
+                       WHEN u.user_agent_normalized ILIKE '%MSIE%' OR u.user_agent_normalized ILIKE '%Trident/%' THEN 'IE'
+                       WHEN u.user_agent_normalized ILIKE '%Chrome/%' AND u.user_agent_normalized NOT ILIKE '%Edg/%' THEN 'CHROME'
+                       WHEN u.user_agent_normalized ILIKE '%Safari/%'
+                           AND u.user_agent_normalized NOT ILIKE '%Chrome/%'
+                           AND u.user_agent_normalized NOT ILIKE '%Chromium/%' THEN 'SAFARI'
+                       WHEN u.user_agent_normalized ILIKE '%Android%' THEN 'ANDROID APP'
+                       WHEN u.user_agent_normalized ILIKE '%iPhone%' OR u.user_agent_normalized ILIKE '%iPad%' THEN 'IOS APP'
+                       ELSE '기타 브라우저'
+                       END AS key,
+                   COALESCE(SUM(u.view_count), 0)::bigint AS value
+            FROM cms_content_hit_day_user_agent_summary u
+            WHERE u.stat_date &gt;= #{from}
+              AND u.stat_date &lt;= #{to}
+            GROUP BY key
+        )
+        SELECT g.key AS key,
+               CASE g.key
+                   WHEN 'UNKNOWN' THEN '미확인'
+                   WHEN 'OTHER' THEN '기타'
+                   WHEN 'EDGE' THEN 'Edge'
+                   WHEN 'WHALE' THEN 'Whale'
+                   WHEN 'SAMSUNG' THEN 'Samsung Internet'
+                   WHEN 'FIREFOX' THEN 'Firefox'
+                   WHEN 'IE' THEN 'Internet Explorer'
+                   WHEN 'CHROME' THEN 'Chrome'
+                   WHEN 'SAFARI' THEN 'Safari'
+                   WHEN 'ANDROID APP' THEN 'Android App'
+                   WHEN 'IOS APP' THEN 'iOS App'
+                   ELSE g.key
+                   END AS label,
+               g.value AS value
+        FROM grouped g
+        ORDER BY g.value DESC, g.key ASC
+        LIMIT 7
+    </select>
+
+    <select id="selectMobileViews" resultMap="labelCountMap">
+        WITH grouped AS (
+            SELECT CASE
+                       WHEN u.user_agent_normalized IS NULL OR btrim(u.user_agent_normalized) = '' THEN 'UNKNOWN'
+                       WHEN UPPER(u.user_agent_normalized) IN ('UNKNOWN', 'OTHER') THEN UPPER(u.user_agent_normalized)
+                       WHEN u.user_agent_normalized ILIKE '%iPhone%'
+                           OR u.user_agent_normalized ILIKE '%iPad%'
+                           OR u.user_agent_normalized ILIKE '%Android%'
+                           OR u.user_agent_normalized ILIKE '%Mobile%' THEN 'MOBILE'
+                       WHEN u.user_agent_normalized ILIKE '%Windows%'
+                           OR u.user_agent_normalized ILIKE '%Macintosh%'
+                           OR u.user_agent_normalized ILIKE '%X11%'
+                           OR u.user_agent_normalized ILIKE '%Linux%' THEN 'PC'
+                       ELSE 'UNKNOWN'
+                       END AS key,
+                   COALESCE(SUM(u.view_count), 0)::bigint AS value
+            FROM cms_content_hit_day_user_agent_summary u
+            WHERE u.stat_date &gt;= #{from}
+              AND u.stat_date &lt;= #{to}
+            GROUP BY key
+        )
+        SELECT g.key AS key,
+               CASE g.key
+                   WHEN 'MOBILE' THEN '모바일'
+                   WHEN 'PC' THEN 'PC'
+                   ELSE '미확인'
+                   END AS label,
+               g.value AS value
+        FROM grouped g
+        ORDER BY g.value DESC, g.key ASC
+        LIMIT 3
+    </select>
+
+    <select id="selectTemplateViews" resultMap="labelCountMap">
+        SELECT COALESCE(ct.id::text, 'UNASSIGNED') AS key,
+               COALESCE(ct.name, '미분류 템플릿') AS label,
+               COALESCE(SUM(s.view_count), 0)::bigint AS value
+        FROM cms_content_hit_day_summary s
+                 JOIN cms_content c ON c.id = s.content_id
+                 LEFT JOIN cms_content_type ct ON ct.id = c.content_type_id
+        WHERE s.stat_date &gt;= #{from}
+          AND s.stat_date &lt;= #{to}
+        GROUP BY ct.id, ct.name
+        ORDER BY value DESC, label ASC
+        LIMIT 10
+    </select>
+
+    <select id="selectTaxonomyGroupViews" resultMap="labelCountMap">
+        WITH content_group_map AS (
+            SELECT DISTINCT m.content_id, n.group_id
+            FROM cms_content_taxonomy_map m
+                     JOIN cms_taxonomy_node n ON n.id = m.taxonomy_id
+        )
+        SELECT COALESCE(g.id::text, 'UNMAPPED') AS key,
+               COALESCE(g.name, '미매핑') AS label,
+               COALESCE(SUM(s.view_count), 0)::bigint AS value
+        FROM cms_content_hit_day_summary s
+                 LEFT JOIN content_group_map m ON m.content_id = s.content_id
+                 LEFT JOIN cms_taxonomy_group g ON g.id = m.group_id
+        WHERE s.stat_date &gt;= #{from}
+          AND s.stat_date &lt;= #{to}
+        GROUP BY g.id, g.name
+        ORDER BY value DESC, label ASC
+        LIMIT 10
+    </select>
+
+    <select id="selectTaxonomyPathViews" resultMap="labelCountMap">
+        WITH mapped AS (
+            SELECT DISTINCT m.content_id,
+                            n.group_id,
+                            n.id AS taxonomy_id
+            FROM cms_content_taxonomy_map m
+                     JOIN cms_taxonomy_node n ON n.id = m.taxonomy_id
+        ),
+             path_map AS (
+                 SELECT c.group_id,
+                        c.descendant_id AS taxonomy_id,
+                        STRING_AGG(n.name, ' > ' ORDER BY c.depth DESC, n.sort_order ASC, n.id ASC) AS taxonomy_path
+                 FROM cms_taxonomy_closure c
+                          JOIN cms_taxonomy_node n ON n.id = c.ancestor_id
+                 GROUP BY c.group_id, c.descendant_id
+             )
+        SELECT CONCAT(COALESCE(g.id::text, 'UNMAPPED'), ':', COALESCE(pm.taxonomy_id::text, 'UNMAPPED')) AS key,
+               CASE
+                   WHEN g.name IS NULL OR btrim(g.name) = '' THEN '미분류'
+                   WHEN pm.taxonomy_path IS NULL OR btrim(pm.taxonomy_path) = '' THEN '미분류'
+                   ELSE CONCAT(g.name, ' > ', pm.taxonomy_path)
+                   END AS label,
+               COALESCE(SUM(s.view_count), 0)::bigint AS value
+        FROM cms_content_hit_day_summary s
+                 LEFT JOIN mapped m ON m.content_id = s.content_id
+                 LEFT JOIN path_map pm ON pm.group_id = m.group_id AND pm.taxonomy_id = m.taxonomy_id
+                 LEFT JOIN cms_taxonomy_group g ON g.id = m.group_id
+        WHERE s.stat_date &gt;= #{from}
+          AND s.stat_date &lt;= #{to}
+        GROUP BY g.id, g.name, pm.taxonomy_id, pm.taxonomy_path
+        ORDER BY value DESC, label ASC
+        LIMIT 12
+    </select>
+
+    <select id="selectTopContents" resultMap="topContentRowMap">
+        SELECT s.content_id AS content_id,
+               c.title AS content_title,
+               COALESCE(SUM(s.view_count), 0)::bigint AS total_views,
+               ROUND(COALESCE(SUM(s.view_count), 0)::numeric / GREATEST(COUNT(DISTINCT s.stat_date), 1))::bigint AS average_views_per_day
+        FROM cms_content_hit_day_summary s
+                 JOIN cms_content c ON c.id = s.content_id
+        WHERE s.stat_date &gt;= #{from}
+          AND s.stat_date &lt;= #{to}
+        GROUP BY s.content_id, c.title
+        ORDER BY total_views DESC, s.content_id ASC
+        LIMIT 10
+    </select>
+</mapper>

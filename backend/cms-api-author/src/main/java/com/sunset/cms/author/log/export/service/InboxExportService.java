@@ -1,6 +1,6 @@
 package com.sunset.cms.author.log.export.service;
 
-import com.sunset.cms.author.notification.dto.response.NotificationInboxResponse;
+import com.sunset.cms.author.inbox.notification.dto.response.NotificationInboxResponse;
 
 import com.sunset.cms.author.log.export.config.CmsExportProperties;
 import com.sunset.cms.author.log.export.dto.request.InboxExportRequest;
@@ -11,9 +11,9 @@ import com.sunset.cms.author.log.export.support.ExportDownloadLogRecorder;
 import com.sunset.cms.author.log.export.support.ExportPageModeSupport;
 import com.sunset.cms.author.log.export.util.ExportResponseWriter;
 import com.sunset.cms.author.log.export.util.InboxListSheetWriter;
-import com.sunset.cms.author.notification.dto.request.NotificationInternalRequest;
-import com.sunset.cms.author.notification.dto.response.NotificationInboxInternalResponse;
-import com.sunset.cms.author.notification.mapper.NotificationMapper;
+import com.sunset.cms.author.inbox.notification.dto.request.NotificationInternalRequest;
+import com.sunset.cms.author.inbox.notification.dto.response.NotificationInboxInternalResponse;
+import com.sunset.cms.author.inbox.notification.mapper.NotificationMapper;
 import com.sunset.cms.common.util.AuthUtil;
 import com.sunset.cms.common.util.CommonUtil;
 import com.sunset.cms.infra.security.UserPrincipal;

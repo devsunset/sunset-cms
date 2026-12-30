@@ -18,8 +18,8 @@ import com.sunset.cms.author.content.deploy.dto.response.DeployQueueSummaryRespo
 import com.sunset.cms.author.content.deploy.dto.response.DeployContentTitleSlugInternalResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployStatusInternalResponse;
 import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
-import com.sunset.cms.author.geo.service.GeoPublishReadinessService;
-import com.sunset.cms.author.geo.service.GeoPublishReadinessService.GeoCheckResult;
+import com.sunset.cms.author.site.geo.service.GeoPublishReadinessService;
+import com.sunset.cms.author.site.geo.service.GeoPublishReadinessService.GeoCheckResult;
 import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;

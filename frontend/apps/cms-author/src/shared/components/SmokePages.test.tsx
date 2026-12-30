@@ -48,10 +48,10 @@ const pages: Array<
     () => Promise<{ default?: React.ComponentType; [k: string]: unknown }>,
   ]
 > = [
-  ['AssetsPage', () => import('@/features/assets/components/AssetsPage')],
+  ['AssetsPage', () => import('@/features/assets/asset/components/AssetsPage')],
   [
     'AssetTrashPage',
-    () => import('@/features/assets/components/AssetTrashPage'),
+    () => import('@/features/assets/asset/components/AssetTrashPage'),
   ],
   [
     'AssetCategoriesPage',
@@ -85,12 +85,12 @@ const pages: Array<
   ],
   [
     'DashboardHome',
-    () => import('@/features/dashboard/components/DashboardHome'),
+    () => import('@/features/home/dashboard/components/DashboardHome'),
   ],
   [
     'GeoPage',
     async () => {
-      const m = await import('@/features/geo/components/GeoPage');
+      const m = await import('@/features/site/geo/components/GeoPage');
       return { default: m.GeoPage };
     },
   ],
@@ -105,11 +105,11 @@ const pages: Array<
   [
     'NotificationTemplatesPage',
     () =>
-      import('@/features/notifications/components/NotificationTemplatesPage'),
+      import('@/features/inbox/notifications/components/NotificationTemplatesPage'),
   ],
   [
     'NotificationsPage',
-    () => import('@/features/notifications/components/NotificationsPage'),
+    () => import('@/features/inbox/notifications/components/NotificationsPage'),
   ],
   [
     'AuthorsManagementPage',

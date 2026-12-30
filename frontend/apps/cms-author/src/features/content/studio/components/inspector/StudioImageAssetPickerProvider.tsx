@@ -9,9 +9,9 @@ import {
   useState,
 } from 'react';
 
-import { formatBytes } from '@/features/assets/lib/constants/asset-upload-policy';
-import { getAssetsList } from '@/features/assets/services/assets';
-import type { AssetResponse } from '@/features/assets/types/asset';
+import { formatBytes } from '@/features/assets/asset/lib/constants/asset-upload-policy';
+import { getAssetsList } from '@/features/assets/asset/services/assets';
+import type { AssetResponse } from '@/features/assets/asset/types/asset';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { IconChevronLeft, IconChevronRight, IconX } from '@/shared/components/UiIcons';
 import { assetPublishUrl } from '@/shared/lib/asset-publish-url';

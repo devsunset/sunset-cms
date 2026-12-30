@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { getAssetsList } from '@/features/assets/services/assets';
-import type { AssetResponse } from '@/features/assets/types/asset';
+import { getAssetsList } from '@/features/assets/asset/services/assets';
+import type { AssetResponse } from '@/features/assets/asset/types/asset';
 import { AdminScrollableModalCard } from '@/shared/components/AdminScrollableModalCard';
 import { TextField } from '@/shared/components/FilterControls';
 import { ModalShell } from '@/shared/components/ModalShell';

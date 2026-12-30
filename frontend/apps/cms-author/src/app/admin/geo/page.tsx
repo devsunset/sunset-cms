@@ -2,7 +2,7 @@
 
 import { Suspense } from 'react';
 
-import { GeoPage } from '@/features/geo/components/GeoPage';
+import { GeoPage } from '@/features/site/geo/components/GeoPage';
 
 export default function AdminGeoPage() {
   return (

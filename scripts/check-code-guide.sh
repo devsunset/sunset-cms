@@ -103,6 +103,15 @@ while IFS= read -r xml; do
   esac
 done < <(find backend -path '*/src/main/resources/mapper/*' -name '*.xml' | sort)
 
+# 6-4. 메뉴 그룹핑: 메뉴 단위는 그룹/단위 2단계로 통일한다
+for unit in asset/asset asset/category content/approval content/content content/deploy content/taxonomy content/type home/dashboard inbox/notification log/audit log/export site/author site/banner site/cache site/geo site/popup site/post site/search site/seo site/tag stat/asset stat/content stat/usage system/code system/group system/rbac system/request system/template system/user; do
+  [ -d "backend/cms-api-author/src/main/java/com/sunset/cms/author/$unit/dto" ] || report "메뉴 단위 패키지가 없습니다: author/$unit"
+done
+for bad in asset/controller asset/service asset/mapper asset/dto geo dashboard notification stat/content/usage; do
+  [ -d "backend/cms-api-author/src/main/java/com/sunset/cms/author/$bad" ] && report "메뉴 그룹핑과 어긋난 패키지 단계입니다: author/$bad"
+done
+[ -d "backend/cms-worker/src/main/java/com/sunset/cms/worker/processing/hit/rollup" ] && report "worker 단위는 processing 아래 형제로 둡니다: processing/hit/rollup"
+
 # 7. 파일당 공개 타입 2개 이상
 for f in "${JAVA_MAIN[@]}"; do
   n=$(grep -cE '^public (final )?(class|record|interface|enum) ' "$f")
@@ -146,7 +155,7 @@ hits=$(grep -rnE 'onClick=\{\(\) => (\{\}|undefined)\}|href="#"' frontend/apps f
 # 13. 프론트엔드 기능 단위 구조: components/hooks/lib/services/types 전부 존재
 FE_UNITS="
 frontend/apps/cms-author/src/features/admin-layout
-frontend/apps/cms-author/src/features/assets
+frontend/apps/cms-author/src/features/assets/asset
 frontend/apps/cms-author/src/features/assets/categories
 frontend/apps/cms-author/src/features/auth
 frontend/apps/cms-author/src/features/content/content
@@ -155,10 +164,10 @@ frontend/apps/cms-author/src/features/content/diff
 frontend/apps/cms-author/src/features/content/studio
 frontend/apps/cms-author/src/features/content/taxonomy
 frontend/apps/cms-author/src/features/content/types
-frontend/apps/cms-author/src/features/dashboard
-frontend/apps/cms-author/src/features/geo
+frontend/apps/cms-author/src/features/home/dashboard
+frontend/apps/cms-author/src/features/site/geo
 frontend/apps/cms-author/src/features/logs/audit
-frontend/apps/cms-author/src/features/notifications
+frontend/apps/cms-author/src/features/inbox/notifications
 frontend/apps/cms-author/src/features/site/authors
 frontend/apps/cms-author/src/features/site/banners
 frontend/apps/cms-author/src/features/site/popups

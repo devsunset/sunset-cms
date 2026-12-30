@@ -29,7 +29,23 @@ Controller ──▶ Service ──▶ Mapper(MyBatis) ──▶ DB
 
 ## 2. 백엔드 패키지 구조 (메뉴별 고정)
 
-메뉴(단위)마다 아래 구조를 그대로 쓴다. 메뉴가 그룹 아래 있으면 그룹 패키지를 한 단계 둔다.
+메뉴(단위)마다 아래 구조를 그대로 쓴다. 메뉴 단위는 예외 없이 **그룹/단위 2단계**로 둔다. 그룹은 관리자 메뉴 그룹과 일치시킨다.
+
+| 메뉴 그룹 | 백엔드 그룹 패키지 | 단위 |
+|---|---|---|
+| 홈 | `home` | `dashboard` |
+| 통계/데이터 | `stat` | `asset`, `content`, `usage` |
+| 콘텐츠 관리 | `content` | `approval`, `content`, `deploy`, `taxonomy`, `type` |
+| 자산 관리 | `asset` | `asset`, `category` |
+| 사이트 관리 | `site` | `author`, `banner`, `cache`, `geo`, `popup`, `post`, `search`, `seo`, `tag` |
+| 시스템 관리 | `system` | `code`, `group`, `rbac`, `request`, `template`, `user` |
+| 로그 관리 | `log` | `audit`, `export` |
+| 인박스 | `inbox` | `notification` |
+
+- 그룹 패키지 바로 아래에 단위 계층(`controller/service/mapper/dto`)을 두지 않는다. 예: 자산 단위는 `asset/asset`, 분류 단위는 `asset/category`다.
+- 단위 아래에 다른 단위를 중첩하지 않는다. 예: 콘텐츠 이용 통계는 `stat/content/usage`가 아니라 `stat/usage`다.
+- 프론트엔드도 같은 그룹핑을 쓴다: `features/assets/asset`+`assets/categories`, `features/site/geo`, `features/home/dashboard`, `features/inbox/notifications`, `features/stats/*` 형제 단위. 프론트엔드 폴더명은 복수형 관례를 유지한다.
+- 메뉴가 아닌 횡단 코드는 `cms-common`/`cms-infra`, 인증은 `auth`, 공개 API 단위는 `publish` 아래 1단계, worker 단위는 `processing` 아래 형제 단위로 둔다.
 
 ```
 com.sunset.cms.<앱>.<그룹>.<메뉴>/

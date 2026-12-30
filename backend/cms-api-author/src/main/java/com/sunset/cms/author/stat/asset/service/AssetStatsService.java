@@ -4,7 +4,7 @@ import com.sunset.cms.author.stat.asset.dto.response.AdminAssetMimeStatsResponse
 
 import com.sunset.cms.author.stat.asset.dto.response.AdminStatsLabelCountResponse;
 
-import com.sunset.cms.author.dashboard.mapper.DashboardMapper;
+import com.sunset.cms.author.home.dashboard.mapper.DashboardMapper;
 import com.sunset.cms.author.stat.asset.mapper.AssetStatsMapper;
 import com.sunset.cms.author.stat.asset.dto.response.AdminAssetsStatsOverviewResponse;
 import com.sunset.cms.author.stat.asset.dto.response.AdminStatsDailyCountResponse;

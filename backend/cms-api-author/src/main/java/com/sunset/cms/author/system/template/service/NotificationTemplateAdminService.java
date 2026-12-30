@@ -4,7 +4,7 @@ import com.sunset.cms.author.system.template.dto.response.NotificationTemplateRe
 
 import com.sunset.cms.author.system.template.dto.response.NotificationTemplateInternalResponse;
 import com.sunset.cms.author.system.template.dto.request.NotificationTemplateUpsertRequest;
-import com.sunset.cms.author.notification.mapper.NotificationMapper;
+import com.sunset.cms.author.inbox.notification.mapper.NotificationMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.AuthUtil;

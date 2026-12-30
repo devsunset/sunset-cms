@@ -22,7 +22,7 @@ vi.mock('@/shared/lib/skin-preference', () => ({
 import {
   DocumentTypeIcon,
   documentTypeLabel,
-} from '@/features/assets/components/DocumentTypeIcon';
+} from '@/features/assets/asset/components/DocumentTypeIcon';
 import { MetadataJsonDiff } from '@/features/content/diff/components/MetadataJsonDiff';
 import { DatetimeLocalField } from '@/shared/components/DatetimeLocalPopoverField';
 import { ToastProvider } from '@/shared/components/toast/ToastProvider';

@@ -2,12 +2,12 @@
 
 import { useMemo } from 'react';
 
-import { ChartPane } from '@/features/dashboard/components/charts/ChartPane';
-import { chartColorAt } from '@/features/dashboard/lib/chart-palette';
+import { ChartPane } from '@/features/home/dashboard/components/charts/ChartPane';
+import { chartColorAt } from '@/features/home/dashboard/lib/chart-palette';
 import {
   type ChartSpec,
   emptyChart,
-} from '@/features/dashboard/lib/chart-spec';
+} from '@/features/home/dashboard/lib/chart-spec';
 import { useContentUsageStatsData } from '@/features/stats/content-usage/hooks/use-content-usage-stats-data';
 import { useStatsFilters } from '@/features/stats/content-usage/hooks/useStatsFilters';
 import type {

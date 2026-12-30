@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.site.geo.mapper.GeoMapper">
+
+    <resultMap id="geoContentRow" type="com.sunset.cms.author.site.geo.dto.response.GeoContentInternalResponse">
+        <constructor>
+            <arg column="content_id" javaType="java.lang.Long"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="slug" javaType="java.lang.String"/>
+            <arg column="service_status" javaType="java.lang.String"/>
+            <arg column="published_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="master_updated_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="author_id" javaType="java.lang.String"/>
+            <arg column="author_name" javaType="java.lang.String"/>
+            <arg column="content_type_code" javaType="java.lang.String"/>
+            <arg column="content_type_name" javaType="java.lang.String"/>
+            <arg column="master_metadata" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="revision_id" javaType="java.lang.Long"/>
+            <arg column="revision_title" javaType="java.lang.String"/>
+            <arg column="revision_slug" javaType="java.lang.String"/>
+            <arg column="workflow_status" javaType="java.lang.String"/>
+            <arg column="revision_metadata" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="revision_updated_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectContentSnapshot" resultMap="geoContentRow">
+        SELECT c.id AS content_id,
+               c.title,
+               c.slug,
+               c.service_status,
+               c.published_at,
+               c.updated_at AS master_updated_at,
+               c.author_id,
+               u.username AS author_name,
+               ct.code AS content_type_code,
+               ct.name AS content_type_name,
+               c.metadata AS master_metadata,
+               r.id AS revision_id,
+               r.title AS revision_title,
+               r.slug AS revision_slug,
+               r.workflow_status,
+               r.metadata AS revision_metadata,
+               r.updated_at AS revision_updated_at
+        FROM cms_content c
+                 LEFT JOIN cms_user u ON u.userid = c.author_id
+                 LEFT JOIN cms_content_type ct ON ct.id = c.content_type_id
+                 LEFT JOIN cms_content_revision r ON r.id = c.active_revision_id
+        WHERE c.id = #{contentId}
+          AND c.deleted_at IS NULL
+    </select>
+
+    <select id="countContent" resultType="long">
+        SELECT COUNT(*) FROM cms_content WHERE id = #{contentId} AND deleted_at IS NULL
+    </select>
+
+    <resultMap id="seoGeoConfigRow" type="com.sunset.cms.author.site.geo.dto.response.SeoGeoConfigInternalResponse">
+        <constructor>
+            <arg column="config_json" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectSeoGeoConfig" resultMap="seoGeoConfigRow">
+        SELECT config_json FROM cms_site_seo_geo_config WHERE site_key = #{siteKey}
+    </select>
+
+    <!-- 점수 이력 -->
+    <insert id="insertScoreHistory" useGeneratedKeys="true" keyProperty="idHolder.id" keyColumn="id">
+        INSERT INTO cms_geo_score_history
+            (content_id, total_score, max_score, grade, items, evaluated_by, evaluated_at)
+        VALUES (#{contentId}, #{totalScore}, #{maxScore}, #{grade},
+                #{items, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+                #{evaluatedBy}, #{evaluatedAt})
+    </insert>
+
+    <resultMap id="scoreHistoryRow" type="com.sunset.cms.author.site.geo.dto.response.ScoreHistoryInternalResponse">
+        <constructor>
+            <arg column="content_id" javaType="java.lang.Long"/>
+            <arg column="total_score" javaType="java.lang.Integer"/>
+            <arg column="max_score" javaType="java.lang.Integer"/>
+            <arg column="grade" javaType="java.lang.String"/>
+            <arg column="items" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="evaluated_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectScoreHistory" resultMap="scoreHistoryRow">
+        SELECT content_id, total_score, max_score, grade, items, evaluated_at
+        FROM cms_geo_score_history
+        WHERE content_id = #{contentId}
+        ORDER BY evaluated_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <resultMap id="scoreSummaryRow" type="com.sunset.cms.author.site.geo.dto.response.ScoreSummaryInternalResponse">
+        <constructor>
+            <arg column="content_id" javaType="java.lang.Long"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="total_score" javaType="java.lang.Integer"/>
+            <arg column="max_score" javaType="java.lang.Integer"/>
+            <arg column="grade" javaType="java.lang.String"/>
+            <arg column="evaluated_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectLatestScores" resultMap="scoreSummaryRow">
+        SELECT content_id, title, total_score, max_score, grade, evaluated_at
+        FROM (
+                 SELECT DISTINCT ON (h.content_id)
+                        h.content_id, c.title, h.total_score, h.max_score, h.grade, h.evaluated_at
+                 FROM cms_geo_score_history h
+                          JOIN cms_content c ON c.id = h.content_id
+                 ORDER BY h.content_id, h.evaluated_at DESC, h.id DESC
+             ) latest
+        ORDER BY evaluated_at DESC, content_id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 인용 질의 세트 -->
+    <resultMap id="citationQueryRow" type="com.sunset.cms.author.site.geo.dto.response.CitationQueryInternalResponse">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="engine" javaType="java.lang.String"/>
+            <arg column="query_text" javaType="java.lang.String"/>
+            <arg column="content_id" javaType="java.lang.Long"/>
+            <arg column="active" javaType="java.lang.Boolean"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="updated_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="citationQueryColumns">id, engine, query_text, content_id, active, created_at, updated_at</sql>
+
+    <select id="selectCitationQueries" resultMap="citationQueryRow">
+        SELECT <include refid="citationQueryColumns"/>
+        FROM cms_geo_citation_query
+        ORDER BY engine, id DESC
+    </select>
+
+    <select id="selectCitationQuery" resultMap="citationQueryRow">
+        SELECT <include refid="citationQueryColumns"/>
+        FROM cms_geo_citation_query
+        WHERE id = #{id}
+    </select>
+
+    <insert id="insertCitationQuery" useGeneratedKeys="true" keyProperty="idHolder.id" keyColumn="id">
+        INSERT INTO cms_geo_citation_query (engine, query_text, content_id, active, created_by, updated_by)
+        VALUES (#{engine}, #{queryText}, #{contentId}, #{active}, #{actor}, #{actor})
+    </insert>
+
+    <update id="updateCitationQuery">
+        UPDATE cms_geo_citation_query
+        SET engine = #{engine},
+            query_text = #{queryText},
+            content_id = #{contentId},
+            active = #{active},
+            updated_by = #{actor},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteCitationQuery">
+        DELETE FROM cms_geo_citation_query WHERE id = #{id}
+    </delete>
+
+    <!-- 인용 기록 -->
+    <resultMap id="citationRecordRow" type="com.sunset.cms.author.site.geo.dto.response.CitationRecordInternalResponse">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="query_id" javaType="java.lang.Long"/>
+            <arg column="engine" javaType="java.lang.String"/>
+            <arg column="query_text" javaType="java.lang.String"/>
+            <arg column="content_id" javaType="java.lang.Long"/>
+            <arg column="cited" javaType="java.lang.Boolean"/>
+            <arg column="cited_url" javaType="java.lang.String"/>
+            <arg column="checked_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="note" javaType="java.lang.String"/>
+            <arg column="source" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="citationRecordColumns">
+        id, query_id, engine, query_text, content_id, cited, cited_url, checked_at, note, source, created_at
+    </sql>
+
+    <select id="selectCitationRecords" resultMap="citationRecordRow">
+        SELECT <include refid="citationRecordColumns"/>
+        FROM cms_geo_citation_record
+        <where>
+            <if test="engine != null">AND engine = #{engine}</if>
+            <if test="from != null">AND checked_at &gt;= #{from}</if>
+            <if test="to != null">AND checked_at &lt; #{to}</if>
+        </where>
+        ORDER BY checked_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <insert id="insertCitationRecord" useGeneratedKeys="true" keyProperty="idHolder.id" keyColumn="id">
+        INSERT INTO cms_geo_citation_record
+            (query_id, engine, query_text, content_id, cited, cited_url, checked_at, note, source, created_by)
+        VALUES (#{queryId}, #{engine}, #{queryText}, #{contentId}, #{cited}, #{citedUrl},
+                COALESCE(#{checkedAt}, NOW()), #{note}, #{source}, #{actor})
+    </insert>
+
+    <select id="selectCitationRecord" resultMap="citationRecordRow">
+        SELECT <include refid="citationRecordColumns"/>
+        FROM cms_geo_citation_record
+        WHERE id = #{id}
+    </select>
+
+    <delete id="deleteCitationRecord">
+        DELETE FROM cms_geo_citation_record WHERE id = #{id}
+    </delete>
+
+    <resultMap id="citationEngineStatRow" type="com.sunset.cms.author.site.geo.dto.response.CitationEngineStatInternalResponse">
+        <constructor>
+            <arg column="engine" javaType="java.lang.String"/>
+            <arg column="checks" javaType="java.lang.Long"/>
+            <arg column="citations" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectCitationStatsByEngine" resultMap="citationEngineStatRow">
+        SELECT engine,
+               COUNT(*) AS checks,
+               COUNT(*) FILTER (WHERE cited) AS citations
+        FROM cms_geo_citation_record
+        WHERE checked_at &gt;= #{from}
+        GROUP BY engine
+        ORDER BY engine
+    </select>
+
+    <resultMap id="citationDayStatRow" type="com.sunset.cms.author.site.geo.dto.response.CitationDayStatInternalResponse">
+        <constructor>
+            <arg column="stat_date" javaType="java.lang.String"/>
+            <arg column="checks" javaType="java.lang.Long"/>
+            <arg column="citations" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 일자 경계는 운영 기준 시간대 Asia/Seoul로 고정한다. -->
+    <select id="selectCitationStatsByDay" resultMap="citationDayStatRow">
+        SELECT to_char(checked_at AT TIME ZONE 'Asia/Seoul', 'YYYY-MM-DD') AS stat_date,
+               COUNT(*) AS checks,
+               COUNT(*) FILTER (WHERE cited) AS citations
+        FROM cms_geo_citation_record
+        WHERE checked_at &gt;= #{from}
+        GROUP BY stat_date
+        ORDER BY stat_date
+    </select>
+
+    <!-- AI 생성 이력 -->
+    <insert id="insertAiGeneration" useGeneratedKeys="true" keyProperty="idHolder.id" keyColumn="id">
+        INSERT INTO cms_geo_ai_generation
+            (content_id, task, status, prompt, source_text, output, provider, model,
+             tokens_used, requested_by, error_code)
+        VALUES (#{contentId}, #{task}, #{status}, #{prompt}, #{sourceText}, #{output},
+                #{provider}, #{model}, #{tokensUsed}, #{requestedBy}, #{errorCode})
+    </insert>
+
+    <resultMap id="aiGenerationRow" type="com.sunset.cms.author.site.geo.dto.response.AiGenerationInternalResponse">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="content_id" javaType="java.lang.Long"/>
+            <arg column="task" javaType="java.lang.String"/>
+            <arg column="status" javaType="java.lang.String"/>
+            <arg column="prompt" javaType="java.lang.String"/>
+            <arg column="source_text" javaType="java.lang.String"/>
+            <arg column="output" javaType="java.lang.String"/>
+            <arg column="provider" javaType="java.lang.String"/>
+            <arg column="model" javaType="java.lang.String"/>
+            <arg column="tokens_used" javaType="java.lang.Integer"/>
+            <arg column="requested_by" javaType="java.lang.String"/>
+            <arg column="approved_by" javaType="java.lang.String"/>
+            <arg column="approved_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="applied_to" javaType="java.lang.String"/>
+            <arg column="applied_field" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="updated_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="aiGenerationColumns">
+        id, content_id, task, status, prompt, source_text, output, provider, model,
+        tokens_used, requested_by, approved_by, approved_at, applied_to, applied_field,
+        created_at, updated_at
+    </sql>
+
+    <select id="selectAiGeneration" resultMap="aiGenerationRow">
+        SELECT <include refid="aiGenerationColumns"/>
+        FROM cms_geo_ai_generation
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectAiGenerations" resultMap="aiGenerationRow">
+        SELECT <include refid="aiGenerationColumns"/>
+        FROM cms_geo_ai_generation
+        <where>
+            <if test="contentId != null">AND content_id = #{contentId}</if>
+        </where>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 승인 대기 상태 전이만 허용해 동시 승인/반려 경합을 막는다. -->
+    <update id="updateAiGenerationDecision">
+        UPDATE cms_geo_ai_generation
+        SET status = #{status},
+            approved_by = #{approvedBy},
+            approved_at = CASE WHEN #{status} = 'APPROVED' THEN NOW() ELSE approved_at END,
+            applied_to = #{appliedTo},
+            applied_field = #{appliedField},
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND status = 'PENDING_APPROVAL'
+    </update>
+
+    <!-- 월 경계는 Asia/Seoul 기준. FAILED 행의 토큰도 실제 소비분이면 합산한다. -->
+    <select id="sumAiTokensThisMonth" resultType="long">
+        SELECT COALESCE(SUM(tokens_used), 0)
+        FROM cms_geo_ai_generation
+        WHERE created_at &gt;= date_trunc('month', NOW() AT TIME ZONE 'Asia/Seoul') AT TIME ZONE 'Asia/Seoul'
+    </select>
+
+    <!-- AI 승인 반영 -->
+    <update id="updateRevisionMetadata">
+        UPDATE cms_content_revision
+        SET metadata = #{metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            updated_by = #{updatedBy},
+            updated_at = NOW()
+        WHERE id = #{revisionId}
+    </update>
+
+    <update id="updateMasterMetadata">
+        UPDATE cms_content
+        SET metadata = #{metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            updated_by = #{updatedBy},
+            updated_at = NOW()
+        WHERE id = #{contentId}
+          AND deleted_at IS NULL
+    </update>
+
+</mapper>

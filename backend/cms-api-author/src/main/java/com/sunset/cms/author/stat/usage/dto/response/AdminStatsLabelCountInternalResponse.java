@@ -1,0 +1,13 @@
+package com.sunset.cms.author.stat.usage.dto.response;
+
+
+
+/**
+ * AdminStatsLabelCountInternalResponse 레코드.
+ *
+ * 매퍼 조회 전용 행이다. API 응답으로는 AdminStatsLabelCountResponse로 변환해 내보낸다.
+ */
+public record AdminStatsLabelCountInternalResponse(
+        String key,
+        String label,
+        Long value) {}

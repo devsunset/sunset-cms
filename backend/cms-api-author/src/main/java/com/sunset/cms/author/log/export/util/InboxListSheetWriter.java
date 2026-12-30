@@ -1,6 +1,6 @@
 package com.sunset.cms.author.log.export.util;
 
-import com.sunset.cms.author.notification.dto.response.NotificationInboxInternalResponse;
+import com.sunset.cms.author.inbox.notification.dto.response.NotificationInboxInternalResponse;
 import com.sunset.cms.common.util.CommonUtil;
 import java.io.IOException;
 import java.io.OutputStream;

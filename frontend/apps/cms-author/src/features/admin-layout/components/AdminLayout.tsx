@@ -9,7 +9,7 @@ import { AdminRouteHeading } from '@/features/admin-layout/components/AdminRoute
 import { ThemeToggleButton } from '@/features/admin-layout/components/ThemeToggleButton';
 import { AdminHeadingOverrideProvider } from '@/features/admin-layout/lib/context/AdminHeadingOverrideContext';
 import { SystemAdminHeaderActionsProvider } from '@/features/admin-layout/lib/context/SystemAdminHeaderActionsContext';
-import { useUnreadNotificationCount } from '@/features/notifications/hooks/useNotifications';
+import { useUnreadNotificationCount } from '@/features/inbox/notifications/hooks/useNotifications';
 import { useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { groupMenusForShell } from '@/features/system/rbac/services/rbac';
 import { SunsetLogo, SunsetMark } from '@/shared/components/SunsetLogo';

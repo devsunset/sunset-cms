@@ -16,10 +16,10 @@ import com.sunset.cms.author.content.deploy.dto.response.DeployDetailHeaderInter
 import com.sunset.cms.author.content.deploy.dto.response.DeployStageApproverStatsInternalResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployStatusInternalResponse;
 import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
-import com.sunset.cms.author.notification.dto.request.NotificationSendRequest;
-import com.sunset.cms.author.geo.service.GeoPublishReadinessService;
-import com.sunset.cms.author.geo.service.GeoPublishReadinessService.GeoCheckResult;
-import com.sunset.cms.author.notification.service.support.NotificationFacade;
+import com.sunset.cms.author.inbox.notification.dto.request.NotificationSendRequest;
+import com.sunset.cms.author.site.geo.service.GeoPublishReadinessService;
+import com.sunset.cms.author.site.geo.service.GeoPublishReadinessService.GeoCheckResult;
+import com.sunset.cms.author.inbox.notification.service.support.NotificationFacade;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import java.util.List;

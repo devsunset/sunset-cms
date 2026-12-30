@@ -36,7 +36,7 @@
 | 924 | `frontend/apps/cms-author/src/features/content/studio/components/canvas/StudioCanvas.tsx` |
 | 907 | `frontend/apps/cms-author/src/features/system/user/components/UserDetailPage.tsx` |
 | 862 | `frontend/apps/cms-author/src/features/content/content/components/ContentFormPropertiesModalBody.tsx` |
-| 854 | `frontend/apps/cms-author/src/features/notifications/components/NotificationTemplatesPage.tsx` |
+| 854 | `frontend/apps/cms-author/src/features/inbox/notifications/components/NotificationTemplatesPage.tsx` |
 | 812 | `frontend/apps/cms-author/src/features/content/studio/components/ContentStudioWorkspace.tsx` |
 | 766 | `frontend/packages/ui/src/components/ui/Select.tsx` |
 | 740 | `frontend/apps/cms-author/src/features/content/deploy/components/DeployApprovalReviewModal.tsx` |
@@ -46,13 +46,13 @@
 | 698 | `frontend/apps/cms-author/src/features/site/authors/components/AuthorsManagementPage.tsx` |
 | 696 | `frontend/apps/cms-author/src/features/site/posts/components/PostsManagementPage.tsx` |
 | 678 | `frontend/apps/cms-author/src/app/admin/content/approvers/page.tsx` |
-| 663 | `frontend/apps/cms-author/src/features/geo/components/GeoScorePanel.tsx` |
+| 663 | `frontend/apps/cms-author/src/features/site/geo/components/GeoScorePanel.tsx` |
 | 660 | `frontend/packages/cms-blocks/src/blocks/image/Editor.tsx` |
 | 644 | `frontend/apps/cms-author/src/features/stats/content/components/ContentStatsPage.tsx` |
 | 632 | `frontend/apps/cms-author/src/features/content/deploy/components/DeployWizardModal.tsx` |
 | 617 | `frontend/apps/cms-author/src/features/content/content/components/ContentForm.tsx` |
 | 598 | `frontend/apps/cms-author/src/features/content/types/components/ContentTypesListPage.tsx` |
-| 590 | `frontend/apps/cms-author/src/features/assets/services/assets.ts` |
+| 590 | `frontend/apps/cms-author/src/features/assets/asset/services/assets.ts` |
 | 588 | `frontend/apps/cms-author/src/features/system/request/components/AccountRequestDetailPage.tsx` |
 | 585 | `frontend/apps/cms-author/src/features/logs/audit/components/AuditLogsPage.tsx` |
 | 577 | `frontend/apps/cms-author/src/features/content/content/lib/model/contents-page-shared.tsx` |
@@ -63,7 +63,7 @@
 | 554 | `frontend/apps/cms-author/src/features/site/banners/components/BannersManagementPage.tsx` |
 | 549 | `frontend/apps/cms-author/src/features/system/rbac/components/RbacMenusAdminPage.tsx` |
 | 535 | `frontend/apps/cms-author/src/features/assets/categories/components/AssetCategoriesPage.tsx` |
-| 532 | `frontend/apps/cms-author/src/features/geo/components/GeoAiPanel.tsx` |
+| 532 | `frontend/apps/cms-author/src/features/site/geo/components/GeoAiPanel.tsx` |
 | 522 | `frontend/apps/cms-author/src/features/system/code/hooks/useCommonCodePage.ts` |
 | 516 | `frontend/apps/cms-author/src/features/site/tags/components/TagsManagementPage.tsx` |
 | 509 | `frontend/apps/cms-author/src/features/stats/content-usage/components/ContentUsageStatsPage.tsx` |

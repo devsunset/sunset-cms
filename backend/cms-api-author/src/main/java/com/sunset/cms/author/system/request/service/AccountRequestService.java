@@ -14,8 +14,8 @@ import com.sunset.cms.author.system.request.dto.response.AccountRequestListItemR
 import com.sunset.cms.author.system.request.dto.response.PublicAccountRequestCreateResponse;
 import com.sunset.cms.author.system.request.dto.response.PublicTenantGroupOptionResponse;
 import com.sunset.cms.author.system.request.mapper.AccountRequestMapper;
-import com.sunset.cms.author.notification.dto.request.NotificationSendRequest;
-import com.sunset.cms.author.notification.service.support.NotificationFacade;
+import com.sunset.cms.author.inbox.notification.dto.request.NotificationSendRequest;
+import com.sunset.cms.author.inbox.notification.service.support.NotificationFacade;
 import com.sunset.cms.author.system.user.dto.request.AdminUserCreateRequest;
 import com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminUserDetailResponse;
