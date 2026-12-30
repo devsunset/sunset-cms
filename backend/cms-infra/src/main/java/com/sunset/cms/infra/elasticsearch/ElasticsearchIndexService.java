@@ -2,6 +2,8 @@ package com.sunset.cms.infra.elasticsearch;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.ElasticsearchException;
+import co.elastic.clients.elasticsearch._types.Refresh;
+import co.elastic.clients.elasticsearch.core.CountRequest;
 import co.elastic.clients.elasticsearch.core.DeleteRequest;
 import co.elastic.clients.elasticsearch.core.IndexRequest;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
@@ -224,10 +226,12 @@ public class ElasticsearchIndexService {
 
     public void indexContent(Long contentId, Map<String, Object> document) {
         try {
+            // refresh를 기다려 색인 직후 검색에 바로 보이게 한다(기본 1초 지연 제거).
             esClient.index(IndexRequest.of(i -> i
                     .index(contentIndex)
                     .id(String.valueOf(contentId))
                     .document(document)
+                    .refresh(Refresh.WaitFor)
             ));
             log.debug("Indexed content: {}", contentId);
         } catch (IOException e) {
@@ -244,12 +248,28 @@ public class ElasticsearchIndexService {
             esClient.delete(DeleteRequest.of(d -> d
                     .index(contentIndex)
                     .id(String.valueOf(contentId))
+                    .refresh(Refresh.WaitFor)
             ));
             log.debug("Deleted content from index: {}", contentId);
         } catch (IOException e) {
             throw new BusinessException(
                     ErrorCode.SEARCH_FAILED,
                     "Failed to delete contentId=" + contentId + " from index=" + contentIndex,
+                    e
+            );
+        }
+    }
+
+    /** 색인에 있는 발행 문서 수. 기동 시 DB 발행 수와 비교해 누락 색인을 감지한다. */
+    public long countPublishedDocuments() {
+        try {
+            return esClient.count(CountRequest.of(c -> c
+                    .index(contentIndex)
+                    .query(q -> q.term(t -> t.field(STATUS_FIELD).value(STATUS_PUBLISHED))))).count();
+        } catch (IOException e) {
+            throw new BusinessException(
+                    ErrorCode.SEARCH_FAILED,
+                    "Failed to count documents in index=" + contentIndex,
                     e
             );
         }

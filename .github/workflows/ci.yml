@@ -615,6 +615,10 @@ jobs:
           QA_COMPOSE_ENV_FILE: /tmp/ci.env
         run: bash .github/scripts/qa-final-boot.sh
 
+      # 기동 직후 기본 콘텐츠 검색 실측: 수동 재색인 없이 찾아져야 한다.
+      - name: Search verification on compose stack (QA)
+        run: bash .github/scripts/qa-search-boot.sh
+
       - name: Setup Node 26 (final boot capture)
         uses: actions/setup-node@v7
         with:
@@ -763,6 +767,7 @@ jobs:
           bash -n .github/scripts/qa-install.sh
           bash -n .github/scripts/qa-install-ps1.sh
           bash -n .github/scripts/qa-final-boot.sh
+          bash -n .github/scripts/qa-search-boot.sh
           bash -n .github/scripts/qa-compose-baseline.sh
           # 저장소 전체 셸 스크립트 검사(생성물·의존성 제외)
           git ls-files '*.sh' | grep -v '^deploy/nginx/entrypoint.sh$' | xargs shellcheck

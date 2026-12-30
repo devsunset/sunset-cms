@@ -398,7 +398,8 @@ NEXTAUTH_SECRET: JWT 시크릿
 ### 13.1 검색 데이터 흐름
 
 - 공개 검색 API(`/api/search`)는 PostgreSQL 직접 조회가 아니라 Elasticsearch 인덱스(`cms_content`)를 조회
-- 인덱스 문서는 worker 발행 이벤트 후처리에서 upsert/delete
+- 인덱스 문서는 worker 발행 이벤트 후처리에서 upsert/delete하며, 색인·삭제는 refresh 완료를 기다려 검색에 즉시 반영된다
+- 기동 시 publish가 DB 발행 수와 색인 문서 수를 비교해 누락이 있으면 자동 재색인한다(기본 콘텐츠처럼 시드로 들어간 발행 콘텐츠 포함). `elasticsearch.startup-index.enabled=false`로 끌 수 있다
 - 검색 대상은 `status = PUBLISHED`로 필터링
 
 ### 13.2 인덱싱 문서 필드

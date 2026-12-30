@@ -2,6 +2,7 @@ package com.sunset.cms.worker.processing.deploy.service;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch._types.ElasticsearchException;
+import co.elastic.clients.elasticsearch._types.Refresh;
 import co.elastic.clients.elasticsearch.core.DeleteRequest;
 import co.elastic.clients.elasticsearch.core.IndexRequest;
 import co.elastic.clients.elasticsearch.indices.CreateIndexRequest;
@@ -244,6 +245,7 @@ public class ContentElasticsearchIndexService {
                     .index(contentIndex)
                     .id(String.valueOf(contentId))
                     .document(document)
+                    .refresh(Refresh.WaitFor)
             ));
             log.debug("Indexed content: {}", contentId);
         } catch (IOException e) {
@@ -266,6 +268,7 @@ public class ContentElasticsearchIndexService {
             esClient.delete(DeleteRequest.of(d -> d
                     .index(contentIndex)
                     .id(String.valueOf(contentId))
+                    .refresh(Refresh.WaitFor)
             ));
             log.debug("Deleted content from index: {}", contentId);
         } catch (IOException e) {
