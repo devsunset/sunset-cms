@@ -385,10 +385,17 @@ export async function fetchResolvedCssThemeCss(target: {
 }): Promise<string | null> {
   try {
     const params = new URLSearchParams();
-    if (target.contentId != null)
-      params.set('contentId', String(target.contentId));
-    if (target.menuId != null) params.set('menuId', String(target.menuId));
-    if (target.home) params.set('home', 'true');
+    if (target.contentId != null) {
+      params.set('scope', 'POST');
+      params.set('targetId', String(target.contentId));
+    } else if (target.menuId != null) {
+      params.set('scope', 'MENU');
+      params.set('targetId', String(target.menuId));
+    } else if (target.home) {
+      params.set('scope', 'MAIN');
+    } else {
+      params.set('scope', 'ALL');
+    }
     const query = params.toString();
     const body = normalizeApiResponse<{ cssBody?: string } | null>(
       await apiFetchJson<{ cssBody?: string } | null>(
@@ -414,10 +421,17 @@ export async function fetchAppliedCssThemeCss(target: {
   home?: boolean;
 }): Promise<Readonly<{ cssText: string; themeName: string | null }>> {
   const params = new URLSearchParams();
-  if (target.contentId != null)
-    params.set('contentId', String(target.contentId));
-  if (target.menuId != null) params.set('menuId', String(target.menuId));
-  if (target.home) params.set('home', 'true');
+  if (target.contentId != null) {
+    params.set('scope', 'POST');
+    params.set('targetId', String(target.contentId));
+  } else if (target.menuId != null) {
+    params.set('scope', 'MENU');
+    params.set('targetId', String(target.menuId));
+  } else if (target.home) {
+    params.set('scope', 'MAIN');
+  } else {
+    params.set('scope', 'ALL');
+  }
   const query = params.toString();
   const body = normalizeApiResponse<{
     cssBody?: string | null;

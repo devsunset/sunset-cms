@@ -140,7 +140,7 @@ describe('CSS 테마 서비스', () => {
       themeName: '기본',
     });
     expect(apiFetchJson.mock.calls[0][0]).toBe(
-      '/api/admin/site/css-themes/preview?menuId=5',
+      '/api/admin/site/css-themes/preview?scope=MENU&targetId=5',
     );
 
     apiFetchJson.mockResolvedValue(ok(null));
@@ -149,7 +149,7 @@ describe('CSS 테마 서비스', () => {
       themeName: null,
     });
     expect(apiFetchJson.mock.calls[1][0]).toBe(
-      '/api/admin/site/css-themes/preview?home=true',
+      '/api/admin/site/css-themes/preview?scope=MAIN',
     );
   });
 });
