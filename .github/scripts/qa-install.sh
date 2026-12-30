@@ -196,6 +196,7 @@ done
 v="$(env_val CMS_BOOTSTRAP_ADMIN_PASSWORD)"
 if [ "${#v}" = "20" ]; then pass "최초 관리자 비밀번호 길이 20"; else fail "최초 관리자 비밀번호 길이 ${#v} (기대 20)"; fi
 check_contains "완료 안내에 관리자 포털 주소" "http://localhost:3001"
+check_contains "완료 안내에 LAN 접속·방화벽 안내" "LAN 접속"
 check_contains "완료 안내에 비밀번호 강제 변경 안내" "비밀번호 변경이 강제"
 check_contains "완료 안내에 재실행 초기화 주의" "다시 실행하면 기존 데이터가 모두 삭제"
 if [ -f "$WORK/repo/deploy/compose/initial-admin.txt" ]; then pass "initial-admin.txt 생성"; else fail "initial-admin.txt 없음"; fi

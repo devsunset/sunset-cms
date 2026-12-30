@@ -71,12 +71,15 @@ public class SearchIndexStartupService implements ApplicationRunner {
             publishSearchReindexService.reindexAllPublished(false, "startup");
             return;
         }
-        if (indexedCount >= publishedCount) {
+        // 색인 수가 더 많아도(삭제된 콘텐츠의 잔존 문서) 누락이 가려질 수
+        // 있으므로 정확히 같을 때만 준비 완료로 본다. 다르면 upsert 재색인으로
+        // 누락을 채운다(잔존 문서는 검색 관리의 인덱스 재생성으로 정리).
+        if (indexedCount == publishedCount) {
             log.info("Startup search index ready: published={}, indexed={}",
                     publishedCount, indexedCount);
             return;
         }
-        log.info("Startup search indexing missing content: published={}, indexed={}",
+        log.info("Startup search indexing count mismatch: published={}, indexed={}",
                 publishedCount, indexedCount);
         publishSearchReindexService.reindexAllPublished(false, "startup");
     }

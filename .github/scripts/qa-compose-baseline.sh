@@ -53,6 +53,8 @@ expect_db "기본 템플릿 5종 ACTIVE" \
   "SELECT count(*) FROM cms_content_type WHERE status = 'ACTIVE' AND code IN ('tpl-article','tpl-page','tpl-notice','tpl-faq','tpl-guide')" "5"
 expect_db "기본 페이지 11건 발행·활성 리비전 연결" \
   "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets')" "11"
+expect_db "영어 기본 콘텐츠 5건 발행·활성 리비전 연결" \
+  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms-en','service-opening-en','getting-started-en','faq-en','resources-en')" "5"
 
 # 2) 관리자 로그인(여정에서 변경한 비밀번호) 후 템플릿 API
 req POST "$AUTHOR/api/auth/login" "$JAR" \

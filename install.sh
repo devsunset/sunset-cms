@@ -641,6 +641,19 @@ printf '\n============================================================\n'
 printf 'SUNSET CMS 셋업 완료 (초기화 후 새로 등록됨)\n'
 printf '  공개 사이트 (publish): http://localhost:%s\n' "$FE_PUBLISH_PORT"
 printf '  관리자 포털 (author) : http://localhost:%s\n' "$FE_AUTHOR_PORT"
+# LAN IP 접속: compose가 0.0.0.0에 바인딩하므로 같은 네트워크의 다른
+# 기기에서도 접속할 수 있다. 호스트 방화벽이 막으면 아래 허용이 필요하다.
+LAN_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+if [ -z "$LAN_IP" ] && command -v ip >/dev/null 2>&1; then
+  LAN_IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "src") print $(i + 1)}')"
+fi
+if [ -n "$LAN_IP" ]; then
+  printf '  LAN 접속 (publish)   : http://%s:%s\n' "$LAN_IP" "$FE_PUBLISH_PORT"
+  printf '  LAN 접속 (author)    : http://%s:%s\n' "$LAN_IP" "$FE_AUTHOR_PORT"
+  printf '  LAN 접속이 안 되면 호스트 방화벽에서 %s/%s 포트를 허용하세요.\n' "$FE_PUBLISH_PORT" "$FE_AUTHOR_PORT"
+  printf '    ufw:       sudo ufw allow %s/tcp && sudo ufw allow %s/tcp\n' "$FE_PUBLISH_PORT" "$FE_AUTHOR_PORT"
+  printf '    firewalld: sudo firewall-cmd --permanent --add-port=%s/tcp --add-port=%s/tcp && sudo firewall-cmd --reload\n' "$FE_PUBLISH_PORT" "$FE_AUTHOR_PORT"
+fi
 printf '  관리자 아이디        : %s\n' "$ADMIN_USERID"
 if [ "$DRY_RUN" = "1" ]; then
   printf '  관리자 비밀번호      : [dry-run] 새로 생성되어 1회만 화면에 표시되고 %s 에 저장됩니다.\n' "$ADMIN_FILE"

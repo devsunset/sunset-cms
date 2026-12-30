@@ -1,6 +1,6 @@
 # Publish 구조: 코딩 구성 페이지와 게시물 authoring
 
-대형 사이트(KB생각·SOL 수준)를 SUNSET CMS로 구축하는 경우의 공개(publish) 구조 기준이다.
+대형 사이트를 SUNSET CMS로 구축하는 경우의 공개(publish) 구조 기준이다.
 
 ## 두 가지 구성 방식
 
@@ -79,7 +79,7 @@
 ## 메뉴 구조
 
 - 사이트 트리(`cms_site_node`)가 메뉴의 기준이다. 루트 하위가 1단계 메뉴이며 `FOLDER` 섹션 노드도 메뉴로 쓸 수 있다.
-- publish API `GET /api/content/contents/modules/tree`가 ACTIVE 노드 전체를 반환하고, 프론트가 메가메뉴(2~3단계)·섹션 LNB·모바일 아코디언·HTML 사이트맵(`/sitemap`)을 조립한다.
+- publish API `GET /api/content/contents/modules/tree`가 ACTIVE 노드 전체를 반환하고, 프론트가 펼침형 전체 메뉴(2~3단계)·섹션 LNB·모바일 아코디언·HTML 사이트맵(`/sitemap`)을 조립한다.
 - 트리 API가 없으면 1단계 모듈 메뉴만으로 폴백한다.
 
 ## 배너·팝업 슬롯

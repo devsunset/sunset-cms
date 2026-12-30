@@ -47,7 +47,7 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다.<br/>
 <tr><td nowrap>구축 방식</td><td>홈·섹션은 코딩, 게시물은 authoring, 사이트 CSS 상속과 CSS 테마 교체 — 사이트 요구사항에 맞게 구조·화면·기능을 다양하게 확장 가능</td></tr>
 <tr><td nowrap>운영 흐름</td><td>작성 → 검토 → 승인 → 발행 → 만료, 리비전·휴지통 포함</td></tr>
 <tr><td nowrap>관리자</td><td>메뉴 34종, 스킨 3종(다크·라이트·선셋) 개인 설정, 사이트 관리 &gt; CSS 테마</td></tr>
-<tr><td nowrap>콘텐츠</td><td>블록 17종, 템플릿 10종, 기본 콘텐츠 등록 상태로 시작 — 사이트 요구사항에 맞게 블록·템플릿·콘텐츠 유형을 다양하게 확장 가능</td></tr>
+<tr><td nowrap>콘텐츠</td><td>블록 17종, 콘텐츠 템플릿 5종, 기본 콘텐츠 등록 상태로 시작 — 사이트 요구사항에 맞게 블록·템플릿·콘텐츠 유형을 다양하게 확장 가능</td></tr>
 <tr><td nowrap>배포</td><td>Podman Compose · Quadlet · Kubernetes Helm</td></tr>
 <tr><td nowrap>라이선스</td><td>Apache License 2.0</td></tr>
 </tbody>
@@ -141,7 +141,7 @@ SUNSET CMS는 정확히 그 구조를 전제로 만들었습니다.
 
 - 홈 · 섹션 페이지는 코딩으로 구성하고, 게시물은 authoring으로 작성해<br/>**사이트 CSS를 그대로 상속**받아 렌더링
 - **펼침형 전체 메뉴 · LNB · 사이트맵**으로 깊은 메뉴 구조를 그대로 표현
-- 게시판 · 카드 · 갤러리 · 섹션 허브 · 랜딩 등 **템플릿 10종**과 설정 폼
+- 게시판 · 카드 · 갤러리 · 섹션 허브 · 랜딩 등 **화면 템플릿**과 설정 폼, 콘텐츠 템플릿 5종
 - **다국어 KO/EN** — 슬러그 URL을 유지하는 언어 전환까지 기본 제공
 - 블록이 저자 · 태그 · 카테고리 · 메뉴 · 배너 등 **관리 데이터와 연동**되어,<br/>관리자에서 바꾸면 공개 사이트에 즉시 반영
 - 개인화 배너와 **A/B 테스트**(최소 노출 각 1,000회, 승자 자동 적용)
@@ -392,10 +392,10 @@ sequenceDiagram
 <tr><th width="170" nowrap align="left">모듈</th><th align="left">역할</th></tr>
 </thead>
 <tbody>
-<tr><td nowrap><code>cms-common</code></td><td>공유 DTO, 예외, 검증, 유틸리티</td></tr>
+<tr><td nowrap><code>cms-common</code></td><td>공유 DTO, 예외, 검증, 유틸리티, CSS 테마 검증·해시</td></tr>
 <tr><td nowrap><code>cms-infra</code></td><td>Security, MyBatis, Redis, Elasticsearch, 감사, 스토리지</td></tr>
 <tr><td nowrap><code>cms-api-author</code></td><td>관리자 API — 콘텐츠, 인증, 자산, 사용자, RBAC, 감사, 배포</td></tr>
-<tr><td nowrap><code>cms-api-publish</code></td><td>공개 API(읽기 전용) — 콘텐츠 조회, 검색, 자산 다운로드, 조회수 수집</td></tr>
+<tr><td nowrap><code>cms-api-publish</code></td><td>공개 API(읽기 전용) — 콘텐츠 조회, 검색, 자산 다운로드, 조회수 수집, CSS 테마 해석·본문</td></tr>
 <tr><td nowrap><code>cms-api-interface</code></td><td>외부 연동 API 계약 DTO</td></tr>
 <tr><td nowrap><code>cms-worker</code></td><td>백그라운드 데몬 — 배포, 집계, 메일, GEO</td></tr>
 </tbody>
