@@ -10,7 +10,7 @@ type CapturedConfig = {
   type: string;
   data: {
     labels: string[];
-    datasets: { label?: string; data: number[] }[];
+    datasets: { label?: string; data: number[]; backgroundColor?: unknown }[];
   };
   options: {
     plugins: {
@@ -88,6 +88,25 @@ describe('ChartPane', () => {
       ' 12건',
     );
     expect(screen.getByRole('img')).toHaveAttribute('aria-label', '막대 차트');
+  });
+
+  it('카테고리 막대는 항목마다 구분되는 색을 쓴다', () => {
+    render(
+      <ChartPane
+        spec={{
+          kind: 'bar',
+          horizontal: true,
+          labels: ['가이드', '일반 페이지', 'FAQ', '기본 글'],
+          valueSuffix: '건',
+          showValues: true,
+          series: [{ values: [5, 5, 3, 2], colorByCategory: true }],
+        }}
+      />,
+    );
+    const colors = lastConfig().data.datasets[0]?.backgroundColor;
+    expect(Array.isArray(colors)).toBe(true);
+    expect(new Set(colors as string[]).size).toBe(4);
+    expect(colors).not.toContain('#18181B');
   });
 
   it('도넛 범례에 값과 단위를 함께 표시한다', () => {

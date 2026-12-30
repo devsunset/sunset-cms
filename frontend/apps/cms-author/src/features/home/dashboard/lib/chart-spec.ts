@@ -3,8 +3,8 @@
  *
  * 화면 코드는 라이브러리 옵션 객체가 아니라 이 스펙만 만든다.
  * 실제 렌더링(Chart.js, MIT)은 `ChartPane`이 맡으므로, 차트 라이브러리를
- * 바꿔도 호출부는 그대로 둔다. 색상은 `chart-palette`의 뉴트럴+앰버
- * 팔레트를 기본으로 쓰고, 시리즈별 색이 필요할 때만 명시한다.
+ * 바꿔도 호출부는 그대로 둔다. 색상은 `chart-palette`의 구분되는
+ * 카테고리 팔레트를 기본으로 쓰고, 시리즈별 색이 필요할 때만 명시한다.
  */
 
 export type ChartLegendPosition = 'top' | 'right' | 'bottom' | 'none';
@@ -17,6 +17,14 @@ export type CartesianSeries = Readonly<{
   color?: string;
   /** 막대별 색(상태별 막대처럼 항목마다 색이 다를 때). */
   pointColors?: readonly string[];
+  /**
+   * 카테고리마다 팔레트 색을 번갈아 쓴다(템플릿별·분류별 막대처럼
+   * 항목 자체를 구분해야 할 때). 날짜 추이처럼 한 시리즈인 차트에는
+   * 쓰지 않는다. `pointColors`가 있으면 그쪽이 우선한다.
+   */
+  colorByCategory?: boolean;
+  /** `colorByCategory`일 때 팔레트 시작 위치(차트마다 첫 색을 바꿀 때). */
+  colorOffset?: number;
   /** 선 아래 영역을 옅게 채운다(추이 차트). */
   area?: boolean;
 }>;

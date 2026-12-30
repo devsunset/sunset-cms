@@ -97,9 +97,7 @@ export function AssetsStatsPage() {
       valueSuffix: '뷰',
       showValues: true,
       maxBarThickness: 16,
-      series: [
-        { values: rows.map((row) => row.value), color: chartColorAt(0) },
-      ],
+      series: [{ values: rows.map((row) => row.value), colorByCategory: true }],
     };
   }, [data]);
 
@@ -116,7 +114,11 @@ export function AssetsStatsPage() {
       showValues: true,
       maxBarThickness: 22,
       series: [
-        { values: rows.map((row) => row.value), color: chartColorAt(4) },
+        {
+          values: rows.map((row) => row.value),
+          colorByCategory: true,
+          colorOffset: 2,
+        },
       ],
     };
   }, [data]);

@@ -31,9 +31,9 @@ const INITIAL: ContentStatsFilterState = {
   to: '',
   status: 'ALL',
 };
-// 상태 도넛은 뉴트럴 스케일 + 앰버 1색으로 통일한다(파스텔·다색 금지).
-const SERVICE_STATUS_COLORS = ['#18181B', '#D97706', '#A1A1AA', '#52525B'];
-const WORKFLOW_STATUS_COLORS = ['#52525B', '#D97706', '#18181B', '#A1A1AA'];
+// 상태 도넛도 항목마다 구분되는 팔레트 색을 쓴다(단색·그레이 단계 금지).
+const SERVICE_STATUS_COLORS = [0, 2, 9, 1].map((i) => chartColorAt(i));
+const WORKFLOW_STATUS_COLORS = [9, 1, 0, 2].map((i) => chartColorAt(i));
 
 export function ContentStatsPage() {
   const filter = useStatsFilters<ContentStatsFilterState>({ initial: INITIAL });
@@ -162,9 +162,9 @@ export function ContentStatsPage() {
         {
           name: '미발행 잔량(생성-발행)',
           values: dailyGapRows.map((row) => row.gap),
-          // 양수(잔량 누적)는 앰버, 음수는 뉴트럴로 구분한다.
+          // 양수(잔량 누적)는 앰버, 음수는 슬레이트로 구분한다.
           pointColors: dailyGapRows.map((row) =>
-            row.gap > 0 ? chartColorAt(1) : chartColorAt(3),
+            row.gap > 0 ? chartColorAt(1) : chartColorAt(9),
           ),
         },
       ],

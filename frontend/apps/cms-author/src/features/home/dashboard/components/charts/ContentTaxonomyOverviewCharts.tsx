@@ -22,13 +22,13 @@ export function ContentTaxonomyOverviewCharts(
   const mappedContents = props.data?.mappedContents ?? 0;
   const rows = useMemo(
     () => [
-      { name: '총 분류 그룹', value: totalGroups, color: chartColorAt(7) },
-      { name: '활성 분류 그룹', value: enabled, color: chartColorAt(3) },
-      { name: '총 분류 노드', value: totalNodes, color: chartColorAt(2) },
+      { name: '총 분류 그룹', value: totalGroups, color: chartColorAt(0) },
+      { name: '활성 분류 그룹', value: enabled, color: chartColorAt(2) },
+      { name: '총 분류 노드', value: totalNodes, color: chartColorAt(1) },
       {
         name: '분류 연결 콘텐츠',
         value: mappedContents,
-        color: chartColorAt(5),
+        color: chartColorAt(4),
       },
     ],
     [totalGroups, enabled, totalNodes, mappedContents],

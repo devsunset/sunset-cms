@@ -33,7 +33,7 @@ import type {
  * 관리자 차트 렌더러 — Chart.js(MIT, 전이 @kurkle/color도 MIT) 기반.
  *
  * 디자인 기준(Directus/Linear/GitHub 벤치마크):
- * - 뉴트럴 잉크 스케일 + 앰버 1색, 파스텔 금지
+ * - 항목 구분이 되는 카테고리 팔레트(chart-palette), 파스텔·단색 검정 금지
  * - 헤어라인 그리드/보더, 그림자 없는 툴팁 카드
  * - 축 라벨 12px, 범례·툴팁 13px, 숫자는 tabular 정렬
  * 스킨(light/dark/sunset)은 CSS 변수 토큰을 읽어 자동 반영한다.
@@ -77,7 +77,7 @@ declare module 'chart.js' {
 const CHART_FONT =
   "'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
 
-/** 다크 스킨에서는 잉크 계열을 밝은 뉴트럴로 뒤집어 선·막대가 배경에 묻히지 않게 한다. */
+/** 다크 스킨에서는 어두운 뉴트럴만 밝게 뒤집는다. 카테고리 색은 양쪽 스킨에서 그대로 쓴다. */
 const DARK_SERIES_MAP = new Map<string, string>(
   Object.entries({
     '#18181B': '#E6EDF3',
@@ -329,12 +329,23 @@ function buildCartesianConfig(
         pointHoverBorderWidth: 2,
       };
     }
-    const pointColors = series.pointColors?.map((c) => seriesColor(c, tokens));
+    const pointColors =
+      series.pointColors?.map((c) => seriesColor(c, tokens)) ??
+      (series.colorByCategory
+        ? series.values.map((_, index) =>
+            seriesColor(
+              chartColorAt(index + (series.colorOffset ?? 0)),
+              tokens,
+            ),
+          )
+        : undefined);
     return {
       label: series.name ?? '',
       data: [...series.values],
       backgroundColor: pointColors ?? color,
-      hoverBackgroundColor: pointColors ?? withAlpha(color, 0.82),
+      hoverBackgroundColor: pointColors
+        ? pointColors.map((c) => withAlpha(c, 0.82))
+        : withAlpha(color, 0.82),
       borderRadius: horizontal
         ? { topRight: 3, bottomRight: 3 }
         : { topLeft: 3, topRight: 3 },

@@ -22,8 +22,8 @@ export function ContentTemplateOverviewCharts(
   const other = Math.max(0, total - active - draft);
   const rows = useMemo(
     () => [
-      { name: '활성', value: active, color: chartColorAt(3) },
-      { name: '초안', value: draft, color: chartColorAt(2) },
+      { name: '활성', value: active, color: chartColorAt(2) },
+      { name: '초안', value: draft, color: chartColorAt(1) },
       { name: '기타 상태', value: other, color: chartColorAt(9) },
     ],
     [active, draft, other],
