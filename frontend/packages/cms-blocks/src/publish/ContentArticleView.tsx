@@ -154,27 +154,10 @@ export function articleReadingTime(
 
 /** metadata.page.meta.tags — 문자열 태그만, 최대 6개. */
 /**
- * 게시물 레이아웃 폭. metadata.page.meta.layout(narrow|wide|full)이 우선하고,
- * 없으면 템플릿 종류로 정한다: 일반 페이지(PAGE)는 와이드, 나머지는 좁은 기사 폭.
+ * 게시물 본문 폭은 템플릿·콘텐츠 종류와 무관하게 전 화면 공통이다.
+ * 운영 기준으로 960px 하나로 통일해 어떤 게시물을 열어도 시작선과 폭이 같다.
  */
-export type ArticleLayout = 'narrow' | 'wide' | 'full';
-
-export function articleLayout(
-  metadata: Record<string, unknown> | null | undefined,
-): ArticleLayout {
-  const raw = pageMeta(metadata)?.layout;
-  const value = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
-  if (value === 'narrow' || value === 'wide' || value === 'full') {
-    return value;
-  }
-  return articleContentType(metadata) === 'PAGE' ? 'wide' : 'narrow';
-}
-
-const ARTICLE_WIDTH_CLASS: Record<ArticleLayout, string> = {
-  narrow: 'max-w-[680px]',
-  wide: 'max-w-[960px]',
-  full: 'max-w-none',
-};
+const ARTICLE_WIDTH_CLASS = 'max-w-[960px]';
 
 export function articleTags(
   metadata: Record<string, unknown> | null | undefined,
@@ -614,7 +597,7 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
   if (props.variant === 'draft') {
     const { title, blocks } = props;
     return (
-      <article className="mx-auto w-full max-w-[680px]">
+      <article className={`mx-auto w-full ${ARTICLE_WIDTH_CLASS}`}>
         <div>
           <header className="pt-2 sm:pt-4">
             <h1 className="text-foreground text-4xl leading-[1.15] font-semibold tracking-tight break-keep sm:text-[44px]">
@@ -631,7 +614,7 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
 
   const { title, metadata, beforeCard, afterCard } = props;
   const body = await articleBody(metadata, title, sanitize);
-  const widthClass = ARTICLE_WIDTH_CLASS[articleLayout(metadata)];
+  const widthClass = ARTICLE_WIDTH_CLASS;
   const dateLabel = formatArticleDate(
     props.variant === 'page' ? props.publishedAt : props.createdAt,
   );

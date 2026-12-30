@@ -730,4 +730,29 @@ describe('공개 기사 작성자·태그 연계', () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
+
+  it('본문 폭은 템플릿·레이아웃 값과 무관하게 960px로 같다', async () => {
+    for (const meta of [
+      { contentType: 'PAGE' },
+      { contentType: 'GUIDE', layout: 'narrow' },
+      { contentType: 'NOTICE', layout: 'full' },
+    ]) {
+      const node = await ContentArticleView({
+        variant: 'page',
+        title: '폭 확인',
+        publishedAt: '2026-12-29T09:00:00',
+        metadata: {
+          page: { meta },
+          blocks: [
+            { id: 'b1', type: 'RICH_TEXT', data: { html: '<p>본문</p>' } },
+          ],
+        },
+      });
+      const { container, unmount } = render(<div>{node}</div>);
+      expect(container.querySelector('article')?.className).toContain(
+        'max-w-[960px]',
+      );
+      unmount();
+    }
+  });
 });
