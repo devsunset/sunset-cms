@@ -3,7 +3,6 @@ package com.sunset.cms.infra.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
@@ -45,7 +44,7 @@ public class CorsConfiguration {
                 .filter(s -> !s.isEmpty())
                 .toList();
 
-        CorsConfiguration config = new CorsConfiguration();
+        org.springframework.web.cors.CorsConfiguration config = new org.springframework.web.cors.CorsConfiguration();
         // 와일드카드 허용 시 credential(true)는 스펙상 금지되므로 false로 고정
         if (origins.isEmpty()) {
             config.setAllowCredentials(false);
