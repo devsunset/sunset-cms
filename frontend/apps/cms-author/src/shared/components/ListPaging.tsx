@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 
 import { RequiredMarker } from '@/shared/components/FieldLabel';
 import {
@@ -360,8 +361,9 @@ function PageJumpForm({
       <span aria-hidden>/ {totalPages}</span>
       <button
         type="submit"
-        className="inline-flex h-9 items-center justify-center rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       >
+        <ArrowRight className="h-4 w-4" aria-hidden />
         이동
       </button>
     </form>

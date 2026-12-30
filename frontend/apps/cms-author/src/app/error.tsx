@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { LogIn, RefreshCw } from 'lucide-react';
 
 type RootErrorProps = Readonly<{
   error: Error & { digest?: string };
@@ -25,15 +26,17 @@ export default function RootError({ error, reset }: RootErrorProps) {
       <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
         <button
           type="button"
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           onClick={reset}
         >
+          <RefreshCw className="h-4 w-4" aria-hidden />
           다시 시도
         </button>
         <Link
           href="/login"
-          className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
         >
+          <LogIn className="h-4 w-4" aria-hidden />
           로그인으로
         </Link>
       </div>

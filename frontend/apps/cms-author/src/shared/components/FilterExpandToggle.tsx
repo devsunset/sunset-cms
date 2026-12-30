@@ -1,5 +1,7 @@
 'use client';
 
+import { ChevronDown, ChevronUp, Filter } from 'lucide-react';
+
 import { cn } from '@sunset/ui';
 
 type FilterExpandToggleProps = Readonly<{
@@ -24,13 +26,13 @@ export function FilterExpandToggle({
         aria-label={expanded ? '추가 검색 조건 접기' : '추가 검색 조건 펼치기'}
         onClick={onToggle}
       >
+        <Filter className="h-3.5 w-3.5" aria-hidden />
         {expanded ? '상세 조건 접기' : '상세 조건 펼치기'}
-        <span
-          className="inline-block text-[0.7rem] leading-none text-slate-600"
-          aria-hidden
-        >
-          {expanded ? '▲' : '▼'}
-        </span>
+        {expanded ? (
+          <ChevronUp className="h-3.5 w-3.5" aria-hidden />
+        ) : (
+          <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+        )}
       </button>
     </div>
   );

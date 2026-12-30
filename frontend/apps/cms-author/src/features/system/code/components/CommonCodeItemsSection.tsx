@@ -50,19 +50,19 @@ export function ItemsSection(
               <th className="w-10 px-2 py-2 text-left" scope="col">
                 <span className="sr-only">순서</span>
               </th>
-              <th className="w-[calc((100%-17.5rem)/2)] min-w-0 px-2 py-2 text-left">
+              <th className="w-[calc((100%-20.5rem)/2)] min-w-0 px-2 py-2 text-left">
                 코드
               </th>
-              <th className="w-[calc((100%-17.5rem)/2)] min-w-0 px-3 py-2 text-left">
+              <th className="w-[calc((100%-20.5rem)/2)] min-w-0 px-3 py-2 text-left">
                 이름
               </th>
               <th className="w-[6.5rem] whitespace-nowrap px-3 py-2 text-right">
                 상태
               </th>
-              <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">
+              <th className="w-[5.75rem] whitespace-nowrap px-3 py-2 text-right">
                 수정
               </th>
-              <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">
+              <th className="w-[5.75rem] whitespace-nowrap px-3 py-2 text-right">
                 하위
               </th>
             </tr>
@@ -142,19 +142,19 @@ export function ItemsSection(
     <table className="w-full min-w-[720px] table-fixed text-sm">
       <thead className="sticky top-0 bg-slate-50">
         <tr>
-          <th className="w-[calc((100%-15rem)/2)] min-w-0 px-2 py-2 text-left">
+          <th className="w-[calc((100%-18rem)/2)] min-w-0 px-2 py-2 text-left">
             코드
           </th>
-          <th className="w-[calc((100%-15rem)/2)] min-w-0 px-3 py-2 text-left">
+          <th className="w-[calc((100%-18rem)/2)] min-w-0 px-3 py-2 text-left">
             이름
           </th>
           <th className="w-[6.5rem] whitespace-nowrap px-3 py-2 text-right">
             상태
           </th>
-          <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">
+          <th className="w-[5.75rem] whitespace-nowrap px-3 py-2 text-right">
             수정
           </th>
-          <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">
+          <th className="w-[5.75rem] whitespace-nowrap px-3 py-2 text-right">
             하위
           </th>
         </tr>

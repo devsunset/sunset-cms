@@ -41,7 +41,7 @@ export function GroupsSection(
               <th className="w-[6.5rem] whitespace-nowrap px-3 py-2 text-right">
                 상태
               </th>
-              <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">
+              <th className="w-[5.75rem] whitespace-nowrap px-3 py-2 text-right">
                 수정
               </th>
             </tr>
@@ -149,7 +149,7 @@ export function GroupsSection(
           <th className="w-[6.5rem] whitespace-nowrap px-3 py-2 text-right">
             상태
           </th>
-          <th className="w-[4.25rem] whitespace-nowrap px-3 py-2 text-right">
+          <th className="w-[5.75rem] whitespace-nowrap px-3 py-2 text-right">
             수정
           </th>
         </tr>

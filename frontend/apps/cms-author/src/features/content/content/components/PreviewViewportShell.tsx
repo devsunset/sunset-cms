@@ -3,7 +3,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Monitor, Smartphone } from 'lucide-react';
+import { ArrowLeft, List, Monitor, Smartphone } from 'lucide-react';
 
 import { cn } from '@sunset/ui';
 
@@ -23,14 +23,16 @@ export function PreviewErrorStatus(
         <button
           type="button"
           onClick={() => globalThis.history.back()}
-          className="inline-flex h-9 items-center justify-center rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
         >
+          <ArrowLeft className="h-4 w-4" aria-hidden />
           이전 화면으로
         </button>
         <a
           href="/admin/content/contents"
-          className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
+          <List className="h-4 w-4" aria-hidden />
           콘텐츠 목록으로
         </a>
       </div>

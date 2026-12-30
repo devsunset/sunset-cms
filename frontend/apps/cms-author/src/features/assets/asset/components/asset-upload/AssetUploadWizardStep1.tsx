@@ -8,6 +8,8 @@
  * `GROUP_SELECTION_ALL`은 목록 페이지와 동일하게 “전체 저장소” 의미.
  */
 
+import { File, FolderOpen } from 'lucide-react';
+
 import { acceptAttributeValue } from '@/features/assets/asset/lib/constants/asset-upload-policy';
 import { IconChevronRight, IconPlus } from '@/shared/components/UiIcons';
 
@@ -61,24 +63,26 @@ export function AssetUploadWizardStep1({ model }: AssetUploadWizardStep1Props) {
                 >
                   <button
                     type="button"
-                    className="block w-full rounded-md px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
                     onClick={() => {
                       setPickerMenuOpen(false);
                       const el = document.getElementById(fileInputId) as HTMLInputElement | null;
                       el?.click();
                     }}
                   >
+                    <File className="h-4 w-4 shrink-0" aria-hidden />
                     파일 선택
                   </button>
                   <button
                     type="button"
-                    className="block w-full rounded-md px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+                    className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
                     onClick={() => {
                       setPickerMenuOpen(false);
                       const el = document.getElementById(folderInputId) as HTMLInputElement | null;
                       el?.click();
                     }}
                   >
+                    <FolderOpen className="h-4 w-4 shrink-0" aria-hidden />
                     폴더 선택 (하위 경로 유지)
                   </button>
                 </div>

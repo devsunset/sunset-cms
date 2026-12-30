@@ -7,7 +7,11 @@
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
-import { IconCheck, IconChevronDown } from '@/shared/components/UiIcons';
+import {
+  IconCheck,
+  IconChevronDown,
+  IconRotateCcw,
+} from '@/shared/components/UiIcons';
 
 import { cn } from '@sunset/ui';
 
@@ -81,9 +85,10 @@ export function ErrorState({
       {onRetry ? (
         <button
           type="button"
-          className="mt-3 inline-flex h-9 items-center justify-center rounded-md border border-input bg-card px-4 text-[13px] font-medium text-destructive hover:bg-accent"
+          className="mt-3 inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-input bg-card px-4 text-[13px] font-medium text-destructive hover:bg-accent"
           onClick={onRetry}
         >
+          <IconRotateCcw />
           다시 시도
         </button>
       ) : null}

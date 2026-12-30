@@ -10,6 +10,7 @@ import {
 import { DayPicker } from 'react-day-picker';
 import { createPortal } from 'react-dom';
 import { ko } from 'date-fns/locale';
+import { CalendarDays, Check, Eraser } from 'lucide-react';
 
 import { RequiredMarker } from '@/shared/components/FieldLabel';
 import { IconX } from '@/shared/components/UiIcons';
@@ -316,24 +317,27 @@ export function DatetimeLocalField({
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
-                className="text-xs font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline"
                 onClick={clearAndClose}
               >
+                <Eraser className="h-3.5 w-3.5" aria-hidden />
                 지우기
               </button>
               <button
                 type="button"
-                className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-2 hover:underline"
                 onClick={setTodayLocal}
               >
+                <CalendarDays className="h-3.5 w-3.5" aria-hidden />
                 오늘
               </button>
             </div>
             <button
               type="button"
-              className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-sm transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               onClick={applyAndClose}
             >
+              <Check className="h-4 w-4" aria-hidden />
               확인
             </button>
           </div>

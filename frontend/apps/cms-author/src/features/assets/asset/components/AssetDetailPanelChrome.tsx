@@ -8,6 +8,8 @@
  * - `AssetVersionPanelSection`은 버전 탭 본문(같은 feature).
  */
 
+import { History, Info, ShieldCheck } from 'lucide-react';
+
 import { ASSET_CUSTOM_METADATA_KEYS, type AssetResponse } from '@/features/assets/asset/types/asset';
 import { IconSave, IconTrash, IconX } from '@/shared/components/UiIcons';
 
@@ -114,7 +116,7 @@ export function AssetDetailPanelTabStrip({
   canVersionRead: boolean;
 }>) {
   const baseTabClass =
-    'rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
   const activeTabClass = 'border-slate-300 bg-slate-900 text-white';
   const inactiveTabClass = 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
   return (
@@ -125,6 +127,7 @@ export function AssetDetailPanelTabStrip({
         className={`${baseTabClass} ${detailTab === 'metadata' ? activeTabClass : inactiveTabClass}`}
         onClick={() => onDetailTabChange('metadata')}
       >
+        <Info className="h-3.5 w-3.5" aria-hidden />
         메타정보
       </button>
       <button
@@ -133,6 +136,7 @@ export function AssetDetailPanelTabStrip({
         className={`${baseTabClass} ${detailTab === 'compliance' ? activeTabClass : inactiveTabClass}`}
         onClick={() => onDetailTabChange('compliance')}
       >
+        <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
         심의
       </button>
       {canVersionRead ? (
@@ -142,6 +146,7 @@ export function AssetDetailPanelTabStrip({
           className={`${baseTabClass} ${detailTab === 'versions' ? activeTabClass : inactiveTabClass}`}
           onClick={() => onDetailTabChange('versions')}
         >
+          <History className="h-3.5 w-3.5" aria-hidden />
           버전
         </button>
       ) : null}

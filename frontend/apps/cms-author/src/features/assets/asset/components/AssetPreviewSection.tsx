@@ -136,12 +136,13 @@ export function AssetPreviewSection({
           </span>
           <button
             type="button"
-            className="shrink-0 rounded-md border border-border bg-white px-2 py-0.5 text-xs font-medium text-foreground hover:bg-muted"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-white px-2 py-0.5 text-xs font-medium text-foreground hover:bg-muted"
             onClick={() => {
               onClearVersionPreview();
               onSelectPreviewVariant('original');
             }}
           >
+            <IconRotateCcw className="h-3.5 w-3.5" />
             현재 원본으로
           </button>
         </div>

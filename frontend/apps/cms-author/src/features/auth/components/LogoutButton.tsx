@@ -44,11 +44,12 @@ export function LogoutButton({ className, compact = false }: LogoutButtonProps) 
     <button
       type="button"
       className={cn(
-        'w-full rounded-md border border-border bg-background px-3 py-2 text-left text-sm font-medium hover:bg-accent',
+        'inline-flex w-full items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-left text-sm font-medium hover:bg-accent',
         className,
       )}
       onClick={() => void logout()}
     >
+      <LogoutIcon />
       로그아웃
     </button>
   );

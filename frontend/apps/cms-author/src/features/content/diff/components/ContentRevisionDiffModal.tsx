@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Info, ListTree } from 'lucide-react';
 
 import { getContentDiff } from '@/features/content/content/services/content';
 import { IconSearch } from '@/shared/components/UiIcons';
@@ -269,22 +270,24 @@ export function ContentRevisionDiffPanel({
             type="button"
             className={
               tab === 'structure'
-                ? 'border-b-2 border-slate-900 pb-2 text-sm font-semibold text-slate-900'
-                : 'border-b-2 border-transparent pb-2 text-sm font-medium text-slate-600 hover:text-slate-900'
+                ? 'inline-flex items-center gap-1.5 border-b-2 border-slate-900 pb-2 text-sm font-semibold text-slate-900'
+                : 'inline-flex items-center gap-1.5 border-b-2 border-transparent pb-2 text-sm font-medium text-slate-600 hover:text-slate-900'
             }
             onClick={() => setTab('structure')}
           >
+            <ListTree className="h-3.5 w-3.5" aria-hidden />
             구조
           </button>
           <button
             type="button"
             className={
               tab === 'metadata'
-                ? 'border-b-2 border-slate-900 pb-2 text-sm font-semibold text-slate-900'
-                : 'border-b-2 border-transparent pb-2 text-sm font-medium text-slate-600 hover:text-slate-900'
+                ? 'inline-flex items-center gap-1.5 border-b-2 border-slate-900 pb-2 text-sm font-semibold text-slate-900'
+                : 'inline-flex items-center gap-1.5 border-b-2 border-transparent pb-2 text-sm font-medium text-slate-600 hover:text-slate-900'
             }
             onClick={() => setTab('metadata')}
           >
+            <Info className="h-3.5 w-3.5" aria-hidden />
             메타정보
           </button>
         </nav>
