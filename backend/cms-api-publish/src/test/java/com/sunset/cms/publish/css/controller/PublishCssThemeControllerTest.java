@@ -30,6 +30,7 @@ class PublishCssThemeControllerTest {
 
     @Test
     void matchingEtagReturns304() {
+        when(service.cssBodyByHash(hash)).thenReturn("body { color: red; }");
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader(HttpHeaders.IF_NONE_MATCH, "\"" + hash + "\"");
         ResponseEntity<String> response = controller.cssBody(hash, request);
@@ -40,7 +41,9 @@ class PublishCssThemeControllerTest {
     @Test
     void unknownHashReturns404Css() {
         when(service.cssBodyByHash(hash)).thenReturn(null);
-        ResponseEntity<String> response = controller.cssBody(hash, new MockHttpServletRequest());
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader(HttpHeaders.IF_NONE_MATCH, "*");
+        ResponseEntity<String> response = controller.cssBody(hash, request);
         assertThat(response.getStatusCode().value()).isEqualTo(404);
         assertThat(response.getHeaders().getContentType().toString()).contains("text/css");
         assertThat(response.getHeaders().getCacheControl()).contains("no-store");
