@@ -2,6 +2,7 @@ export type SearchItem = {
   readonly id?: string | number;
   readonly title?: string;
   readonly body?: string;
+  readonly contentText?: string;
   readonly status?: string;
   /** Elasticsearch 문서의 slug(문자열). */
   readonly slug?: string;

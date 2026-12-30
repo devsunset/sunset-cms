@@ -8,7 +8,6 @@ import co.elastic.clients.elasticsearch.core.IndexRequest;
 import co.elastic.clients.elasticsearch.indices.CreateIndexRequest;
 import co.elastic.clients.elasticsearch.indices.ExistsRequest;
 import co.elastic.clients.elasticsearch.indices.PutMappingRequest;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.common.exception.BusinessException;
@@ -21,7 +20,6 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.lang.reflect.Array;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -57,6 +55,8 @@ public class ContentElasticsearchIndexService {
             "summary",
             "excerpt"
     );
+    private static final String BODY_FORMAT_FIELD = "bodyFormat";
+    private static final String BODY_FORMAT_PLAIN_V2 = "plain-v2";
 
     /** 색인 이름. */
     @Value("${elasticsearch.content-index:cms_content}")
@@ -83,7 +83,8 @@ public class ContentElasticsearchIndexService {
                 // 배포 후 검색 관리에서 재색인을 한 번 실행해야 기존 만료 문서까지 제외된다.
                 esClient.indices().putMapping(PutMappingRequest.of(m -> m
                         .index(contentIndex)
-                        .properties(EXPIRES_AT_FIELD, p -> p.date(d -> d))));
+                        .properties(EXPIRES_AT_FIELD, p -> p.date(d -> d))
+                        .properties(BODY_FORMAT_FIELD, p -> p.keyword(k -> k))));
             }
         } catch (IOException e) {
             log.warn("Could not ensure Elasticsearch index exists: {}", contentIndex, e);
@@ -108,6 +109,7 @@ public class ContentElasticsearchIndexService {
                             .properties("authorId", p -> p.keyword(k -> k))
                             .properties("createdAt", p -> p.date(d -> d))
                             .properties(EXPIRES_AT_FIELD, p -> p.date(d -> d))
+                            .properties(BODY_FORMAT_FIELD, p -> p.keyword(k -> k))
                     )
             ));
             log.info("Created Elasticsearch index: {}", contentIndex);
@@ -131,27 +133,39 @@ public class ContentElasticsearchIndexService {
         return msg != null && msg.contains("resource_already_exists_exception");
     }
 
-    /**
-     * 메타데이터를 JSON 문자열로 넣어 {@code body} 검색 필드에 사용(직렬화 실패 시 빈 문자열).
-     */
-    private static String searchTextFromMetadata(ObjectMapper mapper, Map<String, Object> metadata) {
-        if (metadata == null || metadata.isEmpty()) {
-            return "";
-        }
-        try {
-            return mapper.writeValueAsString(metadata);
-        } catch (JsonProcessingException e) {
-            return "";
-        }
-    }
+    /** 블록 데이터에서 본문이 아닌 키(식별자·경로·스타일 등)는 색인 텍스트에서 제외한다. */
+    private static final Set<String> NON_TEXT_KEYS = Set.of(
+            "id", "type", "href", "url", "src", "websrc", "mobilesrc", "ogimage",
+            "webassetid", "mobileassetid", "webstorageuuid", "mobilestorageuuid",
+            "webpublishresource", "mobilepublishresource", "align", "variant",
+            "tone", "ratio", "gap", "level", "style", "label", "slug", "language",
+            "region", "contenttype", "status", "author", "category"
+    );
 
+    /**
+     * 본문 블록 텍스트만 추출한다. page·seo·geo 같은 메타데이터는
+     * 검색 요약에 JSON으로 새지 않도록 색인 텍스트에 넣지 않는다.
+     */
     private static String extractContentText(Map<String, Object> metadata) {
         if (metadata == null || metadata.isEmpty()) {
             return "";
         }
-        List<String> chunks = new ArrayList<>();
-        appendPreferredText(metadata, chunks);
-        appendAllText(metadata, chunks);
+        java.util.LinkedHashSet<String> chunks = new java.util.LinkedHashSet<>();
+        Object blocks = metadata.get("blocks");
+        if (blocks instanceof Iterable<?> iterable) {
+            for (Object block : iterable) {
+                appendBlockText(block, chunks);
+            }
+        }
+        if (chunks.isEmpty()) {
+            for (Map.Entry<String, Object> entry : metadata.entrySet()) {
+                String key = entry.getKey();
+                if (key != null && PREFERRED_TEXT_KEYS.contains(key.toLowerCase(Locale.ROOT))
+                        && entry.getValue() instanceof String text) {
+                    appendPlainText(text, chunks);
+                }
+            }
+        }
         if (chunks.isEmpty()) {
             return "";
         }
@@ -162,47 +176,42 @@ public class ContentElasticsearchIndexService {
         return joined;
     }
 
-    private static void appendPreferredText(Map<String, Object> metadata, List<String> chunks) {
-        for (Map.Entry<String, Object> entry : metadata.entrySet()) {
-            String key = entry.getKey();
-            if (key != null && PREFERRED_TEXT_KEYS.contains(key.toLowerCase(Locale.ROOT))) {
-                appendAllText(entry.getValue(), chunks);
-            }
-        }
-    }
-
-    private static void appendAllText(Object value, List<String> chunks) {
-        if (value == null) {
-            return;
-        }
+    private static void appendBlockText(Object value, java.util.Set<String> chunks) {
         if (value instanceof String text) {
-            String normalized = text.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim();
-            if (!normalized.isEmpty()) {
-                chunks.add(normalized);
-            }
-            return;
-        }
-        if (value instanceof Number || value instanceof Boolean) {
-            chunks.add(String.valueOf(value));
+            appendPlainText(text, chunks);
             return;
         }
         if (value instanceof Map<?, ?> map) {
-            for (Object nestedValue : map.values()) {
-                appendAllText(nestedValue, chunks);
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                String key = String.valueOf(entry.getKey()).toLowerCase(Locale.ROOT);
+                if (!NON_TEXT_KEYS.contains(key)) {
+                    appendBlockText(entry.getValue(), chunks);
+                }
             }
             return;
         }
         if (value instanceof Iterable<?> iterable) {
-            for (Object nestedValue : iterable) {
-                appendAllText(nestedValue, chunks);
+            for (Object nested : iterable) {
+                appendBlockText(nested, chunks);
             }
             return;
         }
-        if (value.getClass().isArray()) {
+        if (value != null && value.getClass().isArray()) {
             int length = Array.getLength(value);
             for (int i = 0; i < length; i++) {
-                appendAllText(Array.get(value, i), chunks);
+                appendBlockText(Array.get(value, i), chunks);
             }
+        }
+    }
+
+    private static void appendPlainText(String text, java.util.Set<String> chunks) {
+        String normalized = text.replaceAll("<[^>]+>", " ")
+                .replaceAll("/assets/\\S+", " ")
+                .replaceAll("https?://\\S+", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+        if (!normalized.isEmpty()) {
+            chunks.add(normalized);
         }
     }
 
@@ -213,14 +222,15 @@ public class ContentElasticsearchIndexService {
      * @return ES {@code _source} 에 해당하는 필드 맵
      */
     public Map<String, Object> buildContentDocument(ContentResponse content) {
-        String searchText = searchTextFromMetadata(objectMapper, content.metadata());
+        String contentText = extractContentText(content.metadata());
         Map<String, Object> doc = new HashMap<>();
         doc.put("title", content.title());
         if (content.slug() != null) {
             doc.put("slug", content.slug());
         }
-        doc.put("body", searchText);
-        doc.put("contentText", extractContentText(content.metadata()));
+        doc.put("body", contentText);
+        doc.put("contentText", contentText);
+        doc.put(BODY_FORMAT_FIELD, BODY_FORMAT_PLAIN_V2);
         doc.put("status", content.serviceStatus());
         doc.put("authorId", content.authorId());
         if (content.createdAt() != null) {

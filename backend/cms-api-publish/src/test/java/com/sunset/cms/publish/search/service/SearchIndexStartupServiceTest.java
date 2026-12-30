@@ -42,6 +42,17 @@ class SearchIndexStartupServiceTest {
     }
 
     @Test
+    void reindexesWhenLegacyJsonBodyDocumentsRemain() {
+        when(publishMapper.countAllPublished()).thenReturn(11L);
+        when(elasticsearchIndexService.countPublishedDocuments()).thenReturn(11L);
+        when(elasticsearchIndexService.countLegacyBodyDocuments()).thenReturn(11L);
+
+        initializer.indexMissingPublishedContent();
+
+        verify(reindexService).reindexAllPublished(false, "startup");
+    }
+
+    @Test
     void skipsWhenNothingPublished() {
         when(publishMapper.countAllPublished()).thenReturn(0L);
 

@@ -65,6 +65,12 @@ public class SearchIndexStartupService implements ApplicationRunner {
             return;
         }
         long indexedCount = elasticsearchIndexService.countPublishedDocuments();
+        long legacyCount = elasticsearchIndexService.countLegacyBodyDocuments();
+        if (legacyCount > 0) {
+            log.info("Startup search reindex legacy body documents: legacy={}", legacyCount);
+            publishSearchReindexService.reindexAllPublished(false, "startup");
+            return;
+        }
         if (indexedCount >= publishedCount) {
             log.info("Startup search index ready: published={}, indexed={}",
                     publishedCount, indexedCount);

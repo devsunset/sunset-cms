@@ -9,15 +9,12 @@ import {
   localizedHref,
   pageStrings,
 } from '../../site/lib/locale';
+import { searchSummary } from '../lib/search-summary';
 import { searchContents } from '../services/search';
 import type { SearchItem, SearchResultResponse } from '../types/search';
 
 import { Breadcrumb, withPublicPathSuffix } from '@sunset/cms-pages';
 import { Button, Input } from '@sunset/ui';
-
-function stripHtml(text: string) {
-  return text.replaceAll(/<[^>]*>/g, '');
-}
 
 /** ES hit의 slug만 문자열로 사용해 공개 경로 생성. */
 function contentPathFromSearchItem(item: SearchItem): string | null {
@@ -291,7 +288,7 @@ export function SearchPage() {
             {items.map((item: SearchItem, idx: number) => {
               const title = item.title ? String(item.title) : strings.untitled;
               const path = contentPathFromSearchItem(item);
-              const body = item.body ? stripHtml(String(item.body)) : '';
+              const body = searchSummary(item);
               const card = (
                 <>
                   <span className="text-primary text-xs font-semibold tracking-[0.14em] uppercase">
