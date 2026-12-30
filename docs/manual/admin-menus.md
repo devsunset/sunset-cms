@@ -43,7 +43,7 @@
 
 - 그룹: 홈
 - 경로: `/admin`
-- 공개 가이드: `/guide/admin-guide-01-dashboard`
+- 공개 가이드: `/menu3/operations/admin-guide-01-dashboard`
 
 운영 핵심 지표(콘텐츠·자산·결재·사용자)를 한눈에 확인하고 오늘 처리할 일을 점검하는 화면입니다.
 
@@ -80,7 +80,7 @@
 
 - 그룹: 통계/데이터
 - 경로: `/admin/stats/content`
-- 공개 가이드: `/guide/admin-guide-02-stats-content`
+- 공개 가이드: `/menu3/operations/admin-guide-02-stats-content`
 
 기간별 콘텐츠 생성·발행·승인 대기 흐름과 템플릿·분류별 비중을 확인하는 화면입니다.
 
@@ -116,7 +116,7 @@
 
 - 그룹: 통계/데이터
 - 경로: `/admin/stats/content-usage`
-- 공개 가이드: `/guide/admin-guide-03-stats-content-usage`
+- 공개 가이드: `/menu3/operations/admin-guide-03-stats-content-usage`
 
 공개 콘텐츠 조회수와 유입 경로, 디바이스·브라우저 분포, 조회 상위 콘텐츠를 확인하는 화면입니다.
 
@@ -152,7 +152,7 @@
 
 - 그룹: 통계/데이터
 - 경로: `/admin/stats/assets`
-- 공개 가이드: `/guide/admin-guide-04-stats-assets`
+- 공개 가이드: `/menu3/operations/admin-guide-04-stats-assets`
 
 업로드된 자산의 용량·유형 분포와 콘텐츠에서 실제로 쓰이는 정도를 확인하는 화면입니다.
 
@@ -188,7 +188,7 @@
 
 - 그룹: 콘텐츠 관리
 - 경로: `/admin/content/contents`
-- 공개 가이드: `/guide/admin-guide-05-content-contents`
+- 공개 가이드: `/menu3/operations/admin-guide-05-content-contents`
 
 사이트 구조(메뉴 노드)별로 콘텐츠를 만들고 블록으로 작성해 발행 신청까지 잇는 핵심 화면입니다.
 
@@ -225,7 +225,7 @@
 
 - 그룹: 콘텐츠 관리
 - 경로: `/admin/content/taxonomy`
-- 공개 가이드: `/guide/admin-guide-06-content-taxonomy`
+- 공개 가이드: `/menu3/operations/admin-guide-06-content-taxonomy`
 
 주제 같은 분류 그룹과 분류 트리를 만들고 콘텐츠를 분류에 연결하는 화면입니다.
 
@@ -261,7 +261,7 @@
 
 - 그룹: 콘텐츠 관리
 - 경로: `/admin/content/types`
-- 공개 가이드: `/guide/admin-guide-07-content-types`
+- 공개 가이드: `/menu3/operations/admin-guide-07-content-types`
 
 기본 글·일반 페이지·공지·가이드·FAQ 같은 콘텐츠 템플릿(유형)과 블록 구성을 관리하는 화면입니다.
 
@@ -296,7 +296,7 @@
 
 - 그룹: 콘텐츠 관리
 - 경로: `/admin/content/deploy`
-- 공개 가이드: `/guide/admin-guide-08-content-deploy`
+- 공개 가이드: `/menu3/operations/admin-guide-08-content-deploy`
 
 발행·발행 취소 신청을 결재하고 처리 상태를 추적하는 화면입니다.
 
@@ -331,7 +331,7 @@
 
 - 그룹: 콘텐츠 관리
 - 경로: `/admin/content/approvers`
-- 공개 가이드: `/guide/admin-guide-09-content-approvers`
+- 공개 가이드: `/menu3/operations/admin-guide-09-content-approvers`
 
 발행·발행 취소 결재 단계와 단계별 결재자를 정하는 화면입니다.
 
@@ -366,7 +366,7 @@
 
 - 그룹: 자산 관리
 - 경로: `/admin/assets/list`
-- 공개 가이드: `/guide/admin-guide-10-assets-list`
+- 공개 가이드: `/menu3/operations/admin-guide-10-assets-list`
 
 이미지·동영상·문서 자산을 등록하고 조회·수정해 콘텐츠에서 재사용하는 화면입니다.
 
@@ -402,7 +402,7 @@
 
 - 그룹: 자산 관리
 - 경로: `/admin/assets/trash`
-- 공개 가이드: `/guide/admin-guide-11-assets-trash`
+- 공개 가이드: `/menu3/operations/admin-guide-11-assets-trash`
 
 삭제된 자산을 복구하거나 영구 삭제하는 화면입니다.
 
@@ -437,7 +437,7 @@
 
 - 그룹: 자산 관리
 - 경로: `/admin/assets/categories/manage`
-- 공개 가이드: `/guide/admin-guide-12-assets-categories-manage`
+- 공개 가이드: `/menu3/operations/admin-guide-12-assets-categories-manage`
 
 기본 이미지·기본 동영상·기본 문서 같은 자산 분류를 등록·수정하고 연결 자산 수를 확인하는 화면입니다.
 
@@ -472,7 +472,7 @@
 
 - 그룹: 사이트 관리
 - 경로: `/admin/site/posts`
-- 공개 가이드: `/guide/admin-guide-13-site-posts`
+- 공개 가이드: `/menu3/operations/admin-guide-13-site-posts`
 
 소개·공지사항·가이드·FAQ·자료실 그룹별 게시물을 등록하고 태그·작성자와 연결해 관리하는 화면입니다.
 
@@ -508,7 +508,7 @@
 
 - 그룹: 사이트 관리
 - 경로: `/admin/site/popups`
-- 공개 가이드: `/guide/admin-guide-14-site-popups`
+- 공개 가이드: `/menu3/operations/admin-guide-14-site-popups`
 
 공개 사이트 팝업의 노출 채널·대상 경로·다시보지않기 정책·우선순위를 관리하는 화면입니다.
 
@@ -543,7 +543,7 @@
 
 - 그룹: 사이트 관리
 - 경로: `/admin/site/banners`
-- 공개 가이드: `/guide/admin-guide-15-site-banners`
+- 공개 가이드: `/menu3/operations/admin-guide-15-site-banners`
 
 홈 상단·히어로·공통 상하단 같은 노출 슬롯별 배너와 개인화·A/B 테스트 샘플을 관리하는 화면입니다.
 
@@ -578,7 +578,7 @@
 
 - 그룹: 사이트 관리
 - 경로: `/admin/site/tags`
-- 공개 가이드: `/guide/admin-guide-16-site-tags`
+- 공개 가이드: `/menu3/operations/admin-guide-16-site-tags`
 
 콘텐츠와 게시물에 붙는 태그 값·디스플레이값·사용/제외 여부를 관리하는 화면입니다.
 
@@ -613,7 +613,7 @@
 
 - 그룹: 사이트 관리
 - 경로: `/admin/site/authors`
-- 공개 가이드: `/guide/admin-guide-17-site-authors`
+- 공개 가이드: `/menu3/operations/admin-guide-17-site-authors`
 
 게시물·콘텐츠에 표시되는 작성자 이름·소속·직책·소개·프로필 이미지를 관리하는 화면입니다.
 
@@ -648,7 +648,7 @@
 
 - 그룹: 사이트 관리
 - 경로: `/admin/site/seo-geo-settings`
-- 공개 가이드: `/guide/admin-guide-18-site-seo-geo-settings`
+- 공개 가이드: `/menu3/operations/admin-guide-18-site-seo-geo-settings`
 
 사이트 SEO/GEO 메타 정책과 sitemap·robots·ai·llm 파일 설정을 관리하는 화면입니다.
 
@@ -683,7 +683,7 @@ canonical과 sitemap 주소가 틀어져 검색 색인에 악영향을 줍니다
 
 - 그룹: 사이트 관리
 - 경로: `/admin/geo`
-- 공개 가이드: `/guide/admin-guide-19-geo`
+- 공개 가이드: `/menu3/operations/admin-guide-19-geo`
 
 콘텐츠별 GEO 점수와 JSON-LD, 배포 준비 상태를 확인하고 재평가하는 화면입니다.
 
@@ -719,7 +719,7 @@ canonical과 sitemap 주소가 틀어져 검색 색인에 악영향을 줍니다
 
 - 그룹: 사이트 관리
 - 경로: `/admin/geo?tab=citation`
-- 공개 가이드: `/guide/admin-guide-20-geo-tab-citation`
+- 공개 가이드: `/menu3/operations/admin-guide-20-geo-tab-citation`
 
 AI 엔진 질의 세트와 인용 기록, 엔진별 인용률 대시보드를 관리하는 화면입니다.
 
@@ -754,7 +754,7 @@ AI 엔진 질의 세트와 인용 기록, 엔진별 인용률 대시보드를 �
 
 - 그룹: 사이트 관리
 - 경로: `/admin/geo?tab=ai`
-- 공개 가이드: `/guide/admin-guide-21-geo-tab-ai`
+- 공개 가이드: `/menu3/operations/admin-guide-21-geo-tab-ai`
 
 AI 요약·제목·FAQ 생성 요청과 승인 검토, 사용 이력을 관리하는 화면입니다.
 
@@ -789,7 +789,7 @@ AI 요약·제목·FAQ 생성 요청과 승인 검토, 사용 이력을 관리�
 
 - 그룹: 사이트 관리
 - 경로: `/admin/site/cache`
-- 공개 가이드: `/guide/admin-guide-22-site-cache`
+- 공개 가이드: `/menu3/operations/admin-guide-22-site-cache`
 
 공개 콘텐츠 캐시를 전체·콘텐츠·모듈 범위로 무효화하고 실행 이력을 확인하는 화면입니다.
 
@@ -824,7 +824,7 @@ AI 요약·제목·FAQ 생성 요청과 승인 검토, 사용 이력을 관리�
 
 - 그룹: 사이트 관리
 - 경로: `/admin/site/search-index`
-- 공개 가이드: `/guide/admin-guide-23-site-search-index`
+- 공개 가이드: `/menu3/operations/admin-guide-23-site-search-index`
 
 공개 검색 인덱스를 빠른 재색인 또는 초기화 후 재색인으로 다시 만드는 화면입니다.
 
@@ -858,7 +858,7 @@ AI 요약·제목·FAQ 생성 요청과 승인 검토, 사용 이력을 관리�
 
 - 그룹: 시스템 관리
 - 경로: `/admin/system/users`
-- 공개 가이드: `/guide/admin-guide-24-system-users`
+- 공개 가이드: `/menu3/operations/admin-guide-24-system-users`
 
 관리자 계정의 상태·역할·부서·유효 기간을 관리하는 화면입니다.
 
@@ -894,7 +894,7 @@ AI 요약·제목·FAQ 생성 요청과 승인 검토, 사용 이력을 관리�
 
 - 그룹: 시스템 관리
 - 경로: `/admin/system/requests`
-- 공개 가이드: `/guide/admin-guide-25-system-requests`
+- 공개 가이드: `/menu3/operations/admin-guide-25-system-requests`
 
 비로그인 계정 신청을 검토해 승인·반려하는 화면입니다.
 
@@ -929,7 +929,7 @@ AI 요약·제목·FAQ 생성 요청과 승인 검토, 사용 이력을 관리�
 
 - 그룹: 시스템 관리
 - 경로: `/admin/system/rbac/menus`
-- 공개 가이드: `/guide/admin-guide-26-system-rbac-menus`
+- 공개 가이드: `/menu3/operations/admin-guide-26-system-rbac-menus`
 
 메뉴 34종마다 역할별 접근과 액션(조회·등록·수정·삭제 등) 권한을 부여·회수하는 화면입니다.
 
@@ -965,7 +965,7 @@ AI 요약·제목·FAQ 생성 요청과 승인 검토, 사용 이력을 관리�
 
 - 그룹: 시스템 관리
 - 경로: `/admin/system/code`
-- 공개 가이드: `/guide/admin-guide-27-system-code`
+- 공개 가이드: `/menu3/operations/admin-guide-27-system-code`
 
 테넌트 그룹·자산 저장소 그룹 같은 공통코드 그룹과 코드 항목을 관리하는 화면입니다.
 
@@ -1000,7 +1000,7 @@ AI 요약·제목·FAQ 생성 요청과 승인 검토, 사용 이력을 관리�
 
 - 그룹: 시스템 관리
 - 경로: `/admin/system/templates`
-- 공개 가이드: `/guide/admin-guide-28-system-templates`
+- 공개 가이드: `/menu3/operations/admin-guide-28-system-templates`
 
 계정 신청·결재 승인/반려 같은 인박스 알림과 메일 템플릿을 관리하는 화면입니다.
 
@@ -1035,7 +1035,7 @@ AI 요약·제목·FAQ 생성 요청과 승인 검토, 사용 이력을 관리�
 
 - 그룹: 시스템 관리
 - 경로: `/admin/system/groups`
-- 공개 가이드: `/guide/admin-guide-29-system-groups`
+- 공개 가이드: `/menu3/operations/admin-guide-29-system-groups`
 
 사용자 소속과 자산 저장소를 나누는 그룹(테넌트)을 등록·수정·삭제하고 소속 사용자를 확인하는 화면입니다.
 
@@ -1070,7 +1070,7 @@ AI 요약·제목·FAQ 생성 요청과 승인 검토, 사용 이력을 관리�
 
 - 그룹: 로그 관리
 - 경로: `/admin/logs/access`
-- 공개 가이드: `/guide/admin-guide-30-logs-access`
+- 공개 가이드: `/menu3/operations/admin-guide-30-logs-access`
 
 관리자 접근 기록을 사용자·리소스·응답 코드 기준으로 조회하는 화면입니다.
 
@@ -1104,7 +1104,7 @@ IP·User-Agent 같은 접속 정보가 포함되므로 다운로드 파일은 �
 
 - 그룹: 로그 관리
 - 경로: `/admin/logs/audit-logs`
-- 공개 가이드: `/guide/admin-guide-31-logs-audit-logs`
+- 공개 가이드: `/menu3/operations/admin-guide-31-logs-audit-logs`
 
 누가 언제 무엇을 바꿨는지 작업 이력을 조회하는 화면입니다.
 
@@ -1138,7 +1138,7 @@ IP·User-Agent 같은 접속 정보가 포함되므로 다운로드 파일은 �
 
 - 그룹: 로그 관리
 - 경로: `/admin/logs/export-download-logs`
-- 공개 가이드: `/guide/admin-guide-32-logs-export-download-logs`
+- 공개 가이드: `/menu3/operations/admin-guide-32-logs-export-download-logs`
 
 목록 내보내기 다운로드 이력과 사유, 필터 스냅샷을 조회하는 화면입니다.
 
@@ -1171,7 +1171,7 @@ IP·User-Agent 같은 접속 정보가 포함되므로 다운로드 파일은 �
 
 - 그룹: 인박스
 - 경로: `/admin/notifications`
-- 공개 가이드: `/guide/admin-guide-33-notifications`
+- 공개 가이드: `/menu3/operations/admin-guide-33-notifications`
 
 결재·계정 신청 같은 알림을 조회하고 처리 대상을 확인하는 화면입니다.
 
@@ -1205,7 +1205,7 @@ IP·User-Agent 같은 접속 정보가 포함되므로 다운로드 파일은 �
 
 - 그룹: 사이트 관리
 - 경로: `/admin/site/css-themes`
-- 공개 가이드: `/guide/admin-guide-34-site-css-themes`
+- 공개 가이드: `/menu3/operations/admin-guide-34-site-css-themes`
 
 공개 화면 CSS 테마 샘플 7종을 미리보고 내려받아 수정하거나 직접 업로드해 전체·메인·메뉴·게시물 범위에 적용하는 화면입니다.
 
@@ -1224,7 +1224,7 @@ IP·User-Agent 같은 접속 정보가 포함되므로 다운로드 파일은 �
 ### 작업 절차
 
 1. 테마 갤러리에서 샘플을 골라 미리보기로 적용 전후를 비교합니다. 같은 콘텐츠가 레이아웃·여백·타이포까지 다른 사이트처럼 바뀌는지 확인하세요.
-2. 프리미엄 금융 포털형은 밝은 배경·둥근 카드·넉넉한 여백·빠른 메뉴 타일로 대형 금융 사이트 느낌을, 디지털 뱅킹형은 밝은 민트·블루 배경·큰 둥근 카드·알약 버튼으로 앱 같은 느낌을 냅니다.
+2. 프리미엄 금융 포털형은 흰 헤더와 텍스트 GNB, 크림색 히어로 밴드, 겹치는 빠른 메뉴 바와 옐로 포인트 카드로 대형 금융 포털 느낌을, 디지털 뱅킹형은 짙은 네이비 풀블리드 히어로와 가운데 정렬 제목, 해시태그 칩, 원형 카테고리 아이콘과 가로 캐러셀 카드로 앱형 디지털 뱅킹 느낌을 냅니다.
 3. 적용 범위를 전체·메인·메뉴·게시물 중에서 고릅니다. 좁은 범위가 우선합니다.
 4. 적용 후 공개 화면에서 헤더·메뉴·히어로·빠른 메뉴·지표 카드·공지 목록·표가 의도대로 바뀌었는지 확인합니다.
 5. 직접 만든 테마는 샘플을 내려받아 토큰(--sunset-*)과 영역·블록 키만 수정해 업로드하는 방식을 권장합니다. 버전 이력에서 이전 본문으로 롤백할 수 있습니다.

@@ -51,7 +51,9 @@ function summaryFromJsonBody(body: string): string {
   try {
     const parsed: unknown = JSON.parse(body);
     if (!parsed || typeof parsed !== 'object') return '';
-    const blocks = (parsed as { blocks?: unknown }).blocks;
+    const blocks = Array.isArray(parsed)
+      ? parsed
+      : (parsed as { blocks?: unknown }).blocks;
     if (!Array.isArray(blocks)) return '';
     const chunks = new Set<string>();
     collectBlockText(blocks, chunks);
@@ -61,14 +63,17 @@ function summaryFromJsonBody(body: string): string {
   }
 }
 
-export function searchSummary(item: SearchItem): string {
-  const contentText =
-    typeof item.contentText === 'string' ? plainText(item.contentText) : '';
-  if (contentText && !contentText.startsWith('{')) return contentText;
-  const body = typeof item.body === 'string' ? item.body.trim() : '';
-  if (!body) return '';
-  if (body.startsWith('{') || body.startsWith('[')) {
-    return summaryFromJsonBody(body);
+function summaryFromField(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const text = value.trim();
+  if (!text) return '';
+  // 레거시 색인의 JSON(객체·배열)은 원문을 노출하지 않고 블록 본문만 뽑는다.
+  if (text.startsWith('{') || text.startsWith('[')) {
+    return summaryFromJsonBody(text);
   }
-  return plainText(body);
+  return plainText(text);
+}
+
+export function searchSummary(item: SearchItem): string {
+  return summaryFromField(item.contentText) || summaryFromField(item.body);
 }
