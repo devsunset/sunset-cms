@@ -24,6 +24,7 @@ secret sunset-minio-password "$(get MINIO_ROOT_PASSWORD)"
 secret sunset-password-pepper "$(get CMS_AUTH_PASSWORD_PEPPER)"
 secret sunset-signed-url-secret "$(get CMS_STORAGE_SIGNED_URL_SECRET)"
 secret sunset-auth-secret "$(get AUTH_SECRET)"
+secret sunset-revalidate-secret "$(get CMS_REVALIDATE_SECRET)"
 secret sunset-bootstrap-admin-password "$(get CMS_BOOTSTRAP_ADMIN_PASSWORD)"
 
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/containers/systemd"

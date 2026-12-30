@@ -71,11 +71,11 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
   valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" $root }}-config, key: {{ $item.key }} } }
 {{- end }}
 {{- end }}
-{{- range $key := list "SPRING_DATASOURCE_PASSWORD" "SPRING_DATA_REDIS_PASSWORD" "ELASTICSEARCH_PASSWORD" "STORAGE_CLOUD_ACCESS_KEY" "STORAGE_CLOUD_SECRET_KEY" "CMS_AUTH_PASSWORD_PEPPER" "CMS_STORAGE_SIGNED_URL_SECRET" }}
+{{- range $key := list "SPRING_DATASOURCE_PASSWORD" "SPRING_DATA_REDIS_PASSWORD" "ELASTICSEARCH_PASSWORD" "STORAGE_CLOUD_ACCESS_KEY" "STORAGE_CLOUD_SECRET_KEY" "CMS_AUTH_PASSWORD_PEPPER" "CMS_STORAGE_SIGNED_URL_SECRET" "CMS_REVALIDATE_SECRET" }}
 - name: {{ $key }}
   valueFrom: { secretKeyRef: { name: {{ $root.Values.existingSecret }}, key: {{ $key }} } }
 {{- end }}
-{{- range $key := list "CMS_AI_API_KEY" "CMS_GEO_CITATION_CHATGPT_API_KEY" "CMS_GEO_CITATION_PERPLEXITY_API_KEY" "CMS_GEO_CITATION_GEMINI_API_KEY" "CMS_GEO_CITATION_CLAUDE_API_KEY" "SERVER_SSL_KEY_STORE_PASSWORD" "SERVER_SSL_TRUST_STORE_PASSWORD" }}
+{{- range $key := list "CMS_EXTERNAL_API_KEY" "CMS_AI_API_KEY" "CMS_GEO_CITATION_CHATGPT_API_KEY" "CMS_GEO_CITATION_PERPLEXITY_API_KEY" "CMS_GEO_CITATION_GEMINI_API_KEY" "CMS_GEO_CITATION_CLAUDE_API_KEY" "SERVER_SSL_KEY_STORE_PASSWORD" "SERVER_SSL_TRUST_STORE_PASSWORD" }}
 - name: {{ $key }}
   valueFrom: { secretKeyRef: { name: {{ $root.Values.existingSecret }}, key: {{ $key }}, optional: true } }
 {{- end }}

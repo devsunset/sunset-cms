@@ -23,6 +23,7 @@ kubectl -n sunset-customer1 create secret generic sunset-cms-secrets \
   --from-literal=CMS_AUTH_PASSWORD_PEPPER='...' \
   --from-literal=CMS_STORAGE_SIGNED_URL_SECRET='...' \
   --from-literal=AUTH_SECRET='...' \
+  --from-literal=CMS_REVALIDATE_SECRET='...' \
   --from-literal=CMS_BOOTSTRAP_ADMIN_PASSWORD='...'
 ```
 

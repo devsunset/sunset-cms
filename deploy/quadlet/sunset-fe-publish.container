@@ -8,6 +8,7 @@ ContainerName=sunset-fe-publish
 Image=localhost/sunset-cms-fe-publish:latest
 Network=sunset.network
 Environment=PUBLISH_API_URL=http://sunset-api-publish:8082
+Secret=sunset-revalidate-secret,type=env,target=CMS_REVALIDATE_SECRET
 ReadOnly=true
 Tmpfs=/tmp
 DropCapability=ALL

@@ -47,7 +47,7 @@ if ($env:INSTALL_TIMEOUT) { $HealthTimeout = [int]$env:INSTALL_TIMEOUT }
 $VolumeBases = @('postgres-data', 'redis-data', 'es-data', 'minio-data')
 $RequiredKeys = @('POSTGRES_PASSWORD', 'REDIS_PASSWORD', 'ES_PASSWORD', 'MINIO_ROOT_USER',
     'MINIO_ROOT_PASSWORD', 'CMS_AUTH_PASSWORD_PEPPER', 'CMS_STORAGE_SIGNED_URL_SECRET',
-    'AUTH_SECRET', 'CMS_BOOTSTRAP_ADMIN_PASSWORD')
+    'AUTH_SECRET', 'CMS_REVALIDATE_SECRET', 'CMS_BOOTSTRAP_ADMIN_PASSWORD')
 # 초기화해도 보존하는 비비밀 설정. 비밀값과 그 외 키는 전부 버린다.
 # SPRING_PROFILES_ACTIVE is not preserved: install is the local/dev
 # installer and must come up on the local profile (see install.sh).
@@ -907,7 +907,7 @@ $ApiAuthorPort = Get-PortOf 'API_AUTHOR_PORT' '8081'
 $ApiPublishPort = Get-PortOf 'API_PUBLISH_PORT' '8082'
 $WorkerPort = Get-PortOf 'WORKER_PORT' '8093'
 if ($DryRun) {
-    Info "[dry-run] $EnvFile 를 새로 만들고 비밀값 9키를 전부 자동 생성합니다."
+    Info "[dry-run] $EnvFile 를 새로 만들고 비밀값 10키를 전부 자동 생성합니다."
     Info "[dry-run] 최초 관리자 비밀번호도 새로 생성해 1회 표시하고 $AdminFile 에 저장합니다."
 } else {
     $envLines = @('# SUNSET CMS install 자동 생성 파일. 커밋 금지, 외부 공유 금지.')

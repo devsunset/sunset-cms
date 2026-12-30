@@ -467,6 +467,7 @@ jobs:
       CMS_AUTH_PASSWORD_PEPPER: ci00dummy00pepper00ci00dummy00pepper00ci00dummy00pepper00ci00dum # install 실제 길이(페퍼 64자). 짧으면 BCrypt 72바이트 버그를 CI가 놓친다
       CMS_STORAGE_SIGNED_URL_SECRET: ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy
       AUTH_SECRET: ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy
+      CMS_REVALIDATE_SECRET: ci-only-dummy-revalidate-secret-0123456789
       CMS_BOOTSTRAP_ADMIN_PASSWORD: CiJourney!Passw0rd12 # install 자동 생성과 같은 20자
     steps:
       - name: Checkout
@@ -519,9 +520,17 @@ jobs:
           CMS_AUTH_PASSWORD_PEPPER=$CMS_AUTH_PASSWORD_PEPPER
           CMS_STORAGE_SIGNED_URL_SECRET=$CMS_STORAGE_SIGNED_URL_SECRET
           AUTH_SECRET=$AUTH_SECRET
+          CMS_REVALIDATE_SECRET=$CMS_REVALIDATE_SECRET
           CMS_BOOTSTRAP_ADMIN_PASSWORD=$CMS_BOOTSTRAP_ADMIN_PASSWORD
           ENVEOF
           podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env config -q
+          # worker와 fe-publish가 같은 revalidate 비밀을 받아야 발행 캐시
+          # 무효화가 동작한다(한쪽만 있으면 /api/revalidate가 항상 401).
+          rendered="$(podman compose -f deploy/compose/compose.yaml --env-file /tmp/ci.env config)"
+          count="$(printf '%s' "$rendered" | grep -c 'CMS_REVALIDATE_SECRET' || true)"
+          echo "CMS_REVALIDATE_SECRET rendered count=$count"
+          test "$count" -ge 2
+          printf '%s' "$rendered" | grep -q 'CMS_PUBLISH_FRONTEND_URL'
           echo "compose config ok"
 
       - name: Compose stack boot and health checks
@@ -827,7 +836,7 @@ jobs:
           echo "SPRING_PROFILES_ACTIVE=local" >> /tmp/ci-compose.env
           for k in POSTGRES_PASSWORD REDIS_PASSWORD ES_PASSWORD MINIO_ROOT_USER \
               MINIO_ROOT_PASSWORD CMS_AUTH_PASSWORD_PEPPER \
-              CMS_STORAGE_SIGNED_URL_SECRET AUTH_SECRET CMS_BOOTSTRAP_ADMIN_PASSWORD; do
+              CMS_STORAGE_SIGNED_URL_SECRET AUTH_SECRET CMS_REVALIDATE_SECRET CMS_BOOTSTRAP_ADMIN_PASSWORD; do
             echo "$k=ci-placeholder" >> /tmp/ci-compose.env
           done
           out="$(PATH="/tmp/fakebin:$PATH" podman-compose \

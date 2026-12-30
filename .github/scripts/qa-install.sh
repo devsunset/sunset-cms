@@ -189,7 +189,7 @@ run_setup
 check_code 0 "첫 실행"
 if [ -f "$WORK/repo/deploy/compose/.env" ]; then pass ".env 자동 생성"; else fail ".env 없음"; fi
 for key in POSTGRES_PASSWORD REDIS_PASSWORD ES_PASSWORD MINIO_ROOT_PASSWORD \
-           CMS_AUTH_PASSWORD_PEPPER CMS_STORAGE_SIGNED_URL_SECRET AUTH_SECRET; do
+           CMS_AUTH_PASSWORD_PEPPER CMS_STORAGE_SIGNED_URL_SECRET AUTH_SECRET CMS_REVALIDATE_SECRET; do
   v="$(env_val "$key")"
   if [ "${#v}" = "64" ]; then pass "$key 길이 64"; else fail "$key 길이 ${#v} (기대 64)"; fi
 done

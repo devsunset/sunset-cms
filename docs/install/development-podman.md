@@ -59,7 +59,7 @@ install(`install.sh` / `install.bat`)은 **초기화 설치**입니다. 실행�
 
 - 프로젝트 컨테이너 전부
 - 볼륨 4개: `sunset-cms_postgres-data`(PostgreSQL), `sunset-cms_redis-data`(Redis), `sunset-cms_es-data`(Elasticsearch), `sunset-cms_minio-data`(파일 스토리지)
-- 비밀값 파일 `deploy/compose/.env`(비밀값 9키 전부 새로 생성)
+- 비밀값 파일 `deploy/compose/.env`(비밀값 10키 전부 새로 생성)
 - 최초 관리자 파일 `deploy/compose/initial-admin.txt`(새 관리자 비밀번호로 재생성)
 
 안전장치와 순서:

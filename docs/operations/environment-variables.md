@@ -79,6 +79,8 @@
 | `CMS_BOOTSTRAP_ADMIN_USERID` | 아니오 | 최초 관리자 ID, 기본 `admin` |
 | `CMS_BOOTSTRAP_ADMIN_PASSWORD` | 신규 설치 시 필수 | 최초 관리자 비밀번호(12자 이상). 생성 후 환경에서 제거 |
 | `CMS_BOOTSTRAP_ADMIN_EMAIL` | 아니오 | 최초 관리자 이메일. 주면 계정 생성 시 함께 등록 |
+| `CMS_REVALIDATE_SECRET` | 필수 | 발행 캐시 무효화 공유 비밀. worker와 fe-publish에 같은 값을 주입해야 하며, 없으면 `/api/revalidate`가 거부되어 발행 반영이 시간 기반 revalidate(60~180초)까지 지연된다 |
+| `CMS_PUBLISH_FRONTEND_URL` | 아니오 | worker가 캐시 무효화를 호출할 공개 프론트 주소. compose 기본 `http://fe-publish:3000`, Helm은 릴리스 fe-publish Service로 자동 주입 |
 | `CMS_APPROVAL_PREVENT_SELF_APPROVAL` | 아니오 | 요청자 자기 승인 방지, 기본 `true` |
 | `CMS_APPROVAL_ALLOW_SINGLE_ADMIN_SELF_APPROVAL` | 아니오 | 단일 최고 관리자 자기 승인 예외, 기본 `true`. 활성 SUPER_ADMIN이 한 명뿐이면 본인 승인을 허용한다. 끄려면 `false` |
 | `CMS_SECURITY_RATE_LIMIT_ENABLED` | 아니오 | 공개 쓰기(계정 신청·로그인·조회수·배너 이벤트·서명 업로드) IP rate limit, 기본 `true`. author·publish 공통 |
@@ -121,6 +123,7 @@
 | 변수 | 필수 | 설명 |
 |------|------|------|
 | `PUBLISH_API_URL` | 필수 | Publish 백엔드 주소(서버 전용) |
+| `CMS_REVALIDATE_SECRET` | 필수 | worker와 같은 발행 캐시 무효화 공유 비밀 |
 | `NEXT_PUBLIC_PATH_SUFFIX` | 아니오 | 공개 URL 접미사, 기본 `.html` |
 | `NEXT_PUBLIC_PUBLISH_API_URL` | 아니오 | 브라우저 직접 요청용. 비우면 동출처 프록시 사용 |
 | `NEXT_PUBLIC_SITE_URL`/`PUBLISH_SITE_URL` | 아니오 | 공개 사이트 origin |

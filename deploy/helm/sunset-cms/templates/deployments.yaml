@@ -80,6 +80,13 @@ spec:
             - name: SERVER_PORT
               value: {{ $def.svc.port | quote }}
             {{- include "sunset.backendEnv" (dict "root" $root "inline" false) | nindent 12 }}
+            {{- if eq $name "worker" }}
+            # Cache invalidation target: the fe-publish Service of this
+            # release (the backend default host "fe-publish" does not exist
+            # in-cluster) plus the shared secret from the external Secret.
+            - name: CMS_PUBLISH_FRONTEND_URL
+              value: http://{{ include "sunset.fullname" $root }}-fe-publish:{{ $root.Values.services.fePublish.port }}
+            {{- end }}
             {{- if eq $name "api-author" }}
             - name: CMS_BOOTSTRAP_ADMIN_PASSWORD
               valueFrom:
@@ -124,6 +131,8 @@ spec:
               value: {{ $def.svc.port | quote }}
             - name: PUBLISH_API_URL
               value: http://{{ include "sunset.fullname" $root }}-api-publish:{{ $root.Values.services.apiPublish.port }}
+            - name: CMS_REVALIDATE_SECRET
+              valueFrom: { secretKeyRef: { name: {{ $root.Values.existingSecret }}, key: CMS_REVALIDATE_SECRET } }
             {{- end }}
           startupProbe:
             httpGet: { path: {{ $def.health }}, port: http }

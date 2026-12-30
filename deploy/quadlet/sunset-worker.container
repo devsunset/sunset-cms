@@ -35,6 +35,8 @@ Environment=CMS_AI_MONTHLY_TOKEN_LIMIT=
 Environment=CMS_AI_TIMEOUT_SECONDS=
 Environment=CMS_GEO_CITATION_CRON=
 Environment=CMS_GEO_CITATION_SITE_DOMAIN=
+Environment=CMS_PUBLISH_FRONTEND_URL=http://sunset-fe-publish:3000
+Secret=sunset-revalidate-secret,type=env,target=CMS_REVALIDATE_SECRET
 Environment=SERVER_PORT=8093
 ReadOnly=true
 Tmpfs=/tmp

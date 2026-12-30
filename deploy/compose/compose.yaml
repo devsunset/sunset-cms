@@ -168,6 +168,8 @@ services:
       STORAGE_CLOUD_BUCKET: ${STORAGE_CLOUD_BUCKET:-cms-files}
       CMS_AUTH_PASSWORD_PEPPER: ${CMS_AUTH_PASSWORD_PEPPER:?CMS_AUTH_PASSWORD_PEPPER is required}
       CMS_STORAGE_SIGNED_URL_SECRET: ${CMS_STORAGE_SIGNED_URL_SECRET:?CMS_STORAGE_SIGNED_URL_SECRET is required}
+      # External integration API key (optional; empty keeps the API at 401).
+      CMS_EXTERNAL_API_KEY: ${CMS_EXTERNAL_API_KEY:-}
     ports:
       - "127.0.0.1:${API_PUBLISH_PORT:-8082}:8082"
     healthcheck:
@@ -214,6 +216,11 @@ services:
       STORAGE_CLOUD_BUCKET: ${STORAGE_CLOUD_BUCKET:-cms-files}
       CMS_AUTH_PASSWORD_PEPPER: ${CMS_AUTH_PASSWORD_PEPPER:?CMS_AUTH_PASSWORD_PEPPER is required}
       CMS_STORAGE_SIGNED_URL_SECRET: ${CMS_STORAGE_SIGNED_URL_SECRET:?CMS_STORAGE_SIGNED_URL_SECRET is required}
+      # Publish frontend cache invalidation: worker and fe-publish must share
+      # the same secret, otherwise /api/revalidate always rejects (401) and
+      # published changes only appear after the time-based revalidate TTL.
+      CMS_PUBLISH_FRONTEND_URL: http://fe-publish:3000
+      CMS_REVALIDATE_SECRET: ${CMS_REVALIDATE_SECRET:?CMS_REVALIDATE_SECRET is required}
     ports:
       - "127.0.0.1:${WORKER_PORT:-8093}:8093"
     healthcheck:
@@ -257,6 +264,7 @@ services:
     image: localhost/sunset-cms-fe-publish:${IMAGE_TAG:-latest}
     environment:
       PUBLISH_API_URL: http://api-publish:8082
+      CMS_REVALIDATE_SECRET: ${CMS_REVALIDATE_SECRET:?CMS_REVALIDATE_SECRET is required}
     # No host port: browsers reach publish through publish-proxy (nginx).
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health > /dev/null"]
