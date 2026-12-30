@@ -751,6 +751,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # deploy-module --dry-run changed diffs against the previous
+          # commit; a depth-1 checkout has neither reflog nor HEAD~1.
+          fetch-depth: 2
 
       - name: Bash syntax and ShellCheck
         run: |

@@ -75,8 +75,11 @@ build_spec() { # 모듈 -> "Containerfile|빌드인자..."
 # 직전 커밋 대비 변경 파일로 반영할 모듈을 판정한다.
 detect_changed() {
     local files f
-    if ! files="$(git diff --name-only 'HEAD@{1}' HEAD 2>/dev/null)"; then
-        die "changed 판정에 필요한 직전 커밋(HEAD@{1})이 없습니다. 모듈을 직접 지정하세요."
+    # HEAD@{1} is where the last pull left HEAD; fresh clones/CI checkouts
+    # have no reflog, so fall back to the parent commit.
+    if ! files="$(git diff --name-only 'HEAD@{1}' HEAD 2>/dev/null)" \
+        && ! files="$(git diff --name-only 'HEAD~1' HEAD 2>/dev/null)"; then
+        die "changed 판정에 필요한 직전 커밋이 없습니다. 모듈을 직접 지정하세요."
     fi
     if [ -z "$files" ]; then
         die "직전 커밋 대비 변경 파일이 없습니다."
