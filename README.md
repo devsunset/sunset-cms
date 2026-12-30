@@ -22,21 +22,31 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다. 특정 업종에 묶이지 않�
 
 <div align="center">
 
-| 관리자&nbsp;메뉴 | 블록 | 템플릿 | 역할 | 관리자 스킨 | 언어 |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| **33종** | **17종** | **10종** | **5단계** | **3종** | **KO · EN** |
+<table>
+<thead>
+<tr><th width="110" nowrap align="center">관리자 메뉴</th><th nowrap align="center">블록</th><th nowrap align="center">템플릿</th><th nowrap align="center">역할</th><th nowrap align="center">관리자 스킨</th><th nowrap align="center">언어</th></tr>
+</thead>
+<tbody>
+<tr><td nowrap align="center"><strong>33종</strong></td><td nowrap align="center"><strong>17종</strong></td><td nowrap align="center"><strong>10종</strong></td><td nowrap align="center"><strong>5단계</strong></td><td nowrap align="center"><strong>3종</strong></td><td nowrap align="center"><strong>KO · EN</strong></td></tr>
+</tbody>
+</table>
 
 </div>
 
-| 구분 | 내용 |
-|---|---|
-| 제품&nbsp;성격 | 기본 CMS 솔루션 + AI 검색(GEO) 특화 |
-| 구축&nbsp;방식 | 홈·섹션은 코딩, 게시물은 authoring, 사이트 CSS 상속 — 사이트 요구사항에 맞게 구조·화면·기능을 다양하게 확장 가능 |
-| 운영&nbsp;흐름 | 작성 → 검토 → 승인 → 발행 → 만료, 리비전·휴지통 포함 |
-| 관리자 | 메뉴 33종, 스킨 3종(다크·라이트·선셋) 개인 설정 |
-| 콘텐츠 | 블록 17종, 템플릿 10종, 기본 콘텐츠 등록 상태로 시작 — 사이트 요구사항에 맞게 블록·템플릿·콘텐츠 유형을 다양하게 확장 가능 |
-| 배포 | Podman Compose · Quadlet · Kubernetes Helm |
-| 라이선스 | Apache License 2.0 |
+<table>
+<thead>
+<tr><th width="150" nowrap align="left">구분</th><th align="left">내용</th></tr>
+</thead>
+<tbody>
+<tr><td nowrap>제품 성격</td><td>기본 CMS 솔루션 + AI 검색(GEO) 특화</td></tr>
+<tr><td nowrap>구축 방식</td><td>홈·섹션은 코딩, 게시물은 authoring, 사이트 CSS 상속 — 사이트 요구사항에 맞게 구조·화면·기능을 다양하게 확장 가능</td></tr>
+<tr><td nowrap>운영 흐름</td><td>작성 → 검토 → 승인 → 발행 → 만료, 리비전·휴지통 포함</td></tr>
+<tr><td nowrap>관리자</td><td>메뉴 33종, 스킨 3종(다크·라이트·선셋) 개인 설정</td></tr>
+<tr><td nowrap>콘텐츠</td><td>블록 17종, 템플릿 10종, 기본 콘텐츠 등록 상태로 시작 — 사이트 요구사항에 맞게 블록·템플릿·콘텐츠 유형을 다양하게 확장 가능</td></tr>
+<tr><td nowrap>배포</td><td>Podman Compose · Quadlet · Kubernetes Helm</td></tr>
+<tr><td nowrap>라이선스</td><td>Apache License 2.0</td></tr>
+</tbody>
+</table>
 
 - **운영이 끊기지 않습니다** — 작성부터 결재, 발행, 만료, 휴지통까지 콘텐츠 생애주기가 제품 안에서 완결됩니다.
 - **대형 사이트 구조를 지원합니다** — 메가메뉴, LNB, 사이트맵, 다국어, 템플릿 체계로 깊은 메뉴 구조의 사이트를 지을 수 있습니다.
@@ -52,15 +62,20 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다. 특정 업종에 묶이지 않�
 
 ### 일반적인 CMS와 무엇이 다른가
 
-| 비교&nbsp;항목 | 일반적인 CMS | SUNSET CMS |
-|---|---|---|
-| 구축&nbsp;방식 | 테마와 플러그인 조합 | 홈·섹션 코딩 + 게시물 authoring, 사이트 CSS 상속, 요구사항에 맞게 다양하게 확장 가능 |
-| 운영&nbsp;흐름 | 작성과 발행 중심 | 다단계 결재 · 예약 발행 · 만료 · 리비전 · 휴지통까지 내장 |
-| 권한 | 메뉴 숨김 위주 | 메뉴 · 라우트 · 버튼 · API가 같은 DB 권한으로 묶임 |
-| AI&nbsp;검색&nbsp;대응 | 플러그인이나 수작업 | JSON-LD · GEO 점수 · AI 인용 추적을 제품에 내장 |
-| 설치 | 서버 구성부터 직접 | 스크립트 하나로 전체 스택 기동, 기본 콘텐츠 포함 |
-| 배포 | 환경마다 재구성 | Podman · Quadlet · Kubernetes를 같은 이미지로 |
-| 코드&nbsp;품질 | 인수인계 시 편차 | 코드 가이드와 CI 검사가 전 소스에 동일 패턴 강제 |
+<table>
+<thead>
+<tr><th width="150" nowrap align="left">비교 항목</th><th align="left">일반적인 CMS</th><th align="left">SUNSET CMS</th></tr>
+</thead>
+<tbody>
+<tr><td nowrap>구축 방식</td><td>테마와 플러그인 조합</td><td>홈·섹션 코딩 + 게시물 authoring, 사이트 CSS 상속, 요구사항에 맞게 다양하게 확장 가능</td></tr>
+<tr><td nowrap>운영 흐름</td><td>작성과 발행 중심</td><td>다단계 결재 · 예약 발행 · 만료 · 리비전 · 휴지통까지 내장</td></tr>
+<tr><td nowrap>권한</td><td>메뉴 숨김 위주</td><td>메뉴 · 라우트 · 버튼 · API가 같은 DB 권한으로 묶임</td></tr>
+<tr><td nowrap>AI 검색 대응</td><td>플러그인이나 수작업</td><td>JSON-LD · GEO 점수 · AI 인용 추적을 제품에 내장</td></tr>
+<tr><td nowrap>설치</td><td>서버 구성부터 직접</td><td>스크립트 하나로 전체 스택 기동, 기본 콘텐츠 포함</td></tr>
+<tr><td nowrap>배포</td><td>환경마다 재구성</td><td>Podman · Quadlet · Kubernetes를 같은 이미지로</td></tr>
+<tr><td nowrap>코드 품질</td><td>인수인계 시 편차</td><td>코드 가이드와 CI 검사가 전 소스에 동일 패턴 강제</td></tr>
+</tbody>
+</table>
 
 ---
 
@@ -122,13 +137,18 @@ KB생각이나 SOL 같은 대형 사이트는 홈과 섹션 페이지를 코딩�
 
 검색의 무게중심이 AI로 옮겨가고 있습니다. SUNSET CMS는 콘텐츠가 ChatGPT · Perplexity · Gemini · Claude 같은 AI 검색에 인용되도록 돕는 GEO(Generative Engine Optimization) 기능을 제품 안에 내장했습니다.
 
-| 기능 | 설명 |
-|---|---|
-| JSON-LD 자동 생성 | Article · NewsArticle · FAQPage · HowTo 자동 판정, 미리보기 후 발행 시 삽입 |
-| GEO&nbsp;점수 | AI 최적화 수준을 100점 척도로 산출, 근거·개선 가이드·점수 이력 제공 |
-| AI&nbsp;인용&nbsp;추적 | 질의 세트 관리, 엔진 공식 API 자동 확인, 수동·CSV 기록, 대시보드 |
-| AI&nbsp;글쓰기&nbsp;보조 | OpenAI 호환 제공자 연동, 승인 후 반영, 월 토큰 한도 관리 |
-| 크롤러&nbsp;파일 | `sitemap.xml`(분할) · `robots.txt` · `llm.txt` · `ai.txt` 자동 제공 |
+<table>
+<thead>
+<tr><th width="180" nowrap align="left">기능</th><th align="left">설명</th></tr>
+</thead>
+<tbody>
+<tr><td nowrap>JSON-LD 자동 생성</td><td>Article · NewsArticle · FAQPage · HowTo 자동 판정, 미리보기 후 발행 시 삽입</td></tr>
+<tr><td nowrap>GEO 점수</td><td>AI 최적화 수준을 100점 척도로 산출, 근거·개선 가이드·점수 이력 제공</td></tr>
+<tr><td nowrap>AI 인용 추적</td><td>질의 세트 관리, 엔진 공식 API 자동 확인, 수동·CSV 기록, 대시보드</td></tr>
+<tr><td nowrap>AI 글쓰기 보조</td><td>OpenAI 호환 제공자 연동, 승인 후 반영, 월 토큰 한도 관리</td></tr>
+<tr><td nowrap>크롤러 파일</td><td><code>sitemap.xml</code>(분할) · <code>robots.txt</code> · <code>llm.txt</code> · <code>ai.txt</code> 자동 제공</td></tr>
+</tbody>
+</table>
 
 GEO는 별도 도구가 아니라 작성 흐름 안에 있습니다. 글을 쓰면서 점수와 개선 가이드를 보고, 발행하면 구조화 데이터가 함께 나가고, 이후에는 실제로 AI에 인용되는지를 추적합니다. 기본 CMS 위에 얹힌 특화이지, 기본을 대신하는 기능이 아닙니다.
 
@@ -152,13 +172,18 @@ GEO는 별도 도구가 아니라 작성 흐름 안에 있습니다. 글을 쓰�
 - 시큐어코딩 규칙을 코드 가이드로 정하고 CI 보안 검사가 전체 코드에 적용
 - 비밀값은 환경 변수와 Secret으로만 주입하며 기본값이 없어, 미설정 시 기동이 실패
 
-| 역할 | 주 사용 | 대표 권한 |
-|---|---|---|
-| SUPER_ADMIN | 시스템 관리자 | 전체 메뉴, 권한 부여, 공통코드 · 캐시 · 검색 관리 |
-| EDITOR | 운영 책임자 | 콘텐츠 전체, 템플릿 · 배너 · 팝업 · 메뉴 관리 |
-| REVIEWER | 검토자 | 콘텐츠 검토와 승인, 템플릿 조회 · 수정 |
-| AUTHOR | 작성자 | 콘텐츠 작성 · 수정, 자산 등록 |
-| VIEWER | 조회자 | 콘텐츠와 통계 조회 |
+<table>
+<thead>
+<tr><th width="120" nowrap align="left">역할</th><th align="left">주 사용</th><th align="left">대표 권한</th></tr>
+</thead>
+<tbody>
+<tr><td nowrap>SUPER_ADMIN</td><td>시스템 관리자</td><td>전체 메뉴, 권한 부여, 공통코드 · 캐시 · 검색 관리</td></tr>
+<tr><td nowrap>EDITOR</td><td>운영 책임자</td><td>콘텐츠 전체, 템플릿 · 배너 · 팝업 · 메뉴 관리</td></tr>
+<tr><td nowrap>REVIEWER</td><td>검토자</td><td>콘텐츠 검토와 승인, 템플릿 조회 · 수정</td></tr>
+<tr><td nowrap>AUTHOR</td><td>작성자</td><td>콘텐츠 작성 · 수정, 자산 등록</td></tr>
+<tr><td nowrap>VIEWER</td><td>조회자</td><td>콘텐츠와 통계 조회</td></tr>
+</tbody>
+</table>
 
 권한은 코드에 박혀 있지 않고 DB 권한 체계와 권한 부여 메뉴로 관리합니다. 조직 구조가 바뀌어도 재배포 없이 권한만 조정하면 됩니다.
 
@@ -228,13 +253,18 @@ flowchart LR
 
 캐시 정책은 정확성과 속도를 함께 봅니다. 언어별로 캐시를 나누고, 개인화와 A/B 응답은 저장하지 않으며, 콘텐츠가 발행되면 관련 캐시가 무효화됩니다. 빠른데 옛 내용이 보이는 일, 느린데 정확한 일 모두 피하는 것이 원칙입니다.
 
-| 운영&nbsp;규모 | 권장 구성 |
-|---|---|
-| 개발&nbsp;·&nbsp;체험 | Podman Compose 단일 서버 |
-| 소규모&nbsp;운영 | 루트리스 Podman + Quadlet 단일 서버, nginx 캐시 |
-| 공개&nbsp;조회&nbsp;증가 | 앞단 CDN + nginx 캐시, publish replica 확장 |
-| 대형&nbsp;운영 | Kubernetes 이중화(HPA · PDB), DB·검색 분리 |
-| 다중&nbsp;사이트 | 인스턴스 분리 멀티테넌시 |
+<table>
+<thead>
+<tr><th width="170" nowrap align="left">운영 규모</th><th align="left">권장 구성</th></tr>
+</thead>
+<tbody>
+<tr><td nowrap>개발 · 체험</td><td>Podman Compose 단일 서버</td></tr>
+<tr><td nowrap>소규모 운영</td><td>루트리스 Podman + Quadlet 단일 서버, nginx 캐시</td></tr>
+<tr><td nowrap>공개 조회 증가</td><td>앞단 CDN + nginx 캐시, publish replica 확장</td></tr>
+<tr><td nowrap>대형 운영</td><td>Kubernetes 이중화(HPA · PDB), DB·검색 분리</td></tr>
+<tr><td nowrap>다중 사이트</td><td>인스턴스 분리 멀티테넌시</td></tr>
+</tbody>
+</table>
 
 단일 서버 구성은 DB, 검색, 캐시, 앱이 한 장비에 모인 형태라 동시접속에 한계가 있습니다. 공개 조회가 늘면 앞단 CDN과 nginx 캐시로 흡수하고, 그 이상은 Kubernetes에서 publish와 API를 늘리는 방식으로 확장합니다. 제품 구조 자체는 처음부터 확장을 전제로 나뉘어 있습니다.
 
@@ -294,38 +324,53 @@ sequenceDiagram
 
 ### 백엔드 모듈
 
-| 모듈 | 역할 |
-|---|---|
-| `cms-common` | 공유 DTO, 예외, 검증, 유틸리티 |
-| `cms-infra` | Security, MyBatis, Redis, Elasticsearch, 감사, 스토리지 |
-| `cms-api-author` | 관리자 API — 콘텐츠, 인증, 자산, 사용자, RBAC, 감사, 배포 |
-| `cms-api-publish` | 공개 API(읽기 전용) — 콘텐츠 조회, 검색, 자산 다운로드, 조회수 수집 |
-| `cms-api-interface` | 외부 연동 API 계약 DTO |
-| `cms-worker` | 백그라운드 데몬 — 배포, 집계, 메일, GEO |
+<table>
+<thead>
+<tr><th width="170" nowrap align="left">모듈</th><th align="left">역할</th></tr>
+</thead>
+<tbody>
+<tr><td nowrap><code>cms-common</code></td><td>공유 DTO, 예외, 검증, 유틸리티</td></tr>
+<tr><td nowrap><code>cms-infra</code></td><td>Security, MyBatis, Redis, Elasticsearch, 감사, 스토리지</td></tr>
+<tr><td nowrap><code>cms-api-author</code></td><td>관리자 API — 콘텐츠, 인증, 자산, 사용자, RBAC, 감사, 배포</td></tr>
+<tr><td nowrap><code>cms-api-publish</code></td><td>공개 API(읽기 전용) — 콘텐츠 조회, 검색, 자산 다운로드, 조회수 수집</td></tr>
+<tr><td nowrap><code>cms-api-interface</code></td><td>외부 연동 API 계약 DTO</td></tr>
+<tr><td nowrap><code>cms-worker</code></td><td>백그라운드 데몬 — 배포, 집계, 메일, GEO</td></tr>
+</tbody>
+</table>
 
 모듈 안에서는 메뉴 그룹과 단위 2단계 패키지가 메뉴 구조와 그대로 대응합니다. 어느 화면의 코드를 찾을지 메뉴 이름만 알면 됩니다.
 
 ### 프론트엔드 앱과 패키지
 
-| 구분 | 역할 |
-|---|---|
-| `cms-author` (:3001) | 내부 관리자 포털 |
-| `cms-publish` (내부 포트) | 공개 퍼블리싱. 외부 진입은 nginx publish-proxy(:3000) 경유 |
-| `@sunset/api-common` | API fetch, 프록시 헬퍼 |
-| `@sunset/cms-blocks` | 블록 정의 · 에디터 · 렌더러 |
-| `@sunset/cms-common` | 공유 레이아웃, 공통 페이지 |
-| `@sunset/cms-pages` | 사이트별 화면 모듈 레지스트리 |
-| `@sunset/cms-theme` | 테마와 스타일 토큰 |
-| `@sunset/ui` | UI 컴포넌트 |
+<table>
+<thead>
+<tr><th width="190" nowrap align="left">구분</th><th align="left">역할</th></tr>
+</thead>
+<tbody>
+<tr><td nowrap><code>cms-author</code> (:3001)</td><td>내부 관리자 포털</td></tr>
+<tr><td nowrap><code>cms-publish</code> (내부 포트)</td><td>공개 퍼블리싱. 외부 진입은 nginx publish-proxy(:3000) 경유</td></tr>
+<tr><td nowrap><code>@sunset/api-common</code></td><td>API fetch, 프록시 헬퍼</td></tr>
+<tr><td nowrap><code>@sunset/cms-blocks</code></td><td>블록 정의 · 에디터 · 렌더러</td></tr>
+<tr><td nowrap><code>@sunset/cms-common</code></td><td>공유 레이아웃, 공통 페이지</td></tr>
+<tr><td nowrap><code>@sunset/cms-pages</code></td><td>사이트별 화면 모듈 레지스트리</td></tr>
+<tr><td nowrap><code>@sunset/cms-theme</code></td><td>테마와 스타일 토큰</td></tr>
+<tr><td nowrap><code>@sunset/ui</code></td><td>UI 컴포넌트</td></tr>
+</tbody>
+</table>
 
 ### 데이터 저장소
 
-| 저장소 | 용도 |
-|---|---|
-| PostgreSQL | 콘텐츠, 사용자, 권한, 감사 등 주 데이터 (JSONB 활용) |
-| Redis | 캐시, 세션, 조회수 스트림 |
-| Elasticsearch | 전문 검색 색인 |
-| Silo&nbsp;/&nbsp;S3 | DAM 자산 파일 저장소 |
+<table>
+<thead>
+<tr><th width="140" nowrap align="left">저장소</th><th align="left">용도</th></tr>
+</thead>
+<tbody>
+<tr><td nowrap>PostgreSQL</td><td>콘텐츠, 사용자, 권한, 감사 등 주 데이터 (JSONB 활용)</td></tr>
+<tr><td nowrap>Redis</td><td>캐시, 세션, 조회수 스트림</td></tr>
+<tr><td nowrap>Elasticsearch</td><td>전문 검색 색인</td></tr>
+<tr><td nowrap>Silo / S3</td><td>DAM 자산 파일 저장소</td></tr>
+</tbody>
+</table>
 
 ---
 
@@ -345,10 +390,15 @@ install.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 
 완료되면 바로 접속합니다.
 
-| 화면 | 주소 |
-|---|---|
-| 공개&nbsp;사이트 | http://localhost:3000 |
-| 관리자&nbsp;포털 | http://localhost:3001 |
+<table>
+<thead>
+<tr><th width="110" nowrap align="left">화면</th><th align="left">주소</th></tr>
+</thead>
+<tbody>
+<tr><td nowrap>공개 사이트</td><td>http://localhost:3000</td></tr>
+<tr><td nowrap>관리자 포털</td><td>http://localhost:3001</td></tr>
+</tbody>
+</table>
 
 - 최초 관리자 아이디는 `admin`입니다. 비밀번호는 실행할 때마다 생성되어 한 번만 화면에 표시되고 `deploy/compose/initial-admin.txt`(커밋 금지)에 저장되며, 첫 로그인 시 비밀번호 변경이 강제됩니다.
 - **install은 초기화 설치입니다.** 실행할 때마다 기존 SUNSET CMS 데이터 (컨테이너, 볼륨, 비밀값, 최초 관리자 파일)를 지우고 새로 등록합니다. 기존 데이터가 있으면 삭제 직전에 확인을 묻고(기본값: 취소), 비대화형 실행은 `--yes`(Windows `-Yes`) 없이는 중단됩니다. 이미지 빌드가 실패하면 기존 데이터는 그대로 남습니다.
@@ -368,47 +418,67 @@ Windows는 `run_deploy\deploy-module.bat changed`, `run_deploy\deploy-module.bat
 
 모듈별 개별 스크립트도 있습니다. 통합 스크립트에 위임하므로 동작은 같습니다.
 
-| 모듈 | Linux | Windows |
-|---|---|---|
-| 백엔드&nbsp;author | `./run_deploy/deploy-api-author.sh` | `run_deploy\deploy-api-author.bat` |
-| 백엔드&nbsp;publish | `./run_deploy/deploy-api-publish.sh` | `run_deploy\deploy-api-publish.bat` |
-| 백엔드&nbsp;worker | `./run_deploy/deploy-worker.sh` | `run_deploy\deploy-worker.bat` |
-| 프론트엔드&nbsp;author | `./run_deploy/deploy-fe-author.sh` | `run_deploy\deploy-fe-author.bat` |
-| 프론트엔드 publish | `./run_deploy/deploy-fe-publish.sh` | `run_deploy\deploy-fe-publish.bat` |
-| nginx 설정 reload | `./run_deploy/deploy-nginx.sh` | `run_deploy\deploy-nginx.bat` |
+<table>
+<thead>
+<tr><th width="170" nowrap align="left">모듈</th><th align="left">Linux</th><th align="left">Windows</th></tr>
+</thead>
+<tbody>
+<tr><td nowrap>백엔드 author</td><td><code>./run_deploy/deploy-api-author.sh</code></td><td><code>run_deploy\deploy-api-author.bat</code></td></tr>
+<tr><td nowrap>백엔드 publish</td><td><code>./run_deploy/deploy-api-publish.sh</code></td><td><code>run_deploy\deploy-api-publish.bat</code></td></tr>
+<tr><td nowrap>백엔드 worker</td><td><code>./run_deploy/deploy-worker.sh</code></td><td><code>run_deploy\deploy-worker.bat</code></td></tr>
+<tr><td nowrap>프론트엔드 author</td><td><code>./run_deploy/deploy-fe-author.sh</code></td><td><code>run_deploy\deploy-fe-author.bat</code></td></tr>
+<tr><td nowrap>프론트엔드 publish</td><td><code>./run_deploy/deploy-fe-publish.sh</code></td><td><code>run_deploy\deploy-fe-publish.bat</code></td></tr>
+<tr><td nowrap>nginx 설정 reload</td><td><code>./run_deploy/deploy-nginx.sh</code></td><td><code>run_deploy\deploy-nginx.bat</code></td></tr>
+</tbody>
+</table>
 
 설치 방식은 규모에 따라 고릅니다.
 
-| 방식 | 대상 | 문서 |
-|---|---|---|
-| Podman Compose | 개발 · 체험 | [개발 환경](docs/install/development-podman.md) |
-| 루트리스 Podman + Quadlet | 단일 서버 운영 | [단일 서버](docs/install/single-server-podman.md) |
-| Kubernetes + Helm | 이중화 · 확장 운영 | [Kubernetes](docs/install/kubernetes-helm.md) |
+<table>
+<thead>
+<tr><th width="220" nowrap align="left">방식</th><th align="left">대상</th><th align="left">문서</th></tr>
+</thead>
+<tbody>
+<tr><td nowrap>Podman Compose</td><td>개발 · 체험</td><td><a href="docs/install/development-podman.md">개발 환경</a></td></tr>
+<tr><td nowrap>루트리스 Podman + Quadlet</td><td>단일 서버 운영</td><td><a href="docs/install/single-server-podman.md">단일 서버</a></td></tr>
+<tr><td nowrap>Kubernetes + Helm</td><td>이중화 · 확장 운영</td><td><a href="docs/install/kubernetes-helm.md">Kubernetes</a></td></tr>
+</tbody>
+</table>
 
 ---
 
 ## 기술 스택
 
-| 영역 | 기술 |
-|---|---|
-| Backend | Java 25, Spring Boot 4.2, Spring Security, MyBatis 4.1, Quartz, springdoc-openapi |
-| Frontend | Next.js 16, React 19, TypeScript(strict), Tailwind CSS 4, Lexical, TanStack Query/Table, Chart.js |
-| 데이터 | PostgreSQL 17(JSONB), Redis 7, Elasticsearch 9, Silo(S3 호환) |
-| 배포 | Podman Compose, Quadlet/systemd, Kubernetes Helm, OCI Containerfile, nginx |
-| 품질 | CI 자동 검증(컴파일 · 테스트 · 실스택 기동 · 보안 스캔 · 코드 가이드), SBOM(CycloneDX) |
+<table>
+<thead>
+<tr><th width="100" nowrap align="left">영역</th><th align="left">기술</th></tr>
+</thead>
+<tbody>
+<tr><td nowrap>Backend</td><td>Java 25, Spring Boot 4.2, Spring Security, MyBatis 4.1, Quartz, springdoc-openapi</td></tr>
+<tr><td nowrap>Frontend</td><td>Next.js 16, React 19, TypeScript(strict), Tailwind CSS 4, Lexical, TanStack Query/Table, Chart.js</td></tr>
+<tr><td nowrap>데이터</td><td>PostgreSQL 17(JSONB), Redis 7, Elasticsearch 9, Silo(S3 호환)</td></tr>
+<tr><td nowrap>배포</td><td>Podman Compose, Quadlet/systemd, Kubernetes Helm, OCI Containerfile, nginx</td></tr>
+<tr><td nowrap>품질</td><td>CI 자동 검증(컴파일 · 테스트 · 실스택 기동 · 보안 스캔 · 코드 가이드), SBOM(CycloneDX)</td></tr>
+</tbody>
+</table>
 
 최신 안정 버전을 기준으로 유지하며, 그리드와 차트 같은 화면 라이브러리는 MIT 라이선스 오픈소스만 사용해 상용 판매 시에도 라이선스 문제가 없습니다. 구성요소별 라이선스 의무는 [오픈소스 라이선스](docs/commercial/open-source-licenses.md)를 보세요.
 
 ### 로컬 포트
 
-| 구분 | 포트 |
-|---|---|
-| 공개 사이트 (nginx publish-proxy) | 3000 (TLS 설정 시 HTTPS 3443) |
-| 관리자&nbsp;포털 | 3001 |
-| Backend Author API | 8081 |
-| Backend Publish API | 8082 |
-| Backend Worker (헬스체크) | 8093 |
-| PostgreSQL / Redis / Elasticsearch / Silo | 5432 / 6379 / 9200 / 9000 |
+<table>
+<thead>
+<tr><th width="340" nowrap align="left">구분</th><th align="left">포트</th></tr>
+</thead>
+<tbody>
+<tr><td nowrap>공개 사이트 (nginx publish-proxy)</td><td>3000 (TLS 설정 시 HTTPS 3443)</td></tr>
+<tr><td nowrap>관리자 포털</td><td>3001</td></tr>
+<tr><td nowrap>Backend Author API</td><td>8081</td></tr>
+<tr><td nowrap>Backend Publish API</td><td>8082</td></tr>
+<tr><td nowrap>Backend Worker (헬스체크)</td><td>8093</td></tr>
+<tr><td nowrap>PostgreSQL / Redis / Elasticsearch / Silo</td><td>5432 / 6379 / 9200 / 9000</td></tr>
+</tbody>
+</table>
 
 ### 개발 실행
 
