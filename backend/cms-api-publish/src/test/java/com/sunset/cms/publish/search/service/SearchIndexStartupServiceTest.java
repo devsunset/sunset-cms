@@ -10,15 +10,15 @@ import com.sunset.cms.publish.content.mapper.PublishMapper;
 import org.junit.jupiter.api.Test;
 
 /** 기동 시 누락 색인 자동 복구 테스트. */
-class SearchIndexStartupInitializerTest {
+class SearchIndexStartupServiceTest {
 
     private final PublishMapper publishMapper = mock(PublishMapper.class);
     private final ElasticsearchIndexService elasticsearchIndexService =
             mock(ElasticsearchIndexService.class);
     private final PublishSearchReindexService reindexService =
             mock(PublishSearchReindexService.class);
-    private final SearchIndexStartupInitializer initializer =
-            new SearchIndexStartupInitializer(
+    private final SearchIndexStartupService initializer =
+            new SearchIndexStartupService(
                     publishMapper, elasticsearchIndexService, reindexService);
 
     @Test

@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class SearchIndexStartupInitializer implements ApplicationRunner {
+public class SearchIndexStartupService implements ApplicationRunner {
 
     private final PublishMapper publishMapper;
     private final ElasticsearchIndexService elasticsearchIndexService;
