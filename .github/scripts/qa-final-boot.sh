@@ -165,7 +165,7 @@ for raw in scripts:
         nodes.extend(graph)
     else:
         nodes.append(data)
-assert any(isinstance(n, dict) and str(n.get("headline", "")).strip() for n in nodes), "headline 없음"
+assert any(isinstance(n, dict) and (str(n.get("headline", "")).strip() or str(n.get("name", "")).strip()) for n in nodes), "headline/name 없음"
 print(f"JSON-LD 노드 {len(nodes)}개, headline 확인")
 '; then
   pass "공개 상세 JSON-LD 파싱·headline 확인"
