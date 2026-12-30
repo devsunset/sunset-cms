@@ -6,5 +6,7 @@ import org.springframework.session.jdbc.config.annotation.web.http.EnableJdbcHtt
 
 @Configuration
 @ConditionalOnProperty(prefix = "cms.redis", name = "enabled", havingValue = "false")
-@EnableJdbcHttpSession
+// Flyway 기준선의 세션 테이블(CMS_SPRING_SESSION)과 이름을 맞춘다.
+// 속성 테이블은 프레임워크가 {tableName}_ATTRIBUTES로 고정한다.
+@EnableJdbcHttpSession(tableName = "CMS_SPRING_SESSION")
 public class AuthorJdbcSessionConfiguration {}

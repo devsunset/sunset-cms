@@ -82,7 +82,9 @@ public class ElasticsearchIndexService {
                 // 기존 문서까지 적용하려면 재색인(검색 관리)이 한 번 필요하다.
                 ensureExpiresAtMapping();
             }
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
+            // 검색 엔진이 아직 준비되지 않아도 기동을 막지 않는다.
+            // 인덱스는 검색 운영의 재색인으로 만들 수 있다.
             log.warn("Could not ensure Elasticsearch index exists: {}", contentIndex, e);
         }
     }

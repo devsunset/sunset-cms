@@ -86,16 +86,17 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다.<br/>
 
 ## 화면 둘러보기
 
+아래는 기본 콘텐츠가 시드된 실제 기동 화면입니다. 메뉴 34종 전체 캡쳐와 사용 순서는 [사용자 매뉴얼](docs/manual/README.md)에 있습니다.<br/>
 관리자 포털은 밝은 라이트 스킨이 기본입니다.<br/>
 개인 설정에서 라이트 · 다크 · 선셋 스킨을 계정별로 바꿔 저장할 수 있습니다.
 
 <div align="center">
 
-| <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-editor.svg" alt="블록 에디터" width="260" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-approval.svg" alt="결재와 발행" width="260" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-assets.svg" alt="자산 관리" width="260" /> |
+| <img src="docs/manual/images/01-dashboard.jpg" alt="관리자 대시보드 실제 화면" width="260" /> | <img src="docs/manual/images/08-content-deploy.jpg" alt="콘텐츠 발행·취소 관리 실제 화면" width="260" /> | <img src="docs/manual/images/10-assets-list.jpg" alt="자산 조회 실제 화면" width="260" /> |
 |:---:|:---:|:---:|
-| **블록 에디터**<br/>블록 20종으로 조립하는 작성 화면 | **결재와 발행**<br/>다단계 결재와 배포 파이프라인 | **자산 관리(DAM)**<br/>이미지·영상·문서의 등록과 재사용 |
-| <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-permissions.svg" alt="권한 관리" width="260" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-publish.svg" alt="공개 사이트" width="260" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-geo.svg" alt="AI 검색 GEO" width="260" /> |
-| **권한 관리**<br/>메뉴·라우트·API를 묶는 DB 권한 | **공개 사이트**<br/>게시물이 사이트 CSS를 상속하고 CSS 테마로 디자인을 교체 | **AI 검색(GEO)**<br/>GEO 점수와 AI 인용 추적 |
+| **대시보드**<br/>운영 핵심 지표를 한눈에 | **결재와 발행**<br/>다단계 결재와 배포 파이프라인 | **자산 관리(DAM)**<br/>이미지·영상·문서의 등록과 재사용 |
+| <img src="docs/manual/images/26-system-rbac.jpg" alt="권한 관리 실제 화면" width="260" /> | <img src="docs/manual/images/finance-portal-home.jpg" alt="프리미엄 금융 포털형 테마 적용 실제 화면" width="260" /> | <img src="docs/manual/images/19-geo.jpg" alt="GEO 관리 실제 화면" width="260" /> |
+| **권한 관리**<br/>메뉴·라우트·API를 묶는 DB 권한 | **공개 사이트**<br/>같은 콘텐츠에 CSS 테마만 바꿔 금융 포털형으로 | **AI 검색(GEO)**<br/>GEO 점수와 AI 인용 추적 |
 
 </div>
 
@@ -154,8 +155,8 @@ SUNSET CMS는 정확히 그 구조를 전제로 만들었습니다.
 ### 3. AI 검색에 강합니다
 
 검색의 무게중심이 AI로 옮겨가고 있습니다.<br/>
-SUNSET CMS는 콘텐츠가 ChatGPT · Perplexity · Gemini · Claude 같은<br/>
-AI 검색에 인용되도록 돕는 GEO(Generative Engine Optimization) 기능을<br/>
+SUNSET CMS는 콘텐츠가 AI 검색 엔진의 답변에<br/>
+인용되도록 돕는 GEO(Generative Engine Optimization) 기능을<br/>
 제품 안에 내장했습니다.
 
 <table>
