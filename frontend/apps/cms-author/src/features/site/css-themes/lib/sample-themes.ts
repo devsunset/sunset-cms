@@ -844,7 +844,7 @@ body { background: hsl(0 0% 100%); letter-spacing: -0.02em; }
     code: 'digital-banking',
     name: '디지털 뱅킹형',
     description:
-      '흰 헤더와 텍스트 GNB, 블루 히어로 카드와 아이콘 빠른 메뉴, 상품 카드까지 앱형 디지털 뱅킹 골격을 CSS만으로 재현한 디자인입니다.',
+      '짙은 네이비 풀블리드 히어로와 가운데 정렬 제목, 해시태그 칩, 원형 카테고리 아이콘과 가로 캐러셀 카드까지 앱형 디지털 뱅킹 골격을 CSS만으로 재현한 디자인입니다.',
     cssText: `/* SUNSET CMS 샘플 테마 — 디지털 뱅킹형
    모바일 앱처럼 부드러운 디지털 뱅킹 골격을 CSS만으로 재현합니다.
    밝은 배경과 넉넉한 여백, 알약형 메뉴와 버튼, 큰 둥근 히어로 카드와
@@ -1326,6 +1326,49 @@ body { background: hsl(218 40% 97%); letter-spacing: -0.02em; }
   .sunset-region-quick-menu a::before { width: 2.7rem; height: 2.7rem; }
   .sunset-region-quick-menu a span:last-child { display: none; }
   .sunset-region-gnb { gap: 1.3rem; }
+}
+
+/* ── 디지털 뱅킹 골격: 네이비 풀블리드 히어로 ───────────────
+   짙은 네이비 전면 히어로와 가운데 정렬 흰 제목, 해시태그 칩,
+   원형 카테고리 아이콘, 가로 캐러셀 카드, 순위 목록, 질문형 배너로
+   대형 금융 앱의 실제 구성을 재현합니다. */
+:root { --sunset-primary: 222 100% 50%; --sunset-ink: 228 46% 13%; }
+.sunset-region-main > div { padding-top: 0; }
+.sunset-region-hero { width: 100vw; margin-inline: calc(50% - 50vw); border-radius: 0; background: radial-gradient(34rem 20rem at 88% 8%, hsl(222 100% 58% / 0.85), transparent 62%), radial-gradient(22rem 16rem at 6% 108%, hsl(199 95% 46% / 0.55), transparent 60%), linear-gradient(118deg, hsl(228 62% 12%) 0%, hsl(226 72% 20%) 55%, hsl(222 100% 38%) 118%); padding: 4.2rem max(2rem, calc((100vw - 1180px) / 2)) 4.6rem; box-shadow: none; }
+.sunset-region-hero > div { grid-template-columns: 1fr; gap: 2.4rem; text-align: center; }
+.sunset-region-hero > div > div:first-child { max-width: 46rem; margin-inline: auto; }
+.sunset-region-hero h1 { font-size: clamp(2.6rem, 4.6vw, 3.9rem); }
+.sunset-region-hero div > p:nth-of-type(2), .sunset-region-hero div > p:nth-of-type(3) { margin-inline: auto; }
+.sunset-region-hero div > div { justify-content: center; }
+.sunset-region-hero > div > div > ul { justify-content: center; border-top: 0; gap: 0.55rem; }
+.sunset-region-hero > div > div > ul li { background: hsl(0 0% 100% / 0.14); color: hsl(220 100% 92%); border: 1px solid hsl(0 0% 100% / 0.28); border-radius: 999px; padding: 0.42rem 0.95rem; font-weight: 650; }
+.sunset-region-hero > div > div > ul li::before { content: "# "; color: hsl(199 95% 72%); }
+.sunset-region-hero::after { content: "● ○ ○"; display: block; margin-top: 2.6rem; text-align: center; color: hsl(0 0% 100% / 0.85); font-size: 0.62rem; letter-spacing: 0.55rem; }
+.sunset-region-notice-panel { max-width: 52rem; width: 100%; margin-inline: auto; text-align: left; border-radius: 1.5rem; }
+.sunset-screen-home .sunset-region-quick-menu { margin-top: 0; }
+.sunset-region-quick-menu ul { border: 0; box-shadow: none; background: transparent; padding: 0.4rem 0; }
+.sunset-region-quick-menu a { background: transparent; box-shadow: none; }
+.sunset-region-stat-band dd { color: hsl(var(--sunset-primary)); }
+.sunset-region-quick-menu li + li { border-left: 0; }
+.sunset-region-quick-menu a::before { width: 4.4rem; height: 4.4rem; background: hsl(0 0% 100%); border: 1px solid hsl(218 30% 90%); }
+.sunset-region-quick-menu a:hover { background: transparent; }
+.sunset-region-quick-menu a:hover::before { background: hsl(var(--sunset-primary)); }
+@media (min-width: 1024px) {
+  .sunset-region-latest > div:last-child { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 1.1rem; padding-bottom: 1rem; }
+  .sunset-region-latest > div:last-child > a { flex: 0 0 21.5rem; scroll-snap-align: start; }
+  .sunset-region-latest img { width: 100%; height: 10rem; object-fit: cover; border-radius: 1.25rem; }
+  .sunset-region-features > div { grid-template-columns: 1fr 1fr; counter-reset: sunset-rank2; }
+  .sunset-region-features article { counter-increment: sunset-rank2; display: grid; grid-template-columns: 3rem 1fr auto; column-gap: 1.1rem; align-items: center; border: 0; border-bottom: 1px solid hsl(218 30% 90%); border-radius: 0; background: transparent; padding: 1.15rem 0.4rem; }
+  .sunset-region-features article::before { content: counter(sunset-feature); width: auto; height: auto; background: transparent; color: hsl(var(--sunset-primary)); font-size: 1.5rem; }
+  .sunset-region-features h3 { margin-top: 0; }
+  .sunset-region-features article > a { margin-top: 0; }
+}
+.sunset-region-cta-band { border-radius: 999px; padding: 2rem 3rem; text-align: center; }
+.sunset-region-cta-band h2::before { content: "Q. "; color: hsl(199 95% 78%); }
+@media (max-width: 640px) {
+  .sunset-region-hero { padding: 2.8rem 1.25rem 3.2rem; }
+  .sunset-region-quick-menu a::before { width: 3.2rem; height: 3.2rem; }
+  .sunset-region-cta-band { border-radius: 1.75rem; }
 }
 `,
   },
