@@ -119,7 +119,7 @@ CSS 테마는 공개 사이트의 디자인을 코드 배포 없이 교체하는
 - 적용된 테마가 없거나 해석에 실패하면 기본 디자인으로 렌더링한다. 테마 장애가 공개 화면 표시를 막지 않는다.
 - 공개 화면은 백엔드가 준 `/api/publish/css-theme/{64자리 해시}.css` 형태의 URL만 허용한다. 임의의 외부 CSS 주소는 주입되지 않는다.
 - 관리자 미리보기는 테마 선택자를 미리보기 영역 하위로 격리해 관리자 화면 자체의 스타일을 바꾸지 않는다.
-- 샘플 테마 7종(기본, 딥 네이비 기업형, 웜 페이퍼 매거진형, 모노크롬 미니멀형, 하이 콘트라스트 접근성형, 프리미엄 금융 포털형, 디지털 뱅킹형)은 등록 상태로 제공되며, 운영자가 범위에 적용하기 전에는 공개 화면이 기본 디자인을 유지한다. 프리미엄 금융 포털형·디지털 뱅킹형은 빠른 메뉴·지표 카드·공지 목록 같은 금융 사이트 컴포넌트까지 CSS만으로 대형 금융 사이트 느낌으로 바꾸는 샘플이다.
+- 샘플 테마 7종(기본, 딥 네이비 기업형, 웜 페이퍼 매거진형, 모노크롬 미니멀형, 하이 콘트라스트 접근성형, 프리미엄 금융 포털형, 디지털 뱅킹형)은 등록 상태로 제공되며, 운영자가 범위에 적용하기 전에는 공개 화면이 기본 디자인을 유지한다. 프리미엄 금융 포털형·디지털 뱅킹형은 유틸리티 바·마스헤드·GNB·메가메뉴, 히어로와 최신 소식 패널, 빠른 메뉴 타일, 지표 밴드, 최신 콘텐츠, 기능 카드, 공지 목록과 금리표까지 CSS만으로 대형 금융 사이트 골격으로 바꾸는 샘플이다. 콘텐츠와 HTML은 그대로 두고 CSS만 교체해도 전혀 다른 사이트처럼 보인다.
 
 적용 범위와 우선순위, 롤백 운영 절차는 [운영 정책](../operations/policy.md)의 "CSS 테마 운영"을, 저장 전 검증 기준은 [보안 정책](../operations/security.md)의 "CSS 테마 검증"을 참조한다.
 
@@ -129,9 +129,9 @@ CSS 테마는 공개 사이트의 디자인을 코드 배포 없이 교체하는
 
 | 키 종류 | 형태 | 개수 | 용도 |
 |---|---|---|---|
-| 토큰 | `--sunset-*` | 31종 | 색상·반경·폰트·너비 등 디자인 토큰 |
+| 토큰 | `--sunset-*` | 32종 | 색상·반경·폰트·너비 등 디자인 토큰 |
 | 블록 키 | `.sunset-block-*` | 20종 | 게시물 블록 20종 각각의 루트 |
-| 영역 키 | `.sunset-region-*` | 10종 | 헤더·푸터·메뉴·본문 등 레이아웃 구역 |
+| 영역 키 | `.sunset-region-*` | 20종 | 헤더·푸터·메뉴·본문 등 레이아웃 구역 |
 | 화면 키 | `.sunset-screen-*` | 12종 | 홈·목록·게시물 등 페이지 종류 루트 |
 
 ### 토큰 (`--sunset-*`)
@@ -156,7 +156,7 @@ CSS 테마는 공개 사이트의 디자인을 코드 배포 없이 교체하는
 
 ### 영역 키 (`.sunset-region-*`)
 
-헤더(`.sunset-region-header`), 푸터(`.sunset-region-footer`), 주 메뉴(`.sunset-region-gnb`), 하위 메뉴(`.sunset-region-lnb`), 본문(`.sunset-region-main`), 게시물(`.sunset-region-article`), 배너(`.sunset-region-banner`), 팝업(`.sunset-region-popup`), 히어로(`.sunset-region-hero`), 브레드크럼(`.sunset-region-breadcrumb`) 구역의 루트 클래스다.
+헤더(`.sunset-region-header`), 유틸리티 바(`.sunset-region-utility`), 마스헤드(`.sunset-region-masthead`), 주 메뉴(`.sunset-region-gnb`), 메가메뉴(`.sunset-region-megamenu`), 하위 메뉴(`.sunset-region-lnb`), 본문(`.sunset-region-main`), 게시물(`.sunset-region-article`), 배너(`.sunset-region-banner`), 팝업(`.sunset-region-popup`), 히어로(`.sunset-region-hero`), 최신 소식 패널(`.sunset-region-notice-panel`), 빠른 메뉴(`.sunset-region-quick-menu`), 지표 밴드(`.sunset-region-stat-band`), 최신 콘텐츠(`.sunset-region-latest`), 기능 소개(`.sunset-region-features`), 섹션 제목(`.sunset-region-section-header`), CTA 밴드(`.sunset-region-cta-band`), 브레드크럼(`.sunset-region-breadcrumb`), 푸터(`.sunset-region-footer`) 구역의 루트 클래스다.
 
 ### 화면 키 (`.sunset-screen-*`)
 

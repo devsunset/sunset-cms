@@ -118,7 +118,7 @@ export function SectionHeader({
   locale?: ScreenLocale;
 }>) {
   return (
-    <div className="border-border mb-2 flex items-end justify-between gap-4 border-b pb-5">
+    <div className="sunset-region-section-header border-border mb-2 flex items-end justify-between gap-4 border-b pb-5">
       <div className="min-w-0">
         <h2 className="text-foreground text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
           {title}
@@ -147,7 +147,7 @@ export function FeatureGrid({
 }: Readonly<{ features: readonly BindingFeature[]; locale?: ScreenLocale }>) {
   if (features.length === 0) return null;
   return (
-    <div className="grid gap-x-8 gap-y-10 pt-8 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="sunset-region-features grid gap-x-8 gap-y-10 pt-8 sm:grid-cols-2 lg:grid-cols-4">
       {features.map((feature) => (
         <article
           key={feature.title}
@@ -183,7 +183,7 @@ export function StatBand({
   return (
     <section
       aria-label={screenText(locale, '주요 지표', 'Key metrics')}
-      className="border-border border-y"
+      className="sunset-region-stat-band border-border border-y"
     >
       <dl className="grid grid-cols-2 lg:grid-cols-4">
         {stats.map((stat, index) => (
@@ -216,6 +216,7 @@ export function QuickLinkIndex({
   if (links.length === 0) return null;
   return (
     <section
+      className="sunset-region-quick-menu"
       aria-label={ariaLabel ?? screenText(locale, '바로가기', 'Shortcuts')}
     >
       <ul className="border-border border-t">
@@ -264,7 +265,7 @@ export function CtaBand({
   locale?: ScreenLocale;
 }>) {
   return (
-    <section className="bg-[hsl(var(--sunset-ink))] px-6 py-12 text-white sm:px-12 sm:py-16">
+    <section className="sunset-region-cta-band bg-[hsl(var(--sunset-ink))] px-6 py-12 text-white sm:px-12 sm:py-16">
       <div className="grid items-center gap-8 lg:grid-cols-[1.3fr_0.7fr]">
         <div className="min-w-0">
           <p className="text-xs font-semibold tracking-[0.14em] text-[hsl(var(--sunset-amber))] uppercase">

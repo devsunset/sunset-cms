@@ -154,7 +154,7 @@ export function SiteHeader({
         막기 위해서다(마스헤드 68 + LNB 45 = 113px). 언어 전환은 모바일
         전체 메뉴 패널 하단에서 같은 기능으로 제공한다.
       */}
-      <div className="border-border text-muted-foreground hidden border-b sm:block">
+      <div className="sunset-region-utility border-border text-muted-foreground hidden border-b sm:block">
         <div
           className={`${SHELL} flex h-9 items-center justify-end gap-4 text-xs`}
         >
@@ -199,7 +199,7 @@ export function SiteHeader({
         </div>
       </div>
       {/* 마스헤드: 큰 로고와 검색. 모바일은 검색 아이콘+전체메뉴로 접는다. */}
-      <div className={`${SHELL} flex items-center gap-3 py-3 lg:py-4`}>
+      <div className={`sunset-region-masthead ${SHELL} flex items-center gap-3 py-3 lg:py-4`}>
         <Link
           href="/"
           className="flex min-h-11 shrink-0 items-center gap-3"
@@ -461,7 +461,7 @@ export function SiteHeader({
           openMenuId === panel.id ? (
             <div
               key={`mega-${panel.id}`}
-              className="sunset-region-lnb border-border bg-card absolute inset-x-0 top-full z-40 border-b shadow-[0_24px_48px_-24px_hsl(var(--sunset-shadow)/0.35)]"
+              className="sunset-region-megamenu sunset-region-lnb border-border bg-card absolute inset-x-0 top-full z-40 border-b shadow-[0_24px_48px_-24px_hsl(var(--sunset-shadow)/0.35)]"
               onMouseEnter={() => setOpenMenuId(panel.id)}
             >
               <div className={`${SHELL} max-h-[70dvh] overflow-y-auto py-8`}>

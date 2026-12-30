@@ -7,7 +7,7 @@
  * - 블록 20종·영역·화면 선택자가 공개 화면 소스에 실제로 붙어 있는지
  * - 관리자 가이드가 계약을 그대로 가져다 쓰는지(목록 복제 금지)
  * - 샘플 7종 이름·CSS 본문이 관리자(sample-themes.ts)와 백엔드
- *   시드(V4+V8 마이그레이션)에서 글자까지 같은지, 허용 키만 쓰는지
+ *   시드(V4+V8+V10 마이그레이션)에서 글자까지 같은지, 허용 키만 쓰는지
  * - 테마 미적용 기본값이 계약 기본값과 같아 기존 화면이 유지되는지
  *
  * 사용법: node scripts/check-css-theme-keys.mjs (저장소 루트 기준)
@@ -204,16 +204,37 @@ for (const migration of [
     ),
   );
 }
-// 이후 마이그레이션(V6 등)이 시드 샘플 뒤에 덧붙이는 규칙까지 적용해 비교한다.
+// 이후 마이그레이션이 시드 샘플을 덧붙이거나(V6 등) 통째로 교체하는
+// 경우(V10 금융형 고도화)까지 적용한 최종 본문으로 비교한다.
 const migrationDir = 'backend/cms-infra/src/main/resources/db/migration';
-for (const file of readdirSync(join(ROOT, migrationDir)).sort()) {
-  if (!/^V[5-9]\d*__.*\.sql$/.test(file)) continue;
+const migrationFiles = readdirSync(join(ROOT, migrationDir))
+  .filter((file) => /^V\d+__.*\.sql$/.test(file))
+  .sort(
+    (a, b) =>
+      Number.parseInt(a.slice(1), 10) - Number.parseInt(b.slice(1), 10),
+  );
+for (const file of migrationFiles) {
+  const version = Number.parseInt(file.slice(1), 10);
+  if (version < 5) continue;
   const sql = read(`${migrationDir}/${file}`);
   for (const m of sql.matchAll(
     /css_body \|\| E'\\n([\s\S]*?)\\n'[\s\S]*?WHERE name = '([^']+)'/g,
   )) {
     const target = seedSamples.find((sample) => sample.name === m[2]);
     if (target) target.css += `\n${m[1]}\n`;
+  }
+  // 교체형 갱신: VALUES ('이름', '설명', $css$본문$css$) 행으로 기존
+  // 시드 샘플을 덮는 마이그레이션은 최종 설명·본문으로 반영한다.
+  if (version >= 10) {
+    for (const m of sql.matchAll(
+      /\('([^']+)',\s*'([^']+)',\s*\$css\$([\s\S]*?)\$css\$\)/g,
+    )) {
+      const target = seedSamples.find((sample) => sample.name === m[1]);
+      if (target) {
+        target.description = m[2];
+        target.css = m[3];
+      }
+    }
   }
 }
 if (adminSamples.length !== 7)

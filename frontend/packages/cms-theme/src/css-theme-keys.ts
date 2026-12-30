@@ -178,6 +178,13 @@ export const CSS_THEME_TOKEN_DEFS: readonly CssThemeTokenDef[] = [
     description: '헤더·푸터·배너 골격 색',
   },
   {
+    key: '--sunset-ink-2',
+    label: '브랜드 잉크 보조',
+    group: '브랜드',
+    defaultValue: '220 36% 16%',
+    description: '히어로·지표 밴드 그라데이션 보조 골격 색',
+  },
+  {
     key: '--sunset-amber',
     label: '브랜드 앰버',
     group: '브랜드',
@@ -381,6 +388,56 @@ export const CSS_THEME_REGION_SELECTORS: readonly CssThemeSelectorDef[] = [
     selector: '.sunset-region-breadcrumb',
     label: '브레드크럼',
     description: '현재 위치 경로 표시',
+  },
+  {
+    selector: '.sunset-region-utility',
+    label: '유틸리티 바',
+    description: '헤더 최상단 보조 링크·언어 바',
+  },
+  {
+    selector: '.sunset-region-masthead',
+    label: '마스헤드',
+    description: '로고·검색이 있는 헤더 본행',
+  },
+  {
+    selector: '.sunset-region-megamenu',
+    label: '메가메뉴',
+    description: 'GNB 호버 시 펼쳐지는 전체 메뉴 패널',
+  },
+  {
+    selector: '.sunset-region-notice-panel',
+    label: '최신 소식 패널',
+    description: '히어로 옆 최신 소식·공지 패널',
+  },
+  {
+    selector: '.sunset-region-quick-menu',
+    label: '빠른 메뉴 영역',
+    description: '홈·랜딩의 빠른 메뉴(바로가기) 섹션',
+  },
+  {
+    selector: '.sunset-region-latest',
+    label: '최신 콘텐츠 영역',
+    description: '홈 최신 콘텐츠 목록 섹션',
+  },
+  {
+    selector: '.sunset-region-features',
+    label: '기능 소개 영역',
+    description: '홈·랜딩 기능 카드 섹션',
+  },
+  {
+    selector: '.sunset-region-stat-band',
+    label: '지표 밴드',
+    description: '코딩 구성 주요 지표 섹션',
+  },
+  {
+    selector: '.sunset-region-cta-band',
+    label: 'CTA 밴드',
+    description: '홈·랜딩 하단 행동 유도 섹션',
+  },
+  {
+    selector: '.sunset-region-section-header',
+    label: '섹션 제목',
+    description: '홈·랜딩 섹션 제목·설명·전체 보기 행',
   },
 ];
 

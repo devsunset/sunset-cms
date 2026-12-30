@@ -102,7 +102,7 @@ function SectionHeader({
   locale?: ScreenLocale;
 }>) {
   return (
-    <div className="border-border mb-2 flex items-end justify-between gap-4 border-b pb-5">
+    <div className="sunset-region-section-header border-border mb-2 flex items-end justify-between gap-4 border-b pb-5">
       <div className="min-w-0">
         <h2 className="text-foreground text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
           {title}
@@ -348,7 +348,7 @@ export function HomeScreen(props: ScreenProps) {
               </li>
             </ul>
           </div>
-          <aside className="min-w-0" aria-label={t('최신 소식', 'Latest news')}>
+          <aside className="sunset-region-notice-panel min-w-0" aria-label={t('최신 소식', 'Latest news')}>
             {params.heroImageUrl ? (
               // 운영자 지정 히어로 이미지(next/image 도메인 제한 회피)
               // eslint-disable-next-line @next/next/no-img-element
@@ -426,7 +426,7 @@ export function HomeScreen(props: ScreenProps) {
     ],
     [
       'quickMenu',
-      <section key="quickMenu" aria-label={t('빠른 메뉴', 'Quick menus')}>
+      <section key="quickMenu" className="sunset-region-quick-menu" aria-label={t('빠른 메뉴', 'Quick menus')}>
         <ul className="border-border border-t">
           {quickMenus.map((menu) => (
             <li key={menu.id} className="border-border border-b">
@@ -462,7 +462,7 @@ export function HomeScreen(props: ScreenProps) {
     ],
     [
       'latest',
-      <section key="latest">
+      <section key="latest" className="sunset-region-latest">
         <SectionHeader
           title={t('최신 콘텐츠', 'Latest contents')}
           description={t(
@@ -501,7 +501,7 @@ export function HomeScreen(props: ScreenProps) {
     [
       'features',
       homeFeatures.length === 0 ? null : (
-        <section key="features">
+        <section key="features" className="sunset-region-features">
           <SectionHeader
             title={t('이렇게 운영합니다', 'How it works')}
             description={t(
@@ -542,7 +542,7 @@ export function HomeScreen(props: ScreenProps) {
       'cta',
       <section
         key="cta"
-        className="bg-[hsl(var(--sunset-ink))] px-6 py-12 text-white sm:px-12 sm:py-16"
+        className="sunset-region-cta-band bg-[hsl(var(--sunset-ink))] px-6 py-12 text-white sm:px-12 sm:py-16"
       >
         <div className="grid items-center gap-8 lg:grid-cols-[1.3fr_0.7fr]">
           <div className="min-w-0">

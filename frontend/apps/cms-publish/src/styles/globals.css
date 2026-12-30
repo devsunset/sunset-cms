@@ -157,3 +157,12 @@
 .sunset-region-hero a.bg-foreground {
   color: hsl(var(--sunset-background));
 }
+
+/* CTA 밴드는 잉크 두 단계 그라데이션으로 골격을 만든다(테마 토큰 참조). */
+.sunset-region-cta-band {
+  background: linear-gradient(
+    112deg,
+    hsl(var(--sunset-ink)),
+    hsl(var(--sunset-ink-2))
+  );
+}
