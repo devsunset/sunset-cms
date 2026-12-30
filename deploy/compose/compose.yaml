@@ -288,10 +288,11 @@ services:
       NGINX_TLS_REDIRECT_PORT: ${NGINX_TLS_REDIRECT_PORT:-}
       NGINX_TRUSTED_PROXIES: ${NGINX_TRUSTED_PROXIES:-}
     ports:
-      - "${FE_PUBLISH_PORT:-3000}:8080"
+      # LAN IP 접속을 위해 기본 전체 인터페이스 바인딩. 로컬 전용은 FE_PUBLISH_BIND=127.0.0.1
+      - "${FE_PUBLISH_BIND:-0.0.0.0}:${FE_PUBLISH_PORT:-3000}:8080"
       # Always published (compose cannot publish conditionally); refused
       # until NGINX_TLS_CERT/KEY enable the HTTPS listener.
-      - "${FE_PUBLISH_TLS_PORT:-3443}:8443"
+      - "${FE_PUBLISH_BIND:-0.0.0.0}:${FE_PUBLISH_TLS_PORT:-3443}:8443"
     volumes:
       - ${NGINX_TLS_CERT_DIR:-./nginx-certs}:/etc/nginx/certs:ro
     healthcheck:

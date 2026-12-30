@@ -53,7 +53,7 @@ $RequiredKeys = @('POSTGRES_PASSWORD', 'REDIS_PASSWORD', 'ES_PASSWORD', 'MINIO_R
 # installer and must come up on the local profile (see install.sh).
 $PreserveKeys = @('POSTGRES_USER', 'CMS_BOOTSTRAP_ADMIN_USERID', 'CMS_BOOTSTRAP_ADMIN_EMAIL', 'MINIO_CORS_ALLOW_ORIGIN', 'POSTGRES_PORT', 'REDIS_PORT',
     'ES_PORT', 'MINIO_PORT', 'MINIO_CONSOLE_PORT', 'API_AUTHOR_PORT', 'API_PUBLISH_PORT',
-    'WORKER_PORT', 'FE_AUTHOR_PORT', 'FE_PUBLISH_PORT', 'IMAGE_TAG',
+    'WORKER_PORT', 'FE_AUTHOR_PORT', 'FE_PUBLISH_PORT', 'FE_AUTHOR_BIND', 'FE_PUBLISH_BIND', 'IMAGE_TAG',
     'STORAGE_CLOUD_BUCKET', 'STORAGE_CLOUD_PUBLIC_ENDPOINT', 'CORS_ALLOWED_ORIGINS',
     'AUTH_URL', 'FE_PUBLISH_TLS_PORT',
     'NGINX_TLS_CERT', 'NGINX_TLS_KEY', 'NGINX_TLS_CERT_DIR',
@@ -1006,11 +1006,59 @@ if ($DryRun) {
     if ($LASTEXITCODE -ne 0) { Warn 'dangling 이미지 정리에 실패했습니다. 설치 자체는 정상입니다.' }
 }
 
+
+# ------------------------------------------------------------ LAN IP 접속
+# Podman(WSL2) 포트 포워딩은 Windows localhost에만 닿는 경우가 많아,
+# LAN IP로 접속하려면 방화벽 허용과 portproxy(0.0.0.0 -> 127.0.0.1)가
+# 필요하다. 관리자 권한이 있으면 자동 설정하고, 없으면 실행할 명령을
+# 그대로 안내한다.
+function Get-LanIp {
+    try {
+        $ip = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop |
+            Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.PrefixOrigin -ne 'WellKnown' } |
+            Select-Object -First 1 -ExpandProperty IPAddress
+        return $ip
+    } catch { return '' }
+}
+$script:LanIp = Get-LanIp
+if ($DryRun) {
+    Info "[dry-run] LAN IP 접속용 방화벽 허용과 portproxy($FePublishPort/$FeAuthorPort)를 설정합니다(관리자 권한 필요, 없으면 명령 안내)."
+} else {
+    $isAdmin = $false
+    try {
+        $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+        $isAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    } catch { $isAdmin = $false }
+    foreach ($port in @($FePublishPort, $FeAuthorPort)) {
+        $ruleName = "SUNSET CMS $port"
+        if ($isAdmin) {
+            try {
+                if (-not (Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue)) {
+                    New-NetFirewallRule -DisplayName $ruleName -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port | Out-Null
+                }
+                & netsh interface portproxy delete v4tov4 listenaddress=0.0.0.0 listenport=$port | Out-Null
+                & netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=$port connectaddress=127.0.0.1 connectport=$port | Out-Null
+                Info "LAN 접속 설정 완료: 방화벽 허용 + portproxy $port"
+            } catch {
+                Warn "LAN 접속 자동 설정 실패($port): $($_.Exception.Message)"
+            }
+        } else {
+            Warn "LAN IP 접속이 안 되면 관리자 PowerShell에서 아래 두 줄을 실행하세요($port):"
+            Write-Host "    New-NetFirewallRule -DisplayName `"$ruleName`" -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port"
+            Write-Host "    netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=$port connectaddress=127.0.0.1 connectport=$port"
+        }
+    }
+}
+
 # -------------------------------------------------------------------- 완료
 Write-Host "`n============================================================"
 Write-Host 'SUNSET CMS 셋업 완료 (초기화 후 새로 등록됨)'
 Write-Host "  공개 사이트 (publish): http://localhost:$FePublishPort"
 Write-Host "  관리자 포털 (author) : http://localhost:$FeAuthorPort"
+if ($script:LanIp) {
+    Write-Host "  LAN 접속 (publish)   : http://$($script:LanIp):$FePublishPort"
+    Write-Host "  LAN 접속 (author)    : http://$($script:LanIp):$FeAuthorPort"
+}
 Write-Host "  관리자 아이디        : $AdminUserid"
 if ($DryRun) {
     Write-Host "  관리자 비밀번호      : [dry-run] 새로 생성되어 1회만 화면에 표시되고 $AdminFile 에 저장됩니다."
