@@ -143,7 +143,7 @@ export function SimpleBlockContent({
         <figure className="space-y-3">
           <Title text={data.title ?? ''} />
           <div className="border-border overflow-x-auto rounded-lg border">
-            <table className="w-full min-w-[28rem] border-collapse text-sm">
+            <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="bg-muted">
                   {head.map((c, i) => (

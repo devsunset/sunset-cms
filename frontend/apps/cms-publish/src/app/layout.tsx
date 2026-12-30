@@ -77,7 +77,6 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   const showRootLink = !(rootLabelCollides && menuNames.has(rootDisplayLabel));
   const now = new Date();
   const year = now.getFullYear();
-  const todayLabel = strings.dateLabel(now);
 
   // 현재 메뉴 표시는 SiteChrome(클라이언트)이 usePathname으로 판정한다.
   // 서버에서 판정하면 소프트 내비게이션 때 레이아웃이 다시 렌더되지 않아
@@ -125,7 +124,9 @@ export default async function RootLayout({ children }: RootLayoutProps) {
 
   const contentsHref = withPublicPathSuffix('/contents');
   const searchHref = withPublicPathSuffix('/search');
-  const sitemapHref = withPublicPathSuffix('/sitemap');
+  // 사이트맵 화면 링크는 접미사를 붙이지 않는다. /sitemap.html로 만들면
+  // sitemap.xml 라우트와 헷갈려 XML로 열리는 환경이 있다.
+  const sitemapHref = '/sitemap';
 
   return (
     <html lang={locale} suppressHydrationWarning className="h-full">
@@ -152,7 +153,6 @@ export default async function RootLayout({ children }: RootLayoutProps) {
           <BannerSlot placement={BANNER_PLACEMENTS.topBar} variant="bar" />
           <SiteHeader
             gnbItems={gnbItems}
-            todayLabel={todayLabel}
             contentsHref={contentsHref}
             searchHref={searchHref}
             menuTree={menuTree}

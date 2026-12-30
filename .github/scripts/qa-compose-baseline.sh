@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # compose 스택 기준선 검사: 고객 여정(qa-customer-journey) 뒤에 실행해
-# 기본 템플릿 5종·기본 페이지 10건·GEO 점수·JSON-LD 유효성이 여정 이후에도
+# 기본 템플릿 5종·기본 페이지 11건·GEO 점수·JSON-LD 유효성이 여정 이후에도
 # 유지되는지 확인한다. 기존 qa-baseline.sh는 런타임 통합 잡(호스트 psql)
 # 전용이라, compose 잡에서는 컨테이너 exec로 DB를 읽는 이 스크립트를 쓴다.
 #
@@ -48,11 +48,11 @@ if [ -z "${QA_PG_CONTAINER:-}" ]; then
   exit 1
 fi
 
-# 1) DB 기준선: 템플릿 5종 ACTIVE, 기본 페이지 10건 발행 유지
+# 1) DB 기준선: 템플릿 5종 ACTIVE, 기본 페이지 11건 발행 유지
 expect_db "기본 템플릿 5종 ACTIVE" \
   "SELECT count(*) FROM cms_content_type WHERE status = 'ACTIVE' AND code IN ('tpl-article','tpl-page','tpl-notice','tpl-faq','tpl-guide')" "5"
-expect_db "기본 페이지 10건 발행·활성 리비전 연결" \
-  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets')" "10"
+expect_db "기본 페이지 11건 발행·활성 리비전 연결" \
+  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets')" "10"
 
 # 2) 관리자 로그인(여정에서 변경한 비밀번호) 후 템플릿 API
 req POST "$AUTHOR/api/auth/login" "$JAR" \
@@ -76,15 +76,18 @@ if [ "$CODE" = "200" ] && echo "$BODY" | jq -e '[.data[].name] | contains(["소�
 else
   fail "공개 헤더 메뉴 기본형 표시 (HTTP $CODE)"
 fi
-for pair in "menu1/about-sunset-cms" "menu2/service-opening" "menu2/content-guidelines" \
-            "menu3/getting-started" "menu3/writing-with-templates" "menu3/block-components-guide" "menu3/menu-guide" "menu4/faq" \
-            "menu5/resource-library" "menu5/brand-assets"; do
-  req GET "$PUBLISH/api/content/contents/resolve?path=%2F${pair%/*}%2F${pair#*/}" - -
+for pair in "menu1/overview about-sunset-cms" "menu1/principles operating-principles" \
+            "menu2/opening service-opening" "menu2/guidelines content-guidelines" \
+            "menu3/start getting-started" "menu3/templates writing-with-templates" \
+            "menu3/blocks block-components-guide" "menu3/operations menu-guide" \
+            "menu4/faq faq" "menu5/library resource-library" "menu5/brand brand-assets"; do
+  set -- $pair
+  req GET "$PUBLISH/api/content/contents/resolve?path=%2F${1%/*}%2F${1#*/}" - -
   slug="$(echo "$BODY" | jq -r '.data.content.slug // empty' 2>/dev/null)"
-  if [ "$CODE" = "200" ] && [ "$slug" = "${pair#*/}" ]; then
-    pass "기본 페이지 resolve /$pair"
+  if [ "$CODE" = "200" ] && [ "$slug" = "$2" ]; then
+    pass "기본 페이지 resolve /$1"
   else
-    fail "기본 페이지 resolve /$pair (HTTP $CODE, slug=$slug)"
+    fail "기본 페이지 resolve /$1 (HTTP $CODE, slug=$slug)"
   fi
 done
 

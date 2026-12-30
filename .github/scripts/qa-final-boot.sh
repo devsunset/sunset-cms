@@ -133,7 +133,7 @@ check_list menu3 가이드 "처음 시작하기"
 check_list menu4 FAQ "자주 묻는 질문"
 check_list menu5 자료실 "자료실 이용 안내"
 
-# 6) 템플릿 5종 대표 상세: 제목·게시일 표시, 게시됨 칩 없음, 오류 없음
+# 6) 기본 콘텐츠 11건 상세(전체 메뉴 하위 노드): 제목·게시일 표시, 게시됨 칩 없음, 오류 없음
 check_detail() { # <path> <제목 일부>
   req GET "$FE_PUBLISH/$1" - -
   expect_code "공개 상세 화면 /$1 렌더링" "200"
@@ -142,14 +142,27 @@ check_detail() { # <path> <제목 일부>
   expect_absent "공개 상세 /$1 게시됨 칩 없음" ">게시됨<"
   expect_no_error_text "공개 상세 /$1"
 }
-check_detail menu1/about-sunset-cms "SUNSET CMS 소개"
-check_detail menu2/service-opening "공개 사이트 오픈 안내"
-check_detail menu3/getting-started "처음 시작하기"
+check_detail menu1/overview "SUNSET CMS 소개"
+check_detail menu1/principles "운영 원칙"
+check_detail menu2/opening "공개 사이트 오픈 안내"
+check_detail menu2/guidelines "콘텐츠 작성·발행 운영 기준"
+check_detail menu3/start "처음 시작하기"
+check_detail menu3/templates "기본 템플릿으로 글쓰기"
+check_detail menu3/blocks "블록 컴포넌트 사용 가이드"
+check_detail menu3/operations "메뉴별 사용 가이드"
+check_detail menu3/operations/admin-guide-01-dashboard "관리자 메뉴 가이드 — 대시보드"
 check_detail menu4/faq "자주 묻는 질문"
-check_detail menu5/brand-assets "브랜드 자산과 디자인 기준"
+check_detail menu5/library "자료실 이용 안내"
+check_detail menu5/brand "브랜드 자산과 디자인 기준"
+# 소개 페이지는 블록 17종 실사용 흔적(카드·아코디언·코드·파일)이 보여야 한다
+req GET "$FE_PUBLISH/menu1/overview" - -
+for phrase in "컴포넌트로 직접 확인하기" "블록 컴포넌트 가이드" "소개 페이지는 어떤 블록으로 구성되나요" "install.sh" "sunset-cms-brand-guide.md"; do
+  expect_contains "소개 페이지 블록 표시 '$phrase'" "$phrase"
+done
+expect_absent "소개 페이지 빈 목록 아님" "아직 게시된 콘텐츠가 없습니다"
 
 # 7) 상세 JSON-LD 파싱: @graph가 있으면 비어 있지 않고, headline이 있어야 한다
-req GET "$FE_PUBLISH/menu3/getting-started" - -
+req GET "$FE_PUBLISH/menu3/start" - -
 expect_contains "공개 상세 HTML에 JSON-LD" "application/ld+json"
 if echo "$BODY" | python3 -c '
 import json, re, sys

@@ -37,11 +37,11 @@ expect_db() { # <설명> <SQL> <기대값>
   if [ "$got" = "$3" ]; then pass "$1 ($got)"; else fail "$1 (기대 $3, 실제 $got)"; fi
 }
 
-# 1) 기준선 이력: V1 단일 행만 존재
+# 1) 기준선 이력: V1 기준선 + V2 메뉴 연결 보정
 expect_db "Flyway 기준선 단일 적용" \
   "SELECT count(*) FROM flyway_schema_history WHERE version = '1' AND success" "1"
-expect_db "Flyway 추가 마이그레이션 없음" \
-  "SELECT count(*) FROM flyway_schema_history WHERE version <> '1'" "0"
+expect_db "Flyway V2 마이그레이션 적용" \
+  "SELECT count(*) FROM flyway_schema_history WHERE version = '2' AND success" "1"
 
 # 2) 기본 템플릿 5종 ACTIVE + 블록 존재, IMAGE 블록 없음
 expect_db "기본 템플릿 5종 ACTIVE" \
@@ -51,14 +51,17 @@ expect_db "템플릿 IMAGE 블록 없음" \
 expect_db "템플릿 블록 등록" \
   "SELECT count(*) > 0 FROM cms_content_type_block" "t"
 
-# 3) 공개 메뉴 이름과 기본 페이지 10건 PUBLISHED + MERGED 리비전 연결
+# 3) 공개 메뉴 이름과 기본 페이지 11건 PUBLISHED + MERGED 리비전 연결
 expect_db "공개 메뉴 기본형 이름" \
   "SELECT string_agg(name, ',' ORDER BY sort_order) FROM cms_site_node WHERE parent_id = (SELECT id FROM cms_site_node WHERE parent_id IS NULL)" \
   "소개,공지사항,가이드,FAQ,자료실"
-expect_db "기본 페이지 10건 발행·활성 리비전 연결" \
-  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets')" "10"
+expect_db "기본 페이지 11건 발행·활성 리비전 연결" \
+  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets')" "10"
 expect_db "기본 페이지 GEO 메타 충족" \
-  "SELECT count(*) FROM cms_content WHERE slug IN ('about-sunset-cms','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets') AND length(metadata->'page'->'geo'->>'aiSummary') >= 80 AND jsonb_array_length(metadata->'page'->'geo'->'faqSchema') >= 3 AND coalesce(metadata->'page'->'source'->>'name','') <> ''" "10"
+  "SELECT count(*) FROM cms_content WHERE slug IN ('about-sunset-cms','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets') AND length(metadata->'page'->'geo'->>'aiSummary') >= 80 AND jsonb_array_length(metadata->'page'->'geo'->'faqSchema') >= 3 AND coalesce(metadata->'page'->'source'->>'name','') <> ''" "10"
+
+expect_db "관리자 메뉴별 가이드 게시물 33건" \
+  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug LIKE 'admin-guide-%'" "33"
 
 # 4) 관리자 로그인 후 템플릿 API 확인
 jar=/tmp/qa-baseline.jar
@@ -89,12 +92,32 @@ for path in menu1 menu2 menu3 menu4 menu5; do
     fail "공개 목록 /$path (HTTP $CODE, total=$total)"
   fi
 done
-req GET "$PUBLISH/api/content/contents/resolve?path=%2Fmenu3%2Fgetting-started" - -
+req GET "$PUBLISH/api/content/contents/resolve?path=%2Fmenu3%2Fstart" - -
 if [ "$CODE" = "200" ] && [ "$(echo "$BODY" | jq -r '.data.content.slug // empty' 2>/dev/null)" = "getting-started" ]; then
-  pass "공개 상세 resolve /menu3/getting-started"
+  pass "공개 상세 resolve /menu3/start"
 else
   fail "공개 상세 resolve (HTTP $CODE) body=$(echo "$BODY" | head -c 300)"
 fi
+
+# 하위 메뉴 11개가 대표 콘텐츠를 열고, 소개 페이지가 블록 17종을 모두 쓴다
+expect_db "하위 메뉴 콘텐츠 연결 11건" \
+  "SELECT count(*) FROM cms_site_node n JOIN cms_content c ON c.slug = n.binding_ref AND c.site_node_id = n.id WHERE n.binding_type = 'CMS_CONTENT' AND c.service_status = 'PUBLISHED'" "11"
+expect_db "소개 페이지 블록 17종 실사용" \
+  "SELECT count(*) FROM (VALUES ('HEADING'),('RICH_TEXT'),('IMAGE'),('LAYOUT_ROW'),('QUOTE'),('GALLERY'),('VIDEO'),('TABLE'),('LIST'),('CARD'),('ACCORDION'),('TABS'),('DIVIDER'),('CODE'),('FILE_DOWNLOAD'),('BANNER'),('CTA')) AS t(block_type) WHERE EXISTS (SELECT 1 FROM cms_content c WHERE c.slug = 'about-sunset-cms' AND c.metadata::text LIKE '%\"type\": \"' || t.block_type || '\"%')" "17"
+for pair in "menu1/overview about-sunset-cms" "menu1/principles operating-principles" \
+            "menu2/opening service-opening" "menu2/guidelines content-guidelines" \
+            "menu3/start getting-started" "menu3/templates writing-with-templates" \
+            "menu3/blocks block-components-guide" "menu3/operations menu-guide" \
+            "menu4/faq faq" "menu5/library resource-library" "menu5/brand brand-assets"; do
+  set -- $pair
+  req GET "$PUBLISH/api/content/contents/resolve?path=%2F${1%/*}%2F${1#*/}" - -
+  slug="$(echo "$BODY" | jq -r '.data.content.slug // empty' 2>/dev/null)"
+  if [ "$CODE" = "200" ] && [ "$slug" = "$2" ]; then
+    pass "하위 메뉴 resolve /$1"
+  else
+    fail "하위 메뉴 resolve /$1 (HTTP $CODE, slug=$slug)"
+  fi
+done
 
 # 6) JSON-LD 유효 + GEO 점수
 content_id=$(db "SELECT id FROM cms_content WHERE slug = 'getting-started'")

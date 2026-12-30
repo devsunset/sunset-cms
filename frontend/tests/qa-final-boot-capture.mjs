@@ -12,13 +12,23 @@ mkdirSync(outDir, { recursive: true });
 const widths = [390, 768, 1440];
 const pages = [
   { name: 'home', path: '/', expect: ['소개', '공지사항', '가이드', 'FAQ', '자료실'] },
+  { name: 'list-intro', path: '/menu1', expect: ['소개', 'SUNSET CMS 소개', '운영 원칙'] },
   { name: 'list-notice', path: '/menu2', expect: ['공지사항', '공개 사이트 오픈 안내'] },
   { name: 'list-guide', path: '/menu3', expect: ['가이드', '처음 시작하기'] },
-  { name: 'detail-page', path: '/menu1/about-sunset-cms', expect: ['SUNSET CMS 소개', '게시일'] },
-  { name: 'detail-notice', path: '/menu2/service-opening', expect: ['공개 사이트 오픈 안내', '게시일'] },
-  { name: 'detail-guide', path: '/menu3/getting-started', expect: ['처음 시작하기', '게시일', '이 가이드의 단계'] },
+  { name: 'list-faq', path: '/menu4', expect: ['FAQ', '자주 묻는 질문'] },
+  { name: 'list-resource', path: '/menu5', expect: ['자료실', '자료실 이용 안내'] },
+  { name: 'detail-intro', path: '/menu1/overview', expect: ['SUNSET CMS 소개', '게시일', '컴포넌트로 직접 확인하기', 'sunset-cms-brand-guide.md'], interact: true },
+  { name: 'detail-principles', path: '/menu1/principles', expect: ['운영 원칙', '게시일', '네 가지 운영 원칙'] },
+  { name: 'detail-notice', path: '/menu2/opening', expect: ['공개 사이트 오픈 안내', '게시일'] },
+  { name: 'detail-guidelines', path: '/menu2/guidelines', expect: ['콘텐츠 작성·발행 운영 기준', '게시일'] },
+  { name: 'detail-guide', path: '/menu3/start', expect: ['처음 시작하기', '게시일'] },
+  { name: 'detail-templates', path: '/menu3/templates', expect: ['기본 템플릿으로 글쓰기', '게시일'] },
+  { name: 'detail-blocks', path: '/menu3/blocks', expect: ['블록 컴포넌트 사용 가이드', '게시일', '파일 다운로드 블록'], interact: true },
+  { name: 'detail-menu-guide', path: '/menu3/operations', expect: ['메뉴별 사용 가이드', '게시일', '관리자 메뉴 전체 안내'] },
+  { name: 'detail-admin-guide', path: '/menu3/operations/admin-guide-01-dashboard', expect: ['관리자 메뉴 가이드 — 대시보드', '게시일', '사용 순서'] },
   { name: 'detail-faq', path: '/menu4/faq', expect: ['자주 묻는 질문', '게시일'] },
-  { name: 'detail-article', path: '/menu5/brand-assets', expect: ['브랜드 자산과 디자인 기준', '게시일'] },
+  { name: 'detail-library', path: '/menu5/library', expect: ['자료실 이용 안내', '게시일'] },
+  { name: 'detail-brand', path: '/menu5/brand', expect: ['브랜드 자산과 디자인 기준', '게시일'] },
   { name: 'contents', path: '/contents', expect: ['전체 콘텐츠', 'SUNSET CMS 소개'] },
   { name: 'search', path: '/search', expect: ['통합검색', '추천 검색어'] },
 ];
@@ -57,6 +67,27 @@ for (const width of widths) {
     const res = await page.goto(base + target.path, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(1200);
     const status = res?.status() ?? 0;
+    const interactProblems = [];
+    if (target.interact) {
+      const tabs = page.locator('[role="tab"]');
+      if ((await tabs.count()) >= 2) {
+        await tabs.nth(1).click();
+        await page.waitForTimeout(200);
+        const selected = await tabs.nth(1).getAttribute('aria-selected');
+        if (selected !== 'true') interactProblems.push('탭 클릭 후 선택 상태가 바뀌지 않음');
+      } else {
+        interactProblems.push('탭 블록이 없음');
+      }
+      const summary = page.locator('main details > summary').first();
+      if ((await summary.count()) >= 1) {
+        await summary.click();
+        await page.waitForTimeout(200);
+        const open = await page.locator('main details').first().evaluate((el) => el.open);
+        if (!open) interactProblems.push('아코디언 클릭 후 열리지 않음');
+      } else {
+        interactProblems.push('아코디언 블록이 없음');
+      }
+    }
     const metrics = await page.evaluate(() => {
       const scroller = document.querySelector('.subtle-scrollbar');
       const header = document.querySelector('header');
@@ -102,6 +133,8 @@ for (const width of widths) {
     await page.screenshot({ path: `${outDir}/${target.name}-${width}.png`, fullPage: true });
     const problems = [];
     if (status !== 200) problems.push(`HTTP ${status}`);
+    problems.push(...interactProblems);
+    if (metrics.text.includes('아직 게시된 콘텐츠가 없습니다')) problems.push('빈 목록 표시');
     if (metrics.docOverflow > 1) problems.push(`문서 가로 스크롤 ${metrics.docOverflow}px`);
     if (metrics.innerOverflow > 1) problems.push(`내부 스크롤 영역 가로 넘침 ${metrics.innerOverflow}px`);
     if (metrics.clipped.length > 0) problems.push(`요소 잘림: ${metrics.clipped.join(' | ')}`);

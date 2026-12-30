@@ -64,7 +64,6 @@ export function resolveSiteLocale(
 /** 헤더·푸터 등 사이트 크롬 문구. 콘텐츠 본문은 언어별 콘텐츠가 담당한다. */
 export const CHROME_STRINGS = {
   ko: {
-    tagline: '작성부터 결재·발행·검색 노출까지, 콘텐츠 운영의 전 과정',
     allContents: '전체 콘텐츠',
     search: '통합검색',
     sitemap: '사이트맵',
@@ -104,11 +103,8 @@ export const CHROME_STRINGS = {
     carouselNext: '다음 배너',
     play: '재생',
     pause: '일시정지',
-    dateLabel: (now: Date) =>
-      `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'][now.getDay()]}`,
   },
   en: {
-    tagline: 'From authoring to approval, publishing, and search visibility',
     allContents: 'All contents',
     search: 'Search',
     sitemap: 'Sitemap',
@@ -148,13 +144,6 @@ export const CHROME_STRINGS = {
     carouselNext: 'Next banner',
     play: 'Play',
     pause: 'Pause',
-    dateLabel: (now: Date) =>
-      now.toLocaleDateString('en-US', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      }),
   },
 } as const;
 

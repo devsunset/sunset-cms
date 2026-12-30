@@ -112,7 +112,6 @@ function useCurrentSegment(): string {
 
 export function SiteHeader({
   gnbItems: rawItems,
-  todayLabel,
   contentsHref,
   searchHref,
   menuTree = [],
@@ -120,7 +119,6 @@ export function SiteHeader({
   locale = 'ko',
 }: Readonly<{
   gnbItems: readonly SiteMenuItem[];
-  todayLabel: string;
   contentsHref: string;
   searchHref: string;
   menuTree?: readonly SiteMenuNode[];
@@ -163,28 +161,16 @@ export function SiteHeader({
   return (
     <header className="bg-card shrink-0">
       {/*
-        유틸리티 바: 날짜와 보조 링크만 얇게.
-        640px 미만에서는 보조 링크가 이미 숨겨져 날짜·언어만 남으므로 바를
+        유틸리티 바: 보조 링크만 얇게.
+        640px 미만에서는 보조 링크가 이미 숨겨져 언어만 남으므로 바를
         접는다. 섹션 LNB까지 붙는 목록·상세에서 헤더가 150px로 커지는 것을
         막기 위해서다(마스헤드 68 + LNB 45 = 113px). 언어 전환은 모바일
         전체 메뉴 패널 하단에서 같은 기능으로 제공한다.
       */}
       <div className="border-border text-muted-foreground hidden border-b sm:block">
         <div
-          className={`${SHELL} flex h-9 items-center justify-between gap-4 text-xs`}
+          className={`${SHELL} flex h-9 items-center justify-end gap-4 text-xs`}
         >
-          <p className="flex min-w-0 items-center gap-3">
-            <span className="text-foreground shrink-0 font-medium">
-              {todayLabel}
-            </span>
-            <span
-              aria-hidden="true"
-              className="bg-border hidden h-3 w-px md:block"
-            />
-            <span className="hidden truncate md:block">
-              {strings.tagline}
-            </span>
-          </p>
           <nav
             aria-label={strings.utilityNav}
             className="flex shrink-0 items-center gap-4"
@@ -578,10 +564,13 @@ export function SiteFooter({
   const currentSegment = useCurrentSegment();
   const isMenuCurrent = (segment: string) =>
     currentSegment !== '' && segment === currentSegment;
+  // 푸터 메뉴는 사이트맵 트리 하나로만 보여 준다. 트리가 있을 때 아래
+  // 메뉴·이용 안내 열을 또 두면 같은 메뉴가 두 번 나온다.
+  const hasMenuTree = menuTree.some((node) => node.children.length > 0);
   return (
     <footer className="border-border bg-background shrink-0 border-t">
       <div className={`${SHELL} pt-12`}>
-        {menuTree.some((node) => node.children.length > 0) ? (
+        {hasMenuTree ? (
           <nav
             aria-label={strings.footerSitemap}
             className="border-border mb-12 border-b pb-10"
@@ -611,7 +600,7 @@ export function SiteFooter({
             </div>
           </nav>
         ) : null}
-        <div className="grid gap-10 pb-12 sm:grid-cols-2 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <div className={`grid gap-10 pb-12 sm:grid-cols-2 ${hasMenuTree ? 'md:grid-cols-[1.5fr_1fr]' : 'md:grid-cols-[1.5fr_1fr_1fr_1fr]'}`}>
           <div>
             <Link
               href="/"
@@ -627,6 +616,7 @@ export function SiteFooter({
               {strings.footerIntro}
             </p>
           </div>
+          {hasMenuTree ? null : (
           <nav aria-label={strings.footerMainNav}>
             <h2 className={FOOTER_HEADING}>{strings.menuHeading}</h2>
             <ul className="border-border mt-2 border-t pt-2">
@@ -647,6 +637,7 @@ export function SiteFooter({
               ))}
             </ul>
           </nav>
+          )}
           <nav aria-label={strings.footerShortcutNav}>
             <h2 className={FOOTER_HEADING}>{strings.shortcutHeading}</h2>
             <ul className="border-border mt-2 border-t pt-2">
@@ -670,7 +661,7 @@ export function SiteFooter({
               </li>
             </ul>
           </nav>
-          {guideMenus.length > 0 ? (
+          {!hasMenuTree && guideMenus.length > 0 ? (
             <nav aria-label={strings.footerGuideNav}>
               <h2 className={FOOTER_HEADING}>{strings.guideHeading}</h2>
               <ul className="border-border mt-2 border-t pt-2">
