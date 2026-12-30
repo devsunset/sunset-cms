@@ -421,6 +421,16 @@ export const CSS_THEME_SCREEN_SELECTORS: readonly CssThemeSelectorDef[] = [
     label: '사이트맵',
     description: '사이트맵 화면',
   },
+  {
+    selector: '.sunset-screen-not-found',
+    label: '404(없는 페이지)',
+    description: '페이지를 찾을 수 없음 화면',
+  },
+  {
+    selector: '.sunset-screen-error',
+    label: '오류 화면',
+    description: '일시적 오류 화면',
+  },
 ];
 
 /** 블록 타입(HEADING 등)을 루트 클래스 이름으로 바꾼다. */

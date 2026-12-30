@@ -3,3 +3,4 @@
  * 구역별(menu1~5) 색 테마는 단일 팔레트(흰 배경·잉크·앰버)로 확정돼 제거했다.
  */
 @import './article.css';
+@import './block-roots.css';

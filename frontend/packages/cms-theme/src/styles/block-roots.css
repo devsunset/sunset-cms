@@ -1,0 +1,45 @@
+/*
+ * 블록 루트 기본 스타일 + 안쪽 구조 중화.
+ *
+ * CSS 테마 키(.sunset-block-*)는 래퍼가 아니라 블록의 실제 루트 요소에
+ * 붙는다(block-root.ts 루트 계약). 그래서 테마가 루트에 테두리·패딩·
+ * 배경을 주면 안쪽 요소의 같은 스타일과 겹치지 않아야 한다.
+ * - 표: 루트 figure가 테두리·반경을 갖고, 안쪽 스크롤 div의 테두리는
+ *   중화한다. 제목이 있어도 테두리 안에서 여백을 갖는다.
+ * - 아코디언: 루트가 위·아래 경계를 갖고, 마지막 항목의 아래 경계는
+ *   중화해 테마 테두리와 이중선이 되지 않게 한다.
+ * - CTA: 제목·본문 색은 루트 색을 상속해 테마가 루트 color만 바꿔도
+ *   글자가 따라 바뀐다.
+ * 이 파일은 테마 CSS보다 먼저 로드되므로 같은 선택자의 테마 규칙이 이긴다.
+ */
+
+.sunset-block-table {
+  border: 1px solid hsl(var(--sunset-border));
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.sunset-block-table > div {
+  border: 0;
+  border-radius: 0;
+}
+
+.sunset-block-table > h3 {
+  padding: 1rem 1rem 0;
+}
+
+.sunset-block-accordion {
+  border-bottom: 1px solid hsl(var(--sunset-border));
+}
+
+.sunset-block-accordion > details:last-child {
+  border-bottom: 0;
+}
+
+.sunset-block-cta > h3 {
+  color: inherit;
+}
+
+.sunset-block-cta > p {
+  color: color-mix(in srgb, currentColor 70%, transparent);
+}

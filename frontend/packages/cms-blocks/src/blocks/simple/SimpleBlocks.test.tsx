@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { sunsetBlockRootProps } from '../../publish/block-root';
 import { createDefaultBlock, listBlockDefinitions, parseSerializedBlock } from '../../registry';
 import { StudioImageAssetPickerContext } from '../../StudioImageAssetPickerContext';
 import { parseSimpleBlockData, safeHref, SIMPLE_BLOCK_DEFINITIONS } from './definitions';
@@ -42,6 +43,25 @@ describe('단순 블록 컴포넌트', () => {
     expect(container.querySelector('iframe')?.getAttribute('src')).toContain('youtube-nocookie.com/embed/abcdefghijk');
     render(<SimpleBlockContent type="DIVIDER" data={{ label: '다음' }} />);
     expect(screen.getByRole('separator')).toBeInTheDocument();
+  });
+
+  it('테마 키는 래퍼가 아니라 실제 루트 요소에 붙는다(이중 테두리 방지)', () => {
+    const cases = [
+      ['CARD', { title: '카드', text: '본문', label: '', href: '' }, 'article.sunset-block-card'],
+      ['CTA', { title: '시작', text: '설명', label: '', href: '' }, 'section.sunset-block-cta'],
+      ['TABLE', { title: '요금', rows: '구분 | 금액\n기본 | 100' }, 'figure.sunset-block-table'],
+      ['ACCORDION', { items: '질문 | 답변' }, 'div.sunset-block-accordion'],
+    ] as const;
+    for (const [type, data, selector] of cases) {
+      const { container, unmount } = render(
+        <SimpleBlockContent type={type} data={parseSimpleBlockData(type, data)} rootProps={sunsetBlockRootProps(type)} />,
+      );
+      const root = container.querySelector(selector);
+      expect(root, type).not.toBeNull();
+      expect(root?.getAttribute('data-sunset-block')).toBe(type);
+      expect(container.querySelectorAll(`[data-sunset-block="${type}"]`)).toHaveLength(1);
+      unmount();
+    }
   });
 
   it('편집기 입력이 onChange로 반영된다', () => {

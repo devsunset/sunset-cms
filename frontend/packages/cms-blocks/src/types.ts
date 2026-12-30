@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 
-import type { AnyStudioBlock } from './manifest';
+import type { AnyStudioBlock, BlockRootProps } from './manifest';
 
 export type HeadingBlockData = Readonly<{
   text: string;
@@ -66,6 +66,8 @@ export type StudioBlock = AnyStudioBlock;
 export type BlockViewProps<TData> = Readonly<{
   data: TData;
   blockId: string;
+  /** 실제 루트 요소에 붙일 CSS 테마 키(클래스 + data-sunset-block). */
+  rootProps?: BlockRootProps;
 }>;
 
 export type BlockEditorProps<TData> = Readonly<{

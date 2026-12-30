@@ -1,6 +1,7 @@
 'use client';
 
 import { CmsBlockView } from '../../Dynamic';
+import { blockRootAttrs } from '../../publish/block-root';
 import type { BlockViewProps, LayoutRowData, StudioBlock } from '../../types';
 
 import { cn } from '@sunset/ui';
@@ -36,14 +37,14 @@ function LayoutColumn({
 export function LayoutRowBlockView({
   blockId,
   data,
+  rootProps,
 }: BlockViewProps<LayoutRowData>) {
   // 좌/우 열을 열 단위로 쌓는다(개수가 달라도 오른쪽 블록이 왼쪽 열로 넘어가지 않는다).
   return (
     <section
-      className={cn(
-        'grid min-w-0',
-        GAP_CLASS[data.gap],
-        RATIO_GRID[data.ratio],
+      {...blockRootAttrs(
+        rootProps,
+        cn('grid min-w-0', GAP_CLASS[data.gap], RATIO_GRID[data.ratio]),
       )}
       data-studio-block-id={blockId}
       aria-label="행 레이아웃"

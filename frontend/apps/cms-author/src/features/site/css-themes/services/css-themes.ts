@@ -1,15 +1,17 @@
-import { SAMPLE_CSS_THEME_NAMES } from '@/features/site/css-themes/lib/sample-themes';
 import type {
   CssThemeApplication,
   CssThemeApplyRequest,
+  CssThemeContentTarget,
   CssThemeItem,
+  CssThemeMenuTarget,
   CssThemeScope,
+  CssThemeSource,
   CssThemeVersionItem,
   CssThemeWriteRequest,
 } from '@/features/site/css-themes/types';
 import { normalizeApiResponse } from '@/shared/lib/normalize-api-response';
 
-import { apiFetchJson } from '@sunset/api-common';
+import { apiFetchJson, isApiError } from '@sunset/api-common';
 
 const BASE = '/api/admin/site/css-themes';
 
@@ -40,10 +42,18 @@ type BackendTheme = Readonly<{
   name: string;
   description?: string | null;
   cssBody?: string | null;
+  /** 출처(SAMPLE/UPLOAD/MANUAL). 이름으로 추측하지 않고 백엔드 값을 쓴다. */
+  source?: string | null;
   version?: number | null;
   createdAt?: string | null;
   updatedAt?: string | null;
 }>;
+
+function toSource(source: string | null | undefined): CssThemeSource {
+  return source === 'SAMPLE' || source === 'UPLOAD' || source === 'MANUAL'
+    ? source
+    : 'MANUAL';
+}
 
 type BackendAssignment = Readonly<{
   scope: string;
@@ -76,8 +86,7 @@ function toThemeItem(
     name: raw.name,
     description: raw.description ?? null,
     cssText: raw.cssBody ?? '',
-    // 백엔드에 출처 컬럼이 없어 샘플 이름과 같으면 샘플로 표시한다.
-    source: SAMPLE_CSS_THEME_NAMES.includes(raw.name) ? 'SAMPLE' : 'MANUAL',
+    source: toSource(raw.source),
     versionNo: raw.version ?? 1,
     applications,
     createdAt: raw.createdAt ?? null,
@@ -156,6 +165,7 @@ export async function createCssTheme(
         name: request.name,
         description: request.description ?? null,
         cssBody: request.cssText,
+        source: request.source,
       }),
     }),
   );
@@ -175,6 +185,10 @@ export async function updateCssTheme(
         name: request.name,
         description: request.description ?? null,
         cssBody: request.cssText,
+        source: request.source,
+        ...(request.expectedVersion == null
+          ? {}
+          : { expectedVersion: request.expectedVersion }),
       }),
     }),
   );
@@ -204,17 +218,12 @@ async function resolveTargetId(
     return menuId;
   }
   if (!targetKey) throw new Error('적용할 게시물 slug를 입력하세요.');
-  const body = normalizeApiResponse<{ id?: number }>(
-    await apiFetchJson<{ id?: number }>(
-      `/api/admin/content/contents/by-slug/${encodeURIComponent(targetKey)}`,
-    ),
-  );
-  const contentId = body.success ? body.data?.id : undefined;
-  if (contentId == null || contentId <= 0)
+  const target = await fetchCssThemeContentTarget(targetKey);
+  if (target == null)
     throw new Error(
       `slug '${targetKey}'인 게시물을 찾을 수 없습니다. slug를 확인하세요.`,
     );
-  return contentId;
+  return target.id;
 }
 
 /** assignments PUT으로 적용한다(같은 범위·대상의 기존 할당은 교체). */
@@ -284,16 +293,85 @@ export async function fetchCssThemeVersions(
 export async function rollbackCssTheme(
   id: number,
   versionNo: number,
+  expectedVersion?: number | null,
 ): Promise<void> {
   const body = normalizeApiResponse<unknown>(
     await apiFetchJson<unknown>(
       `${BASE}/${id}/versions/${versionNo}/rollback`,
       {
         method: 'POST',
+        body: JSON.stringify(
+          expectedVersion == null ? {} : { expectedVersion },
+        ),
       },
     ),
   );
   if (!body.success) throw new Error(body.message || '롤백에 실패했습니다.');
+}
+
+/**
+ * 메뉴 범위 대상 목록. 사이트 노드 트리 API가 아니라 테마 권한 전용
+ * 엔드포인트를 써서, 메뉴 조회 권한이 없어도 테마 권한만으로 지정할 수
+ * 있게 한다. 403이면 ApiError(status 포함)를 그대로 던져 화면이 사유를
+ * 표시한다.
+ */
+export async function fetchCssThemeMenuTargets(): Promise<
+  readonly CssThemeMenuTarget[]
+> {
+  const body = normalizeApiResponse<unknown>(
+    await apiFetchJson<unknown>(`${BASE}/menu-targets`),
+  );
+  if (!body.success)
+    throw new Error(body.message || '메뉴 목록을 불러오지 못했습니다.');
+  return asArray<Record<string, unknown>>(body.data).flatMap((row) => {
+    const id = typeof row.id === 'number' ? row.id : Number(row.id);
+    if (!Number.isInteger(id) || id <= 0) return [];
+    const path = typeof row.path === 'string' ? row.path : '';
+    let name = path;
+    if (typeof row.label === 'string') name = row.label;
+    if (typeof row.name === 'string' && row.name.trim().length > 0)
+      name = row.name;
+    return [
+      {
+        id,
+        name,
+        path,
+        label: path.length > 0 && path !== '/' ? `${name} (${path})` : name,
+      },
+    ];
+  });
+}
+
+/**
+ * 게시물 범위 대상 조회(slug -> id·제목). 게시물 조회 권한이 아니라
+ * 테마 권한 전용 엔드포인트를 쓴다. 없으면 null, 403 등 오류는 던진다.
+ */
+export async function fetchCssThemeContentTarget(
+  slug: string,
+): Promise<CssThemeContentTarget | null> {
+  const trimmed = slug.trim().replace(/^\/+/, '');
+  if (trimmed.length === 0) return null;
+  let body;
+  try {
+    body = normalizeApiResponse<{
+      id?: number;
+      title?: string | null;
+      slug?: string | null;
+    } | null>(
+      await apiFetchJson(
+        `${BASE}/content-target?slug=${encodeURIComponent(trimmed)}`,
+      ),
+    );
+  } catch (error) {
+    if (isApiError(error) && error.status === 404) return null;
+    throw error;
+  }
+  if (!body.success || body.data == null || body.data.id == null) return null;
+  return {
+    id: body.data.id,
+    title: body.data.title?.trim() || trimmed,
+    slug: body.data.slug?.trim() || trimmed,
+  };
 }
 
 /**
@@ -322,4 +400,34 @@ export async function fetchResolvedCssThemeCss(target: {
   } catch {
     return null;
   }
+}
+
+/**
+ * 선택 범위·대상에 지금 실제로 적용 중인 테마 CSS(적용 전 비교 기준).
+ * /preview 해석 API를 범위 기준으로 조회한다. 적용된 테마가 없으면
+ * cssText가 빈 문자열이고, 조회 실패(403 등)는 던져 화면이 사유를
+ * 표시하게 한다.
+ */
+export async function fetchAppliedCssThemeCss(target: {
+  menuId?: number | null;
+  contentId?: number | null;
+  home?: boolean;
+}): Promise<Readonly<{ cssText: string; themeName: string | null }>> {
+  const params = new URLSearchParams();
+  if (target.contentId != null)
+    params.set('contentId', String(target.contentId));
+  if (target.menuId != null) params.set('menuId', String(target.menuId));
+  if (target.home) params.set('home', 'true');
+  const query = params.toString();
+  const body = normalizeApiResponse<{
+    cssBody?: string | null;
+    themeName?: string | null;
+    name?: string | null;
+  } | null>(await apiFetchJson(`${BASE}/preview${query ? `?${query}` : ''}`));
+  if (!body.success)
+    throw new Error(body.message || '적용 중인 테마를 불러오지 못했습니다.');
+  return {
+    cssText: typeof body.data?.cssBody === 'string' ? body.data.cssBody : '',
+    themeName: body.data?.themeName?.trim() || body.data?.name?.trim() || null,
+  };
 }

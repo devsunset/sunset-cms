@@ -1,4 +1,5 @@
 import type { ContentBlockViewProps } from '../../manifest';
+import { blockRootAttrs } from '../../publish/block-root';
 import {
   classNameForLayoutGap,
   classNameForLayoutRatio,
@@ -10,6 +11,7 @@ import {
 export function LayoutRowServerView({
   block,
   renderChild,
+  rootProps,
   sanitizeHtml: _sanitizeHtml,
 }: ContentBlockViewProps) {
   const data: any = block.data ?? {};
@@ -20,7 +22,10 @@ export function LayoutRowServerView({
 
   return (
     <div
-      className={`grid min-w-0 ${gapClass} ${classNameForLayoutRatio(ratio)}`}
+      {...blockRootAttrs(
+        rootProps,
+        `grid min-w-0 ${gapClass} ${classNameForLayoutRatio(ratio)}`,
+      )}
     >
       {[columns.left, columns.right].map((column, columnIndex) => (
         <div key={columnIndex} className={`flex min-w-0 flex-col ${gapClass}`}>

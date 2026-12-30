@@ -3,6 +3,8 @@ import Link from 'next/link';
 export type CmsNotFoundPageProps = Readonly<{
   /** 기본 `/` */
   homeHref?: string;
+  /** 루트 요소 추가 클래스(공개 화면 CSS 테마 키 등). */
+  className?: string;
 }>;
 
 /**
@@ -12,12 +14,18 @@ export type CmsNotFoundPageProps = Readonly<{
 export function CmsNotFoundPage(props: CmsNotFoundPageProps) {
   const homeHref = props.homeHref ?? '/';
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-6 py-16 text-center">
-      <p className="text-6xl font-semibold tabular-nums text-muted-foreground">404</p>
-      <h1 className="text-xl font-semibold text-foreground">페이지를 찾을 수 없습니다</h1>
+    <div
+      className={`flex min-h-[50vh] flex-col items-center justify-center gap-6 py-16 text-center ${props.className ?? ''}`}
+    >
+      <p className="text-muted-foreground text-6xl font-semibold tabular-nums">
+        404
+      </p>
+      <h1 className="text-foreground text-xl font-semibold">
+        페이지를 찾을 수 없습니다
+      </h1>
       <Link
         href={homeHref}
-        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+        className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm font-medium hover:opacity-90"
       >
         홈으로
       </Link>

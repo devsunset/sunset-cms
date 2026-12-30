@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function NotFound() {
-  return <CmsNotFoundPage />;
+  return <CmsNotFoundPage className="sunset-screen-not-found" />;
 }

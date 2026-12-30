@@ -9,6 +9,18 @@ import {
   useRef,
   useState,
 } from 'react';
+import {
+  Columns2,
+  Eye,
+  FileText,
+  Globe,
+  History,
+  Home,
+  Menu,
+  Monitor,
+  Smartphone,
+  Tablet,
+} from 'lucide-react';
 
 import { CssThemeGuideModal } from '@/features/site/css-themes/components/CssThemeGuideModal';
 import {
@@ -34,6 +46,9 @@ import {
   applyCssTheme,
   createCssTheme,
   deleteCssTheme,
+  fetchAppliedCssThemeCss,
+  fetchCssThemeContentTarget,
+  fetchCssThemeMenuTargets,
   fetchCssThemes,
   fetchCssThemeVersions,
   rollbackCssTheme,
@@ -45,8 +60,10 @@ import {
   CSS_THEME_SCOPE_LABEL,
   CSS_THEME_SOURCE_LABEL,
   type CssThemeApplication,
+  type CssThemeContentTarget,
   type CssThemeItem,
   type CssThemeKeyDef,
+  type CssThemeMenuTarget,
   type CssThemeScope,
   type CssThemeSource,
   type CssThemeVersionItem,
@@ -57,9 +74,9 @@ import {
 } from '@/features/system/rbac/hooks/useRbacSession';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { confirmAction } from '@/shared/lib/confirm-action';
-import { normalizeApiResponse } from '@/shared/lib/normalize-api-response';
+import { copyText } from '@/shared/lib/copy-text';
 
-import { apiFetchJson } from '@sunset/api-common';
+import { isApiError } from '@sunset/api-common';
 import {
   Badge,
   Button,
@@ -81,7 +98,38 @@ type Selection =
 type GalleryFilter = 'ALL' | 'SAMPLE' | 'UPLOADED' | 'APPLIED';
 type GallerySort = 'RECENT' | 'NAME';
 
-type MenuOption = Readonly<{ id: number; path: string; label: string }>;
+type EditorBaseline = Readonly<{
+  name: string;
+  description: string;
+  cssText: string;
+}>;
+
+const EMPTY_BASELINE: EditorBaseline = {
+  name: '',
+  description: '',
+  cssText: '',
+};
+
+const DEVICE_ICON = {
+  DESKTOP: Monitor,
+  TABLET: Tablet,
+  MOBILE: Smartphone,
+} as const;
+
+const COMPARE_OPTIONS: ReadonlyArray<
+  Readonly<{ value: PreviewCompareMode; label: string; icon: typeof Eye }>
+> = [
+  { value: 'BEFORE', label: '적용 전', icon: History },
+  { value: 'SPLIT', label: '비교', icon: Columns2 },
+  { value: 'AFTER', label: '적용 후', icon: Eye },
+];
+
+const SCOPE_ICON = {
+  ALL: Globe,
+  MAIN: Home,
+  MENU: Menu,
+  POST: FileText,
+} as const;
 
 const SCOPE_OPTIONS: ReadonlyArray<
   Readonly<{ value: CssThemeScope; label: string; hint: string }>
@@ -110,21 +158,15 @@ function downloadCssFile(fileName: string, cssText: string) {
   URL.revokeObjectURL(url);
 }
 
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    const ok = document.execCommand('copy');
-    textarea.remove();
-    return ok;
-  }
+/** 403이면 권한 사유를, 그 외에는 오류 메시지를 표시 문구로 만든다. */
+function errorReason(
+  error: unknown,
+  forbiddenPrefix: string,
+  fallback: string,
+): string {
+  if (isApiError(error) && error.status === 403)
+    return `${forbiddenPrefix} ${error.message}`;
+  return error instanceof Error && error.message ? error.message : fallback;
 }
 
 function applicationLabel(application: CssThemeApplication): string {
@@ -161,7 +203,23 @@ export function CssThemesManagementPage() {
   const [applyScope, setApplyScope] = useState<CssThemeScope>('ALL');
   const [menuTarget, setMenuTarget] = useState('');
   const [postTarget, setPostTarget] = useState('');
-  const [menuOptions, setMenuOptions] = useState<readonly MenuOption[]>([]);
+  const [menuOptions, setMenuOptions] = useState<readonly CssThemeMenuTarget[]>(
+    [],
+  );
+  const [menuOptionsError, setMenuOptionsError] = useState<string | null>(null);
+  const [contentTarget, setContentTarget] =
+    useState<CssThemeContentTarget | null>(null);
+  const [contentTargetError, setContentTargetError] = useState<string | null>(
+    null,
+  );
+
+  // 적용 전 비교 기준(선택 범위·대상에 지금 적용 중인 테마)
+  const [beforeCss, setBeforeCss] = useState<Readonly<{
+    cssText: string;
+    label: string;
+  }> | null>(null);
+  const [beforeNotice, setBeforeNotice] = useState<string | null>(null);
+  const beforeSeqRef = useRef(0);
 
   // 편집기(업로드·붙여넣기·직접 편집 공용)
   const [editorThemeId, setEditorThemeId] = useState<number | null>(null);
@@ -169,6 +227,10 @@ export function CssThemesManagementPage() {
   const [editorDescription, setEditorDescription] = useState('');
   const [editorCss, setEditorCss] = useState('');
   const [editorSource, setEditorSource] = useState<CssThemeSource>('MANUAL');
+  // 편집을 열 때의 원본(baseline)과 버전. dirty 판정과 동시성 검사 기준.
+  const [editorBaseline, setEditorBaseline] =
+    useState<EditorBaseline>(EMPTY_BASELINE);
+  const [editorVersion, setEditorVersion] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
@@ -207,29 +269,27 @@ export function CssThemesManagementPage() {
     }
   }, []);
 
+  const loadMenuOptions = useCallback(async () => {
+    try {
+      // 메뉴 조회 권한이 아니라 테마 권한 전용 엔드포인트를 쓴다.
+      setMenuOptions(await fetchCssThemeMenuTargets());
+      setMenuOptionsError(null);
+    } catch (error) {
+      setMenuOptions([]);
+      setMenuOptionsError(
+        errorReason(
+          error,
+          '메뉴 목록을 조회할 권한이 없습니다.',
+          '메뉴 목록을 불러오지 못했습니다.',
+        ),
+      );
+    }
+  }, []);
+
   useEffect(() => {
     void loadThemes();
-    // 메뉴 범위 선택지: 사이트 노드 트리(할당 대상은 노드 id로 보낸다)
-    void (async () => {
-      try {
-        const body = normalizeApiResponse<unknown>(
-          await apiFetchJson<unknown>('/api/admin/content/site-nodes/tree'),
-        );
-        if (!body.success || !Array.isArray(body.data)) return;
-        const options: MenuOption[] = [];
-        for (const node of body.data as Array<Record<string, unknown>>) {
-          const path = typeof node.path === 'string' ? node.path : '';
-          const name = typeof node.name === 'string' ? node.name : path;
-          const id = typeof node.id === 'number' ? node.id : Number(node.id);
-          if (path.length > 0 && path !== '/' && Number.isInteger(id) && id > 0)
-            options.push({ id, path, label: `${name} (${path})` });
-        }
-        setMenuOptions(options);
-      } catch {
-        setMenuOptions([]);
-      }
-    })();
-  }, [loadThemes]);
+    void loadMenuOptions();
+  }, [loadThemes, loadMenuOptions]);
 
   const selectedSample: SampleCssTheme | null =
     selection.kind === 'sample'
@@ -241,21 +301,142 @@ export function CssThemesManagementPage() {
       ? (themes.find((theme) => theme.id === selection.id) ?? null)
       : null;
 
-  const editorDirty = editorCss.trim().length > 0;
+  // 편집을 열 때의 원본(baseline)과 달라졌을 때만 편집 중으로 본다.
+  // 기존 테마를 열기만 한 상태는 dirty가 아니며, 미리보기는 선택 테마다.
+  const editorDirty =
+    editorName.trim() !== editorBaseline.name.trim() ||
+    editorDescription.trim() !== editorBaseline.description.trim() ||
+    editorCss !== editorBaseline.cssText;
   const previewCssText = editorDirty
     ? editorCss
     : (selectedTheme?.cssText ?? selectedSample?.cssText ?? '');
   const previewName = editorDirty
     ? editorName.trim() || '편집 중인 테마'
     : (selectedTheme?.name ?? selectedSample?.name ?? '');
+  let previewSourceLabel = '선택한 샘플 테마';
+  if (editorDirty) previewSourceLabel = '편집 중 · 저장 전 내용';
+  else if (selectedTheme != null)
+    previewSourceLabel = `선택한 등록 테마 v${selectedTheme.versionNo}`;
 
-  /** 적용 전 기준: 전체 범위에 적용된 테마 CSS(없으면 기본값). */
-  const beforeCssText = useMemo(() => {
-    const appliedAll = themes.find((theme) =>
-      theme.applications.some((application) => application.scope === 'ALL'),
+  /*
+   * 적용 전 기준: 선택한 범위·대상에 지금 실제로 적용 중인 테마를
+   * /preview 해석 API로 조회한다(전체 범위 기준으로 고정하지 않는다).
+   * 대상을 고르지 않았으면 비교할 수 없음을 안내하고, 늦게 도착한
+   * 응답이 최신 선택을 덮지 않게 순번으로 경합을 막는다.
+   */
+  useEffect(() => {
+    const seq = beforeSeqRef.current + 1;
+    beforeSeqRef.current = seq;
+    const isStale = () => beforeSeqRef.current !== seq;
+    // eslint-disable-next-line security/detect-object-injection -- 범위는 고정 유니온 타입이다.
+    const scopeLabel = CSS_THEME_SCOPE_LABEL[applyScope];
+
+    const resolve = async (): Promise<{
+      target: { menuId?: number; contentId?: number; home?: boolean };
+      targetLabel: string;
+    } | null> => {
+      if (applyScope === 'ALL') return { target: {}, targetLabel: '전체' };
+      if (applyScope === 'MAIN')
+        return { target: { home: true }, targetLabel: '메인' };
+      if (applyScope === 'MENU') {
+        const menuId = Number(menuTarget);
+        if (!Number.isInteger(menuId) || menuId <= 0) {
+          setBeforeCss(null);
+          setBeforeNotice(
+            '메뉴를 선택하면 그 메뉴에 지금 적용 중인 테마와 비교할 수 있습니다.',
+          );
+          return null;
+        }
+        const option = menuOptions.find((item) => item.id === menuId);
+        return {
+          target: { menuId },
+          targetLabel: option?.label ?? `메뉴 ${menuId}`,
+        };
+      }
+      const slug = postTarget.trim().replace(/^\/+/, '');
+      if (slug.length === 0) {
+        setContentTarget(null);
+        setContentTargetError(null);
+        setBeforeCss(null);
+        setBeforeNotice(
+          '게시물 slug를 입력하면 그 게시물에 지금 적용 중인 테마와 비교할 수 있습니다.',
+        );
+        return null;
+      }
+      try {
+        const found = await fetchCssThemeContentTarget(slug);
+        if (isStale()) return null;
+        setContentTarget(found);
+        setContentTargetError(null);
+        if (found == null) {
+          setBeforeCss(null);
+          setBeforeNotice(
+            `slug '${slug}'인 게시물을 찾을 수 없어 적용 전 기준을 정할 수 없습니다.`,
+          );
+          return null;
+        }
+        return {
+          target: { contentId: found.id },
+          targetLabel: `${found.title} (${found.slug})`,
+        };
+      } catch (error) {
+        if (isStale()) return null;
+        setContentTarget(null);
+        const reason = errorReason(
+          error,
+          '게시물 대상을 조회할 권한이 없습니다.',
+          '게시물 대상을 조회하지 못했습니다.',
+        );
+        setContentTargetError(reason);
+        setBeforeCss(null);
+        setBeforeNotice(reason);
+        return null;
+      }
+    };
+
+    // slug 타이핑 중 매 글자 조회하지 않게 짧게 디바운스한다.
+    const timer = globalThis.setTimeout(
+      () => {
+        void (async () => {
+          const resolved = await resolve();
+          if (resolved == null || isStale()) return;
+          try {
+            const applied = await fetchAppliedCssThemeCss(resolved.target);
+            if (isStale()) return;
+            const themeSuffix = applied.themeName
+              ? ` · ${applied.themeName}`
+              : '';
+            setBeforeCss({
+              cssText: applied.cssText,
+              label:
+                applied.cssText.trim().length > 0
+                  ? `${scopeLabel} · ${resolved.targetLabel}에 적용 중${themeSuffix}`
+                  : `${scopeLabel} · ${resolved.targetLabel}에 적용된 테마 없음(기본 디자인)`,
+            });
+            setBeforeNotice(null);
+          } catch (error) {
+            if (isStale()) return;
+            setBeforeCss(null);
+            setBeforeNotice(
+              errorReason(
+                error,
+                '적용 중인 테마를 조회할 권한이 없습니다.',
+                '적용 중인 테마를 불러오지 못했습니다.',
+              ),
+            );
+          }
+        })();
+      },
+      applyScope === 'POST' ? 400 : 0,
     );
-    return appliedAll?.cssText ?? '';
-  }, [themes]);
+    return () => globalThis.clearTimeout(timer);
+    // themes가 바뀌면(적용·해제 후) 적용 전 기준도 다시 조회한다.
+  }, [applyScope, menuTarget, postTarget, menuOptions, themes]);
+
+  const beforeAvailable = beforeCss != null;
+  const effectiveCompareMode: PreviewCompareMode = beforeAvailable
+    ? compareMode
+    : 'AFTER';
 
   const knownKeySet = useMemo(
     () => new Set(keyDefs.map((def) => def.key)),
@@ -317,12 +498,20 @@ export function CssThemesManagementPage() {
     description: string;
     cssText: string;
     source: CssThemeSource;
+    versionNo?: number | null;
   }) => {
     setEditorThemeId(input.themeId);
     setEditorName(input.name);
     setEditorDescription(input.description);
     setEditorCss(input.cssText);
     setEditorSource(input.source);
+    // dirty 판정 원본과 동시성 검사용 버전을 편집을 열 때 보관한다.
+    setEditorBaseline({
+      name: input.name,
+      description: input.description,
+      cssText: input.cssText,
+    });
+    setEditorVersion(input.versionNo ?? null);
     scrollToEditor();
   };
 
@@ -332,7 +521,24 @@ export function CssThemesManagementPage() {
     setEditorDescription('');
     setEditorCss('');
     setEditorSource('MANUAL');
+    setEditorBaseline(EMPTY_BASELINE);
+    setEditorVersion(null);
   };
+
+  /** 409(동시 수정)면 목록을 새로고침하고 다시 편집하라고 알린다. */
+  const handleConflict = useCallback(
+    async (error: unknown): Promise<boolean> => {
+      if (!isApiError(error) || error.status !== 409) return false;
+      pushToast({
+        title:
+          '다른 사용자가 먼저 수정했습니다. 목록을 새로고침했으니 테마를 다시 열어 편집하세요.',
+        variant: 'warning',
+      });
+      await loadThemes();
+      return true;
+    },
+    [loadThemes, pushToast],
+  );
 
   const readCssFile = useCallback(
     async (file: File) => {
@@ -355,6 +561,8 @@ export function CssThemesManagementPage() {
       }
       const text = await file.text();
       setEditorThemeId(null);
+      setEditorVersion(null);
+      setEditorBaseline(EMPTY_BASELINE);
       setEditorSource('UPLOAD');
       setEditorCss(text);
       if (editorName.trim().length === 0) {
@@ -385,6 +593,8 @@ export function CssThemesManagementPage() {
         return;
       }
       setEditorThemeId(null);
+      setEditorVersion(null);
+      setEditorBaseline(EMPTY_BASELINE);
       setEditorSource('MANUAL');
       setEditorCss(text);
       pushToast({ title: '클립보드 CSS를 붙여넣었습니다.' });
@@ -439,6 +649,7 @@ export function CssThemesManagementPage() {
           description: editorDescription.trim() || null,
           cssText: editorCss,
           source: editorSource,
+          expectedVersion: editorVersion,
         });
         pushToast({ title: '테마를 저장했습니다. 새 버전이 기록됩니다.' });
         setSelection({ kind: 'theme', id: editorThemeId });
@@ -446,7 +657,8 @@ export function CssThemesManagementPage() {
       resetEditor();
       await loadThemes();
     } catch (error) {
-      notifyError(error, '테마 저장에 실패했습니다.');
+      if (!(await handleConflict(error)))
+        notifyError(error, '테마 저장에 실패했습니다.');
     } finally {
       setBusyAction(null);
     }
@@ -491,6 +703,7 @@ export function CssThemesManagementPage() {
       if (themeId == null && selectedSample != null) {
         const existing = themes.find(
           (theme) =>
+            theme.source === 'SAMPLE' &&
             theme.name === selectedSample.name &&
             theme.cssText === selectedSample.cssText,
         );
@@ -581,11 +794,16 @@ export function CssThemesManagementPage() {
     if (!ok) return;
     setBusyAction(`rollback-${version.versionNo}`);
     try {
-      await rollbackCssTheme(selectedTheme.id, version.versionNo);
+      await rollbackCssTheme(
+        selectedTheme.id,
+        version.versionNo,
+        selectedTheme.versionNo,
+      );
       pushToast({ title: `v${version.versionNo} 내용으로 되돌렸습니다.` });
       await loadThemes();
     } catch (error) {
-      notifyError(error, '롤백에 실패했습니다.');
+      if (!(await handleConflict(error)))
+        notifyError(error, '롤백에 실패했습니다.');
     } finally {
       setBusyAction(null);
     }
@@ -608,18 +826,22 @@ export function CssThemesManagementPage() {
     // 시드된 샘플 테마와 내장 샘플 카드가 같은 이름·본문이면 카드 한 장으로 합친다.
     const seededSampleIds = new Set(
       themes
-        .filter((theme) =>
-          SAMPLE_CSS_THEMES.some(
-            (sample) =>
-              sample.name === theme.name && sample.cssText === theme.cssText,
-          ),
+        .filter(
+          (theme) =>
+            theme.source === 'SAMPLE' &&
+            SAMPLE_CSS_THEMES.some(
+              (sample) =>
+                sample.name === theme.name && sample.cssText === theme.cssText,
+            ),
         )
         .map((theme) => theme.id),
     );
     const samples = SAMPLE_CSS_THEMES.map((sample) => {
       const seeded = themes.find(
         (theme) =>
-          theme.name === sample.name && theme.cssText === sample.cssText,
+          theme.source === 'SAMPLE' &&
+          theme.name === sample.name &&
+          theme.cssText === sample.cssText,
       );
       return {
         kind: 'sample' as const,
@@ -694,15 +916,17 @@ export function CssThemesManagementPage() {
         className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 py-0.5 pr-1 pl-2.5 text-xs font-semibold text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200"
       >
         {theme.name} · {applicationLabel(application)}
-        <button
+        <Button
           type="button"
-          className="rounded-full px-1.5 py-0.5 text-[11px] font-semibold hover:bg-emerald-100 disabled:opacity-50 dark:hover:bg-emerald-900"
+          size="sm"
+          variant="ghost"
+          className="h-6 min-w-0 rounded-full px-2 text-[11px] text-emerald-800 shadow-none hover:bg-emerald-100 hover:text-emerald-900 dark:text-emerald-200 dark:hover:bg-emerald-900"
           disabled={!canUpdate || busyAction != null}
           onClick={() => void unapply(theme, application)}
           aria-label={`${theme.name} ${applicationLabel(application)} 적용 해제`}
         >
           해제
-        </button>
+        </Button>
       </span>
     ));
   }
@@ -954,9 +1178,9 @@ export function CssThemesManagementPage() {
                   <Badge
                     variant={item.kind === 'sample' ? 'primary' : 'default'}
                   >
-                    {item.kind === 'sample'
+                    {item.kind === 'sample' || item.theme == null
                       ? '샘플'
-                      : CSS_THEME_SOURCE_LABEL[item.theme?.source ?? 'UPLOAD']}
+                      : CSS_THEME_SOURCE_LABEL[item.theme.source]}
                   </Badge>
                   {item.theme == null ? null : (
                     <Badge variant="muted">v{item.theme.versionNo}</Badge>
@@ -1042,12 +1266,14 @@ export function CssThemesManagementPage() {
                         variant="outline"
                         disabled={!canUpdate}
                         onClick={() =>
+                          item.theme &&
                           openEditor({
-                            themeId: item.theme?.id ?? null,
-                            name: item.theme?.name ?? '',
-                            description: item.theme?.description ?? '',
-                            cssText: item.theme?.cssText ?? '',
-                            source: item.theme?.source ?? 'UPLOAD',
+                            themeId: item.theme.id,
+                            name: item.theme.name,
+                            description: item.theme.description ?? '',
+                            cssText: item.theme.cssText,
+                            source: item.theme.source,
+                            versionNo: item.theme.versionNo,
                           })
                         }
                       >
@@ -1073,352 +1299,416 @@ export function CssThemesManagementPage() {
         </div>
       </section>
 
-      {/* 미리보기 + 적용 범위 */}
-      <section
-        className="border-border bg-card space-y-3 rounded-lg border p-4"
-        aria-label="미리보기와 적용"
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-foreground mr-auto text-sm font-semibold">
-            미리보기 · {previewName}
-            {editorDirty ? (
+      {/* 미리보기 + 편집 동시 보기: 넓은 화면에서는 2열, 미리보기는 sticky */}
+      <div className="grid grid-cols-1 items-start gap-4 2xl:grid-cols-2">
+        {/* 미리보기 + 적용 범위 */}
+        <section
+          className="border-border bg-card space-y-3 rounded-lg border p-4 2xl:sticky 2xl:top-4 2xl:max-h-[calc(100dvh-2rem)] 2xl:overflow-y-auto"
+          aria-label="미리보기와 적용"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-foreground mr-auto text-sm font-semibold">
+              미리보기 · {previewName}
               <span className="text-muted-foreground ml-2 text-xs font-normal">
-                편집 중인 내용이 반영됩니다.
+                {previewSourceLabel}
               </span>
-            ) : null}
-          </h2>
-          <div
-            className="border-border flex overflow-hidden rounded-md border"
-            role="group"
-            aria-label="미리보기 기기"
-          >
-            {PREVIEW_DEVICE_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={device === option.value}
-                className={`h-8 px-3 text-xs font-semibold ${
-                  device === option.value
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-card text-muted-foreground hover:bg-accent hover:text-foreground'
-                }`}
-                onClick={() => setDevice(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
+            </h2>
+            <div
+              className="border-border grid grid-cols-3 overflow-hidden rounded-md border"
+              role="group"
+              aria-label="미리보기 기기"
+            >
+              {PREVIEW_DEVICE_OPTIONS.map((option) => {
+                const DeviceIcon = DEVICE_ICON[option.value];
+                return (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    size="sm"
+                    variant={device === option.value ? 'default' : 'ghost'}
+                    aria-pressed={device === option.value}
+                    className="h-8 w-full min-w-24 rounded-none px-3 shadow-none hover:translate-y-0"
+                    onClick={() => setDevice(option.value)}
+                  >
+                    <DeviceIcon className="h-3.5 w-3.5" aria-hidden />
+                    {option.label}
+                  </Button>
+                );
+              })}
+            </div>
+            <div
+              className="border-border grid grid-cols-3 overflow-hidden rounded-md border"
+              role="group"
+              aria-label="적용 전후 비교"
+            >
+              {COMPARE_OPTIONS.map((option) => {
+                const CompareIcon = option.icon;
+                const disabled = option.value !== 'AFTER' && !beforeAvailable;
+                return (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    size="sm"
+                    variant={
+                      effectiveCompareMode === option.value
+                        ? 'default'
+                        : 'ghost'
+                    }
+                    aria-pressed={effectiveCompareMode === option.value}
+                    disabled={disabled}
+                    title={
+                      disabled ? '적용 범위 대상을 먼저 선택하세요.' : undefined
+                    }
+                    className="h-8 w-full min-w-24 rounded-none px-3 shadow-none hover:translate-y-0"
+                    onClick={() => setCompareMode(option.value)}
+                  >
+                    <CompareIcon className="h-3.5 w-3.5" aria-hidden />
+                    {option.label}
+                  </Button>
+                );
+              })}
+            </div>
           </div>
-          <div
-            className="border-border flex overflow-hidden rounded-md border"
-            role="group"
-            aria-label="적용 전후 비교"
-          >
-            {(
-              [
-                { value: 'BEFORE', label: '적용 전' },
-                { value: 'SPLIT', label: '비교' },
-                { value: 'AFTER', label: '적용 후' },
-              ] as ReadonlyArray<
-                Readonly<{ value: PreviewCompareMode; label: string }>
-              >
-            ).map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={compareMode === option.value}
-                className={`h-8 px-3 text-xs font-semibold ${
-                  compareMode === option.value
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-card text-muted-foreground hover:bg-accent hover:text-foreground'
-                }`}
-                onClick={() => setCompareMode(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
 
-        <CssThemePreview
-          afterCssText={previewCssText}
-          beforeCssText={beforeCssText}
-          device={device}
-          compareMode={compareMode}
-        />
+          <p className="text-muted-foreground text-xs" aria-live="polite">
+            {beforeCss == null
+              ? (beforeNotice ?? '적용 전 기준을 불러오는 중입니다.')
+              : `적용 전 기준: ${beforeCss.label}`}
+          </p>
 
-        <div className="border-border space-y-3 border-t pt-3">
-          <h3 className="text-foreground text-sm font-semibold">적용 범위</h3>
-          <div
-            className="grid grid-cols-2 gap-2 lg:grid-cols-4"
-            role="radiogroup"
-            aria-label="적용 범위"
-          >
-            {SCOPE_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={applyScope === option.value}
-                className={`rounded-lg border p-3 text-left ${
-                  applyScope === option.value
-                    ? 'border-foreground bg-muted ring-foreground ring-1'
-                    : 'border-border bg-card hover:bg-accent'
-                }`}
-                onClick={() => setApplyScope(option.value)}
-              >
-                <span className="text-foreground block text-sm font-semibold">
-                  {option.label}
-                </span>
-                <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
-                  {option.hint}
-                </span>
-              </button>
-            ))}
-          </div>
-          {applyScope === 'MENU' ? (
-            <label className="block max-w-md space-y-1">
-              <span className="text-muted-foreground text-xs font-semibold">
-                적용할 메뉴
-              </span>
-              {menuOptions.length > 0 ? (
-                <Select
-                  value={menuTarget}
-                  onChange={(event) => setMenuTarget(event.target.value)}
-                  aria-label="적용할 메뉴"
-                >
-                  <option value="">메뉴를 선택하세요</option>
-                  {menuOptions.map((option) => (
-                    <option key={option.id} value={String(option.id)}>
+          <CssThemePreview
+            afterCssText={previewCssText}
+            beforeCssText={beforeCss?.cssText ?? ''}
+            device={device}
+            compareMode={effectiveCompareMode}
+          />
+
+          <div className="border-border space-y-3 border-t pt-3">
+            <h3 className="text-foreground text-sm font-semibold">적용 범위</h3>
+            <div
+              className="grid grid-cols-2 gap-2 lg:grid-cols-4 2xl:grid-cols-2"
+              role="radiogroup"
+              aria-label="적용 범위"
+            >
+              {SCOPE_OPTIONS.map((option) => {
+                const ScopeIcon = SCOPE_ICON[option.value];
+                const selected = applyScope === option.value;
+                return (
+                  <Button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    variant="outline"
+                    className={`h-auto flex-col items-start justify-start gap-1 rounded-lg p-3 text-left whitespace-normal shadow-none hover:translate-y-0 ${
+                      selected
+                        ? 'border-foreground bg-muted ring-foreground ring-1'
+                        : ''
+                    }`}
+                    onClick={() => setApplyScope(option.value)}
+                  >
+                    <span className="text-foreground flex items-center gap-1.5 text-sm font-semibold">
+                      <ScopeIcon className="h-4 w-4 shrink-0" aria-hidden />
                       {option.label}
-                    </option>
-                  ))}
-                </Select>
-              ) : (
-                <span className="text-muted-foreground block text-xs">
-                  메뉴 목록을 불러오지 못했습니다. 새로고침 후 다시 선택하세요.
+                    </span>
+                    <span className="text-muted-foreground block text-xs leading-relaxed font-normal">
+                      {option.hint}
+                    </span>
+                  </Button>
+                );
+              })}
+            </div>
+            {applyScope === 'MENU' ? (
+              <div className="max-w-md space-y-1">
+                <label
+                  className="text-muted-foreground block text-xs font-semibold"
+                  htmlFor="css-theme-menu-target"
+                >
+                  적용할 메뉴
+                </label>
+                {menuOptionsError == null ? (
+                  <Select
+                    id="css-theme-menu-target"
+                    value={menuTarget}
+                    onChange={(event) => setMenuTarget(event.target.value)}
+                    aria-label="적용할 메뉴"
+                  >
+                    <option value="">메뉴를 선택하세요</option>
+                    {menuOptions.map((option) => (
+                      <option key={option.id} value={String(option.id)}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </Select>
+                ) : (
+                  <div className="space-y-2">
+                    <p role="alert" className="text-destructive text-xs">
+                      {menuOptionsError}
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void loadMenuOptions()}
+                    >
+                      다시 시도
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ) : null}
+            {applyScope === 'POST' ? (
+              <div className="max-w-md space-y-1">
+                <label
+                  className="text-muted-foreground block text-xs font-semibold"
+                  htmlFor="css-theme-post-target"
+                >
+                  게시물 slug
+                </label>
+                <Input
+                  id="css-theme-post-target"
+                  value={postTarget}
+                  onChange={(event) => setPostTarget(event.target.value)}
+                  placeholder="예: menu-guide"
+                  aria-label="적용할 게시물 slug"
+                />
+                {contentTargetError == null ? null : (
+                  <p role="alert" className="text-destructive text-xs">
+                    {contentTargetError}
+                  </p>
+                )}
+                {contentTargetError == null && contentTarget != null ? (
+                  <p className="text-muted-foreground text-xs">
+                    대상 게시물: {contentTarget.title} ({contentTarget.slug})
+                  </p>
+                ) : null}
+                {contentTargetError == null &&
+                contentTarget == null &&
+                postTarget.trim().length > 0 ? (
+                  <p className="text-muted-foreground text-xs">
+                    slug에 맞는 게시물을 확인하는 중이거나 찾을 수 없습니다.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                disabled={
+                  !canApplySelected || busyAction != null || editorDirty
+                }
+                onClick={() => void applySelected()}
+              >
+                {busyAction === 'apply' ? '적용 중…' : '선택 테마 적용'}
+              </Button>
+              {applyHint == null ? null : (
+                <span className="text-muted-foreground text-xs">
+                  {applyHint}
                 </span>
               )}
-            </label>
-          ) : null}
-          {applyScope === 'POST' ? (
-            <label className="block max-w-md space-y-1">
+              {canApplySelected ? null : (
+                <span className="text-muted-foreground text-xs">
+                  적용 권한이 없습니다.
+                </span>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* 업로드·편집 */}
+        <section
+          ref={editorRef}
+          className="border-border bg-card scroll-mt-4 space-y-3 rounded-lg border p-4"
+          aria-label="테마 업로드와 편집"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-foreground mr-auto text-sm font-semibold">
+              {editorThemeId == null ? '테마 업로드 · 직접 편집' : '테마 편집'}
+              <span className="text-muted-foreground ml-2 text-xs font-normal">
+                {/* eslint-disable-next-line security/detect-object-injection -- 출처는 고정 유니온 타입이다. */}
+                {CSS_THEME_SOURCE_LABEL[editorSource]}
+                {editorVersion == null ? '' : ` · v${editorVersion} 기준`}
+                {editorDirty ? ' · 저장 전 변경 있음' : ''}
+              </span>
+            </h2>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setGuideOpen(true)}
+            >
+              작성 가이드 보기
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void copyKeyList()}
+            >
+              키 목록 복사
+            </Button>
+          </div>
+
+          <div
+            className={`rounded-lg border border-dashed p-5 text-center transition-colors ${
+              dragOver
+                ? 'border-foreground bg-muted ring-foreground ring-1'
+                : 'border-border bg-muted/40'
+            }`}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={handleDrop}
+          >
+            <p className="text-foreground text-sm font-semibold">
+              CSS 파일을 여기에 끌어다 놓으세요
+            </p>
+            <p className="text-muted-foreground mt-1 text-xs">
+              .css 파일, 최대 512KB. 샘플을 내려받아 수정한 파일을 그대로 올리면
+              됩니다.
+            </p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!canCreate && editorThemeId == null}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                파일 선택해 업로드
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!canCreate && editorThemeId == null}
+                onClick={() => void pasteFromClipboard()}
+              >
+                클립보드에서 붙여넣기
+              </Button>
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".css,text/css"
+              className="hidden"
+              aria-label="CSS 파일 선택"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void readCssFile(file);
+                event.target.value = '';
+              }}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <label className="block space-y-1">
               <span className="text-muted-foreground text-xs font-semibold">
-                게시물 slug
+                테마 이름 *
               </span>
               <Input
-                value={postTarget}
-                onChange={(event) => setPostTarget(event.target.value)}
-                placeholder="예: menu-guide"
-                aria-label="적용할 게시물 slug"
+                value={editorName}
+                onChange={(event) => setEditorName(event.target.value)}
+                placeholder="예: 2026 봄 캠페인"
+                maxLength={100}
               />
             </label>
-          ) : null}
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              disabled={!canApplySelected || busyAction != null || editorDirty}
-              onClick={() => void applySelected()}
-            >
-              {busyAction === 'apply' ? '적용 중…' : '선택 테마 적용'}
-            </Button>
-            {applyHint == null ? null : (
-              <span className="text-muted-foreground text-xs">{applyHint}</span>
-            )}
-            {canApplySelected ? null : (
-              <span className="text-muted-foreground text-xs">
-                적용 권한이 없습니다.
+            <label className="block space-y-1">
+              <span className="text-muted-foreground text-xs font-semibold">
+                설명
               </span>
-            )}
+              <Input
+                value={editorDescription}
+                onChange={(event) => setEditorDescription(event.target.value)}
+                placeholder="테마 용도를 적어 두세요"
+                maxLength={300}
+              />
+            </label>
           </div>
-        </div>
-      </section>
 
-      {/* 업로드·편집 */}
-      <section
-        ref={editorRef}
-        className="border-border bg-card scroll-mt-4 space-y-3 rounded-lg border p-4"
-        aria-label="테마 업로드와 편집"
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-foreground mr-auto text-sm font-semibold">
-            {editorThemeId == null ? '테마 업로드 · 직접 편집' : '테마 편집'}
-          </h2>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setGuideOpen(true)}
-          >
-            작성 가이드 보기
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void copyKeyList()}
-          >
-            키 목록 복사
-          </Button>
-        </div>
-
-        <div
-          className={`rounded-lg border border-dashed p-5 text-center transition-colors ${
-            dragOver
-              ? 'border-foreground bg-muted ring-foreground ring-1'
-              : 'border-border bg-muted/40'
-          }`}
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragOver(true);
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={handleDrop}
-        >
-          <p className="text-foreground text-sm font-semibold">
-            CSS 파일을 여기에 끌어다 놓으세요
-          </p>
-          <p className="text-muted-foreground mt-1 text-xs">
-            .css 파일, 최대 512KB. 샘플을 내려받아 수정한 파일을 그대로 올리면
-            됩니다.
-          </p>
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!canCreate && editorThemeId == null}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              파일 선택해 업로드
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!canCreate && editorThemeId == null}
-              onClick={() => void pasteFromClipboard()}
-            >
-              클립보드에서 붙여넣기
-            </Button>
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".css,text/css"
-            className="hidden"
-            aria-label="CSS 파일 선택"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) void readCssFile(file);
-              event.target.value = '';
-            }}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <label className="block space-y-1">
-            <span className="text-muted-foreground text-xs font-semibold">
-              테마 이름 *
+            <span className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs font-semibold">
+              CSS 내용 *
+              <span className="font-normal">
+                허용 키 {editorKnownCount}개 사용 중
+                {editorCss.length > 0
+                  ? ` · ${new Blob([editorCss]).size}바이트`
+                  : ''}
+              </span>
             </span>
-            <Input
-              value={editorName}
-              onChange={(event) => setEditorName(event.target.value)}
-              placeholder="예: 2026 봄 캠페인"
-              maxLength={100}
+            <textarea
+              value={editorCss}
+              onChange={(event) => {
+                setEditorCss(event.target.value);
+                if (editorThemeId == null && editorSource === 'UPLOAD')
+                  setEditorSource('MANUAL');
+              }}
+              onPaste={() => {
+                if (editorThemeId == null) setEditorSource('MANUAL');
+              }}
+              placeholder={
+                ':root {\n  --sunset-amber: 32 92% 50%;\n}\n\n.sunset-block-card {\n  border-radius: var(--sunset-radius);\n}'
+              }
+              spellCheck={false}
+              className="border-input bg-card text-foreground placeholder:text-muted-foreground h-64 w-full rounded-md border p-3 font-mono text-xs leading-relaxed"
+              aria-label="CSS 내용 직접 편집"
             />
           </label>
-          <label className="block space-y-1">
-            <span className="text-muted-foreground text-xs font-semibold">
-              설명
-            </span>
-            <Input
-              value={editorDescription}
-              onChange={(event) => setEditorDescription(event.target.value)}
-              placeholder="테마 용도를 적어 두세요"
-              maxLength={300}
-            />
-          </label>
-        </div>
 
-        <label className="block space-y-1">
-          <span className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs font-semibold">
-            CSS 내용 *
-            <span className="font-normal">
-              허용 키 {editorKnownCount}개 사용 중
-              {editorCss.length > 0
-                ? ` · ${new Blob([editorCss]).size}바이트`
-                : ''}
-            </span>
-          </span>
-          <textarea
-            value={editorCss}
-            onChange={(event) => {
-              setEditorCss(event.target.value);
-              if (editorThemeId == null && editorSource === 'UPLOAD')
-                setEditorSource('MANUAL');
-            }}
-            onPaste={() => {
-              if (editorThemeId == null) setEditorSource('MANUAL');
-            }}
-            placeholder={
-              ':root {\n  --sunset-amber: 32 92% 50%;\n}\n\n.sunset-block-card {\n  border-radius: var(--sunset-radius);\n}'
-            }
-            spellCheck={false}
-            className="border-input bg-card text-foreground placeholder:text-muted-foreground h-64 w-full rounded-md border p-3 font-mono text-xs leading-relaxed"
-            aria-label="CSS 내용 직접 편집"
-          />
-        </label>
-
-        {editorUnknownKeys.length > 0 || editorUnknownSelectors.length > 0 ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
-          >
-            <p className="font-semibold">
-              알 수 없는 키가 있습니다. 공개 화면 요소와 맞지 않을 수 있습니다.
-            </p>
-            {editorUnknownKeys.length > 0 ? (
-              <p className="mt-1">
-                변수:{' '}
-                {editorUnknownKeys.map((key) => (
-                  <code key={key} className="mr-1.5 font-mono">
-                    {key}
-                  </code>
-                ))}
+          {editorUnknownKeys.length > 0 || editorUnknownSelectors.length > 0 ? (
+            <div
+              role="alert"
+              className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+            >
+              <p className="font-semibold">
+                알 수 없는 키가 있습니다. 공개 화면 요소와 맞지 않을 수
+                있습니다.
               </p>
-            ) : null}
-            {editorUnknownSelectors.length > 0 ? (
-              <p className="mt-1">
-                선택자:{' '}
-                {editorUnknownSelectors.map((key) => (
-                  <code key={key} className="mr-1.5 font-mono">
-                    {key}
-                  </code>
-                ))}
-              </p>
-            ) : null}
-            <p className="mt-1">작성 가이드에서 허용 키 목록을 확인하세요.</p>
-          </div>
-        ) : null}
-
-        <div className="flex flex-wrap justify-end gap-2">
-          {editorDirty || editorThemeId != null ? (
-            <Button type="button" variant="outline" onClick={resetEditor}>
-              편집 취소
-            </Button>
+              {editorUnknownKeys.length > 0 ? (
+                <p className="mt-1">
+                  변수:{' '}
+                  {editorUnknownKeys.map((key) => (
+                    <code key={key} className="mr-1.5 font-mono">
+                      {key}
+                    </code>
+                  ))}
+                </p>
+              ) : null}
+              {editorUnknownSelectors.length > 0 ? (
+                <p className="mt-1">
+                  선택자:{' '}
+                  {editorUnknownSelectors.map((key) => (
+                    <code key={key} className="mr-1.5 font-mono">
+                      {key}
+                    </code>
+                  ))}
+                </p>
+              ) : null}
+              <p className="mt-1">작성 가이드에서 허용 키 목록을 확인하세요.</p>
+            </div>
           ) : null}
-          <Button
-            type="button"
-            disabled={
-              busyAction != null ||
-              (editorThemeId == null ? !canCreate : !canUpdate)
-            }
-            onClick={() => void saveEditor()}
-          >
-            {saveButtonLabel}
-          </Button>
-        </div>
-      </section>
+
+          <div className="flex flex-wrap justify-end gap-2">
+            {editorDirty || editorThemeId != null ? (
+              <Button type="button" variant="outline" onClick={resetEditor}>
+                편집 취소
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              disabled={
+                busyAction != null ||
+                (editorThemeId == null ? !canCreate : !canUpdate)
+              }
+              onClick={() => void saveEditor()}
+            >
+              {saveButtonLabel}
+            </Button>
+          </div>
+        </section>
+      </div>
 
       {/* 버전 이력 + 키 목록 */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -1463,13 +1753,16 @@ export function CssThemesManagementPage() {
           </div>
           <p className="text-muted-foreground text-xs leading-relaxed">
             블록·영역·화면 선택자 키는{' '}
-            <button
+            <Button
               type="button"
-              className="text-foreground font-semibold underline underline-offset-2"
+              variant="link"
+              size="sm"
+              icon={null}
+              className="h-auto min-w-0 px-0 text-xs"
               onClick={() => setGuideOpen(true)}
             >
               작성 가이드
-            </button>
+            </Button>
             에서 확인할 수 있습니다.
           </p>
           <div className="border-border max-h-96 overflow-y-auto rounded-lg border">
@@ -1489,9 +1782,11 @@ export function CssThemesManagementPage() {
                 <span className="text-muted-foreground min-w-0 flex-1 truncate text-xs">
                   {def.group} · {def.label}
                 </span>
-                <button
+                <Button
                   type="button"
-                  className="border-border bg-card text-foreground hover:bg-accent h-7 shrink-0 rounded-md border px-2 text-xs font-semibold"
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0"
                   onClick={() =>
                     void copyText(def.key).then((ok) =>
                       pushToast(
@@ -1507,7 +1802,7 @@ export function CssThemesManagementPage() {
                   aria-label={`${def.key} 키 복사`}
                 >
                   복사
-                </button>
+                </Button>
               </div>
             ))}
             {filteredKeyDefs.length === 0 ? (

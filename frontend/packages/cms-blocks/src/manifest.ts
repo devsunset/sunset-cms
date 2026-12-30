@@ -23,9 +23,22 @@ export type AnyContentBlock = Readonly<{
   data: unknown;
 }>;
 
+/**
+ * CSS 테마 블록 루트 계약. 렌더러가 래퍼 div를 씌우지 않고 이 속성을
+ * 뷰의 실제 루트 요소(카드 article, CTA section 등)에 붙인다. 래퍼와
+ * 안쪽 요소가 각각 테두리·패딩을 가지면 테마 적용 시 이중으로 보이므로,
+ * 모든 뷰는 루트 요소에 `blockRootAttrs(rootProps, 자체클래스)`를 펼쳐야 한다.
+ */
+export type BlockRootProps = Readonly<{
+  className: string;
+  'data-sunset-block': string;
+}>;
+
 export type ContentBlockViewProps = Readonly<{
   block: AnyContentBlock;
   sanitizeHtml?: SanitizeHtmlFn;
+  /** 실제 루트 요소에 붙일 CSS 테마 키(클래스 + data-sunset-block). */
+  rootProps?: BlockRootProps;
   /**
    * 레이아웃/중첩 블록용. leaf block은 사용하지 않아도 된다.
    * - `LAYOUT_ROW` 같은 컨테이너는 자식 블록을 렌더해야 하므로 필요.
@@ -36,6 +49,8 @@ export type ContentBlockViewProps = Readonly<{
 export type StudioBlockViewProps<TData> = Readonly<{
   data: TData;
   blockId: string;
+  /** 실제 루트 요소에 붙일 CSS 테마 키(클래스 + data-sunset-block). */
+  rootProps?: BlockRootProps;
 }>;
 
 export type StudioBlockEditorProps<TData> = Readonly<{

@@ -18,6 +18,7 @@ import { AdminScrollableModalCard } from '@/shared/components/AdminScrollableMod
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { IconCopy } from '@/shared/components/UiIcons';
+import { copyText } from '@/shared/lib/copy-text';
 
 import { Button } from '@sunset/ui';
 
@@ -34,15 +35,15 @@ export function CssThemeGuideModal({ open, onClose, keyDefs }: Props) {
   const normalizedQuery = query.trim().toLowerCase();
 
   const copy = async (text: string, label: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      pushToast({ title: `${label}을(를) 복사했습니다.` });
-    } catch {
-      pushToast({
-        title: '복사에 실패했습니다. 브라우저 권한을 확인하세요.',
-        variant: 'warning',
-      });
-    }
+    const ok = await copyText(text);
+    pushToast(
+      ok
+        ? { title: `${label}을(를) 복사했습니다.` }
+        : {
+            title: '복사에 실패했습니다. 브라우저 권한을 확인하세요.',
+            variant: 'warning',
+          },
+    );
   };
 
   const downloadGuide = () => {
@@ -177,15 +178,17 @@ export function CssThemeGuideModal({ open, onClose, keyDefs }: Props) {
                     <code className="text-muted-foreground hidden shrink-0 font-mono text-xs sm:block">
                       {def.defaultValue}
                     </code>
-                    <button
+                    <Button
                       type="button"
-                      className="border-border bg-card text-foreground hover:bg-accent inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-xs font-semibold"
+                      size="sm"
+                      variant="outline"
+                      className="shrink-0"
                       onClick={() => void copy(def.key, def.key)}
                       aria-label={`${def.key} 키 복사`}
                     >
                       <IconCopy className="h-3.5 w-3.5" />
                       복사
-                    </button>
+                    </Button>
                   </div>
                 ))}
             </div>
@@ -213,15 +216,17 @@ export function CssThemeGuideModal({ open, onClose, keyDefs }: Props) {
                       <span className="text-muted-foreground min-w-0 flex-1 truncate text-xs">
                         {def.label} — {def.description}
                       </span>
-                      <button
+                      <Button
                         type="button"
-                        className="border-border bg-card text-foreground hover:bg-accent inline-flex h-7 shrink-0 items-center gap-1 rounded-md border px-2 text-xs font-semibold"
+                        size="sm"
+                        variant="outline"
+                        className="shrink-0"
                         onClick={() => void copy(def.selector, def.selector)}
                         aria-label={`${def.selector} 키 복사`}
                       >
                         <IconCopy className="h-3.5 w-3.5" />
                         복사
-                      </button>
+                      </Button>
                     </div>
                   ))}
               </div>

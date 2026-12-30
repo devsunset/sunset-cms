@@ -16,7 +16,10 @@ import {
   parseCssVariables,
   resolvePreviewVariables,
 } from '@/features/site/css-themes/lib/css-theme-keys';
-import { buildCssThemePreviewHtml } from '@/features/site/css-themes/lib/css-theme-preview-html';
+import {
+  buildCssThemePreviewHtml,
+  sanitizeCssThemeHoverKeys,
+} from '@/features/site/css-themes/lib/css-theme-preview-html';
 import {
   CSS_THEME_PREVIEW_SCOPE_CLASS,
   scopeCssThemeCss,
@@ -184,6 +187,72 @@ describe('미리보기 격리와 회귀', () => {
     expect(html).toContain('sunset-block-card');
     expect(html).toContain('data-sunset-block="CARD"');
     expect(html).toContain('--sunset-ink: 222 55% 10%');
+  });
+
+  it('미리보기 DOM이 실제 공개 화면 중첩(헤더/main/푸터·셸·블록 루트+안쪽)과 같다', () => {
+    const doc = new DOMParser().parseFromString(
+      buildCssThemePreviewHtml(''),
+      'text/html',
+    );
+    const q = (selector: string) => doc.querySelector(selector);
+    // 헤더는 main 밖, 푸터는 main의 형제다(실제 layout 구조).
+    expect(q('.sunset-region-header .sunset-region-gnb')).not.toBeNull();
+    expect(q('.sunset-region-header .sunset-region-lnb')).not.toBeNull();
+    expect(q('.sunset-region-main .sunset-region-header')).toBeNull();
+    expect(q('.sunset-region-main .sunset-region-footer')).toBeNull();
+    expect(q('main.sunset-region-main')?.parentElement).toBe(
+      q('footer.sunset-region-footer')?.parentElement,
+    );
+    // 셸 안쪽에 화면 루트가 들어간다.
+    expect(
+      q(
+        '.sunset-region-main > .shell > .sunset-screen-home .sunset-region-hero',
+      ),
+    ).not.toBeNull();
+    expect(
+      q('.sunset-region-main > .shell > .sunset-region-banner'),
+    ).not.toBeNull();
+    expect(
+      q(
+        '.sunset-region-main > .shell > article.sunset-screen-article.sunset-region-article',
+      ),
+    ).not.toBeNull();
+    expect(
+      q('.sunset-region-main > .shell > .sunset-screen-not-found'),
+    ).not.toBeNull();
+    expect(
+      q('.sunset-region-main > .shell > .sunset-screen-error'),
+    ).not.toBeNull();
+    // 블록 키는 래퍼가 아니라 실제 루트 요소에 붙고 안쪽 구조가 있다.
+    expect(q('article.sunset-block-card > h3')).not.toBeNull();
+    expect(q('section.sunset-block-cta > h3')).not.toBeNull();
+    expect(q('figure.sunset-block-table > div > table')).not.toBeNull();
+    expect(q('div.sunset-block-accordion > details > summary')).not.toBeNull();
+    expect(q('figure.sunset-block-quote > blockquote')).not.toBeNull();
+    expect(q('h2.sunset-block-heading')).not.toBeNull();
+    // 계약의 모든 영역 키가 미리보기에 있다.
+    for (const def of CSS_REGION_SELECTOR_KEYS) {
+      expect(q(def.selector), def.selector).not.toBeNull();
+    }
+    // 편집 중 CSS 교체용 style 자리와 메시지 타입이 있다.
+    expect(doc.getElementById('sunset-theme-css')).not.toBeNull();
+    expect(buildCssThemePreviewHtml('')).toContain('sunset-css-theme-set-css');
+  });
+
+  it('호버 키는 패턴·개수 상한으로 걸러진다', () => {
+    expect(
+      sanitizeCssThemeHoverKeys('.sunset-block-card --sunset-amber'),
+    ).toEqual(['.sunset-block-card', '--sunset-amber']);
+    expect(sanitizeCssThemeHoverKeys('<script>alert(1)</script>')).toEqual([]);
+    expect(sanitizeCssThemeHoverKeys('.sunset-block-card .evil')).toEqual([
+      '.sunset-block-card',
+    ]);
+    expect(sanitizeCssThemeHoverKeys(123)).toEqual([]);
+    expect(
+      sanitizeCssThemeHoverKeys(
+        Array.from({ length: 20 }, (_, i) => `--sunset-k${i}`).join(' '),
+      ),
+    ).toHaveLength(8);
   });
 
   it('기본 샘플 토큰은 미적용 기본값과 같아 기존 화면을 유지한다', () => {

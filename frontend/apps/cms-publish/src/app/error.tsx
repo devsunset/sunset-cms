@@ -9,5 +9,5 @@ export default function PublishRootError({
   error: Error & { digest?: string };
   reset: () => void;
 }>) {
-  return <CmsErrorPage onRetry={reset} />;
+  return <CmsErrorPage onRetry={reset} className="sunset-screen-error" />;
 }

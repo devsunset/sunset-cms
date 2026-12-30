@@ -7,6 +7,8 @@ export type CmsErrorPageProps = Readonly<{
   onRetry: () => void;
   /** 기본 `/` */
   homeHref?: string;
+  /** 루트 요소 추가 클래스(공개 화면 CSS 테마 키 등). */
+  className?: string;
 }>;
 
 /**
@@ -16,20 +18,26 @@ export type CmsErrorPageProps = Readonly<{
 export function CmsErrorPage(props: CmsErrorPageProps) {
   const homeHref = props.homeHref ?? '/';
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-6 py-16 text-center">
-      <p className="text-6xl font-semibold tabular-nums text-muted-foreground">500</p>
-      <h1 className="text-xl font-semibold text-foreground">일시적인 오류가 발생했습니다</h1>
+    <div
+      className={`flex min-h-[50vh] flex-col items-center justify-center gap-6 py-16 text-center ${props.className ?? ''}`}
+    >
+      <p className="text-muted-foreground text-6xl font-semibold tabular-nums">
+        500
+      </p>
+      <h1 className="text-foreground text-xl font-semibold">
+        일시적인 오류가 발생했습니다
+      </h1>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
           onClick={props.onRetry}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+          className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm font-medium hover:opacity-90"
         >
           다시 시도
         </button>
         <Link
           href={homeHref}
-          className="rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
+          className="border-border bg-background text-foreground hover:bg-muted rounded-md border px-4 py-2 text-sm font-medium"
         >
           홈으로
         </Link>

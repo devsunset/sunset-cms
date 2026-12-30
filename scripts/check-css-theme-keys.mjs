@@ -77,6 +77,10 @@ for (const required of [
 }
 if (screenSelectors.length < 8)
   fail(`화면 키가 너무 적습니다: ${screenSelectors.length}종`);
+for (const required of ['.sunset-screen-not-found', '.sunset-screen-error']) {
+  if (!screenSelectors.includes(required))
+    fail(`필수 화면 키 누락: ${required}`);
+}
 
 // 2) 토큰 기본값 정의 + 실제 참조
 const themeCss = readAll([
@@ -141,9 +145,14 @@ for (const renderer of [
   'frontend/packages/cms-blocks/src/Dynamic.tsx',
 ]) {
   const source = read(renderer);
-  if (!source.includes('sunsetBlockClassName') || !source.includes('data-sunset-block'))
+  // 래퍼 div가 아니라 실제 루트 요소에 붙이는 루트 계약(rootProps)인지 본다.
+  if (!source.includes('sunsetBlockRootProps'))
     fail(`블록 루트 키를 붙이지 않습니다: ${renderer}`);
 }
+
+const blockRoot = read('frontend/packages/cms-blocks/src/publish/block-root.ts');
+if (!blockRoot.includes('data-sunset-block') || !blockRoot.includes('sunset-block-'))
+  fail('블록 루트 계약(block-root.ts)에 클래스/data 속성이 없습니다');
 
 // 5) 관리자 가이드가 계약을 그대로 쓰는지(목록 복제 금지)
 const guide = read(

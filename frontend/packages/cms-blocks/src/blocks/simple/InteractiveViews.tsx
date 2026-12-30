@@ -2,13 +2,20 @@
 
 import { useId, useRef, useState } from 'react';
 
+import type { BlockRootProps } from '../../manifest';
+import { blockRootAttrs } from '../../publish/block-root';
+
 /**
  * 공개·미리보기에서 실제로 동작하는 탭.
  * 선택한 탭의 패널만 보이고, 방향키·Home·End로 이동할 수 있다.
  */
 export function TabsBlockView({
   items,
-}: Readonly<{ items: readonly (readonly [string, string])[] }>) {
+  rootProps,
+}: Readonly<{
+  items: readonly (readonly [string, string])[];
+  rootProps?: BlockRootProps;
+}>) {
   const baseId = useId().replaceAll(':', '');
   const [selected, setSelected] = useState(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -21,7 +28,7 @@ export function TabsBlockView({
   };
 
   return (
-    <div>
+    <div {...blockRootAttrs(rootProps, '')}>
       <div
         role="tablist"
         aria-label="탭"

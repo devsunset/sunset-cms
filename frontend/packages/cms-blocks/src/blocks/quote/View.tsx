@@ -1,4 +1,5 @@
 import type { ContentBlockViewProps } from '../../manifest';
+import { blockRootAttrs } from '../../publish/block-root';
 import type { BlockViewProps, QuoteBlockData } from '../../types';
 
 import { cn } from '@sunset/ui';
@@ -9,14 +10,20 @@ const ALIGN_CLASS: Record<QuoteBlockData['align'], string> = {
 };
 
 /** 인용: 앰버 헤어라인 + 큰 본문 타이포. 배경 상자는 쓰지 않는다. */
-export function QuoteBlockView({ data }: BlockViewProps<QuoteBlockData>) {
+export function QuoteBlockView({
+  data,
+  rootProps,
+}: BlockViewProps<QuoteBlockData>) {
   const emphasis = data.variant === 'emphasis';
   return (
     <figure
-      className={cn(
-        'border-l-2 py-1 pr-2 pl-6',
-        emphasis ? 'border-primary' : 'border-[hsl(var(--sunset-amber))]',
-        ALIGN_CLASS[data.align],
+      {...blockRootAttrs(
+        rootProps,
+        cn(
+          'border-l-2 py-1 pr-2 pl-6',
+          emphasis ? 'border-primary' : 'border-[hsl(var(--sunset-amber))]',
+          ALIGN_CLASS[data.align],
+        ),
       )}
     >
       <blockquote className="text-foreground text-xl leading-relaxed font-normal tracking-tight break-keep whitespace-pre-line">
@@ -31,7 +38,7 @@ export function QuoteBlockView({ data }: BlockViewProps<QuoteBlockData>) {
   );
 }
 
-export function QuoteServerView({ block }: ContentBlockViewProps) {
+export function QuoteServerView({ block, rootProps }: ContentBlockViewProps) {
   const data: any = block.data ?? {};
   // 에디터·기본 템플릿 시드는 quote 필드를 쓴다. 구 데이터의 text도 함께 받는다.
   let text = '';
@@ -46,9 +53,12 @@ export function QuoteServerView({ block }: ContentBlockViewProps) {
   const emphasis = data.variant === 'emphasis';
   return (
     <figure
-      className={`border-l-2 py-1 pr-2 pl-6 ${align} ${
-        emphasis ? 'border-primary' : 'border-[hsl(var(--sunset-amber))]'
-      }`}
+      {...blockRootAttrs(
+        rootProps,
+        `border-l-2 py-1 pr-2 pl-6 ${align} ${
+          emphasis ? 'border-primary' : 'border-[hsl(var(--sunset-amber))]'
+        }`,
+      )}
     >
       <blockquote className="text-foreground text-xl leading-relaxed font-normal tracking-tight break-keep whitespace-pre-line">
         &ldquo;{text}&rdquo;

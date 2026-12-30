@@ -1,4 +1,5 @@
-import type { ContentBlockViewProps } from '../../manifest';
+import type { BlockRootProps, ContentBlockViewProps } from '../../manifest';
+import { blockRootAttrs } from '../../publish/block-root';
 import {
   resolveImageBlockMobileUrl,
   resolveImageBlockWebUrl,
@@ -32,7 +33,10 @@ const FIGURE_CLASS = 'mx-auto w-full max-w-full space-y-2.5 text-center';
 const IMG_CLASS = 'mx-auto h-auto max-w-full rounded-lg';
 const CAPTION_CLASS = 'w-full text-center text-sm text-muted-foreground';
 
-export function ImageBlockView({ data }: BlockViewProps<ImageBlockData>) {
+export function ImageBlockView({
+  data,
+  rootProps,
+}: BlockViewProps<ImageBlockData>) {
   const web = previewSrc(data, 'web');
   const mobile = previewSrc(data, 'mobile');
   const webCap = data.webCaption.trim();
@@ -44,13 +48,17 @@ export function ImageBlockView({ data }: BlockViewProps<ImageBlockData>) {
     mobileAltTrimmed.length > 0 ? mobileAltTrimmed : webAltTrimmed;
 
   if (web == null && mobile == null) {
-    return <div className={PLACEHOLDER_CLASS}>이미지 자산을 지정하세요</div>;
+    return (
+      <div {...blockRootAttrs(rootProps, PLACEHOLDER_CLASS)}>
+        이미지 자산을 지정하세요
+      </div>
+    );
   }
 
   if (web != null && mobile != null) {
     const mobileFig = mobileCap.length > 0 ? mobileCap : webCap;
     return (
-      <figure className={FIGURE_CLASS}>
+      <figure {...blockRootAttrs(rootProps, FIGURE_CLASS)}>
         {/* alt가 화면별로 달라야 하므로 picture 대신 브레이크포인트별 img를 쓴다(공개와 동일). */}
         {/* eslint-disable-next-line @next/next/no-img-element -- 스튜디오 상대 경로 미리보기 */}
         <img
@@ -81,7 +89,7 @@ export function ImageBlockView({ data }: BlockViewProps<ImageBlockData>) {
   const singleSrc = web ?? mobile ?? '';
   const singleCap = web == null ? mobileCap : webCap;
   return (
-    <figure className={FIGURE_CLASS}>
+    <figure {...blockRootAttrs(rootProps, FIGURE_CLASS)}>
       {/* eslint-disable-next-line @next/next/no-img-element -- 스튜디오 상대 경로 미리보기 */}
       <img src={singleSrc} alt={altAttr} className={IMG_CLASS} />
       {singleCap.length > 0 ? (
@@ -125,9 +133,20 @@ function LegacySrcFigure({
   legacySrc,
   alt,
   caption,
-}: Readonly<{ legacySrc: string; alt: string; caption: string }>) {
+  rootProps,
+}: Readonly<{
+  legacySrc: string;
+  alt: string;
+  caption: string;
+  rootProps?: BlockRootProps;
+}>) {
   return (
-    <figure className="mx-auto w-full max-w-full space-y-2.5 text-center">
+    <figure
+      {...blockRootAttrs(
+        rootProps,
+        'mx-auto w-full max-w-full space-y-2.5 text-center',
+      )}
+    >
       {/* eslint-disable-next-line @next/next/no-img-element -- CMS URL */}
       <img
         src={legacySrc}
@@ -150,6 +169,7 @@ function DualResponsiveFigure({
   mobileAlt,
   webCap,
   mobileCap,
+  rootProps,
 }: Readonly<{
   web: string;
   mobile: string;
@@ -157,13 +177,19 @@ function DualResponsiveFigure({
   mobileAlt: string;
   webCap: string;
   mobileCap: string;
+  rootProps?: BlockRootProps;
 }>) {
   const captionClass = 'block w-full text-center text-sm text-muted-foreground';
   const mobileFig = mobileCap.length > 0 ? mobileCap : webCap;
   // srcSet 밀도 선택은 데스크톱에서 모바일 이미지를 고를 수 있어, 편집 미리보기와
   // 같은 767px 브레이크포인트로 결정적으로 나눈다. alt도 표시 이미지 기준으로 맞춘다.
   return (
-    <figure className="mx-auto w-full max-w-full space-y-2.5 text-center">
+    <figure
+      {...blockRootAttrs(
+        rootProps,
+        'mx-auto w-full max-w-full space-y-2.5 text-center',
+      )}
+    >
       {/* eslint-disable-next-line @next/next/no-img-element -- CMS URL */}
       <img
         src={mobile}
@@ -194,9 +220,20 @@ function SingleUrlFigure({
   src,
   alt,
   caption,
-}: Readonly<{ src: string; alt: string; caption: string }>) {
+  rootProps,
+}: Readonly<{
+  src: string;
+  alt: string;
+  caption: string;
+  rootProps?: BlockRootProps;
+}>) {
   return (
-    <figure className="mx-auto w-full max-w-full space-y-2.5 text-center">
+    <figure
+      {...blockRootAttrs(
+        rootProps,
+        'mx-auto w-full max-w-full space-y-2.5 text-center',
+      )}
+    >
       {/* eslint-disable-next-line @next/next/no-img-element -- CMS URL */}
       <img
         src={src}
@@ -212,7 +249,7 @@ function SingleUrlFigure({
   );
 }
 
-export function ImageServerView({ block }: ContentBlockViewProps) {
+export function ImageServerView({ block, rootProps }: ContentBlockViewProps) {
   const data: ImageBlockDataShape = (block.data ?? {}) as ImageBlockDataShape;
   const alts = resolveAlts(data);
   const alt = alts.web;
@@ -224,13 +261,24 @@ export function ImageServerView({ block }: ContentBlockViewProps) {
     safeLegacySrc == null ? null : resolveStoredAssetUrl(safeLegacySrc);
   if (legacySrc != null) {
     const cap = webCap.length > 0 ? webCap : mobileCap;
-    return <LegacySrcFigure legacySrc={legacySrc} alt={alt} caption={cap} />;
+    return (
+      <LegacySrcFigure
+        legacySrc={legacySrc}
+        alt={alt}
+        caption={cap}
+        rootProps={rootProps}
+      />
+    );
   }
 
   const web = resolveImageBlockWebUrl(block);
   const mobile = resolveImageBlockMobileUrl(block);
   if (web.length === 0 && mobile.length === 0) {
-    return <div className="text-muted-foreground text-sm">이미지 없음</div>;
+    return (
+      <div {...blockRootAttrs(rootProps, 'text-muted-foreground text-sm')}>
+        이미지 없음
+      </div>
+    );
   }
 
   if (web.length > 0 && mobile.length > 0) {
@@ -242,6 +290,7 @@ export function ImageServerView({ block }: ContentBlockViewProps) {
         mobileAlt={alts.mobile}
         webCap={webCap}
         mobileCap={mobileCap}
+        rootProps={rootProps}
       />
     );
   }
@@ -249,5 +298,12 @@ export function ImageServerView({ block }: ContentBlockViewProps) {
   const single = web.length > 0 ? web : mobile;
   const singleCap = web.length > 0 ? webCap : mobileCap;
   const singleAlt = web.length > 0 ? alts.web : alts.mobile;
-  return <SingleUrlFigure src={single} alt={singleAlt} caption={singleCap} />;
+  return (
+    <SingleUrlFigure
+      src={single}
+      alt={singleAlt}
+      caption={singleCap}
+      rootProps={rootProps}
+    />
+  );
 }

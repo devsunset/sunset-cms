@@ -6,7 +6,7 @@ import type {
   ContentBlockViewProps,
   SanitizeHtmlFn,
 } from '../manifest';
-import { sunsetBlockClassName } from './block-root';
+import { blockRootAttrs, sunsetBlockRootProps } from './block-root';
 import {
   classNameForLayoutGap,
   classNameForLayoutRatio,
@@ -72,8 +72,10 @@ async function renderBlockNode(args: {
     );
     const node = (
       <div
-        className={`${sunsetBlockClassName(block.type)} grid min-w-0 ${gapClass} ${classNameForLayoutRatio(ratio)}`}
-        data-sunset-block={block.type}
+        {...blockRootAttrs(
+          sunsetBlockRootProps(block.type),
+          `grid min-w-0 ${gapClass} ${classNameForLayoutRatio(ratio)}`,
+        )}
       >
         {renderedColumns.map((column, columnIndex) => (
           <div
@@ -93,13 +95,13 @@ async function renderBlockNode(args: {
   }
 
   const View = await loadServerView(block.type);
+  // 래퍼 div 없이 실제 루트 요소에 테마 키를 붙인다(이중 테두리 방지).
   const node = (
-    <div
-      className={sunsetBlockClassName(block.type)}
-      data-sunset-block={block.type}
-    >
-      <View block={block} sanitizeHtml={sanitizeHtml} />
-    </div>
+    <View
+      block={block}
+      sanitizeHtml={sanitizeHtml}
+      rootProps={sunsetBlockRootProps(block.type)}
+    />
   );
   return wrapBlock ? wrapBlock({ block, children: node }) : node;
 }

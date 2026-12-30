@@ -1,8 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { buildCssThemePreviewHtml } from '@/features/site/css-themes/lib/css-theme-preview-html';
+import {
+  buildCssThemePreviewHtml,
+  CSS_THEME_HOVER_MESSAGE_TYPE,
+  CSS_THEME_SET_CSS_MESSAGE_TYPE,
+  sanitizeCssThemeHoverKeys,
+} from '@/features/site/css-themes/lib/css-theme-preview-html';
 
 export type PreviewDevice = 'DESKTOP' | 'TABLET' | 'MOBILE';
 export type PreviewCompareMode = 'BEFORE' | 'AFTER' | 'SPLIT';
@@ -27,6 +32,9 @@ type Props = Readonly<{
  * 테마 CSS를 iframe 문서에 그대로 적용하므로 토큰뿐 아니라 영역·블록·
  * 화면 선택자 규칙(레이아웃·타이포)까지 실제 모습으로 보인다.
  * 영역에 마우스를 올리면 그 영역이 쓰는 CSS 키를 상단 칩으로 보여준다.
+ *
+ * 편집 중 CSS가 바뀌어도 iframe을 다시 로드하지 않는다. postMessage로
+ * 테마 style만 교체해 스크롤 위치와 호버 상태가 유지된다.
  */
 export function CssThemePreview({
   afterCssText,
@@ -36,16 +44,29 @@ export function CssThemePreview({
 }: Props) {
   const [splitPercent, setSplitPercent] = useState(50);
   const [hoverKeys, setHoverKeys] = useState<readonly string[]>([]);
+  const frameWindowsRef = useRef<Set<Window>>(new Set());
   const width =
     PREVIEW_DEVICE_OPTIONS.find((option) => option.value === device)?.width ??
     960;
 
+  const registerFrame = useCallback((win: Window | null) => {
+    if (win != null) frameWindowsRef.current.add(win);
+  }, []);
+
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
+      // 우리 미리보기 iframe에서 온 메시지만 받는다. 다른 창·프레임이
+      // 같은 타입으로 보내도 칩이 바뀌지 않는다.
+      if (
+        event.source == null ||
+        !frameWindowsRef.current.has(event.source as Window)
+      ) {
+        return;
+      }
       const data = event.data as
-        { type?: string; keys?: string } | null | undefined;
-      if (data?.type !== 'sunset-css-theme-hover') return;
-      setHoverKeys((data.keys ?? '').split(' ').filter(Boolean));
+        { type?: string; keys?: unknown } | null | undefined;
+      if (data?.type !== CSS_THEME_HOVER_MESSAGE_TYPE) return;
+      setHoverKeys(sanitizeCssThemeHoverKeys(data.keys));
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
@@ -84,7 +105,11 @@ export function CssThemePreview({
         >
           {compareMode === 'SPLIT' ? (
             <>
-              <PreviewFrame cssText={afterCssText} title="적용 후 미리보기" />
+              <PreviewFrame
+                cssText={afterCssText}
+                title="적용 후 미리보기"
+                onFrameWindow={registerFrame}
+              />
               <div
                 className="absolute inset-0 overflow-hidden"
                 style={{ clipPath: `inset(0 ${100 - splitPercent}% 0 0)` }}
@@ -93,6 +118,7 @@ export function CssThemePreview({
                 <PreviewFrame
                   cssText={beforeCssText}
                   title="적용 전 미리보기"
+                  onFrameWindow={registerFrame}
                 />
               </div>
               <div
@@ -111,6 +137,7 @@ export function CssThemePreview({
             <PreviewFrame
               cssText={compareMode === 'BEFORE' ? beforeCssText : afterCssText}
               title="CSS 테마 미리보기"
+              onFrameWindow={registerFrame}
             />
           )}
         </div>
@@ -140,14 +167,49 @@ export function CssThemePreview({
 function PreviewFrame({
   cssText,
   title,
-}: Readonly<{ cssText: string; title: string }>) {
-  const srcDoc = useMemo(() => buildCssThemePreviewHtml(cssText), [cssText]);
+  onFrameWindow,
+}: Readonly<{
+  cssText: string;
+  title: string;
+  onFrameWindow: (win: Window | null) => void;
+}>) {
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [loaded, setLoaded] = useState(false);
+  // srcDoc은 처음 한 번만 만든다. 이후 CSS 변경은 postMessage로 style만
+  // 교체하므로 iframe 리로드·스크롤 초기화가 없다.
+  const [initialSrcDoc] = useState(() => buildCssThemePreviewHtml(cssText));
+  const latestCssRef = useRef(cssText);
+  latestCssRef.current = cssText;
+
+  const postCss = useCallback((nextCssText: string) => {
+    // sandbox(allow-scripts만) iframe은 opaque origin이라 targetOrigin은
+    // '*'여야 닿는다. 수신 쪽은 메시지 타입·길이를 검증한다.
+    frameRef.current?.contentWindow?.postMessage(
+      { type: CSS_THEME_SET_CSS_MESSAGE_TYPE, cssText: nextCssText },
+      '*',
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    // 편집 타이핑마다 보내지 않게 짧게 디바운스한다.
+    const timer = globalThis.setTimeout(() => postCss(cssText), 150);
+    return () => globalThis.clearTimeout(timer);
+  }, [cssText, loaded, postCss]);
+
   return (
     <iframe
+      ref={frameRef}
       title={title}
-      srcDoc={srcDoc}
+      srcDoc={initialSrcDoc}
       sandbox="allow-scripts"
       className="block h-[720px] w-full border-0 bg-white"
+      onLoad={() => {
+        onFrameWindow(frameRef.current?.contentWindow ?? null);
+        setLoaded(true);
+        // 로드 전에 바뀐 CSS가 있으면 최신 값으로 맞춘다.
+        postCss(latestCssRef.current);
+      }}
     />
   );
 }

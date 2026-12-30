@@ -3,16 +3,21 @@
  *
  * 백엔드 API 계약(BFF 경유 `/api/admin/site/css-themes` 계열):
  * - GET    /api/admin/site/css-themes                     목록(본문 제외)
- * - POST   /api/admin/site/css-themes                     등록 { name, description, cssBody }
- * - GET    /api/admin/site/css-themes/{id}                단건(본문 포함)
- * - PUT    /api/admin/site/css-themes/{id}                수정 { name, description, cssBody }
+ * - POST   /api/admin/site/css-themes                     등록 { name, description, cssBody, source }
+ * - GET    /api/admin/site/css-themes/{id}                단건(본문 포함, source 포함)
+ * - PUT    /api/admin/site/css-themes/{id}                수정 { name, description, cssBody, source, expectedVersion }
+ * - GET    /api/admin/site/css-themes/menu-targets        메뉴 범위 대상 목록(테마 권한 전용)
+ * - GET    /api/admin/site/css-themes/content-target?slug= 게시물 범위 대상 조회(테마 권한 전용)
  * - DELETE /api/admin/site/css-themes/{id}                삭제(적용 중이면 거부)
  * - GET    /api/admin/site/css-themes/assignments         할당 목록
  * - PUT    /api/admin/site/css-themes/assignments         할당 { scope, targetId, themeId }
  * - DELETE /api/admin/site/css-themes/assignments?scope=&targetId=  할당 해제
  * - GET    /api/admin/site/css-themes/preview?menuId=&contentId=&home=  적용 해석
  * - GET    /api/admin/site/css-themes/{id}/versions       버전 이력
- * - POST   /api/admin/site/css-themes/{id}/versions/{version}/rollback  롤백
+ * - POST   /api/admin/site/css-themes/{id}/versions/{version}/rollback  롤백 { expectedVersion }
+ *
+ * 수정·롤백은 편집을 열 때 보관한 version을 expectedVersion으로 보내고,
+ * 그 사이 다른 사용자가 바꿨으면 백엔드가 409로 거부한다.
  *
  * 백엔드 scope는 SITE/HOME/MENU/CONTENT이며 화면은 ALL/MAIN/MENU/POST로
  * 표시한다(서비스 계층에서 변환). 테마 CSS는 `--sunset-*` 토큰과
@@ -58,6 +63,23 @@ export type CssThemeWriteRequest = Readonly<{
   description?: string | null;
   cssText: string;
   source: CssThemeSource;
+  /** 수정 시 편집을 열 때의 버전(동시성 검사). 등록 시에는 보내지 않는다. */
+  expectedVersion?: number | null;
+}>;
+
+/** 메뉴 범위 적용 대상 한 건(menu-targets 전용 엔드포인트). */
+export type CssThemeMenuTarget = Readonly<{
+  id: number;
+  name: string;
+  path: string;
+  label: string;
+}>;
+
+/** 게시물 범위 적용 대상(content-target 전용 엔드포인트). */
+export type CssThemeContentTarget = Readonly<{
+  id: number;
+  title: string;
+  slug: string;
 }>;
 
 export type CssThemeApplyRequest = Readonly<{

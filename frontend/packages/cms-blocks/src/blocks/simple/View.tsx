@@ -1,4 +1,5 @@
-import type { ContentBlockViewProps } from '../../manifest';
+import type { BlockRootProps, ContentBlockViewProps } from '../../manifest';
+import { blockRootAttrs } from '../../publish/block-root';
 import { resolveStoredAssetUrl } from '../../publish/publish-asset-urls';
 import type { BlockViewProps } from '../../types';
 import {
@@ -64,7 +65,12 @@ function LinkButton({
 export function SimpleBlockContent({
   type,
   data,
-}: Readonly<{ type: string; data: SimpleBlockData }>) {
+  rootProps,
+}: Readonly<{
+  type: string;
+  data: SimpleBlockData;
+  rootProps?: BlockRootProps;
+}>) {
   switch (type) {
     case 'GALLERY': {
       const items = splitLines(data.items ?? '')
@@ -79,7 +85,7 @@ export function SimpleBlockContent({
         .filter((item): item is readonly [string, string] => item[0] != null);
       if (items.length === 0) return null;
       return (
-        <figure className="space-y-3">
+        <figure {...blockRootAttrs(rootProps, 'space-y-3')}>
           <Title text={data.title ?? ''} />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {items.map(([src, alt], i) => (
@@ -106,7 +112,7 @@ export function SimpleBlockContent({
         safeFileUrl == null ? null : resolveStoredAssetUrl(safeFileUrl);
       if (embed == null && fileUrl == null) return null;
       return (
-        <figure className="space-y-3">
+        <figure {...blockRootAttrs(rootProps, 'space-y-3')}>
           <Title text={data.title ?? ''} />
           <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
             {embed == null ? (
@@ -149,7 +155,7 @@ export function SimpleBlockContent({
       ]);
       const [head, ...body] = normalized;
       return (
-        <figure className="space-y-3">
+        <figure {...blockRootAttrs(rootProps, 'space-y-3')}>
           <Title text={data.title ?? ''} />
           <div className="border-border overflow-x-auto rounded-lg border">
             <table className="w-full border-collapse text-sm">
@@ -193,7 +199,12 @@ export function SimpleBlockContent({
       if (items.length === 0) return null;
       if (data.style === 'number') {
         return (
-          <ol className="text-foreground/90 marker:text-muted-foreground list-decimal space-y-2 pl-5 text-[15px] leading-relaxed marker:font-medium">
+          <ol
+            {...blockRootAttrs(
+              rootProps,
+              'text-foreground/90 marker:text-muted-foreground list-decimal space-y-2 pl-5 text-[15px] leading-relaxed marker:font-medium',
+            )}
+          >
             {items.map((it, i) => (
               <li key={`${it}-${i}`} className="pl-1">
                 {it}
@@ -204,7 +215,12 @@ export function SimpleBlockContent({
       }
       if (data.style === 'check') {
         return (
-          <ul className="text-foreground/90 space-y-2 text-[15px] leading-relaxed">
+          <ul
+            {...blockRootAttrs(
+              rootProps,
+              'text-foreground/90 space-y-2 text-[15px] leading-relaxed',
+            )}
+          >
             {items.map((it, i) => (
               <li key={`${it}-${i}`} className="flex gap-2.5">
                 <span
@@ -220,7 +236,12 @@ export function SimpleBlockContent({
         );
       }
       return (
-        <ul className="text-foreground/90 marker:text-muted-foreground list-disc space-y-2 pl-5 text-[15px] leading-relaxed">
+        <ul
+          {...blockRootAttrs(
+            rootProps,
+            'text-foreground/90 marker:text-muted-foreground list-disc space-y-2 pl-5 text-[15px] leading-relaxed',
+          )}
+        >
           {items.map((it, i) => (
             <li key={`${it}-${i}`} className="pl-1">
               {it}
@@ -235,7 +256,12 @@ export function SimpleBlockContent({
         (data.text ?? '').trim().length > 0;
       if (!hasText && (data.label ?? '').trim().length === 0) return null;
       return (
-        <section className="rounded-xl bg-[hsl(var(--sunset-ink))] px-6 py-8 text-white sm:px-10 sm:py-10">
+        <section
+          {...blockRootAttrs(
+            rootProps,
+            'rounded-xl bg-[hsl(var(--sunset-ink))] px-6 py-8 text-white sm:px-10 sm:py-10',
+          )}
+        >
           <Title
             text={data.title ?? ''}
             className="text-2xl leading-snug font-semibold tracking-tight break-keep text-white sm:text-[28px]"
@@ -264,7 +290,12 @@ export function SimpleBlockContent({
         (data.text ?? '').trim().length > 0;
       if (!hasText && (data.label ?? '').trim().length === 0) return null;
       return (
-        <article className="border-border bg-card flex h-full flex-col rounded-xl border p-6">
+        <article
+          {...blockRootAttrs(
+            rootProps,
+            'border-border bg-card flex h-full flex-col rounded-xl border p-6',
+          )}
+        >
           <Title text={data.title ?? ''} />
           {(data.text ?? '').trim().length > 0 ? (
             <p className="text-muted-foreground mt-2 flex-1 text-sm leading-relaxed break-keep whitespace-pre-line">
@@ -290,7 +321,7 @@ export function SimpleBlockContent({
         .filter(([q]) => q.length > 0);
       if (items.length === 0) return null;
       return (
-        <div className="border-border border-t">
+        <div {...blockRootAttrs(rootProps, 'border-border border-t')}>
           {items.map(([q, a], i) => (
             <details key={`${q}-${i}`} className="group border-border border-b">
               <summary className="text-foreground hover:text-primary flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-4 text-base font-medium tracking-tight transition-colors [&::-webkit-details-marker]:hidden">
@@ -315,12 +346,12 @@ export function SimpleBlockContent({
         .map(splitPair)
         .filter(([t]) => t.length > 0);
       if (items.length === 0) return null;
-      return <TabsBlockView items={items} />;
+      return <TabsBlockView items={items} rootProps={rootProps} />;
     }
     case 'DIVIDER':
       return (
         <div
-          className="flex items-center gap-4 py-2"
+          {...blockRootAttrs(rootProps, 'flex items-center gap-4 py-2')}
           role="separator"
           aria-label={data.label || undefined}
         >
@@ -336,7 +367,12 @@ export function SimpleBlockContent({
     case 'CODE':
       if ((data.code ?? '').trim().length === 0) return null;
       return (
-        <figure className="overflow-hidden rounded-xl bg-[hsl(var(--sunset-ink))]">
+        <figure
+          {...blockRootAttrs(
+            rootProps,
+            'overflow-hidden rounded-xl bg-[hsl(var(--sunset-ink))]',
+          )}
+        >
           <figcaption className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2">
             <span className="font-mono text-xs tracking-wide text-white/50 uppercase">
               {(data.language ?? '').trim().length > 0 ? data.language : 'code'}
@@ -354,7 +390,12 @@ export function SimpleBlockContent({
         safeHrefValue == null ? null : resolveStoredAssetUrl(safeHrefValue);
       if (safe == null) return null;
       return (
-        <div className="border-border flex flex-wrap items-center justify-between gap-4 rounded-xl border px-5 py-4">
+        <div
+          {...blockRootAttrs(
+            rootProps,
+            'border-border flex flex-wrap items-center justify-between gap-4 rounded-xl border px-5 py-4',
+          )}
+        >
           <div className="flex min-w-0 items-center gap-3.5">
             <svg
               viewBox="0 0 24 24"
@@ -406,7 +447,12 @@ export function SimpleBlockContent({
           'border-l-4 border-l-[hsl(var(--sunset-amber))] bg-[hsl(var(--sunset-amber)/0.16)]';
       }
       return (
-        <section className={`rounded-r-xl border-l-2 px-5 py-5 ${tone}`}>
+        <section
+          {...blockRootAttrs(
+            rootProps,
+            `rounded-r-xl border-l-2 px-5 py-5 ${tone}`,
+          )}
+        >
           <Title
             text={data.title ?? ''}
             className="text-foreground text-base font-semibold tracking-tight"
@@ -436,20 +482,31 @@ export function SimpleBlockContent({
 
 export function createSimpleBlockView(type: string) {
   getSimpleBlockDefinition(type);
-  return function SimpleBlockView({ data }: BlockViewProps<SimpleBlockData>) {
+  return function SimpleBlockView({
+    data,
+    rootProps,
+  }: BlockViewProps<SimpleBlockData>) {
     return (
-      <SimpleBlockContent type={type} data={parseSimpleBlockData(type, data)} />
+      <SimpleBlockContent
+        type={type}
+        data={parseSimpleBlockData(type, data)}
+        rootProps={rootProps}
+      />
     );
   };
 }
 
 export function createSimpleBlockServerView(type: string) {
   getSimpleBlockDefinition(type);
-  return function SimpleBlockServerView({ block }: ContentBlockViewProps) {
+  return function SimpleBlockServerView({
+    block,
+    rootProps,
+  }: ContentBlockViewProps) {
     return (
       <SimpleBlockContent
         type={type}
         data={parseSimpleBlockData(type, block.data)}
+        rootProps={rootProps}
       />
     );
   };

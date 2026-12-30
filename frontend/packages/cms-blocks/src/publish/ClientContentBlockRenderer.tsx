@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 
 import { getBlockManifest } from '../generated/manifests';
 import type { AnyContentBlock, SanitizeHtmlFn } from '../manifest';
-import { sunsetBlockClassName } from './block-root';
+import { blockRootAttrs, sunsetBlockRootProps } from './block-root';
 import {
   classNameForLayoutGap,
   classNameForLayoutRatio,
@@ -60,8 +60,10 @@ function LayoutRowClient({
 
   const node = (
     <div
-      className={`${sunsetBlockClassName(block.type)} grid min-w-0 ${gapClass} ${classNameForLayoutRatio(ratio)}`}
-      data-sunset-block={block.type}
+      {...blockRootAttrs(
+        sunsetBlockRootProps(block.type),
+        `grid min-w-0 ${gapClass} ${classNameForLayoutRatio(ratio)}`,
+      )}
     >
       {[columns.left, columns.right].map((column, columnIndex) => (
         <div key={columnIndex} className={`flex min-w-0 flex-col ${gapClass}`}>
@@ -102,15 +104,15 @@ function BlockNode({
 
   const Lazy = getLazyView(block.type);
   const LazyComp = Lazy as any;
+  // 래퍼 div 없이 실제 루트 요소에 테마 키를 붙인다(이중 테두리 방지).
   const node = (
-    <div
-      className={sunsetBlockClassName(block.type)}
-      data-sunset-block={block.type}
-    >
-      <Suspense fallback={null}>
-        <LazyComp block={block} sanitizeHtml={sanitizeHtml} />
-      </Suspense>
-    </div>
+    <Suspense fallback={null}>
+      <LazyComp
+        block={block}
+        sanitizeHtml={sanitizeHtml}
+        rootProps={sunsetBlockRootProps(block.type)}
+      />
+    </Suspense>
   );
   return wrapBlock ? wrapBlock({ block, children: node }) : node;
 }

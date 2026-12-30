@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react';
 
-import { sunsetBlockClassName } from './publish/block-root';
+import { sunsetBlockRootProps } from './publish/block-root';
 import type { AnyStudioBlock } from './manifest';
 import { getBlockDefinition } from './registry';
 import type { BlockEditorProps, BlockViewProps } from './types';
@@ -143,13 +143,13 @@ export function CmsBlockView({
     }
     return <>{loadingFallback}</>;
   }
+  // 래퍼 div 없이 실제 루트 요소에 테마 키를 붙인다(이중 테두리 방지).
   return (
-    <div
-      className={sunsetBlockClassName(block.type)}
-      data-sunset-block={block.type}
-    >
-      <View blockId={block.id} data={definition.parseData(block.data)} />
-    </div>
+    <View
+      blockId={block.id}
+      data={definition.parseData(block.data)}
+      rootProps={sunsetBlockRootProps(block.type)}
+    />
   );
 }
 

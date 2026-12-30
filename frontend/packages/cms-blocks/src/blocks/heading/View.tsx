@@ -1,4 +1,5 @@
 import type { ContentBlockViewProps } from '../../manifest';
+import { blockRootAttrs } from '../../publish/block-root';
 import type { BlockViewProps, HeadingBlockData } from '../../types';
 
 import { cn } from '@sunset/ui';
@@ -20,7 +21,10 @@ function variantClass(variant: HeadingBlockData['variant']): string {
   return variant === 'accent' ? 'text-primary' : 'text-foreground';
 }
 
-export function HeadingBlockView({ data }: BlockViewProps<HeadingBlockData>) {
+export function HeadingBlockView({
+  data,
+  rootProps,
+}: BlockViewProps<HeadingBlockData>) {
   const className = cn(
     'break-keep font-semibold leading-snug tracking-tight',
     ALIGN_CLASS[data.align],
@@ -28,12 +32,12 @@ export function HeadingBlockView({ data }: BlockViewProps<HeadingBlockData>) {
     variantClass(data.variant),
   );
   if (data.level === 2) {
-    return <h2 className={className}>{data.text}</h2>;
+    return <h2 {...blockRootAttrs(rootProps, className)}>{data.text}</h2>;
   }
   if (data.level === 3) {
-    return <h3 className={className}>{data.text}</h3>;
+    return <h3 {...blockRootAttrs(rootProps, className)}>{data.text}</h3>;
   }
-  return <h4 className={className}>{data.text}</h4>;
+  return <h4 {...blockRootAttrs(rootProps, className)}>{data.text}</h4>;
 }
 
 function headingLevelToTag(level: unknown): 'h2' | 'h3' | 'h4' {
@@ -48,7 +52,7 @@ const SERVER_LEVEL_CLASS: Record<string, string> = {
   h4: 'text-lg leading-snug sm:text-xl',
 };
 
-export function HeadingServerView({ block }: ContentBlockViewProps) {
+export function HeadingServerView({ block, rootProps }: ContentBlockViewProps) {
   const data: any = block.data ?? {};
   const Tag = headingLevelToTag(data.level);
   let align = 'text-left';
@@ -56,12 +60,16 @@ export function HeadingServerView({ block }: ContentBlockViewProps) {
   if (data.align === 'right') align = 'text-right';
   const levelClass = SERVER_LEVEL_CLASS[Tag as keyof typeof SERVER_LEVEL_CLASS];
   const accent = data.variant === 'accent';
-  if (typeof data.text !== 'string' || data.text.trim().length === 0) return null;
+  if (typeof data.text !== 'string' || data.text.trim().length === 0)
+    return null;
   return (
     <Tag
-      className={`font-semibold tracking-tight break-keep ${levelClass} ${align} ${
-        accent ? 'text-primary' : 'text-foreground'
-      }`}
+      {...blockRootAttrs(
+        rootProps,
+        `font-semibold tracking-tight break-keep ${levelClass} ${align} ${
+          accent ? 'text-primary' : 'text-foreground'
+        }`,
+      )}
     >
       {typeof data.text === 'string' ? data.text : ''}
     </Tag>

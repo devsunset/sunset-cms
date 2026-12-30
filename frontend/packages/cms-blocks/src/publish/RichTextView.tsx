@@ -3,7 +3,8 @@
  * (호출부가 빠뜨려도 스크립트가 그대로 렌더링되지 않게).
  */
 import { sanitizeRichTextHtml } from '../content/sanitize-rich-html';
-import type { SanitizeHtmlFn } from '../manifest';
+import type { BlockRootProps, SanitizeHtmlFn } from '../manifest';
+import { blockRootAttrs } from './block-root';
 
 import './rich-text-lexical.css';
 
@@ -76,20 +77,26 @@ export function RichTextView({
   html,
   className,
   sanitizeHtml,
+  rootProps,
 }: {
   readonly html: string;
   readonly className?: string;
   readonly sanitizeHtml?: SanitizeHtmlFn;
+  readonly rootProps?: BlockRootProps;
 }) {
   const normalized = normalizeRichHtml(html);
-  const safe = sanitizeHtml ? sanitizeHtml(normalized) : sanitizeRichTextHtml(normalized);
+  const safe = sanitizeHtml
+    ? sanitizeHtml(normalized)
+    : sanitizeRichTextHtml(normalized);
   const proseClass = className ?? 'prose prose-sm max-w-none';
   return (
     <div
-      className={`rich-text-html lexical-rich-html ${proseClass}`}
+      {...blockRootAttrs(
+        rootProps,
+        `rich-text-html lexical-rich-html ${proseClass}`,
+      )}
       dangerouslySetInnerHTML={{ __html: safe }}
       suppressHydrationWarning
     />
   );
 }
-
