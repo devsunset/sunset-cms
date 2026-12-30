@@ -240,8 +240,8 @@ services:
       AUTH_URL: ${AUTH_URL:-http://localhost:3001}
       AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET is required}
     ports:
-      # 관리자 화면은 기본 loopback 전용. LAN 공개 시 FE_AUTHOR_BIND=0.0.0.0 (HTTPS 프록시 뒤 권장)
-      - "${FE_AUTHOR_BIND:-127.0.0.1}:${FE_AUTHOR_PORT:-3001}:3001"
+      # 관리자 화면은 LAN IP 접속을 위해 기본 전체 인터페이스 바인딩. 외부 공개 시 HTTPS 프록시·방화벽 권장, loopback 전용은 FE_AUTHOR_BIND=127.0.0.1
+      - "${FE_AUTHOR_BIND:-0.0.0.0}:${FE_AUTHOR_PORT:-3001}:3001"
     depends_on:
       api-author: { condition: service_healthy }
     networks: [app]

@@ -16,7 +16,7 @@ cd sunset-cms
 install.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 ```
 
-- 공개 사이트 http://localhost:3000, 관리자 포털 http://localhost:3001 (최초 관리자 `admin`, 비밀번호는 실행할 때마다 새로 생성되어 1회 표시 + `deploy/compose/initial-admin.txt` 저장)
+- 공개 사이트 http://localhost:3000, 관리자 포털 http://localhost:3001 (같은 네트워크에서는 http://<PC의 LAN IP>:3001 로도 접속 가능. 외부 공개 시 HTTPS 프록시와 방화벽을 두고, 로컬 전용으로 제한하려면 `FE_AUTHOR_BIND=127.0.0.1` 설정) (최초 관리자 `admin`, 비밀번호는 실행할 때마다 새로 생성되어 1회 표시 + `deploy/compose/initial-admin.txt` 저장)
 - **초기화 설치**: 재실행하면 기존 데이터가 모두 삭제되고 새로 등록됩니다. 아래 "install 초기화 정책" 절을 먼저 보세요. `--dry-run`(Windows `-DryRun`)으로 단계와 삭제 계획만 확인 가능합니다.
 - 아래 수동 절차는 스크립트가 내부에서 수행하는 것과 동일합니다.
 
