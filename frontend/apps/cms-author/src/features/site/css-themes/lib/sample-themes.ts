@@ -318,7 +318,7 @@ a { color: hsl(var(--sunset-article-link)); text-decoration: underline; text-dec
     code: 'premium-finance-portal',
     name: '프리미엄 금융 포털형',
     description:
-      '밝은 배경과 둥근 카드, 넉넉한 여백, 부드러운 타이포, 빠른 메뉴 타일과 지표·공지 카드로 대형 금융 사이트 느낌을 재현한 디자인입니다.',
+      '전면 히어로와 겹치는 빠른 메뉴, 섹션 순서와 카드 배치까지 CSS만으로 재배열해 대형 금융 사이트 골격을 재현한 디자인입니다.',
     cssText: `/* SUNSET CMS 샘플 테마 — 프리미엄 금융 포털형
    밝은 배경, 둥근 카드, 넉넉한 여백과 부드러운 타이포로 대형 금융
    사이트의 골격을 CSS만으로 재현합니다. 밝은 헤더와 알약 메뉴, 연한
@@ -650,13 +650,57 @@ body { background: hsl(var(--sunset-paper)); color: hsl(var(--sunset-foreground)
 .sunset-region-hero aside a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .sunset-region-header input { background: transparent; border: 0; box-shadow: none; }
 .sunset-region-hero a.bg-foreground { color: hsl(0 0% 100%); }
+
+/* ── 레이아웃 재배열: 같은 HTML, 다른 골격 ───────────────────
+   섹션 순서(히어로→빠른 메뉴 겹침→지표→기능→최신→CTA), 전면 히어로,
+   하단 소식 스트립, 엇갈린 기능 카드까지 CSS만으로 재배치합니다. */
+.sunset-region-main > div { padding-top: 0; }
+.sunset-screen-home { gap: 3.5rem; }
+.sunset-screen-home .sunset-region-hero { order: 1; }
+.sunset-screen-home .sunset-region-quick-menu { order: 2; }
+.sunset-screen-home .sunset-region-stat-band { order: 3; }
+.sunset-screen-home .sunset-region-features { order: 4; }
+.sunset-screen-home .sunset-region-latest { order: 5; }
+.sunset-screen-home .sunset-region-cta-band { order: 6; }
+.sunset-region-hero { width: 100vw; margin-inline: calc(50% - 50vw); border-radius: 0 0 3rem 3rem; padding: 3.5rem max(3.25rem, calc((100vw - 1200px) / 2)) 6.5rem; }
+.sunset-region-hero > div { grid-template-columns: 1fr; gap: 2.5rem; }
+.sunset-region-hero > div > div:first-child { max-width: 47rem; }
+.sunset-region-hero h1 { font-size: clamp(2.9rem, 5.2vw, 4.4rem); }
+.sunset-region-notice-panel { padding: 1.5rem 1.75rem 1.25rem; }
+.sunset-region-notice-panel ul { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; margin-bottom: 0.5rem; }
+.sunset-region-notice-panel li { border-bottom: 0; background: hsl(var(--sunset-muted)); border-radius: 1.25rem; }
+.sunset-region-notice-panel li a { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0.55rem; height: 100%; min-height: 6.5rem; padding: 1.1rem 1.15rem; margin-inline: 0; }
+.sunset-region-notice-panel li a span:first-child { white-space: normal; line-height: 1.45; }
+.sunset-region-notice-panel > a:last-child { align-self: flex-end; margin-top: 0.75rem; }
+.sunset-screen-home .sunset-region-quick-menu { position: relative; z-index: 2; margin-top: -6.5rem; padding-inline: 2rem; }
+.sunset-region-gnb { justify-content: center; }
+.sunset-region-gnb > span:last-child { margin-left: auto; }
+@media (min-width: 1024px) {
+  .sunset-region-features > div { grid-template-columns: 1fr 1fr; gap: 1.4rem; }
+  .sunset-region-features article:nth-child(even) { transform: translateY(2.25rem); }
+  .sunset-region-features article:nth-child(even):hover { transform: translateY(calc(2.25rem - 4px)); }
+  .sunset-region-latest > div:last-child { grid-template-columns: repeat(3, 1fr); gap: 1.1rem; }
+  .sunset-region-latest > div:last-child > a { flex-direction: column; align-items: stretch; height: 100%; margin-inline: 0; background: hsl(var(--sunset-muted)); border-bottom: 0; }
+  .sunset-region-latest img { width: 100%; height: 8.5rem; object-fit: cover; }
+}
+.sunset-region-article h1 { text-align: center; }
+@media (max-width: 1024px) {
+  .sunset-region-notice-panel ul { grid-template-columns: repeat(2, 1fr); }
+  .sunset-region-hero { padding-inline: 2.4rem; }
+}
+@media (max-width: 640px) {
+  .sunset-region-hero { border-radius: 0 0 1.8rem 1.8rem; padding: 2.2rem 1.35rem 5rem; }
+  .sunset-region-notice-panel ul { grid-template-columns: 1fr; }
+  .sunset-region-notice-panel li a { min-height: 0; }
+  .sunset-screen-home .sunset-region-quick-menu { margin-top: -4.25rem; padding-inline: 0.5rem; }
+}
 `,
   },
   {
     code: 'digital-banking',
     name: '디지털 뱅킹형',
     description:
-      '밝은 배경과 알약형 메뉴·버튼, 큰 둥근 히어로·빠른 메뉴 타일·상품 카드와 지표·공지 카드로 대형 금융 사이트의 앱형 화면을 재현한 디자인입니다.',
+      '빠른 메뉴 아이콘 행을 맨 위로 올리고 가운데 정렬 히어로와 가로 스크롤 카드까지 CSS만으로 재배열한 앱형 금융 디자인입니다.',
     cssText: `/* SUNSET CMS 샘플 테마 — 디지털 뱅킹형
    모바일 앱처럼 부드러운 디지털 뱅킹 골격을 CSS만으로 재현합니다.
    밝은 배경과 넉넉한 여백, 알약형 메뉴와 버튼, 큰 둥근 히어로 카드와
@@ -980,6 +1024,50 @@ body { background: hsl(var(--sunset-background)); color: hsl(var(--sunset-foregr
 .sunset-region-hero a.bg-foreground { color: hsl(0 0% 100%); }
 .sunset-region-header input { background: transparent; border: 0; box-shadow: none; }
 .sunset-block-stats li > span:nth-of-type(2), .sunset-block-stats :is(strong, b, dd) { font-size: 1.75rem; letter-spacing: -0.04em; }
+
+/* ── 레이아웃 재배열: 앱형 골격 ──────────────────────────────
+   빠른 메뉴를 맨 위 아이콘 행으로 올리고, 히어로는 가운데 정렬 카드,
+   최신 콘텐츠는 가로 스크롤 카드, 기능은 한 줄 목록으로 바꿉니다. */
+.sunset-region-header { position: sticky; top: 0.75rem; z-index: 50; width: min(1140px, calc(100% - 2rem)); margin: 0.75rem auto 0; border-radius: 2rem; overflow: visible; }
+.sunset-region-utility { border-radius: 2rem 2rem 0 0; }
+.sunset-region-main > div { max-width: 1140px; margin-inline: auto; padding-top: 1.75rem; }
+.sunset-screen-home { gap: 2.25rem; }
+.sunset-screen-home .sunset-region-quick-menu { order: 1; }
+.sunset-screen-home .sunset-region-hero { order: 2; }
+.sunset-screen-home .sunset-region-stat-band { order: 3; }
+.sunset-screen-home .sunset-region-latest { order: 4; }
+.sunset-screen-home .sunset-region-features { order: 5; }
+.sunset-screen-home .sunset-region-cta-band { order: 6; }
+.sunset-region-quick-menu ul { grid-template-columns: repeat(5, 1fr); gap: 0.9rem; }
+.sunset-region-quick-menu a { align-items: center; text-align: center; min-height: 0; padding: 1.35rem 0.8rem 1.15rem; }
+.sunset-region-quick-menu a::before { width: 3.9rem; height: 3.9rem; font-size: 1rem; }
+.sunset-region-quick-menu a span:last-child { text-align: center; font-size: 0.82rem; }
+.sunset-region-hero > div { grid-template-columns: 1fr; gap: 2.25rem; text-align: center; }
+.sunset-region-hero > div > div:first-child { max-width: 44rem; margin-inline: auto; }
+.sunset-region-hero div > p:nth-of-type(2), .sunset-region-hero div > p:nth-of-type(3) { margin-inline: auto; }
+.sunset-region-hero div > div { justify-content: center; }
+.sunset-region-hero > div > div > ul { justify-content: center; }
+.sunset-region-notice-panel { text-align: left; max-width: 52rem; width: 100%; margin-inline: auto; }
+.sunset-region-notice-panel ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2rem; }
+@media (min-width: 1024px) {
+  .sunset-region-latest > div:last-child { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 1.1rem; padding-bottom: 1rem; }
+  .sunset-region-latest > div:last-child > a { flex: 0 0 21rem; scroll-snap-align: start; flex-direction: column; align-items: stretch; margin-inline: 0; background: hsl(var(--sunset-muted)); border-bottom: 0; border-radius: 1.5rem; }
+  .sunset-region-latest img { width: 100%; height: 8.5rem; object-fit: cover; }
+  .sunset-region-features > div { grid-template-columns: 1fr; gap: 1rem; }
+  .sunset-region-features article { display: grid; grid-template-columns: 4.5rem 1fr auto; column-gap: 1.4rem; align-items: center; }
+  .sunset-region-features article::before { grid-row: 1 / span 2; }
+  .sunset-region-features h3 { margin-top: 0; }
+  .sunset-region-features article > a { grid-column: 3; grid-row: 1 / span 2; margin-top: 0; }
+}
+@media (max-width: 640px) {
+  .sunset-region-header { top: 0.5rem; width: calc(100% - 1rem); border-radius: 1.5rem; }
+  .sunset-region-quick-menu ul { grid-template-columns: repeat(5, 1fr); gap: 0.45rem; }
+  .sunset-region-quick-menu a { padding: 0.9rem 0.25rem 0.8rem; border-radius: 1.25rem; }
+  .sunset-region-quick-menu a::before { width: 2.9rem; height: 2.9rem; }
+  .sunset-region-quick-menu a span:first-child { font-size: 0.92rem; }
+  .sunset-region-quick-menu a span:last-child { display: none; }
+  .sunset-region-notice-panel ul { grid-template-columns: 1fr; }
+}
 `,
   },
 ];

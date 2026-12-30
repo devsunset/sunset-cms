@@ -80,8 +80,10 @@ expect_db "Flyway V11 금융 테마 화면 보정 마이그레이션 적용" \
   "SELECT count(*) FROM flyway_schema_history WHERE version = '11' AND success" "1"
 expect_db "Flyway V13 금융형 샘플 밝은 디자인 마이그레이션 적용" \
   "SELECT count(*) FROM flyway_schema_history WHERE version = '13' AND success" "1"
-expect_db "금융형 샘플 2종 밝은 디자인 본문·버전 이력" \
-  "SELECT count(*) FROM cms_css_theme t WHERE t.name IN ('프리미엄 금융 포털형','디지털 뱅킹형') AND t.version = 4 AND t.css_body LIKE '%밝은 배경%' AND t.css_body LIKE '%.sunset-region-megamenu%' AND t.css_body LIKE '%.sunset-region-quick-menu%' AND EXISTS (SELECT 1 FROM cms_css_theme_version v WHERE v.theme_id = t.id AND v.version = 4)" "2"
+expect_db "Flyway V14 금융형 샘플 레이아웃 재배열 마이그레이션 적용" \
+  "SELECT count(*) FROM flyway_schema_history WHERE version = '14' AND success" "1"
+expect_db "금융형 샘플 2종 레이아웃 재배열 본문·버전 이력" \
+  "SELECT count(*) FROM cms_css_theme t WHERE t.name IN ('프리미엄 금융 포털형','디지털 뱅킹형') AND t.version = 5 AND t.css_body LIKE '%레이아웃 재배열%' AND t.css_body LIKE '%.sunset-region-megamenu%' AND t.css_body LIKE '%.sunset-region-quick-menu%' AND EXISTS (SELECT 1 FROM cms_css_theme_version v WHERE v.theme_id = t.id AND v.version = 5)" "2"
 expect_db "홈 지표 밴드 기본값 등록" \
   "SELECT count(*) FROM cms_site_node WHERE path = '' AND jsonb_array_length(binding_params -> 'stats') = 4" "1"
 
