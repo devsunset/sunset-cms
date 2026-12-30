@@ -26,7 +26,11 @@ export const metadata: Metadata = {
   title: { default: 'SUNSET CMS', template: '%s | SUNSET CMS' },
   description:
     '작성부터 결재, 발행, 검색·AI 노출까지 콘텐츠 운영의 전 과정을 하나의 흐름으로 관리하는 SUNSET CMS 공개 사이트입니다.',
-  icons: { icon: '/icon.svg' },
+  icons: {
+    icon: '/icon.svg',
+    shortcut: '/favicon.ico',
+    apple: '/apple-touch-icon.png',
+  },
 };
 
 type RootLayoutProps = Readonly<{ children: React.ReactNode }>;

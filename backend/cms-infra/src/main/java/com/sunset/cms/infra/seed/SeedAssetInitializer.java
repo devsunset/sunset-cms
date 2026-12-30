@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sunset.cms.infra.storage.ObjectStorage;
 import java.io.InputStream;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -151,6 +153,15 @@ public class SeedAssetInitializer implements ApplicationRunner {
                         + "ORDER BY updated_at DESC, id DESC LIMIT 1",
                 "%/" + storageUuid + "/%");
         if (existing != null) {
+            // 브랜드 자산이 갱신되면 기존 설치에도 새 파일이 반영되도록
+            // 시드 행의 크기·체크섬을 manifest 기준으로 맞춘다.
+            jdbcTemplate.update(
+                    "UPDATE cms_asset SET file_size = ?, checksum_sha256 = ?, updated_at = NOW() "
+                            + "WHERE id = ? AND checksum_sha256 IS DISTINCT FROM ?",
+                    asset.path("fileSize").asLong(),
+                    asset.path("checksumSha256").asText(null),
+                    existing,
+                    asset.path("checksumSha256").asText(null));
             return existing;
         }
         Long categoryId = queryLong(
@@ -210,16 +221,26 @@ public class SeedAssetInitializer implements ApplicationRunner {
         return assetId;
     }
 
-    /** 스토리지 실체가 없을 때만 classpath 파일을 올린다. 새로 올렸으면 true. */
+    /**
+     * classpath 파일이 스토리지 실체와 다르면(없거나 체크섬 불일치) 다시 올린다.
+     * 브랜드 자산 갱신이 기존 설치에도 반영되게 하기 위함이다. 새로 올렸으면 true.
+     */
     private boolean ensureStoredObject(JsonNode asset, String fileKey) throws Exception {
-        if (objectStorage.objectExists(fileKey)) {
-            return false;
-        }
         String resourcePath = asset.path("resourcePath").asText();
         byte[] bytes;
         try (InputStream in =
                 new ClassPathResource(RESOURCE_PREFIX + resourcePath).getInputStream()) {
             bytes = in.readAllBytes();
+        }
+        if (objectStorage.objectExists(fileKey)) {
+            String storedChecksum = HexFormat.of().formatHex(
+                    MessageDigest.getInstance("SHA-256")
+                            .digest(objectStorage.getObjectBytes(fileKey)));
+            String resourceChecksum = HexFormat.of().formatHex(
+                    MessageDigest.getInstance("SHA-256").digest(bytes));
+            if (storedChecksum.equals(resourceChecksum)) {
+                return false;
+            }
         }
         objectStorage.putObject(
                 fileKey, bytes, asset.path("mimeType").asText("application/octet-stream"));

@@ -49,18 +49,26 @@ def line(x1, y1, x2, y2, stroke=LINE, sw=1):
     return f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{stroke}" stroke-width="{sw}"/>'
 
 
+MARK_BG = "#111318"
+
+
 def mark(x, y, size):
-    """브랜드 마크: 잉크 타일 + 앰버 반원(지는 해) + 지평선 + 콘텐츠 줄."""
+    """브랜드 마크: 비대칭 지평선.
+
+    왼쪽으로 치우친 앰버 반원(지는 해), 그 아래 흰 지평선, 짧은
+    반영 줄과 발행 지점을 뜻하는 앰버 점으로 구성한다. 요소를
+    네 개로 줄여 16px 파비콘에서도 형태가 뭉개지지 않는다.
+    """
     u = size / 64
     def p(v):
         return round(v * u, 2)
     return (
         f'<g transform="translate({x} {y})">'
-        + rect(p(2), p(2), p(60), p(60), INK, rx=p(13))
-        + f'<path d="M{p(19)} {p(36)}a{p(13)} {p(13)} 0 0 1 {p(26)} 0Z" fill="{AMBER_B}"/>'
-        + rect(p(13), p(36), p(38), p(3.5), WHITE, rx=p(1.75))
-        + rect(p(20), p(44.5), p(24), p(3), "#A1A1AA", rx=p(1.5))
-        + rect(p(25), p(51), p(14), p(3), AMBER_B, rx=p(1.5))
+        + rect(p(2), p(2), p(60), p(60), MARK_BG, rx=p(14))
+        + f'<path d="M{p(15)} {p(29)}a{p(13)} {p(13)} 0 0 1 {p(26)} 0Z" fill="{AMBER_B}"/>'
+        + rect(p(12), p(41), p(40), p(3.5), WHITE, rx=p(1.75))
+        + rect(p(12), p(50), p(18), p(3), "#9498A3", rx=p(1.5))
+        + f'<circle cx="{p(46.5)}" cy="{p(51.5)}" r="{p(2.5)}" fill="{AMBER_B}"/>'
         + "</g>"
     )
 
@@ -348,11 +356,12 @@ def gallery(name):
 
 
 def avatar(letter, title):
-    body = rect(0, 0, 240, 240, INK)
-    body += text(120, 88, letter, 56, WHITE, 800, anchor="middle")
-    body += f'<path d="M72 158a48 48 0 0 1 96 0Z" fill="{AMBER_B}"/>'
-    body += rect(52, 158, 136, 7, WHITE, rx=3.5)
-    body += rect(84, 180, 72, 6, "#A1A1AA", rx=3)
+    body = rect(0, 0, 240, 240, MARK_BG)
+    body += text(56, 104, letter, 64, WHITE, 800)
+    body += f'<path d="M150 104a34 34 0 0 1 68 0Z" fill="{AMBER_B}"/>'
+    body += rect(48, 146, 144, 8, WHITE, rx=4)
+    body += rect(48, 178, 64, 7, "#9498A3", rx=3.5)
+    body += f'<circle cx="176" cy="181.5" r="7" fill="{AMBER_B}"/>'
     return svg(240, 240, title, body)
 
 
@@ -368,21 +377,33 @@ def icon_svg():
             f'viewBox="0 0 64 64">{mark(0, 0, 64)}</svg>\n')
 
 
+def mark_png(size):
+    """마크를 PNG로 그린다(파비콘·애플 터치 아이콘 공용)."""
+    from PIL import Image, ImageDraw
+    scale = 8
+    img = Image.new("RGBA", (size * scale, size * scale), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    u = size * scale / 64
+    d.rounded_rectangle([2 * u, 2 * u, 62 * u, 62 * u], radius=14 * u, fill=(17, 19, 24, 255))
+    d.pieslice([15 * u, 16 * u, 41 * u, 42 * u], 180, 360, fill=(245, 158, 11, 255))
+    d.rounded_rectangle([12 * u, 41 * u, 52 * u, 44.5 * u], radius=1.75 * u, fill=(255, 255, 255, 255))
+    d.rounded_rectangle([12 * u, 50 * u, 30 * u, 53 * u], radius=1.5 * u, fill=(148, 152, 163, 255))
+    d.ellipse([44 * u, 49 * u, 49 * u, 54 * u], fill=(245, 158, 11, 255))
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def apple_touch_icon():
+    import io
+    buf = io.BytesIO()
+    mark_png(180).save(buf, "PNG")
+    return buf.getvalue()
+
+
 def favicon_ico():
     """마크를 16/32/48 PNG로 그린 ICO(PNG 내장)."""
-    from PIL import Image, ImageDraw
     entries = []
     for size in (16, 32, 48):
-        scale = 8
-        img = Image.new("RGBA", (size * scale, size * scale), (0, 0, 0, 0))
-        d = ImageDraw.Draw(img)
-        u = size * scale / 64
-        d.rounded_rectangle([2 * u, 2 * u, 62 * u, 62 * u], radius=13 * u, fill=(24, 24, 27, 255))
-        d.pieslice([19 * u, 23 * u, 45 * u, 49 * u], 180, 360, fill=(245, 158, 11, 255))
-        d.rounded_rectangle([13 * u, 36 * u, 51 * u, 39.5 * u], radius=1.75 * u, fill=(255, 255, 255, 255))
-        d.rounded_rectangle([20 * u, 44.5 * u, 44 * u, 47.5 * u], radius=1.5 * u, fill=(161, 161, 170, 255))
-        d.rounded_rectangle([25 * u, 51 * u, 39 * u, 54 * u], radius=1.5 * u, fill=(245, 158, 11, 255))
-        img = img.resize((size, size), Image.LANCZOS)
+        img = mark_png(size)
         import io
         buf = io.BytesIO()
         img.save(buf, "PNG")
@@ -435,6 +456,7 @@ def main():
         write(pub / "sunset-logo.svg", logo_svg())
         write(pub / "icon.svg", icon_svg())
         write(pub / "favicon.ico", favicon_ico())
+        write(pub / "apple-touch-icon.png", apple_touch_icon())
         for name, fn in {**SEED, **AUTHOR_FRONT}.items():
             write(pub / "seed" / name, fn())
     for name, fn in SEED.items():

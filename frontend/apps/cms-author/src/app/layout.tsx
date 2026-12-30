@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   description: 'SUNSET CMS 관리자',
   icons: {
     icon: '/icon.svg',
+    shortcut: '/favicon.ico',
+    apple: '/apple-touch-icon.png',
   },
 };
 

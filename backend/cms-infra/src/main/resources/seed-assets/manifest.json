@@ -10,8 +10,8 @@
       "altText": "잉크 배경에 SUNSET CMS 관리자 화면을 표현한 대표 이미지",
       "categoryCode": "SEED_IMAGE",
       "mimeType": "image/svg+xml",
-      "fileSize": 11066,
-      "checksumSha256": "18f544a92cd9f55f6defbbfa5a337e6460a848df2e3e6e13b9fc75dc12cab2dc",
+      "fileSize": 11018,
+      "checksumSha256": "0cf213ecb2c5ca1becc6aa45ef0fe3e55be0f30c4581293930301066e00a1e43",
       "width": 1600,
       "height": 900
     },
@@ -23,8 +23,8 @@
       "altText": "모바일 화면 비율에 맞춘 SUNSET CMS 대표 이미지",
       "categoryCode": "SEED_IMAGE",
       "mimeType": "image/svg+xml",
-      "fileSize": 8137,
-      "checksumSha256": "f8317c1daf35d4196a52e16e9cee5db9d1c936c6ff47444b299961623047d306",
+      "fileSize": 8088,
+      "checksumSha256": "c4901a167b56ee87a8f860c41e23be573e2171c92cab3766d520bfb3854155af",
       "width": 900,
       "height": 1200
     },
@@ -36,8 +36,8 @@
       "altText": "운영 핵심 지표를 한눈에 보여 주는 관리자 대시보드 일러스트",
       "categoryCode": "SEED_IMAGE",
       "mimeType": "image/svg+xml",
-      "fileSize": 7710,
-      "checksumSha256": "4d5336f76612851af5f08c08ec3164e6d9700edbb94fc24dc38e76a53887a210",
+      "fileSize": 7685,
+      "checksumSha256": "b72605de594a3c695afd11269dc533dd594d809a0fedba49876f42b9a5400190",
       "width": 1600,
       "height": 1000
     },
@@ -49,8 +49,8 @@
       "altText": "제목·본문·이미지 블록을 조립하는 편집 화면 일러스트",
       "categoryCode": "SEED_IMAGE",
       "mimeType": "image/svg+xml",
-      "fileSize": 12841,
-      "checksumSha256": "6f409131dd1bfc3e57f91393e0cedee39567169236c40eacd0047c097a6bdb82",
+      "fileSize": 12816,
+      "checksumSha256": "095b8099e3a8ff9d4109b75b0680574975cdbb5a06ed9c45307897b5ce270c94",
       "width": 1600,
       "height": 1000
     },
@@ -62,8 +62,8 @@
       "altText": "작성에서 결재 승인과 공개 발행으로 이어지는 흐름 일러스트",
       "categoryCode": "SEED_IMAGE",
       "mimeType": "image/svg+xml",
-      "fileSize": 5455,
-      "checksumSha256": "039379751294510989af74c5e6116d2f39900b879a6c168a4fab9f5e5550576b",
+      "fileSize": 5430,
+      "checksumSha256": "0e87271e241ac5b35946d50393f7746baaca26cd98051c740f12eeb4819e8b19",
       "width": 1600,
       "height": 900
     },
@@ -75,8 +75,8 @@
       "altText": "SNS 공유와 검색 결과에 표시되는 SUNSET CMS 대표 이미지",
       "categoryCode": "SEED_IMAGE",
       "mimeType": "image/svg+xml",
-      "fileSize": 6563,
-      "checksumSha256": "7e53ee5ae902f4d68d36c80ce33305ce01c499a3fb01a2feda71610080fc9d58",
+      "fileSize": 6514,
+      "checksumSha256": "ce6cc496d06fb07914efd13d104ebc56e265fcf62ea34d9446f70657c038783b",
       "width": 1200,
       "height": 630
     },
@@ -88,8 +88,8 @@
       "altText": "공개 사이트 홈 상단에 표시되는 환영 배너 이미지",
       "categoryCode": "SEED_IMAGE",
       "mimeType": "image/svg+xml",
-      "fileSize": 6081,
-      "checksumSha256": "050bd494d40ff11d45bc7c46301aa60619191d0bf57b6d7b63f96efbbec58fcb",
+      "fileSize": 6056,
+      "checksumSha256": "5742832bb17dd8bfa098e6ac45baa85692277d91e76422b0c1d3e8fe40e4a040",
       "width": 1600,
       "height": 480
     },
@@ -101,8 +101,8 @@
       "altText": "조립하듯 쌓는 본문 구성을 표현한 블록 편집 일러스트",
       "categoryCode": "SEED_IMAGE",
       "mimeType": "image/svg+xml",
-      "fileSize": 2831,
-      "checksumSha256": "e076426d15e8577293e2c2b6b32f90f5304619e17fecddb88b7084e1107d1de0",
+      "fileSize": 2805,
+      "checksumSha256": "c434877fe4bf152525e084e4f755050a87e09cb05c0c1ccedd40077f07d3e698",
       "width": 800,
       "height": 600
     },
@@ -114,8 +114,8 @@
       "altText": "단계별 검토 후 발행하는 결재 승인 일러스트",
       "categoryCode": "SEED_IMAGE",
       "mimeType": "image/svg+xml",
-      "fileSize": 2590,
-      "checksumSha256": "c4356e2e7109b0fde6efa5a9ebc05dd564dec2090fb4436abbc20baa56dd1af5",
+      "fileSize": 2564,
+      "checksumSha256": "9078ab34cbf86eef0e47dd631fee21282dd48181db63eb22f4d79f96f2df1ad2",
       "width": 800,
       "height": 600
     },
@@ -127,8 +127,8 @@
       "altText": "이미지와 파일을 분류해 재사용하는 자산 관리 일러스트",
       "categoryCode": "SEED_IMAGE",
       "mimeType": "image/svg+xml",
-      "fileSize": 2836,
-      "checksumSha256": "111c8e7be9658c30ade6ade7c505825a6f531ba5dd94aa5a3dd9b3739d6a47a3",
+      "fileSize": 2810,
+      "checksumSha256": "6d4620ec28c9f5d5994825280450dda8d6190a795e96f66acbddded5af847c86",
       "width": 800,
       "height": 600
     },
@@ -140,8 +140,8 @@
       "altText": "검색과 AI 인용에 맞춘 메타 등록 일러스트",
       "categoryCode": "SEED_IMAGE",
       "mimeType": "image/svg+xml",
-      "fileSize": 2727,
-      "checksumSha256": "d3bbb7461a52765fd3628d1878fe38546b65ce228475bf480713faecbeccd5b7",
+      "fileSize": 2701,
+      "checksumSha256": "b5386584dc2e019217496d6b63dbc37da3b5daa8191a35e967de37c7dfa6dcd8",
       "width": 800,
       "height": 600
     },
@@ -153,8 +153,8 @@
       "altText": "역할별 메뉴 권한을 나누는 권한 관리 일러스트",
       "categoryCode": "SEED_IMAGE",
       "mimeType": "image/svg+xml",
-      "fileSize": 2825,
-      "checksumSha256": "3f6c1c1daf5094e429185c8863bf2be4a8cb5d639188e71ea2a5a11dcaf39927",
+      "fileSize": 2799,
+      "checksumSha256": "a6f368e93072143d513e53a2a4e5248f0a755cc0a441623a2fdb91be6a7c9e3c",
       "width": 800,
       "height": 600
     },
@@ -166,8 +166,8 @@
       "altText": "승인된 콘텐츠를 공개 사이트에 발행하는 일러스트",
       "categoryCode": "SEED_IMAGE",
       "mimeType": "image/svg+xml",
-      "fileSize": 3035,
-      "checksumSha256": "7f6719b4fd9bffd0ed87fc070bbb8883c6c447a14011be099382bba494d5c772",
+      "fileSize": 3009,
+      "checksumSha256": "33b37616ab7cf4baee628dcb2d10061238a8d1ac7612802fae300151a80ce259",
       "width": 800,
       "height": 600
     },
@@ -179,8 +179,8 @@
       "altText": "기본 콘텐츠 저작자 sunset의 프로필 이미지",
       "categoryCode": "SEED_IMAGE",
       "mimeType": "image/svg+xml",
-      "fileSize": 669,
-      "checksumSha256": "795bb731bc18446f40f294a72fc1157137c60e6f9f9d94bc5a54dddefc102b20",
+      "fileSize": 719,
+      "checksumSha256": "effb55eff1ec31d70b815e4cf0c5d246633cf360e0fa16ffc0e69c33aad1ce17",
       "width": 240,
       "height": 240
     },
@@ -225,8 +225,8 @@
       "altText": "브랜드 색상과 이미지 사용 기준을 정리한 가이드 문서",
       "categoryCode": "SEED_DOCUMENT",
       "mimeType": "text/markdown",
-      "fileSize": 1722,
-      "checksumSha256": "8a6f7e9e980c7059d83d182a0d04165c7d22a0027b90f5b72bf1bcfc0833cd86"
+      "fileSize": 1801,
+      "checksumSha256": "adaf332cf2903268f27d5d548710f5be7c63c71bfb1177797d8f2cd65c6633fe"
     }
   ]
 }
