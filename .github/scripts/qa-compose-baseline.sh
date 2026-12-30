@@ -81,13 +81,14 @@ for pair in "menu1/overview about-sunset-cms" "menu1/principles operating-princi
             "menu3/start getting-started" "menu3/templates writing-with-templates" \
             "menu3/blocks block-components-guide" "menu3/operations menu-guide" \
             "menu4/faq faq" "menu5/library resource-library" "menu5/brand brand-assets"; do
-  set -- $pair
-  req GET "$PUBLISH/api/content/contents/resolve?path=%2F${1%/*}%2F${1#*/}" - -
+  pair_path="${pair%% *}"
+  pair_slug="${pair#* }"
+  req GET "$PUBLISH/api/content/contents/resolve?path=%2F${pair_path%/*}%2F${pair_path#*/}" - -
   slug="$(echo "$BODY" | jq -r '.data.content.slug // empty' 2>/dev/null)"
-  if [ "$CODE" = "200" ] && [ "$slug" = "$2" ]; then
-    pass "기본 페이지 resolve /$1"
+  if [ "$CODE" = "200" ] && [ "$slug" = "$pair_slug" ]; then
+    pass "기본 페이지 resolve /$pair_path"
   else
-    fail "기본 페이지 resolve /$1 (HTTP $CODE, slug=$slug)"
+    fail "기본 페이지 resolve /$pair_path (HTTP $CODE, slug=$slug)"
   fi
 done
 

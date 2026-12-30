@@ -145,7 +145,11 @@ for m in "${ORDER[@]}"; do
         fi
     done
 done
-if printf '%s\n' "${SELECTED[@]}" | grep -qx 'publish-proxy'; then
+has_publish_proxy=0
+for m in "${SELECTED[@]}"; do
+    [ "$m" = "publish-proxy" ] && has_publish_proxy=1
+done
+if [ "$has_publish_proxy" = "1" ]; then
     FILTERED=()
     for m in "${SELECTED[@]}"; do
         [ "$m" = "nginx" ] || FILTERED+=("$m")

@@ -8,7 +8,7 @@ TENANT="${1:?tenant name is required}"
 PUBLISH_HOST="${2:?publish host is required}"
 AUTHOR_HOST="${3:?author host is required}"
 OUT="${4:-./tenants/$TENANT}"
-if ! printf '%s' "$TENANT" | grep -Eq '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$'; then
+if [[ ! $TENANT =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
   echo "tenant must be a DNS label: $TENANT" >&2; exit 1
 fi
 mkdir -p "$OUT"
