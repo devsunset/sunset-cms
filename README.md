@@ -331,7 +331,7 @@ flowchart TB
   공개 트래픽이 관리자 영역에 닿지 않습니다.
 - **worker**는 통합하지 않고 개별 데몬으로 실행됩니다. 배포 파이프라인, 조회수 집계와
   롤업, 메일, SEO 파일 생성, AI 인용 확인을 맡습니다.
-- **Docker에 의존하지 않습니다.** 로컬과 단일 서버는 오픈소스 Podman(Apache 2.0),
+- **오픈소스 파드 기반입니다.** 로컬과 단일 서버는 Podman(Apache 2.0),
   운영은 Kubernetes Pod로 구동하며 이미지는 공통 OCI Containerfile로 빌드합니다.
 
 상세 구조는 [시스템 아키텍처](docs/architecture/system-architecture.md)와
@@ -541,8 +541,8 @@ sunset-cms/
 
 ## 자주 묻는 질문
 
-**Docker가 필요한가요?**
-아닙니다. 로컬과 단일 서버는 오픈소스 Podman으로, 운영은 Kubernetes Pod로 구동합니다.
+**어떤 컨테이너 런타임으로 구동하나요?**
+로컬과 단일 서버는 오픈소스 Podman으로, 운영은 Kubernetes Pod로 구동합니다.
 이미지는 OCI 표준이라 어느 컨테이너 런타임에서도 동작합니다.
 
 **홈페이지를 코딩으로 만들고 게시물만 운영할 수 있나요?**
