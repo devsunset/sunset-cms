@@ -10,6 +10,7 @@ public record CssThemeInternalResponse(
         String cssBody,
         Integer version,
         String contentHash,
+        String source,
         Long assignmentCount,
         Long cssSizeBytes,
         OffsetDateTime createdAt,

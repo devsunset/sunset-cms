@@ -5,6 +5,8 @@ import com.sunset.cms.author.site.css.dto.request.CssThemeInsertInternalRequest;
 import com.sunset.cms.author.site.css.dto.request.CssThemeListRequest;
 import com.sunset.cms.author.site.css.dto.request.CssThemeUpdateInternalRequest;
 import com.sunset.cms.author.site.css.dto.response.CssThemeAssignmentInternalResponse;
+import com.sunset.cms.author.site.css.dto.response.CssThemeContentTargetInternalResponse;
+import com.sunset.cms.author.site.css.dto.response.CssThemeMenuTargetInternalResponse;
 import com.sunset.cms.author.site.css.dto.response.CssThemeInternalResponse;
 import com.sunset.cms.author.site.css.dto.response.CssThemeResolvedInternalResponse;
 import com.sunset.cms.author.site.css.dto.response.CssThemeVersionInternalResponse;
@@ -24,10 +26,29 @@ public interface CssThemeMapper {
 
     Long insertTheme(@Param("body") CssThemeInsertInternalRequest body, @Param("userId") String userId);
 
+    /**
+     * expectedVersion과 현재 version이 같을 때만 수정하고 version을 1 올린다.
+     * 이름·설명만 바꿔도, 본문이 같아도 모든 수정에서 version이 오른다.
+     * 반환 0이면 그 사이 다른 수정이 있었거나 테마가 삭제된 것이다.
+     */
     int updateTheme(@Param("id") long id, @Param("body") CssThemeUpdateInternalRequest body,
-                    @Param("userId") String userId);
+                    @Param("expectedVersion") int expectedVersion, @Param("userId") String userId);
 
+    /** 적용 중인 테마는 지우지 않는다(할당 존재 검사를 삭제와 한 문장으로 묶는다). */
     int deleteTheme(@Param("id") long id);
+
+    /** 내장 샘플(source=SAMPLE) 본문·이력과 같은 해시인지 센다. SAMPLE 출처 검증용. */
+    long countSampleCss(@Param("contentHash") String contentHash);
+
+    /** 메뉴 할당 대상 목록(루트·삭제 노드 제외, 경로순). */
+    List<CssThemeMenuTargetInternalResponse> selectMenuTargets();
+
+    /** slug로 게시물 할당 대상을 찾는다. siteNodeId가 있으면 그 메뉴 아래로 좁힌다. */
+    List<CssThemeContentTargetInternalResponse> selectContentTargetsBySlug(
+            @Param("slug") String slug, @Param("siteNodeId") Long siteNodeId);
+
+    /** menuId가 게시물이 속한 메뉴 자신이거나 그 상위 메뉴인지 센다. */
+    long countMenuAncestorOfContent(@Param("contentId") long contentId, @Param("menuId") long menuId);
 
     List<CssThemeVersionInternalResponse> selectVersions(@Param("themeId") long themeId);
 

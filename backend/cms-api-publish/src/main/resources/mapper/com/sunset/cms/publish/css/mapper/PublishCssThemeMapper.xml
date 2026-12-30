@@ -16,17 +16,18 @@
         </constructor>
     </resultMap>
     <!-- 우선순위: 게시물(CONTENT) > 메뉴(MENU, 가까운 상위 메뉴부터 상속) > 메인(HOME) > 전체(SITE).
-         menuId가 없으면 게시물이 속한 메뉴에서 상속을 시작한다.
+         게시물이 있으면 게시물이 속한 메뉴부터 상속하고, menuId는 그 외 경우의 시작점이다.
          게시물 할당과 게시물 기준 메뉴 상속은 발행된 게시물에만 적용한다. -->
     <select id="selectResolvedTheme" resultMap="resolvedRowResult">
         WITH RECURSIVE menu_chain(id, parent_id, depth) AS (
             SELECT n.id, n.parent_id, 0
             FROM cms_site_node n
-            WHERE n.id = COALESCE(#{menuId},
+            WHERE n.id = COALESCE(
                     (SELECT c.site_node_id FROM cms_content c
                      WHERE c.id = #{contentId}
                        AND c.service_status = 'PUBLISHED'
-                       AND c.deleted_at IS NULL))
+                       AND c.deleted_at IS NULL),
+                    #{menuId})
             UNION ALL
             SELECT n.id, n.parent_id, chain.depth + 1
             FROM cms_site_node n

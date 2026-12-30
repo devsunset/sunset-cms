@@ -7,5 +7,6 @@ public record CssThemeResolvedInternalResponse(
         String cssBody,
         Integer version,
         String contentHash,
+        String source,
         String scope,
         Long targetId) {}

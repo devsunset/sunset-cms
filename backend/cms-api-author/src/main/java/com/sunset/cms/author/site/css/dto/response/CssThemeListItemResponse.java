@@ -10,6 +10,7 @@ public record CssThemeListItemResponse(
         String description,
         Integer version,
         String contentHash,
+        String source,
         String cssUrl,
         Long cssSizeBytes,
         Long assignmentCount,
@@ -18,7 +19,7 @@ public record CssThemeListItemResponse(
 
     public static CssThemeListItemResponse from(CssThemeInternalResponse row) {
         return row == null ? null : new CssThemeListItemResponse(
-                row.id(), row.name(), row.description(), row.version(), row.contentHash(),
+                row.id(), row.name(), row.description(), row.version(), row.contentHash(), row.source(),
                 CssThemeResponse.cssUrl(row.contentHash()), row.cssSizeBytes(), row.assignmentCount(),
                 row.createdAt(), row.updatedAt());
     }

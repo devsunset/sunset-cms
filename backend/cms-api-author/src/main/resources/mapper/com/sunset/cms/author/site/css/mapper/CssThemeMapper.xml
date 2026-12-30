@@ -11,6 +11,7 @@
             <arg column="css_body" javaType="java.lang.String"/>
             <arg column="version" javaType="java.lang.Integer"/>
             <arg column="content_hash" javaType="java.lang.String"/>
+            <arg column="source" javaType="java.lang.String"/>
             <arg column="assignment_count" javaType="java.lang.Long"/>
             <arg column="css_size_bytes" javaType="java.lang.Long"/>
             <arg column="created_at" javaType="java.time.OffsetDateTime"/>
@@ -18,7 +19,7 @@
         </constructor>
     </resultMap>
     <sql id="themeColumns">
-        t.id, t.name, t.description, t.css_body, t.version, t.content_hash,
+        t.id, t.name, t.description, t.css_body, t.version, t.content_hash, t.source,
         (SELECT COUNT(*) FROM cms_css_theme_assignment a WHERE a.theme_id = t.id) AS assignment_count,
         octet_length(t.css_body) AS css_size_bytes,
         t.created_at, t.updated_at
@@ -37,24 +38,97 @@
         WHERE t.id = #{id}
     </select>
     <select id="insertTheme" resultType="java.lang.Long">
-        INSERT INTO cms_css_theme (name, description, css_body, version, content_hash, created_by, updated_by)
-        VALUES (#{body.name}, #{body.description}, #{body.cssBody}, 1, #{body.contentHash}, #{userId}, #{userId})
+        INSERT INTO cms_css_theme (name, description, css_body, version, content_hash, source, created_by, updated_by)
+        VALUES (#{body.name}, #{body.description}, #{body.cssBody}, 1, #{body.contentHash}, #{body.source}, #{userId}, #{userId})
         RETURNING id
     </select>
+    <!-- 동시 수정 방지: 읽은 version(expectedVersion)과 같을 때만 고치고,
+         이름·설명만 바꿔도 모든 수정에서 version을 1 올린다.
+         source는 생성 시 확정된 출처라 여기서 바꾸지 않는다. -->
     <update id="updateTheme">
         UPDATE cms_css_theme
         SET name = #{body.name},
             description = #{body.description},
-            version = CASE WHEN css_body = #{body.cssBody} THEN version ELSE version + 1 END,
+            version = version + 1,
             css_body = #{body.cssBody},
             content_hash = #{body.contentHash},
             updated_at = NOW(),
             updated_by = #{userId}
-        WHERE id = #{id}
+        WHERE id = #{id} AND version = #{expectedVersion}
     </update>
+    <!-- 적용 중이면 지우지 않는다. 검사와 삭제를 한 문장으로 묶고,
+         할당 FK(ON DELETE RESTRICT)가 동시 할당과의 경합도 막는다. -->
     <delete id="deleteTheme">
-        DELETE FROM cms_css_theme WHERE id = #{id}
+        DELETE FROM cms_css_theme t
+        WHERE t.id = #{id}
+          AND NOT EXISTS (SELECT 1 FROM cms_css_theme_assignment a WHERE a.theme_id = t.id)
     </delete>
+    <!-- SAMPLE 출처 검증: 내장 샘플 테마의 현재 본문이나 버전 이력에
+         같은 해시가 있어야 샘플 본문으로 인정한다(샘플을 고친 뒤에도
+         원래 샘플 복사본은 인정). -->
+    <select id="countSampleCss" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_css_theme t
+        WHERE t.source = 'SAMPLE'
+          AND (t.content_hash = #{contentHash}
+               OR EXISTS (SELECT 1 FROM cms_css_theme_version v
+                          WHERE v.theme_id = t.id AND v.content_hash = #{contentHash}))
+    </select>
+
+    <resultMap id="menuTargetRowResult"
+               type="com.sunset.cms.author.site.css.dto.response.CssThemeMenuTargetInternalResponse">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="parent_id" javaType="java.lang.Long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="path" javaType="java.lang.String"/>
+            <arg column="sort_order" javaType="java.lang.Integer"/>
+            <arg column="status" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+    <select id="selectMenuTargets" resultMap="menuTargetRowResult">
+        SELECT id, parent_id, name, path, sort_order, status
+        FROM cms_site_node
+        WHERE status != 'DELETED' AND path != ''
+        ORDER BY path ASC, sort_order ASC, id ASC
+    </select>
+
+    <resultMap id="contentTargetRowResult"
+               type="com.sunset.cms.author.site.css.dto.response.CssThemeContentTargetInternalResponse">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="slug" javaType="java.lang.String"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="site_node_id" javaType="java.lang.Long"/>
+            <arg column="site_node_path" javaType="java.lang.String"/>
+            <arg column="service_status" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+    <!-- slug는 메뉴 범위에서만 유일하므로 같은 slug가 여럿일 수 있다.
+         서비스가 여럿이면 409로 알리고 siteNodeId로 좁히게 한다. -->
+    <select id="selectContentTargetsBySlug" resultMap="contentTargetRowResult">
+        SELECT c.id, c.slug, c.title, c.site_node_id, n.path AS site_node_path, c.service_status
+        FROM cms_content c
+        LEFT JOIN cms_site_node n ON n.id = c.site_node_id
+        WHERE c.slug = #{slug} AND c.deleted_at IS NULL
+        <if test="siteNodeId != null">AND c.site_node_id = #{siteNodeId}</if>
+        ORDER BY c.id ASC
+    </select>
+    <select id="countMenuAncestorOfContent" resultType="long">
+        WITH RECURSIVE menu_chain(id, parent_id) AS (
+            SELECT n.id, n.parent_id
+            FROM cms_site_node n
+            WHERE n.id = (SELECT c.site_node_id FROM cms_content c
+                          WHERE c.id = #{contentId} AND c.deleted_at IS NULL)
+            UNION ALL
+            SELECT n.id, n.parent_id
+            FROM cms_site_node n
+            JOIN menu_chain chain ON n.id = chain.parent_id
+        )
+        SELECT (SELECT COUNT(*) FROM menu_chain WHERE id = #{menuId})
+             + (SELECT COUNT(*) FROM cms_content
+                WHERE id = #{contentId} AND deleted_at IS NULL AND site_node_id IS NULL)
+    </select>
 
     <resultMap id="versionRowResult"
                type="com.sunset.cms.author.site.css.dto.response.CssThemeVersionInternalResponse">
@@ -83,7 +157,6 @@
     <insert id="insertVersion">
         INSERT INTO cms_css_theme_version (theme_id, version, css_body, content_hash, note, created_by)
         VALUES (#{themeId}, #{version}, #{cssBody}, #{contentHash}, #{note}, #{userId})
-        ON CONFLICT (theme_id, version) DO NOTHING
     </insert>
 
     <resultMap id="assignmentRowResult"
@@ -145,7 +218,7 @@
           AND target_id IS NOT DISTINCT FROM #{targetId}
     </delete>
     <select id="countSiteNode" resultType="long">
-        SELECT COUNT(*) FROM cms_site_node WHERE id = #{id}
+        SELECT COUNT(*) FROM cms_site_node WHERE id = #{id} AND status != 'DELETED'
     </select>
     <select id="countContent" resultType="long">
         SELECT COUNT(*) FROM cms_content WHERE id = #{id} AND deleted_at IS NULL
@@ -159,18 +232,22 @@
             <arg column="css_body" javaType="java.lang.String"/>
             <arg column="version" javaType="java.lang.Integer"/>
             <arg column="content_hash" javaType="java.lang.String"/>
+            <arg column="source" javaType="java.lang.String"/>
             <arg column="scope" javaType="java.lang.String"/>
             <arg column="target_id" javaType="java.lang.Long"/>
         </constructor>
     </resultMap>
     <!-- 우선순위: 게시물(CONTENT) > 메뉴(MENU, 가까운 상위 메뉴부터 상속) > 메인(HOME) > 전체(SITE).
-         menuId가 없으면 게시물이 속한 메뉴에서 상속을 시작한다. -->
+         게시물이 있으면 게시물이 속한 메뉴부터 상속한다(menuId는 게시물이
+         메뉴에 속하지 않을 때만 시작점이 된다). 휴지통 게시물은 제외한다. -->
     <select id="selectResolvedTheme" resultMap="resolvedRowResult">
         WITH RECURSIVE menu_chain(id, parent_id, depth) AS (
             SELECT n.id, n.parent_id, 0
             FROM cms_site_node n
-            WHERE n.id = COALESCE(#{menuId},
-                    (SELECT c.site_node_id FROM cms_content c WHERE c.id = #{contentId}))
+            WHERE n.id = COALESCE(
+                    (SELECT c.site_node_id FROM cms_content c
+                     WHERE c.id = #{contentId} AND c.deleted_at IS NULL),
+                    #{menuId})
             UNION ALL
             SELECT n.id, n.parent_id, chain.depth + 1
             FROM cms_site_node n
@@ -179,6 +256,7 @@
         candidates AS (
             SELECT a.theme_id, a.scope, a.target_id, 0 AS priority, 0 AS depth
             FROM cms_css_theme_assignment a
+            JOIN cms_content c ON c.id = a.target_id AND c.deleted_at IS NULL
             WHERE a.scope = 'CONTENT' AND a.target_id = #{contentId}
             UNION ALL
             SELECT a.theme_id, a.scope, a.target_id, 1 AS priority, chain.depth
@@ -194,7 +272,7 @@
             FROM cms_css_theme_assignment a
             WHERE a.scope = 'SITE'
         )
-        SELECT t.id AS theme_id, t.name, t.css_body, t.version, t.content_hash,
+        SELECT t.id AS theme_id, t.name, t.css_body, t.version, t.content_hash, t.source,
                cand.scope, cand.target_id
         FROM candidates cand
         JOIN cms_css_theme t ON t.id = cand.theme_id

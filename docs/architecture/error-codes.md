@@ -10,6 +10,7 @@
 | COM-002 | INVALID_INPUT | 400 | 잘못된 입력값입니다. |
 | COM-003 | RESOURCE_NOT_FOUND | 404 | 요청한 리소스를 찾을 수 없습니다. |
 | COM-004 | TOO_MANY_REQUESTS | 429 | 요청이 너무 많습니다. 잠시 후 다시 시도하세요. |
+| COM-005 | RESOURCE_CONFLICT | 409 | 다른 변경과 충돌했습니다. 최신 내용을 확인한 뒤 다시 시도하세요. |
 | AUTH-001 | UNAUTHORIZED | 401 | 인증이 필요합니다. |
 | AUTH-002 | INVALID_CREDENTIALS | 401 | 잘못된 인증 정보입니다. |
 | AUTH-003 | TOKEN_EXPIRED | 401 | 토큰이 만료되었습니다. |

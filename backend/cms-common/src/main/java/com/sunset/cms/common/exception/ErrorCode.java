@@ -16,6 +16,8 @@ public enum ErrorCode {
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "COM-003", "요청한 리소스를 찾을 수 없습니다."),
     /** 공개 쓰기 엔드포인트 rate limit 초과(429). Retry-After 헤더와 함께 반환한다. */
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "COM-004", "요청이 너무 많습니다. 잠시 후 다시 시도하세요."),
+    /** 동시 수정·적용 중 삭제처럼 현재 상태와 충돌해 처리할 수 없을 때(409). 새로고침 후 다시 시도한다. */
+    RESOURCE_CONFLICT(HttpStatus.CONFLICT, "COM-005", "다른 변경과 충돌했습니다. 최신 내용을 확인한 뒤 다시 시도하세요."),
 
     // Auth
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "AUTH-001", "인증이 필요합니다."),
