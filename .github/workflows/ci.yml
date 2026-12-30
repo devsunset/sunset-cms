@@ -646,7 +646,7 @@ jobs:
           helm lint deploy/helm/sunset-cms
           helm template sunset deploy/helm/sunset-cms > /tmp/rendered.yaml
           kubeconform -strict -summary -ignore-missing-schemas /tmp/rendered.yaml
-          test "$(grep -c 'kind: Deployment' /tmp/rendered.yaml)" = "6"
+          test "$(grep -c '^kind: Deployment' /tmp/rendered.yaml)" = "6"
           grep -q "cms.migration.only=true" /tmp/rendered.yaml
           # 마이그레이션 훅은 최초 설치 시 ConfigMap/SA가 없으므로 참조 금지,
           # 컨테이너 인자는 ENTRYPOINT가 "$@"로 전달해야 한다
