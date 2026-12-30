@@ -1370,6 +1370,8 @@ body { background: hsl(218 40% 97%); letter-spacing: -0.02em; }
   .sunset-region-quick-menu a::before { width: 3.2rem; height: 3.2rem; }
   .sunset-region-cta-band { border-radius: 1.75rem; }
 }
+.sunset-region-stat-band dd { background: none; -webkit-text-fill-color: currentColor; color: hsl(var(--sunset-primary)); }
+.sunset-region-features article { text-align: left; }
 `,
   },
 ];
