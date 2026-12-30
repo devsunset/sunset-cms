@@ -14,7 +14,17 @@ COPY deploy/nginx/nginx.conf.template /etc/nginx/nginx.conf.template
 COPY deploy/nginx/publish-locations.conf /etc/nginx/publish-locations.conf
 COPY deploy/nginx/proxy-common.conf /etc/nginx/proxy-common.conf
 COPY deploy/nginx/entrypoint.sh /usr/local/bin/publish-proxy-entrypoint
-RUN chmod 0755 /usr/local/bin/publish-proxy-entrypoint
+# Strip CR at build time: a Windows checkout (autocrlf, or a working tree
+# created before .gitattributes pinned eol=lf) can carry CRLF in these
+# files. CRLF in the entrypoint breaks its shebang/variables, and CRLF in
+# the template stops the anchored placeholder patterns from matching,
+# leaving __BROTLI_MODULES__ in the rendered config. Normalizing here
+# makes the image correct regardless of how the source was checked out.
+RUN sed -i 's/\r$//' /usr/local/bin/publish-proxy-entrypoint \
+        /etc/nginx/nginx.conf.template \
+        /etc/nginx/publish-locations.conf \
+        /etc/nginx/proxy-common.conf \
+    && chmod 0755 /usr/local/bin/publish-proxy-entrypoint
 USER 10001
 EXPOSE 8080 8443
 # \${NGINX_LISTEN_PORT:-8080} expands at runtime, matching entrypoint.sh.

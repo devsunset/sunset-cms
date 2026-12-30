@@ -273,7 +273,7 @@ reload_nginx() {
         die "nginx 설정 반영을 중단했습니다. 위 검증 오류를 고친 뒤 다시 실행하세요."
     fi
 
-    podman exec "$container" nginx -c /tmp/nginx.conf -e /dev/stderr -s reload \
+    podman exec "$container" nginx -p /tmp/ -c /tmp/nginx.conf -e /dev/stderr -s reload \
         || die "nginx reload에 실패했습니다. 로그 확인: podman logs $container"
     podman exec "$container" sh -c 'wget -qO- "http://127.0.0.1:${NGINX_LISTEN_PORT:-8080}/nginx-health" | grep -q ok' \
         || die "nginx reload 후 헬스 확인에 실패했습니다. 로그 확인: podman logs $container"

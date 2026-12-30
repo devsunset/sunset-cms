@@ -172,9 +172,18 @@ tr -d '\r' < "$TEMPLATE" | sed -e "s|__UPSTREAM__|${UPSTREAM}|g" \
     -e "/^__TLS_SERVER__$/d" \
     > "$CONFIG"
 
+# Fail loudly instead of handing nginx a config with leftover placeholders
+# (comment lines mentioning them are fine; anchored directive lines are not).
+if grep -q '^__[A-Z_]*__$' "$CONFIG"; then
+    fail "unrendered placeholder left in $CONFIG: $(grep '^__[A-Z_]*__$' "$CONFIG" | head -1)"
+fi
+
 mkdir -p /tmp/nginx-cache /tmp/client_temp /tmp/proxy_temp \
          /tmp/fastcgi_temp /tmp/uwsgi_temp /tmp/scgi_temp
-nginx -t -c "$CONFIG" -e /dev/stderr
+# -p /tmp moves the compiled-in prefix (default error log under
+# /var/lib/nginx/logs, not writable by uid 10001) to a writable path;
+# -e /dev/stderr keeps the startup log on stderr either way.
+nginx -t -p /tmp/ -c "$CONFIG" -e /dev/stderr
 # --render-only: render + validate the config, then exit without starting
 # nginx. deploy-module uses this to apply changed config files to the
 # running container and reload (nginx -s reload) with no downtime.
@@ -182,4 +191,4 @@ if [ "${1:-}" = "--render-only" ]; then
     echo "nginx: configuration rendered to $CONFIG (render-only)"
     exit 0
 fi
-exec nginx -c "$CONFIG" -e /dev/stderr -g 'daemon off;'
+exec nginx -p /tmp/ -c "$CONFIG" -e /dev/stderr -g 'daemon off;'

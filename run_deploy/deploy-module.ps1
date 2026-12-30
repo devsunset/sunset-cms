@@ -273,7 +273,7 @@ function Reload-Nginx {
         Die 'nginx 설정 반영을 중단했습니다. 위 검증 오류를 고친 뒤 다시 실행하세요.'
     }
 
-    & podman exec $container nginx -c /tmp/nginx.conf -e /dev/stderr -s reload | Out-Host
+    & podman exec $container nginx -p /tmp/ -c /tmp/nginx.conf -e /dev/stderr -s reload | Out-Host
     if ($LASTEXITCODE -ne 0) {
         Die "nginx reload에 실패했습니다. 로그 확인: podman logs $container"
     }
