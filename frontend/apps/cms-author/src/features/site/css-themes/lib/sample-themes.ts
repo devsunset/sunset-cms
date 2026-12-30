@@ -350,7 +350,7 @@ a { color: hsl(var(--sunset-article-link)); text-decoration: underline; text-dec
     code: 'premium-finance-portal',
     name: '프리미엄 금융 포털형',
     description:
-      '전면 히어로와 겹치는 빠른 메뉴, 섹션 순서와 카드 배치까지 CSS만으로 재배열해 대형 금융 사이트 골격을 재현한 디자인입니다.',
+      '흰 헤더와 텍스트 GNB, 크림색 히어로 밴드와 겹치는 빠른 메뉴 바, 옐로 포인트 카드까지 대형 금융 포털 골격을 CSS만으로 재현한 디자인입니다.',
     cssText: `/* SUNSET CMS 샘플 테마 — 프리미엄 금융 포털형
    밝은 배경, 둥근 카드, 넉넉한 여백과 부드러운 타이포로 대형 금융
    사이트의 골격을 CSS만으로 재현합니다. 밝은 헤더와 알약 메뉴, 연한
@@ -734,13 +734,117 @@ body { background: hsl(var(--sunset-paper)); color: hsl(var(--sunset-foreground)
 .sunset-region-article-header p:first-child, .sunset-block-title-banner p:first-child { color: hsl(217 82% 44%); }
 .sunset-block-title-banner a { border-radius: 999px; background: hsl(217 82% 48%); color: hsl(0 0% 100%); }
 @media (max-width: 640px) { .sunset-region-article-header, .sunset-block-title-banner { padding: 2rem 1.5rem; border-radius: 1.5rem; } }
+
+/* ── 대형 금융 포털 골격: 따뜻한 옐로 포인트 ─────────────────
+   흰 헤더와 텍스트 GNB, 크림색 히어로 밴드, 겹치는 빠른 메뉴 바,
+   얇은 테두리의 상품 카드로 대형 금융 포털의 실제 구성을 재현합니다. */
+:root {
+  --sunset-background: 40 20% 98%; --sunset-paper: 40 20% 98%;
+  --sunset-foreground: 220 8% 16%; --sunset-ink: 220 8% 15%; --sunset-ink-2: 36 18% 24%;
+  --sunset-primary: 47 100% 50%; --sunset-primary-foreground: 220 8% 14%;
+  --sunset-secondary: 47 100% 92%; --sunset-secondary-foreground: 36 60% 22%;
+  --sunset-muted: 40 18% 95%; --sunset-muted-foreground: 220 6% 42%;
+  --sunset-accent: 47 100% 92%; --sunset-accent-foreground: 36 60% 22%;
+  --sunset-border: 40 14% 89%; --sunset-ring: 36 90% 42%;
+  --sunset-amber: 47 100% 50%; --sunset-coral: 36 90% 42%;
+  --sunset-article-link: 36 80% 30%; --sunset-article-accent: 36 90% 38%; --sunset-article-ink: 220 8% 14%;
+  --sunset-radius: 1.25rem; --sunset-content-width: 1180px;
+}
+body { background: hsl(0 0% 100%); letter-spacing: -0.02em; }
+.sunset-region-main { background: hsl(0 0% 100%); }
+.sunset-region-header { position: sticky; top: 0; z-index: 50; background: hsl(0 0% 100%); box-shadow: none; border-bottom: 1px solid hsl(var(--sunset-border)); }
+.sunset-region-utility { background: hsl(0 0% 100%); border-bottom: 1px solid hsl(40 14% 93%); font-size: 12px; }
+.sunset-region-utility a:hover { background: transparent; color: hsl(var(--sunset-ink)); }
+.sunset-region-utility button[aria-pressed="true"] { background: hsl(var(--sunset-ink)); color: hsl(var(--sunset-primary)); }
+.sunset-region-masthead { padding-block: 1.1rem 0.4rem; }
+.sunset-region-masthead form label { height: 2.9rem; border: 0; border-bottom: 2px solid hsl(var(--sunset-ink)); border-radius: 0; background: transparent; }
+.sunset-region-masthead form button { background: hsl(var(--sunset-primary)); color: hsl(var(--sunset-ink)); margin: 0 0 0.35rem; padding-inline: 1.2rem; }
+.sunset-region-masthead form button:hover { background: hsl(47 100% 44%); color: hsl(var(--sunset-ink)); }
+.sunset-region-gnb { justify-content: flex-start; gap: 2.4rem; padding-block: 0; font-size: 1.06rem; }
+.sunset-region-gnb > span > a { height: 3.6rem; padding-inline: 0.1rem; border-radius: 0; color: hsl(var(--sunset-ink)); font-weight: 650; box-shadow: inset 0 -4px 0 transparent; }
+.sunset-region-gnb > span > a:hover { background: transparent; color: hsl(var(--sunset-ink)); box-shadow: inset 0 -4px 0 hsl(47 100% 72%); }
+.sunset-region-gnb > span > a[aria-current] { background: transparent; color: hsl(var(--sunset-ink)); font-weight: 800; box-shadow: inset 0 -5px 0 hsl(var(--sunset-primary)); }
+.sunset-region-gnb > span > a span { color: hsl(36 90% 42%); }
+.sunset-region-gnb > span:last-child { margin-left: auto; }
+.sunset-region-gnb > span:last-child > a { background: transparent; color: hsl(var(--sunset-muted-foreground)); font-size: 0.92rem; }
+.sunset-region-megamenu { border-radius: 0 0 1.25rem 1.25rem; box-shadow: 0 32px 48px -36px hsl(36 30% 20% / 0.4); }
+.sunset-region-megamenu > div > ul > li { background: hsl(40 24% 96%); border-radius: 1rem; }
+.sunset-region-megamenu li li a:hover { background: hsl(var(--sunset-secondary)); color: hsl(var(--sunset-ink)); }
+.sunset-screen-home { gap: 3.25rem; }
+.sunset-region-hero { width: auto; margin-inline: 0; border-radius: 1.75rem; background: linear-gradient(100deg, hsl(47 100% 93%) 0%, hsl(40 60% 97%) 58%, hsl(0 0% 100%) 100%); box-shadow: none; padding: 3.2rem 3.4rem 6.2rem; }
+.sunset-region-hero > div { grid-template-columns: 1.12fr 0.88fr; gap: 3.5rem; align-items: center; }
+.sunset-region-hero p:first-child { color: hsl(36 85% 34%); letter-spacing: 0.08em; }
+.sunset-region-hero h1 { font-size: clamp(2.3rem, 3.6vw, 3.1rem); line-height: 1.16; }
+.sunset-region-hero div > p:nth-of-type(2) { font-size: 1.28rem; }
+.sunset-region-hero a { background: hsl(var(--sunset-primary)); color: hsl(var(--sunset-ink)); box-shadow: none; min-height: 3.1rem; }
+.sunset-region-hero a:hover { background: hsl(47 100% 44%); color: hsl(var(--sunset-ink)); }
+.sunset-region-hero a.bg-foreground { background: hsl(var(--sunset-primary)); color: hsl(var(--sunset-ink)); }
+.sunset-region-hero > div > div > ul li::before { color: hsl(36 90% 38%); }
+.sunset-region-notice-panel { border: 1px solid hsl(40 20% 90%); border-radius: 1.25rem; box-shadow: 0 24px 40px -34px hsl(36 30% 20% / 0.45); padding: 1.5rem 1.6rem; }
+.sunset-region-notice-panel ul { display: block; margin-bottom: 0.4rem; }
+.sunset-region-notice-panel li { background: transparent; border-radius: 0; border-bottom: 1px solid hsl(40 16% 92%); }
+.sunset-region-notice-panel li:last-child { border-bottom: 0; }
+.sunset-region-notice-panel li a { flex-direction: row; align-items: center; min-height: 2.9rem; padding: 0.6rem 0.4rem; margin-inline: -0.4rem; border-radius: 0.6rem; }
+.sunset-region-notice-panel li a:hover { background: hsl(47 100% 95%); color: hsl(var(--sunset-ink)); }
+.sunset-region-notice-panel li a span:last-child { background: transparent; padding: 0; margin-top: 0; }
+.sunset-region-notice-panel > div:first-of-type a, .sunset-region-notice-panel > a:last-child { background: hsl(var(--sunset-secondary)); color: hsl(36 70% 26%); }
+.sunset-region-notice-panel > a:last-child:hover { background: hsl(var(--sunset-primary)); color: hsl(var(--sunset-ink)); }
+.sunset-screen-home .sunset-region-quick-menu { margin-top: -4.6rem; padding-inline: 2.5rem; }
+.sunset-region-quick-menu ul { gap: 0; background: hsl(0 0% 100%); border: 1px solid hsl(40 16% 90%); border-radius: 1.25rem; box-shadow: 0 28px 44px -36px hsl(36 30% 20% / 0.45); padding: 1.4rem 1rem; }
+.sunset-region-quick-menu li + li { border-left: 1px solid hsl(40 16% 92%); }
+.sunset-region-quick-menu a { align-items: center; text-align: center; min-height: 0; padding: 0.4rem 0.8rem; border-radius: 1rem; box-shadow: none; }
+.sunset-region-quick-menu a:hover { transform: none; box-shadow: none; background: hsl(47 100% 96%); }
+.sunset-region-quick-menu a::before { width: 3.6rem; height: 3.6rem; background: hsl(47 100% 90%); color: hsl(36 75% 30%); }
+.sunset-region-quick-menu a:hover::before { background: hsl(var(--sunset-primary)); color: hsl(var(--sunset-ink)); }
+.sunset-region-quick-menu a span:last-child { text-align: center; font-size: 0.84rem; }
+.sunset-region-section-header h2 { font-size: 1.45rem; }
+.sunset-region-section-header h2::before { content: ""; display: inline-block; width: 0.4rem; height: 1.15rem; margin-right: 0.6rem; border-radius: 999px; background: hsl(var(--sunset-primary)); vertical-align: -0.14rem; }
+.sunset-region-stat-band, .sunset-region-latest { border: 1px solid hsl(40 16% 90%); border-radius: 1.25rem; box-shadow: none; }
+.sunset-region-stat-band dl > div { background: hsl(40 30% 97%); border-radius: 1rem; }
+.sunset-region-stat-band dd { color: hsl(var(--sunset-ink)); }
+.sunset-region-stat-band dd::after { content: ""; display: block; width: 2rem; height: 4px; margin-top: 0.5rem; border-radius: 999px; background: hsl(var(--sunset-primary)); }
+.sunset-region-features article, .sunset-region-features > div > article { border: 1px solid hsl(40 16% 90%); border-radius: 1.25rem; box-shadow: none; }
+.sunset-region-features article::before { background: hsl(47 100% 90%); color: hsl(36 75% 30%); }
+.sunset-region-features article > a { background: hsl(47 100% 92%); color: hsl(36 70% 26%); }
+@media (min-width: 1024px) {
+  .sunset-region-features > div { grid-template-columns: repeat(4, 1fr); }
+  .sunset-region-features article:nth-child(even), .sunset-region-features article:nth-child(even):hover { transform: none; }
+  .sunset-region-latest > div:last-child > a { background: hsl(40 30% 97%); border-radius: 1rem; }
+}
+.sunset-region-latest > div:last-child > a:hover { background: hsl(47 100% 95%); }
+.sunset-region-latest > div:last-child > a:hover > span:first-child > span:nth-child(2) { color: hsl(var(--sunset-ink)); }
+.sunset-region-cta-band { background: hsl(220 8% 16%); border-radius: 1.25rem; box-shadow: none; }
+.sunset-region-cta-band h2 { color: hsl(0 0% 100%); }
+.sunset-region-cta-band p { color: hsl(40 14% 78%); }
+.sunset-region-cta-band a { background: hsl(var(--sunset-primary)); color: hsl(var(--sunset-ink)); }
+.sunset-region-article, .sunset-screen-list, .sunset-screen-board, .sunset-screen-search, .sunset-screen-sitemap { border: 1px solid hsl(40 16% 90%); border-radius: 1.25rem; box-shadow: none; }
+.sunset-region-article-header, .sunset-block-title-banner { background: linear-gradient(110deg, hsl(47 100% 92%), hsl(40 50% 97%)); border-radius: 1.25rem; }
+.sunset-block-title-banner a { background: hsl(var(--sunset-primary)); color: hsl(var(--sunset-ink)); }
+.sunset-block-card, .sunset-block-quick-links, .sunset-block-stats, .sunset-block-notice-list, .sunset-block-accordion { background: hsl(40 30% 97%); border-radius: 1.25rem; }
+.sunset-block-tabs [role="tab"][aria-selected="true"] { background: hsl(var(--sunset-ink)); color: hsl(var(--sunset-primary)); box-shadow: none; }
+.sunset-block-cta, .sunset-block-banner { background: linear-gradient(110deg, hsl(47 100% 92%), hsl(40 50% 97%)); border-radius: 1.25rem; }
+.sunset-block-cta a, .sunset-block-banner a { background: hsl(var(--sunset-primary)); color: hsl(var(--sunset-ink)); }
+.sunset-region-latest > div:last-child { counter-reset: sunset-rank; }
+.sunset-region-latest > div:last-child > a { counter-increment: sunset-rank; }
+.sunset-region-latest > div:last-child > a::before { content: counter(sunset-rank); flex-shrink: 0; color: hsl(36 90% 40%); font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sunset-region-footer { background: hsl(40 16% 96%); border-radius: 0; }
+@media (max-width: 1024px) { .sunset-region-hero > div { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .sunset-region-hero { padding: 2.2rem 1.25rem 5.6rem; }
+  .sunset-screen-home .sunset-region-quick-menu { margin-top: -4.4rem; }
+  .sunset-region-quick-menu ul { grid-template-columns: repeat(5, 1fr); padding: 1rem 0.25rem; }
+  .sunset-region-quick-menu a { padding: 0.3rem 0.1rem; }
+  .sunset-region-quick-menu a::before { width: 2.7rem; height: 2.7rem; }
+  .sunset-region-quick-menu a span:last-child { display: none; }
+  .sunset-region-gnb { gap: 1.3rem; }
+}
 `,
   },
   {
     code: 'digital-banking',
     name: '디지털 뱅킹형',
     description:
-      '빠른 메뉴 아이콘 행을 맨 위로 올리고 가운데 정렬 히어로와 가로 스크롤 카드까지 CSS만으로 재배열한 앱형 금융 디자인입니다.',
+      '흰 헤더와 텍스트 GNB, 블루 히어로 카드와 아이콘 빠른 메뉴, 상품 카드까지 앱형 디지털 뱅킹 골격을 CSS만으로 재현한 디자인입니다.',
     cssText: `/* SUNSET CMS 샘플 테마 — 디지털 뱅킹형
    모바일 앱처럼 부드러운 디지털 뱅킹 골격을 CSS만으로 재현합니다.
    밝은 배경과 넉넉한 여백, 알약형 메뉴와 버튼, 큰 둥근 히어로 카드와
@@ -1116,6 +1220,113 @@ body { background: hsl(var(--sunset-background)); color: hsl(var(--sunset-foregr
 .sunset-region-article-header p:first-child, .sunset-block-title-banner p:first-child { color: hsl(174 72% 28%); }
 .sunset-block-title-banner a { border-radius: 999px; background: hsl(205 86% 38%); color: hsl(0 0% 100%); }
 @media (max-width: 640px) { .sunset-region-article-header, .sunset-block-title-banner { padding: 2rem 1.5rem; border-radius: 1.75rem; } }
+
+/* ── 디지털 뱅킹 골격: 블루 히어로 카드 ─────────────────────
+   흰 헤더와 텍스트 GNB, 블루 그라데이션 히어로 카드, 아이콘 빠른
+   메뉴 카드, 얇은 테두리의 상품 카드로 앱형 금융 구성을 재현합니다. */
+:root {
+  --sunset-background: 218 40% 97%; --sunset-paper: 218 40% 97%;
+  --sunset-foreground: 222 30% 15%; --sunset-ink: 222 32% 14%; --sunset-ink-2: 222 60% 24%;
+  --sunset-primary: 222 100% 50%; --sunset-primary-foreground: 0 0% 100%;
+  --sunset-secondary: 220 100% 94%; --sunset-secondary-foreground: 222 80% 32%;
+  --sunset-muted: 218 36% 95%; --sunset-muted-foreground: 220 12% 42%;
+  --sunset-accent: 220 100% 94%; --sunset-accent-foreground: 222 80% 32%;
+  --sunset-border: 218 30% 90%; --sunset-ring: 222 100% 50%;
+  --sunset-amber: 222 100% 50%; --sunset-coral: 199 95% 42%;
+  --sunset-article-link: 222 90% 42%; --sunset-article-accent: 222 100% 50%; --sunset-article-ink: 222 32% 14%;
+  --sunset-radius: 1.25rem; --sunset-content-width: 1180px;
+}
+body { background: hsl(218 40% 97%); letter-spacing: -0.02em; }
+.sunset-region-header { position: static; width: auto; margin: 0; border-radius: 0; background: hsl(0 0% 100%); border-bottom: 1px solid hsl(var(--sunset-border)); box-shadow: none; }
+.sunset-region-utility { background: hsl(0 0% 100%); border-radius: 0; border-bottom: 1px solid hsl(218 30% 94%); }
+.sunset-region-utility button[aria-pressed="true"] { background: hsl(var(--sunset-primary)); color: hsl(0 0% 100%); }
+.sunset-region-masthead { padding-block: 1.1rem 0.4rem; }
+.sunset-region-masthead form label { background: hsl(218 36% 95%); }
+.sunset-region-masthead form button { background: hsl(var(--sunset-primary)); }
+.sunset-region-gnb { justify-content: flex-start; gap: 2.4rem; padding-block: 0; font-size: 1.06rem; }
+.sunset-region-gnb > span > a { height: 3.6rem; padding-inline: 0.1rem; border-radius: 0; color: hsl(var(--sunset-ink)); font-weight: 650; box-shadow: inset 0 -4px 0 transparent; }
+.sunset-region-gnb > span > a:hover { background: transparent; color: hsl(var(--sunset-primary)); box-shadow: inset 0 -4px 0 hsl(220 100% 82%); }
+.sunset-region-gnb > span > a[aria-current] { background: transparent; color: hsl(var(--sunset-primary)); font-weight: 800; box-shadow: inset 0 -4px 0 hsl(var(--sunset-primary)); }
+.sunset-region-gnb > span:last-child { margin-left: auto; }
+.sunset-region-gnb > span:last-child > a { background: transparent; color: hsl(var(--sunset-muted-foreground)); font-size: 0.92rem; }
+.sunset-region-megamenu { border-radius: 0 0 1.25rem 1.25rem; }
+.sunset-region-main > div { max-width: 1180px; padding-top: 1.75rem; }
+.sunset-screen-home { gap: 2.75rem; }
+.sunset-screen-home .sunset-region-hero { order: 1; }
+.sunset-screen-home .sunset-region-quick-menu { order: 2; }
+.sunset-screen-home .sunset-region-stat-band { order: 3; }
+.sunset-screen-home .sunset-region-latest { order: 4; }
+.sunset-screen-home .sunset-region-features { order: 5; }
+.sunset-screen-home .sunset-region-cta-band { order: 6; }
+.sunset-region-hero { background: linear-gradient(115deg, hsl(222 100% 46%) 0%, hsl(222 100% 56%) 55%, hsl(199 95% 48%) 115%); color: hsl(0 0% 100%); border-radius: 1.75rem; padding: 3.2rem 3.4rem; box-shadow: 0 32px 52px -40px hsl(222 90% 34% / 0.65); }
+.sunset-region-hero > div { grid-template-columns: 1.12fr 0.88fr; gap: 3.25rem; align-items: center; text-align: left; }
+.sunset-region-hero > div > div:first-child { max-width: none; margin-inline: 0; }
+.sunset-region-hero p:first-child { color: hsl(220 100% 86%); letter-spacing: 0.08em; }
+.sunset-region-hero h1 { color: hsl(0 0% 100%); font-size: clamp(2.3rem, 3.6vw, 3.1rem); line-height: 1.16; }
+.sunset-region-hero div > p:nth-of-type(2) { color: hsl(0 0% 100%); font-size: 1.28rem; margin-inline: 0; }
+.sunset-region-hero div > p:nth-of-type(3) { color: hsl(220 100% 90%); margin-inline: 0; }
+.sunset-region-hero p, .sunset-region-hero li { color: hsl(220 100% 90%); }
+.sunset-region-hero div > div { justify-content: flex-start; }
+.sunset-region-hero a { background: hsl(0 0% 100%); color: hsl(var(--sunset-primary)); box-shadow: none; min-height: 3.1rem; }
+.sunset-region-hero a:hover { background: hsl(220 100% 94%); color: hsl(var(--sunset-primary)); }
+.sunset-region-hero a.bg-foreground { background: hsl(0 0% 100%); color: hsl(var(--sunset-primary)); }
+.sunset-region-hero div > div > a + a { background: transparent; color: hsl(0 0% 100%); border: 1px solid hsl(0 0% 100% / 0.65); }
+.sunset-region-hero div > div > a + a:hover { background: hsl(0 0% 100% / 0.14); color: hsl(0 0% 100%); }
+.sunset-region-hero > div > div > ul { justify-content: flex-start; border-top-color: hsl(0 0% 100% / 0.28); }
+.sunset-region-hero > div > div > ul li::before { color: hsl(220 100% 86%); }
+.sunset-region-notice-panel { background: hsl(0 0% 100%); border-radius: 1.25rem; box-shadow: 0 24px 40px -32px hsl(222 80% 20% / 0.55); padding: 1.5rem 1.6rem; max-width: none; }
+.sunset-region-notice-panel ul { display: block; }
+.sunset-region-notice-panel li a:hover { background: hsl(220 100% 96%); color: hsl(var(--sunset-primary)); }
+.sunset-region-notice-panel > div:first-of-type a, .sunset-region-notice-panel > a:last-child { background: hsl(var(--sunset-secondary)); color: hsl(var(--sunset-primary)); }
+.sunset-region-notice-panel > a:last-child:hover { background: hsl(var(--sunset-primary)); color: hsl(0 0% 100%); }
+.sunset-region-quick-menu ul { gap: 0; background: hsl(0 0% 100%); border: 1px solid hsl(218 30% 90%); border-radius: 1.25rem; box-shadow: 0 24px 40px -36px hsl(222 50% 24% / 0.4); padding: 1.4rem 1rem; }
+.sunset-region-quick-menu li + li { border-left: 1px solid hsl(218 30% 93%); }
+.sunset-region-quick-menu a { border-radius: 1rem; box-shadow: none; padding: 0.4rem 0.8rem; }
+.sunset-region-quick-menu a:hover { background: hsl(220 100% 97%); }
+.sunset-region-quick-menu a::before { width: 3.6rem; height: 3.6rem; background: hsl(220 100% 93%); color: hsl(var(--sunset-primary)); }
+.sunset-region-quick-menu a:hover::before { background: hsl(var(--sunset-primary)); color: hsl(0 0% 100%); }
+.sunset-region-section-header h2 { font-size: 1.45rem; }
+.sunset-region-stat-band, .sunset-region-latest { background: hsl(0 0% 100%); border: 1px solid hsl(218 30% 90%); border-radius: 1.25rem; box-shadow: none; }
+.sunset-region-stat-band dl > div { background: hsl(218 40% 97%); border-radius: 1rem; }
+.sunset-region-stat-band dd { color: hsl(var(--sunset-primary)); }
+.sunset-region-features article, .sunset-region-features > div > article { background: hsl(0 0% 100%); border: 1px solid hsl(218 30% 90%); border-radius: 1.25rem; box-shadow: none; }
+.sunset-region-features article::before { background: hsl(220 100% 93%); color: hsl(var(--sunset-primary)); }
+.sunset-region-features article > a { background: hsl(var(--sunset-secondary)); color: hsl(var(--sunset-primary)); }
+@media (min-width: 1024px) {
+  .sunset-region-features > div { grid-template-columns: repeat(4, 1fr); gap: 1.1rem; }
+  .sunset-region-features article { display: flex; }
+  .sunset-region-features article::before { grid-row: auto; }
+  .sunset-region-features h3 { margin-top: 1rem; }
+  .sunset-region-features article > a { grid-column: auto; grid-row: auto; margin-top: auto; }
+  .sunset-region-latest > div:last-child { display: grid; grid-template-columns: repeat(3, 1fr); overflow: visible; }
+  .sunset-region-latest > div:last-child > a { flex: none; background: hsl(218 40% 97%); border-radius: 1rem; }
+}
+.sunset-region-cta-band { background: linear-gradient(115deg, hsl(222 100% 46%), hsl(199 95% 48%)); border-radius: 1.25rem; box-shadow: none; }
+.sunset-region-cta-band h2 { color: hsl(0 0% 100%); }
+.sunset-region-cta-band p { color: hsl(220 100% 90%); }
+.sunset-region-cta-band a { background: hsl(0 0% 100%); color: hsl(var(--sunset-primary)); }
+.sunset-region-article, .sunset-screen-list, .sunset-screen-board, .sunset-screen-search, .sunset-screen-sitemap { background: hsl(0 0% 100%); border: 1px solid hsl(218 30% 90%); border-radius: 1.25rem; box-shadow: none; }
+.sunset-region-article-header, .sunset-block-title-banner { background: linear-gradient(115deg, hsl(222 100% 46%), hsl(199 95% 48%)); border-radius: 1.25rem; text-align: left; }
+.sunset-region-article-header h1, .sunset-block-title-banner h2 { color: hsl(0 0% 100%); text-align: left; margin-inline: 0; }
+.sunset-region-article-header p, .sunset-block-title-banner p { color: hsl(220 100% 90%); text-align: left; margin-inline: 0; }
+.sunset-region-article-header p:first-child, .sunset-block-title-banner p:first-child { color: hsl(220 100% 86%); }
+.sunset-block-title-banner a { background: hsl(0 0% 100%); color: hsl(var(--sunset-primary)); }
+.sunset-block-card, .sunset-block-quick-links, .sunset-block-stats, .sunset-block-notice-list, .sunset-block-accordion { background: hsl(218 40% 97%); border-radius: 1.25rem; }
+.sunset-block-tabs [role="tab"][aria-selected="true"] { background: hsl(var(--sunset-primary)); color: hsl(0 0% 100%); box-shadow: none; }
+.sunset-block-cta, .sunset-block-banner { background: linear-gradient(115deg, hsl(222 100% 46%), hsl(199 95% 48%)); border-radius: 1.25rem; }
+.sunset-block-cta h3, .sunset-block-banner h3 { color: hsl(0 0% 100%); }
+.sunset-block-cta p, .sunset-block-banner p { color: hsl(220 100% 90%); }
+.sunset-block-cta a, .sunset-block-banner a { background: hsl(0 0% 100%); color: hsl(var(--sunset-primary)); }
+.sunset-region-footer { background: hsl(218 30% 94%); border-radius: 0; }
+@media (max-width: 1024px) { .sunset-region-hero > div { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .sunset-region-hero { padding: 2.2rem 1.35rem; border-radius: 1.4rem; }
+  .sunset-region-quick-menu ul { grid-template-columns: repeat(5, 1fr); padding: 1rem 0.25rem; }
+  .sunset-region-quick-menu a { padding: 0.3rem 0.1rem; }
+  .sunset-region-quick-menu a::before { width: 2.7rem; height: 2.7rem; }
+  .sunset-region-quick-menu a span:last-child { display: none; }
+  .sunset-region-gnb { gap: 1.3rem; }
+}
 `,
   },
 ];
