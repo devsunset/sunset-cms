@@ -4,10 +4,10 @@
  *
  * 단일 기준은 frontend/packages/cms-theme/src/css-theme-keys.ts다.
  * - 토큰(--sunset-*)이 공개 CSS에 기본값으로 정의되고 실제로 참조되는지
- * - 블록 17종·영역·화면 선택자가 공개 화면 소스에 실제로 붙어 있는지
+ * - 블록 20종·영역·화면 선택자가 공개 화면 소스에 실제로 붙어 있는지
  * - 관리자 가이드가 계약을 그대로 가져다 쓰는지(목록 복제 금지)
- * - 샘플 5종 이름·CSS 본문이 관리자(sample-themes.ts)와 백엔드
- *   시드(V4__css_theme.sql)에서 글자까지 같은지, 허용 키만 쓰는지
+ * - 샘플 7종 이름·CSS 본문이 관리자(sample-themes.ts)와 백엔드
+ *   시드(V4+V8 마이그레이션)에서 글자까지 같은지, 허용 키만 쓰는지
  * - 테마 미적용 기본값이 계약 기본값과 같아 기존 화면이 유지되는지
  *
  * 사용법: node scripts/check-css-theme-keys.mjs (저장소 루트 기준)
@@ -60,8 +60,8 @@ const screenSelectors = selectors.filter((s) =>
   s.startsWith('.sunset-screen-'),
 );
 if (tokenDefs.length < 30) fail(`토큰 키가 너무 적습니다: ${tokenDefs.length}개`);
-if (blockSelectors.length !== 17)
-  fail(`블록 키는 17종이어야 합니다: ${blockSelectors.length}종`);
+if (blockSelectors.length !== 20)
+  fail(`블록 키는 20종이어야 합니다: ${blockSelectors.length}종`);
 for (const required of [
   '.sunset-region-header',
   '.sunset-region-footer',
@@ -125,15 +125,15 @@ for (const selector of [...regionSelectors, ...screenSelectors]) {
     fail(`선택자가 공개 화면에 없습니다: ${selector}`);
 }
 
-// 4) 블록 17종: 레지스트리 타입 -> 클래스 변환이 계약과 일치하고
+// 4) 블록 20종: 레지스트리 타입 -> 클래스 변환이 계약과 일치하고
 //    렌더러가 루트 클래스 + data-sunset-block을 붙이는지
 const manifests = read('frontend/packages/cms-blocks/src/generated/manifests.ts');
 const typesMatch = manifests.match(/types:\s*\[([^\]]+)\]/);
 const blockTypes = typesMatch
   ? [...typesMatch[1].matchAll(/'([A-Z_]+)'/g)].map((m) => m[1])
   : [];
-if (blockTypes.length !== 17)
-  fail(`블록 레지스트리 타입이 17종이 아닙니다: ${blockTypes.length}종`);
+if (blockTypes.length !== 20)
+  fail(`블록 레지스트리 타입이 20종이 아닙니다: ${blockTypes.length}종`);
 for (const type of blockTypes) {
   const className = `sunset-block-${type.toLowerCase().replaceAll('_', '-')}`;
   if (!blockSelectors.includes(`.${className}`))
@@ -171,13 +171,15 @@ const adminKeys = read(
 if (!adminKeys.includes('CSS_THEME_TOKEN_DEFS'))
   fail('관리자 키 목록이 계약(CSS_THEME_TOKEN_DEFS)을 가져오지 않습니다');
 
-// 6) 샘플 5종: 이름 순서·본문 동일성·허용 키만 사용
+// 6) 샘플 7종: 이름 순서·본문 동일성·허용 키만 사용
 const EXPECTED_SAMPLE_NAMES = [
   '기본',
   '딥 네이비 기업형',
   '웜 페이퍼 매거진형',
   '모노크롬 미니멀형',
   '하이 콘트라스트 접근성형',
+  '프리미엄 금융 포털형',
+  '디지털 뱅킹형',
 ];
 const sampleTs = read(
   'frontend/apps/cms-author/src/features/site/css-themes/lib/sample-themes.ts',
@@ -187,12 +189,21 @@ const adminSamples = [
     /name:\s*['"]([^'"]+)['"],\s*\n\s*description:\s*['"]([^'"]+)['"],\s*\n\s*cssText:\s*`([\s\S]*?)`,/g,
   ),
 ].map((m) => ({ name: m[1], description: m[2], css: m[3] }));
-const seedSql = read(
-  'backend/cms-infra/src/main/resources/db/migration/V4__css_theme.sql',
-);
-const seedSamples = [
-  ...seedSql.matchAll(/\('([^']+)',\s*'([^']+)',\s*\$css\$([\s\S]*?)\$css\$\)/g),
-].map((m) => ({ name: m[1], description: m[2], css: m[3] }));
+// 시드 샘플은 V4(5종)와 V8(금융 샘플 2종)에서 순서대로 모은다.
+const seedSamples = [];
+for (const migration of [
+  'V4__css_theme.sql',
+  'V8__css_theme_finance_samples.sql',
+]) {
+  const seedSql = read(
+    `backend/cms-infra/src/main/resources/db/migration/${migration}`,
+  );
+  seedSamples.push(
+    ...[...seedSql.matchAll(/\('([^']+)',\s*'([^']+)',\s*\$css\$([\s\S]*?)\$css\$\)/g)].map(
+      (m) => ({ name: m[1], description: m[2], css: m[3] }),
+    ),
+  );
+}
 // 이후 마이그레이션(V6 등)이 시드 샘플 뒤에 덧붙이는 규칙까지 적용해 비교한다.
 const migrationDir = 'backend/cms-infra/src/main/resources/db/migration';
 for (const file of readdirSync(join(ROOT, migrationDir)).sort()) {
@@ -205,10 +216,10 @@ for (const file of readdirSync(join(ROOT, migrationDir)).sort()) {
     if (target) target.css += `\n${m[1]}\n`;
   }
 }
-if (adminSamples.length !== 5)
-  fail(`관리자 샘플이 5종이 아닙니다: ${adminSamples.length}종`);
-if (seedSamples.length !== 5)
-  fail(`백엔드 시드 샘플이 5종이 아닙니다: ${seedSamples.length}종`);
+if (adminSamples.length !== 7)
+  fail(`관리자 샘플이 7종이 아닙니다: ${adminSamples.length}종`);
+if (seedSamples.length !== 7)
+  fail(`백엔드 시드 샘플이 7종이 아닙니다: ${seedSamples.length}종`);
 EXPECTED_SAMPLE_NAMES.forEach((name, index) => {
   if (adminSamples[index]?.name !== name)
     fail(`관리자 샘플 ${index + 1}번 이름이 다릅니다: ${adminSamples[index]?.name} != ${name}`);
@@ -249,5 +260,5 @@ if (errors.length > 0) {
   process.exit(1);
 }
 console.log(
-  `CSS 테마 키 검사 통과: 토큰 ${tokenDefs.length}개, 블록 ${blockSelectors.length}종, 영역 ${regionSelectors.length}종, 화면 ${screenSelectors.length}종, 샘플 5종 동일성 확인`,
+  `CSS 테마 키 검사 통과: 토큰 ${tokenDefs.length}개, 블록 ${blockSelectors.length}종, 영역 ${regionSelectors.length}종, 화면 ${screenSelectors.length}종, 샘플 7종 동일성 확인`,
 );

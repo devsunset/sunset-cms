@@ -72,8 +72,8 @@ expect_db "관리자 메뉴별 가이드 게시물 34건" \
   "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug LIKE 'admin-guide-%'" "34"
 expect_db "관리자 메뉴 34종(CSS 테마 포함)" \
   "SELECT count(*) FROM cms_menu" "34"
-expect_db "CSS 테마 샘플 5종 등록" \
-  "SELECT count(*) FROM cms_css_theme WHERE name IN ('기본','딥 네이비 기업형','웜 페이퍼 매거진형','모노크롬 미니멀형','하이 콘트라스트 접근성형')" "5"
+expect_db "CSS 테마 샘플 7종 등록" \
+  "SELECT count(*) FROM cms_css_theme WHERE name IN ('기본','딥 네이비 기업형','웜 페이퍼 매거진형','모노크롬 미니멀형','하이 콘트라스트 접근성형','프리미엄 금융 포털형','디지털 뱅킹형') AND source = 'SAMPLE'" "7"
 
 # 4) 관리자 로그인 후 템플릿 API 확인
 jar=/tmp/qa-baseline.jar
@@ -111,11 +111,11 @@ else
   fail "공개 상세 resolve (HTTP $CODE) body=$(echo "$BODY" | head -c 300)"
 fi
 
-# 하위 메뉴 11개가 대표 콘텐츠를 열고, 소개 페이지가 블록 17종을 모두 쓴다
+# 하위 메뉴 11개가 대표 콘텐츠를 열고, 소개 페이지가 블록 20종을 모두 쓴다
 expect_db "하위 메뉴 콘텐츠 연결 11건" \
   "SELECT count(*) FROM cms_site_node n JOIN cms_content c ON c.slug = n.binding_ref AND c.site_node_id = n.id WHERE n.binding_type = 'CMS_CONTENT' AND c.service_status = 'PUBLISHED'" "11"
-expect_db "소개 페이지 블록 17종 실사용" \
-  "SELECT count(*) FROM (VALUES ('HEADING'),('RICH_TEXT'),('IMAGE'),('LAYOUT_ROW'),('QUOTE'),('GALLERY'),('VIDEO'),('TABLE'),('LIST'),('CARD'),('ACCORDION'),('TABS'),('DIVIDER'),('CODE'),('FILE_DOWNLOAD'),('BANNER'),('CTA')) AS t(block_type) WHERE EXISTS (SELECT 1 FROM cms_content c WHERE c.slug = 'about-sunset-cms' AND c.metadata::text LIKE '%\"type\": \"' || t.block_type || '\"%')" "17"
+expect_db "소개 페이지 블록 20종 실사용" \
+  "SELECT count(*) FROM (VALUES ('HEADING'),('RICH_TEXT'),('IMAGE'),('LAYOUT_ROW'),('QUOTE'),('GALLERY'),('VIDEO'),('TABLE'),('LIST'),('CARD'),('ACCORDION'),('TABS'),('DIVIDER'),('CODE'),('FILE_DOWNLOAD'),('BANNER'),('CTA'),('QUICK_LINKS'),('STATS'),('NOTICE_LIST')) AS t(block_type) WHERE EXISTS (SELECT 1 FROM cms_content c WHERE c.slug = 'about-sunset-cms' AND c.metadata::text LIKE '%\"type\": \"' || t.block_type || '\"%')" "20"
 for pair in "menu1/overview about-sunset-cms" "menu1/principles operating-principles" \
             "menu2/opening service-opening" "menu2/guidelines content-guidelines" \
             "menu3/start getting-started" "menu3/templates writing-with-templates" \

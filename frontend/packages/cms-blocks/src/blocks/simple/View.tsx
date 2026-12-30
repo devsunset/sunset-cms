@@ -4,18 +4,20 @@ import { resolveStoredAssetUrl } from '../../publish/publish-asset-urls';
 import type { BlockViewProps } from '../../types';
 import {
   getSimpleBlockDefinition,
+  noticeDateIso,
   parseSimpleBlockData,
   safeHref,
   safeMediaUrl,
   type SimpleBlockData,
   splitLines,
   splitPair,
+  splitTriple,
   videoEmbedUrl,
 } from './definitions';
 import { CodeCopyButton, TabsBlockView } from './InteractiveViews';
 
 /*
- * 단순 블록 12종 공개 뷰.
+ * 단순 블록 15종 공개 뷰.
  * 흰 배경 + 잉크 + 앰버 1색, 디스플레이 600·본문 400, 헤어라인과 여백으로
  * 위계를 만든다. 브루탈리스트 격자·굵은 상단선(border-t-4)은 쓰지 않는다.
  */
@@ -472,6 +474,150 @@ export function SimpleBlockContent({
               />
             </div>
           ) : null}
+        </section>
+      );
+    }
+    case 'QUICK_LINKS': {
+      const items = splitLines(data.items ?? '')
+        .map(splitTriple)
+        .filter(([name]) => name.length > 0);
+      if (items.length === 0) return null;
+      return (
+        <section {...blockRootAttrs(rootProps, 'space-y-3')}>
+          <Title text={data.title ?? ''} />
+          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {items.map(([name, description, href], i) => {
+              const safe = href.length > 0 ? safeHref(href) : null;
+              const externalProps =
+                safe != null && /^https?:\/\//i.test(safe)
+                  ? { target: '_blank', rel: 'noreferrer noopener' }
+                  : {};
+              const tileClass =
+                'border-border bg-card flex h-full w-full flex-col rounded-xl border p-5';
+              const tileBody = (
+                <>
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="text-foreground text-base font-semibold tracking-tight break-keep">
+                      {name}
+                    </span>
+                    {safe == null ? null : (
+                      <span
+                        aria-hidden
+                        className="text-muted-foreground group-hover:text-primary shrink-0 leading-6 transition-colors"
+                      >
+                        →
+                      </span>
+                    )}
+                  </span>
+                  {description.length > 0 ? (
+                    <span className="text-muted-foreground mt-1.5 text-sm leading-relaxed break-keep">
+                      {description}
+                    </span>
+                  ) : null}
+                </>
+              );
+              return (
+                <li key={`${name}-${i}`} className="min-w-0">
+                  {safe == null ? (
+                    <div className={tileClass}>{tileBody}</div>
+                  ) : (
+                    <a
+                      href={safe}
+                      {...externalProps}
+                      className={`${tileClass} group hover:border-foreground transition-colors`}
+                    >
+                      {tileBody}
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      );
+    }
+    case 'STATS': {
+      const items = splitLines(data.items ?? '')
+        .map(splitTriple)
+        .filter(([name, value]) => name.length > 0 && value.length > 0);
+      if (items.length === 0) return null;
+      return (
+        <section {...blockRootAttrs(rootProps, 'space-y-3')}>
+          <Title text={data.title ?? ''} />
+          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {items.map(([name, value, sub], i) => (
+              <li
+                key={`${name}-${i}`}
+                className="border-border bg-card flex h-full min-w-0 flex-col rounded-xl border p-5"
+              >
+                <span className="text-muted-foreground text-sm font-medium break-keep">
+                  {name}
+                </span>
+                <span className="text-foreground mt-1.5 text-3xl font-semibold tracking-tight break-keep tabular-nums">
+                  {value}
+                </span>
+                {sub.length > 0 ? (
+                  <span className="text-muted-foreground mt-1.5 text-sm leading-relaxed break-keep">
+                    {sub}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+    }
+    case 'NOTICE_LIST': {
+      const items = splitLines(data.items ?? '')
+        .map(splitTriple)
+        .filter(([title]) => title.length > 0);
+      if (items.length === 0) return null;
+      return (
+        <section {...blockRootAttrs(rootProps, 'space-y-3')}>
+          <Title text={data.title ?? ''} />
+          <ul className="border-border border-t">
+            {items.map(([title, date, href], i) => {
+              const safe = href.length > 0 ? safeHref(href) : null;
+              const externalProps =
+                safe != null && /^https?:\/\//i.test(safe)
+                  ? { target: '_blank', rel: 'noreferrer noopener' }
+                  : {};
+              const isoDate = noticeDateIso(date);
+              const timeProps = isoDate == null ? {} : { dateTime: isoDate };
+              const rowClass =
+                'flex min-h-11 items-baseline justify-between gap-4 py-3.5';
+              const rowBody = (
+                <>
+                  <span className="text-foreground group-hover:text-primary min-w-0 text-[15px] font-medium break-keep transition-colors">
+                    {title}
+                  </span>
+                  {date.length > 0 ? (
+                    <time
+                      {...timeProps}
+                      className="text-muted-foreground shrink-0 text-sm tabular-nums"
+                    >
+                      {isoDate ?? date}
+                    </time>
+                  ) : null}
+                </>
+              );
+              return (
+                <li key={`${title}-${i}`} className="border-border border-b">
+                  {safe == null ? (
+                    <div className={rowClass}>{rowBody}</div>
+                  ) : (
+                    <a
+                      href={safe}
+                      {...externalProps}
+                      className={`${rowClass} group`}
+                    >
+                      {rowBody}
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </section>
       );
     }

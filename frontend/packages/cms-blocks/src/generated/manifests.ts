@@ -16,11 +16,14 @@ import { manifest as m8 } from '../blocks/heading/manifest';
 import { manifest as m9 } from '../blocks/image/manifest';
 import { manifest as m10 } from '../blocks/layout/manifest';
 import { manifest as m11 } from '../blocks/list/manifest';
-import { manifest as m12 } from '../blocks/quote/manifest';
-import { manifest as m13 } from '../blocks/rich-text/manifest';
-import { manifest as m14 } from '../blocks/table/manifest';
-import { manifest as m15 } from '../blocks/tabs/manifest';
-import { manifest as m16 } from '../blocks/video/manifest';
+import { manifest as m12 } from '../blocks/notice-list/manifest';
+import { manifest as m13 } from '../blocks/quick-links/manifest';
+import { manifest as m14 } from '../blocks/quote/manifest';
+import { manifest as m15 } from '../blocks/rich-text/manifest';
+import { manifest as m16 } from '../blocks/stats/manifest';
+import { manifest as m17 } from '../blocks/table/manifest';
+import { manifest as m18 } from '../blocks/tabs/manifest';
+import { manifest as m19 } from '../blocks/video/manifest';
 
 export const BLOCK_MANIFESTS = [
   m0,
@@ -40,6 +43,9 @@ export const BLOCK_MANIFESTS = [
   m14,
   m15,
   m16,
+  m17,
+  m18,
+  m19,
 ] as const;
 
 export type BlockType = (typeof BLOCK_MANIFESTS)[number]['type'];
@@ -52,4 +58,4 @@ export function getBlockManifest(type: string) {
   return blockManifestByType.get(type) ?? null;
 }
 
-export const __codegenStats = { count: 17, types: ['ACCORDION', 'BANNER', 'CARD', 'CODE', 'CTA', 'DIVIDER', 'FILE_DOWNLOAD', 'GALLERY', 'HEADING', 'IMAGE', 'LAYOUT_ROW', 'LIST', 'QUOTE', 'RICH_TEXT', 'TABLE', 'TABS', 'VIDEO'] } as const;
+export const __codegenStats = { count: 20, types: ['ACCORDION', 'BANNER', 'CARD', 'CODE', 'CTA', 'DIVIDER', 'FILE_DOWNLOAD', 'GALLERY', 'HEADING', 'IMAGE', 'LAYOUT_ROW', 'LIST', 'NOTICE_LIST', 'QUICK_LINKS', 'QUOTE', 'RICH_TEXT', 'STATS', 'TABLE', 'TABS', 'VIDEO'] } as const;

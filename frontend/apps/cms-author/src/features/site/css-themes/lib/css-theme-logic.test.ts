@@ -68,15 +68,17 @@ describe('CSS 테마 키 파싱', () => {
   });
 });
 
-describe('샘플 테마 5종', () => {
-  it('5종이며 이름 순서와 허용 키가 계약과 같다', () => {
-    expect(SAMPLE_CSS_THEMES).toHaveLength(5);
+describe('샘플 테마 7종', () => {
+  it('7종이며 이름 순서와 허용 키가 계약과 같다', () => {
+    expect(SAMPLE_CSS_THEMES).toHaveLength(7);
     expect(SAMPLE_CSS_THEMES.map((sample) => sample.name)).toEqual([
       '기본',
       '딥 네이비 기업형',
       '웜 페이퍼 매거진형',
       '모노크롬 미니멀형',
       '하이 콘트라스트 접근성형',
+      '프리미엄 금융 포털형',
+      '디지털 뱅킹형',
     ]);
     expect(SAMPLE_CSS_THEME_NAMES).toEqual(
       SAMPLE_CSS_THEMES.map((sample) => sample.name),
@@ -90,8 +92,8 @@ describe('샘플 테마 5종', () => {
 });
 
 describe('컴포넌트별 CSS 키와 가이드', () => {
-  it('블록 17종·영역·화면 키가 명시돼 있다', () => {
-    expect(CSS_BLOCK_SELECTOR_KEYS).toHaveLength(17);
+  it('블록 20종·영역·화면 키가 명시돼 있다', () => {
+    expect(CSS_BLOCK_SELECTOR_KEYS).toHaveLength(20);
     expect(
       CSS_BLOCK_SELECTOR_KEYS.every((def) =>
         def.selector.startsWith('.sunset-block-'),

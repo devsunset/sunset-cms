@@ -6,7 +6,7 @@
 
 | 구분 | 홈·서브페이지 | 게시물 |
 |---|---|---|
-| 구성 | 개발자 코딩 구성 (`@sunset/cms-pages` 화면 템플릿) | 운영자 authoring (블록 17종) |
+| 구성 | 개발자 코딩 구성 (`@sunset/cms-pages` 화면 템플릿) | 운영자 authoring (블록 20종) |
 | 선택 | 사이트 노드 `binding_type=APP_SCREEN`, `binding_ref`=템플릿 키 | 사이트 노드 하위 콘텐츠 또는 `CMS_CONTENT` 바인딩 |
 | 운영자 조정 | 노드 `binding_params`(JSON) | 템플릿 5종 + 메타데이터 |
 | CSS | publish 셸 + 코딩 섹션 컴포넌트, CSS 테마 오버레이 | `cms-theme/article.css` 단일 상속, CSS 테마 오버레이 |
@@ -119,20 +119,20 @@ CSS 테마는 공개 사이트의 디자인을 코드 배포 없이 교체하는
 - 적용된 테마가 없거나 해석에 실패하면 기본 디자인으로 렌더링한다. 테마 장애가 공개 화면 표시를 막지 않는다.
 - 공개 화면은 백엔드가 준 `/api/publish/css-theme/{64자리 해시}.css` 형태의 URL만 허용한다. 임의의 외부 CSS 주소는 주입되지 않는다.
 - 관리자 미리보기는 테마 선택자를 미리보기 영역 하위로 격리해 관리자 화면 자체의 스타일을 바꾸지 않는다.
-- 샘플 테마 5종(기본, 딥 네이비 기업형, 웜 페이퍼 매거진형, 모노크롬 미니멀형, 하이 콘트라스트 접근성형)은 등록 상태로 제공되며, 운영자가 범위에 적용하기 전에는 공개 화면이 기본 디자인을 유지한다.
+- 샘플 테마 7종(기본, 딥 네이비 기업형, 웜 페이퍼 매거진형, 모노크롬 미니멀형, 하이 콘트라스트 접근성형, 프리미엄 금융 포털형, 디지털 뱅킹형)은 등록 상태로 제공되며, 운영자가 범위에 적용하기 전에는 공개 화면이 기본 디자인을 유지한다. 프리미엄 금융 포털형·디지털 뱅킹형은 빠른 메뉴·지표 카드·공지 목록 같은 금융 사이트 컴포넌트까지 CSS만으로 대형 금융 사이트 느낌으로 바꾸는 샘플이다.
 
 적용 범위와 우선순위, 롤백 운영 절차는 [운영 정책](../operations/policy.md)의 "CSS 테마 운영"을, 저장 전 검증 기준은 [보안 정책](../operations/security.md)의 "CSS 테마 검증"을 참조한다.
 
 ## CSS 테마 키 계약
 
-키 계약의 단일 기준은 `frontend/packages/cms-theme/src/css-theme-keys.ts`다. 관리자 가이드와 키 목록, 공개 화면 클래스, 샘플 테마 5종, CI 키 누락 검사(`scripts/check-css-theme-keys.mjs`)가 모두 이 목록을 기준으로 한다. 키를 추가·변경할 때는 공개 화면에 실제로 붙이고 계약과 가이드를 함께 고치며, CI 검사가 토큰 기본값·참조와 선택자 부착 누락을 막는다.
+키 계약의 단일 기준은 `frontend/packages/cms-theme/src/css-theme-keys.ts`다. 관리자 가이드와 키 목록, 공개 화면 클래스, 샘플 테마 7종, CI 키 누락 검사(`scripts/check-css-theme-keys.mjs`)가 모두 이 목록을 기준으로 한다. 키를 추가·변경할 때는 공개 화면에 실제로 붙이고 계약과 가이드를 함께 고치며, CI 검사가 토큰 기본값·참조와 선택자 부착 누락을 막는다.
 
 | 키 종류 | 형태 | 개수 | 용도 |
 |---|---|---|---|
 | 토큰 | `--sunset-*` | 31종 | 색상·반경·폰트·너비 등 디자인 토큰 |
-| 블록 키 | `.sunset-block-*` | 17종 | 게시물 블록 17종 각각의 루트 |
+| 블록 키 | `.sunset-block-*` | 20종 | 게시물 블록 20종 각각의 루트 |
 | 영역 키 | `.sunset-region-*` | 10종 | 헤더·푸터·메뉴·본문 등 레이아웃 구역 |
-| 화면 키 | `.sunset-screen-*` | 10종 | 홈·목록·게시물 등 페이지 종류 루트 |
+| 화면 키 | `.sunset-screen-*` | 12종 | 홈·목록·게시물 등 페이지 종류 루트 |
 
 ### 토큰 (`--sunset-*`)
 
@@ -152,7 +152,7 @@ CSS 테마는 공개 사이트의 디자인을 코드 배포 없이 교체하는
 
 ### 블록 키 (`.sunset-block-*`)
 
-블록 17종 루트에 `sunset-block-{종류}` 클래스와 `data-sunset-block="{TYPE}"` 속성이 붙는다. 예를 들어 카드 블록은 `.sunset-block-card`, 아코디언은 `.sunset-block-accordion`, 2단 레이아웃은 `.sunset-block-layout-row`다. 블록 종류별 세부 스타일은 이 루트 하위 선택자로 지정한다.
+블록 20종 루트에 `sunset-block-{종류}` 클래스와 `data-sunset-block="{TYPE}"` 속성이 붙는다. 예를 들어 카드 블록은 `.sunset-block-card`, 아코디언은 `.sunset-block-accordion`, 2단 레이아웃은 `.sunset-block-layout-row`다. 블록 종류별 세부 스타일은 이 루트 하위 선택자로 지정한다. 빠른 메뉴(`.sunset-block-quick-links`), 지표 카드(`.sunset-block-stats`), 공지 목록(`.sunset-block-notice-list`)도 같은 규칙을 따른다.
 
 ### 영역 키 (`.sunset-region-*`)
 

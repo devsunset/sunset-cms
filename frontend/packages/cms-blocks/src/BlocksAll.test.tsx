@@ -44,8 +44,11 @@ const EXPECTED_TYPES = [
   'IMAGE',
   'LAYOUT_ROW',
   'LIST',
+  'NOTICE_LIST',
+  'QUICK_LINKS',
   'QUOTE',
   'RICH_TEXT',
+  'STATS',
   'TABLE',
   'TABS',
   'VIDEO',
@@ -183,6 +186,27 @@ const SAMPLES: Record<
     },
     visible: '배너 본문',
   },
+  QUICK_LINKS: {
+    data: {
+      title: '자주 찾는 메뉴',
+      items: '계좌 조회 | 잔액 확인 | /accounts\n이체 | 송금하기 |',
+    },
+    visible: '계좌 조회',
+  },
+  STATS: {
+    data: {
+      title: '주요 지표',
+      items: '총자산 | 1,240억 원 | 전년 대비 +8.2%\n고객 수 | 320만 명 |',
+    },
+    visible: '1,240억 원',
+  },
+  NOTICE_LIST: {
+    data: {
+      title: '공지사항',
+      items: '시스템 점검 안내 | 2026-12-30 | /notice/1\n약관 개정 안내 | 2026-12-20 |',
+    },
+    visible: '시스템 점검 안내',
+  },
 };
 
 const SAMPLE_MAP = new Map(Object.entries(SAMPLES));
@@ -195,8 +219,8 @@ function sampleOf(type: string): {
   return sample;
 }
 
-describe('블록 컴포넌트 17종 전수', () => {
-  it('매니페스트와 팔레트 정의가 정확히 17종이다', () => {
+describe('블록 컴포넌트 20종 전수', () => {
+  it('매니페스트와 팔레트 정의가 정확히 20종이다', () => {
     expect(BLOCK_MANIFESTS.map((m) => m.type).sort()).toEqual(
       [...EXPECTED_TYPES].sort(),
     );
@@ -269,7 +293,7 @@ describe('블록 컴포넌트 17종 전수', () => {
     },
   );
 
-  it('17종 전부 저장 형식 그대로 공개 렌더링에 보인다', async () => {
+  it('20종 전부 저장 형식 그대로 공개 렌더링에 보인다', async () => {
     const studioBlocks = EXPECTED_TYPES.map((type) =>
       parseSerializedBlock({
         id: `pub-${type}`,
@@ -280,7 +304,7 @@ describe('블록 컴포넌트 17종 전수', () => {
     // 실제 저장 경로(withStudioBlocksInMetadata) → 공개 파싱 → 서버 렌더러
     const metadata = withStudioBlocksInMetadata({ page: {} }, studioBlocks);
     const parsed = parseBlocksFromMetadata(metadata);
-    expect(parsed).toHaveLength(17);
+    expect(parsed).toHaveLength(20);
     const node = await ContentBlockRenderer({ blocks: parsed! });
     const { container } = render(<div>{node}</div>);
     for (const type of EXPECTED_TYPES) {
@@ -502,6 +526,14 @@ describe('블록 검증(반쪽 저장 방지)', () => {
     ['CODE', { code: '' }],
     ['FILE_DOWNLOAD', { label: '파일', href: '' }],
     ['BANNER', { title: '', text: '' }],
+    ['QUICK_LINKS', { items: '' }],
+    ['QUICK_LINKS', { items: ' | 설명만 | /accounts' }],
+    ['QUICK_LINKS', { items: '계좌 조회 | 잔액 확인 | javascript:alert(1)' }],
+    ['STATS', { items: '' }],
+    ['STATS', { items: '총자산 |  | 보조 설명' }],
+    ['NOTICE_LIST', { items: '' }],
+    ['NOTICE_LIST', { items: '점검 안내 | 2026-13-40 | /notice/1' }],
+    ['NOTICE_LIST', { items: '점검 안내 | 2026-12-30 | javascript:alert(1)' }],
   ] as const)('%s 잘못된 데이터는 검증 오류를 낸다', (type, data) => {
     expect(validateSimpleBlockData(type, data)).not.toBeNull();
     expect(

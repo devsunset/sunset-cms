@@ -11,7 +11,7 @@ import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 describe('단순 블록 컴포넌트', () => {
-  it('12종이 팔레트 정의에 등록된다', () => {
+  it('15종이 팔레트 정의에 등록된다', () => {
     const types = listBlockDefinitions().map((d) => d.type);
     for (const def of SIMPLE_BLOCK_DEFINITIONS) {
       expect(types).toContain(def.type);
@@ -31,6 +31,9 @@ describe('단순 블록 컴포넌트', () => {
     ['CODE', { language: 'bash', code: 'npm run dev' }, 'npm run dev'],
     ['FILE_DOWNLOAD', { label: '안내문.pdf', href: '/files/a.pdf', description: '' }, '안내문.pdf'],
     ['BANNER', { title: '공지', text: '점검 안내', label: '', href: '', tone: 'notice' }, '점검 안내'],
+    ['QUICK_LINKS', { title: '자주 찾는 메뉴', items: '계좌 조회 | 잔액 확인 | /accounts\n이체 | 송금하기 |' }, '계좌 조회'],
+    ['STATS', { title: '주요 지표', items: '총자산 | 1,240억 원 | 전년 대비 +8.2%' }, '1,240억 원'],
+    ['NOTICE_LIST', { title: '공지사항', items: '시스템 점검 안내 | 2026-12-30 | /notice/1' }, '시스템 점검 안내'],
   ] as const)('%s 블록이 공개 화면에 렌더링된다', (type, data, expected) => {
     render(<SimpleBlockContent type={type} data={parseSimpleBlockData(type, data)} />);
     expect(screen.getByText((content) => content.includes(expected))).toBeInTheDocument();
@@ -51,6 +54,9 @@ describe('단순 블록 컴포넌트', () => {
       ['CTA', { title: '시작', text: '설명', label: '', href: '' }, 'section.sunset-block-cta'],
       ['TABLE', { title: '요금', rows: '구분 | 금액\n기본 | 100' }, 'figure.sunset-block-table'],
       ['ACCORDION', { items: '질문 | 답변' }, 'div.sunset-block-accordion'],
+      ['QUICK_LINKS', { title: '', items: '계좌 조회 | 잔액 확인 | /accounts' }, 'section.sunset-block-quick-links'],
+      ['STATS', { title: '', items: '총자산 | 1,240억 원 |' }, 'section.sunset-block-stats'],
+      ['NOTICE_LIST', { title: '공지사항', items: '점검 안내 | 2026-12-30 |' }, 'section.sunset-block-notice-list'],
     ] as const;
     for (const [type, data, selector] of cases) {
       const { container, unmount } = render(
@@ -139,6 +145,54 @@ describe('단순 블록 컴포넌트', () => {
       );
     });
     expect(pickAsset).toHaveBeenCalledWith('video');
+  });
+
+  it('빠른 메뉴는 링크 타일과 비링크 타일을 구분하고 위험한 링크는 타일로만 표시한다', () => {
+    const { container } = render(
+      <SimpleBlockContent
+        type="QUICK_LINKS"
+        data={parseSimpleBlockData('QUICK_LINKS', {
+          title: '',
+          items:
+            '계좌 조회 | 잔액 확인 | /accounts\n이체 | 송금하기 |\n외부 안내 | 새 창 | https://example.org\n위험 | 차단 | javascript:alert(1)',
+        })}
+      />,
+    );
+    expect(screen.getByRole('link', { name: /계좌 조회/ })).toHaveAttribute('href', '/accounts');
+    expect(screen.getByRole('link', { name: /외부 안내/ })).toHaveAttribute('target', '_blank');
+    expect(screen.queryByRole('link', { name: /이체/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /위험/ })).toBeNull();
+    expect(container.querySelectorAll('li')).toHaveLength(4);
+  });
+
+  it('지표 카드는 이름·값·보조 설명을, 공지 목록은 제목·날짜·링크를 표시한다', () => {
+    render(
+      <div>
+        <SimpleBlockContent
+          type="STATS"
+          data={parseSimpleBlockData('STATS', {
+            title: '주요 지표',
+            items: '총자산 | 1,240억 원 | 전년 대비 +8.2%\n고객 수 | 320만 명 |',
+          })}
+        />
+        <SimpleBlockContent
+          type="NOTICE_LIST"
+          data={parseSimpleBlockData('NOTICE_LIST', {
+            title: '공지사항',
+            items: '시스템 점검 안내 | 2026.12.30 | /notice/1\n약관 개정 안내 | 2026-12-20 |',
+          })}
+        />
+      </div>,
+    );
+    expect(screen.getByText('총자산')).toBeInTheDocument();
+    expect(screen.getByText('1,240억 원')).toBeInTheDocument();
+    expect(screen.getByText('전년 대비 +8.2%')).toBeInTheDocument();
+    const noticeLink = screen.getByRole('link', { name: /시스템 점검 안내/ });
+    expect(noticeLink).toHaveAttribute('href', '/notice/1');
+    // 점 구분 날짜도 ISO로 정규화해 표시한다.
+    expect(screen.getByText('2026-12-30')).toHaveAttribute('datetime', '2026-12-30');
+    expect(screen.queryByRole('link', { name: /약관 개정 안내/ })).toBeNull();
+    expect(screen.getByText('2026-12-20')).toBeInTheDocument();
   });
 
   it('위험한 링크 스킴을 차단한다', () => {

@@ -101,7 +101,10 @@ export type BlockDefinition<
     | 'divider'
     | 'code'
     | 'file'
-    | 'banner';
+    | 'banner'
+    | 'quickLinks'
+    | 'stats'
+    | 'noticeList';
   defaultData: () => TData;
   parseData: (input: unknown) => TData;
   /**

@@ -1,6 +1,8 @@
 'use client';
 
 import {
+  BarChart3,
+  Bell,
   Code2,
   CreditCard,
   Download,
@@ -15,6 +17,7 @@ import {
   Search,
   Table2,
   Video,
+  Zap,
 } from 'lucide-react';
 
 import {
@@ -48,7 +51,10 @@ type PaletteItemProps = Readonly<{
     | 'divider'
     | 'code'
     | 'file'
-    | 'banner';
+    | 'banner'
+    | 'quickLinks'
+    | 'stats'
+    | 'noticeList';
   onAddBlock: (type: string) => void;
 }>;
 
@@ -66,6 +72,9 @@ const SIMPLE_ICONS: ReadonlyMap<string, LucideIcon> = new Map(
     code: Code2,
     file: Download,
     banner: Megaphone,
+    quickLinks: Zap,
+    stats: BarChart3,
+    noticeList: Bell,
   }),
 );
 

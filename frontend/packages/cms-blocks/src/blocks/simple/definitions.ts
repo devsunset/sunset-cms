@@ -1,4 +1,4 @@
-/** 단순 블록(갤러리·동영상·표·목록·CTA·카드·아코디언·탭·구분선·코드·파일·배너)의 단일 정의.
+/** 단순 블록(갤러리·동영상·표·목록·CTA·카드·아코디언·탭·구분선·코드·파일·배너·빠른 메뉴·지표 카드·공지 목록)의 단일 정의.
  * 데이터는 문자열 필드 맵으로 통일해 편집·파싱·미리보기·공개 렌더링이 같은 규칙을 쓴다. */
 export type SimpleBlockData = Readonly<Record<string, string>>;
 export type SimpleBlockField = Readonly<{
@@ -69,6 +69,15 @@ export const SIMPLE_BLOCK_DEFINITIONS: readonly SimpleBlockDefinition[] = [
     fields: [titleField, textField, labelField, hrefField,
       { key: 'tone', label: '배너 종류', kind: 'select', options: [{ value: 'info', label: '안내' }, { value: 'notice', label: '공지' }, { value: 'warning', label: '주의' }] }],
     defaults: { title: '안내', text: '', label: '', href: '', tone: 'info' } },
+  { type: 'QUICK_LINKS', label: '빠른 메뉴', description: '자주 찾는 메뉴 타일 격자', icon: 'quickLinks',
+    fields: [titleField, { key: 'items', label: '메뉴 항목', kind: 'lines', help: '한 줄에 하나씩 "이름 | 설명 | 링크" 형식으로 입력하세요. 설명과 링크는 비워 둘 수 있고, 링크가 없으면 이동하지 않는 타일로 표시됩니다.', placeholder: '계좌 조회 | 잔액과 거래 내역 확인 | /accounts' }],
+    defaults: { title: '', items: '계좌 조회 | 잔액과 거래 내역 확인 |\n이체 | 다른 계좌로 송금 |\n카드 관리 | 이용 내역과 한도 확인 |\n고객센터 | 자주 묻는 질문과 상담 |' } },
+  { type: 'STATS', label: '지표 카드', description: '큰 숫자로 보여 주는 지표 격자', icon: 'stats',
+    fields: [titleField, { key: 'items', label: '지표 항목', kind: 'lines', help: '한 줄에 하나씩 "이름 | 값 | 보조 설명" 형식으로 입력하세요. 보조 설명은 비워 둘 수 있습니다.', placeholder: '총자산 | 1,240억 원 | 전년 대비 +8.2%' }],
+    defaults: { title: '', items: '총자산 | 1,240억 원 | 전년 대비 +8.2%\n고객 수 | 320만 명 |\n지점·ATM | 480곳 | 전국 주요 도시' } },
+  { type: 'NOTICE_LIST', label: '공지 목록', description: '제목·날짜 공지 목록', icon: 'noticeList',
+    fields: [titleField, { key: 'items', label: '공지 항목', kind: 'lines', help: '한 줄에 하나씩 "제목 | 날짜 | 링크" 형식으로 입력하세요. 날짜는 2026-12-30 형식이며, 링크는 비워 둘 수 있습니다.', placeholder: '시스템 점검 안내 | 2026-12-30 | /notice/1' }],
+    defaults: { title: '공지사항', items: '시스템 점검 안내 | 2026-12-30 |\n서비스 이용 약관 개정 안내 | 2026-12-20 |' } },
 ];
 
 export function getSimpleBlockDefinition(type: string): SimpleBlockDefinition {
@@ -101,6 +110,32 @@ export function splitPair(line: string): readonly [string, string] {
   const idx = line.indexOf('|');
   if (idx < 0) return [line.trim(), ''];
   return [line.slice(0, idx).trim(), line.slice(idx + 1).trim()];
+}
+
+/** "첫째 | 둘째 | 셋째" 줄을 세 부분으로 나눈다. 셋째 안의 | 는 그대로 둔다. */
+export function splitTriple(line: string): readonly [string, string, string] {
+  const parts = line.split('|');
+  return [
+    (parts[0] ?? '').trim(),
+    (parts[1] ?? '').trim(),
+    parts.slice(2).join('|').trim(),
+  ];
+}
+
+/** 공지 날짜(2026-12-30·2026.12.30·2026/12/30)를 ISO 날짜로 정규화한다. 실제 날짜가 아니면 null. */
+export function noticeDateIso(value: string): string | null {
+  const match = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})$/.exec(value.trim());
+  if (match == null) return null;
+  const [, year, month, day] = match;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (
+    date.getUTCFullYear() !== Number(year) ||
+    date.getUTCMonth() !== Number(month) - 1 ||
+    date.getUTCDate() !== Number(day)
+  ) {
+    return null;
+  }
+  return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
 }
 
 /** 외부 링크는 새 창, 내부 경로는 같은 창. javascript: 등 위험 스킴은 차단한다. */
@@ -233,6 +268,45 @@ export function validateSimpleBlockData(type: string, input: unknown): string | 
       const href = (data.href ?? '').trim();
       if (href.length === 0) return '파일 링크 주소를 입력하세요.';
       if (safeHref(href) == null) return '파일 링크 주소는 / 로 시작하는 내부 경로 또는 https:// 주소여야 합니다.';
+      return null;
+    }
+    case 'QUICK_LINKS': {
+      const items = splitLines(data.items ?? '').map(splitTriple);
+      if (items.length === 0) {
+        return '메뉴 항목을 "이름 | 설명 | 링크" 형식으로 한 줄 이상 입력하세요.';
+      }
+      if (items.some(([name]) => name.length === 0)) {
+        return '각 줄은 "이름 | 설명 | 링크" 형식으로 이름을 입력하세요.';
+      }
+      if (items.some(([, , href]) => href.length > 0 && safeHref(href) == null)) {
+        return '링크 주소는 / 로 시작하는 내부 경로 또는 https:// 주소여야 합니다.';
+      }
+      return null;
+    }
+    case 'STATS': {
+      const items = splitLines(data.items ?? '').map(splitTriple);
+      if (items.length === 0) {
+        return '지표 항목을 "이름 | 값 | 보조 설명" 형식으로 한 줄 이상 입력하세요.';
+      }
+      if (items.some(([name, value]) => name.length === 0 || value.length === 0)) {
+        return '각 줄은 "이름 | 값 | 보조 설명" 형식으로 이름과 값을 모두 입력하세요.';
+      }
+      return null;
+    }
+    case 'NOTICE_LIST': {
+      const items = splitLines(data.items ?? '').map(splitTriple);
+      if (items.length === 0) {
+        return '공지 항목을 "제목 | 날짜 | 링크" 형식으로 한 줄 이상 입력하세요.';
+      }
+      if (items.some(([title]) => title.length === 0)) {
+        return '각 줄은 "제목 | 날짜 | 링크" 형식으로 제목을 입력하세요.';
+      }
+      if (items.some(([, date]) => noticeDateIso(date) == null)) {
+        return '날짜는 2026-12-30 형식으로 입력하세요.';
+      }
+      if (items.some(([, , href]) => href.length > 0 && safeHref(href) == null)) {
+        return '링크 주소는 / 로 시작하는 내부 경로 또는 https:// 주소여야 합니다.';
+      }
       return null;
     }
     case 'DIVIDER':

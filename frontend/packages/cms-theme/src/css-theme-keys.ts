@@ -10,7 +10,7 @@
  *   --sunset-radius/너비/폰트만 길이·폰트 값). 공개 화면의 기존
  *   --background 등 내부 토큰은 --sunset-*를 참조하므로 테마가
  *   --sunset-*만 바꿔도 전체가 바뀐다.
- * - 블록: 블록 17종 루트에 `sunset-block-{종류}` 클래스와
+ * - 블록: 블록 20종 루트에 `sunset-block-{종류}` 클래스와
  *   `data-sunset-block="{TYPE}"` 속성이 붙는다.
  * - 영역/화면: 레이아웃 구역과 페이지 종류 루트 클래스다.
  */
@@ -250,7 +250,7 @@ export const CSS_THEME_TOKEN_DEFS: readonly CssThemeTokenDef[] = [
   },
 ];
 
-/** 콘텐츠 블록 17종(cms-blocks 레지스트리 기준). 루트 클래스 + data-sunset-block. */
+/** 콘텐츠 블록 20종(cms-blocks 레지스트리 기준). 루트 클래스 + data-sunset-block. */
 export const CSS_THEME_BLOCK_SELECTORS: readonly CssThemeSelectorDef[] = [
   {
     selector: '.sunset-block-heading',
@@ -307,6 +307,21 @@ export const CSS_THEME_BLOCK_SELECTORS: readonly CssThemeSelectorDef[] = [
     selector: '.sunset-block-banner',
     label: '배너',
     description: 'BANNER 블록',
+  },
+  {
+    selector: '.sunset-block-quick-links',
+    label: '빠른 메뉴',
+    description: 'QUICK_LINKS 블록',
+  },
+  {
+    selector: '.sunset-block-stats',
+    label: '지표 카드',
+    description: 'STATS 블록',
+  },
+  {
+    selector: '.sunset-block-notice-list',
+    label: '공지 목록',
+    description: 'NOTICE_LIST 블록',
   },
   {
     selector: '.sunset-block-layout-row',

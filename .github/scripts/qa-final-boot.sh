@@ -160,7 +160,7 @@ check_detail menu3/operations/admin-guide-01-dashboard "관리자 메뉴 가이�
 check_detail menu4/faq "자주 묻는 질문"
 check_detail menu5/library "자료실 이용 안내"
 check_detail menu5/brand "브랜드 자산과 디자인 기준"
-# 소개 페이지는 블록 17종 실사용 흔적(카드·아코디언·코드·파일)이 보여야 한다
+# 소개 페이지는 블록 20종 실사용 흔적(카드·아코디언·코드·파일)이 보여야 한다
 req GET "$FE_PUBLISH/menu1/overview" - -
 for phrase in "컴포넌트로 직접 확인하기" "블록 컴포넌트 가이드" "소개 페이지는 어떤 블록으로 구성되나요" "install.sh" "sunset-cms-brand-guide.md"; do
   expect_contains "소개 페이지 블록 표시 '$phrase'" "$phrase"

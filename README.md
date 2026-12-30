@@ -32,7 +32,7 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다.<br/>
 <tr><th width="110" nowrap align="center">관리자 메뉴</th><th nowrap align="center">블록</th><th nowrap align="center">템플릿</th><th nowrap align="center">역할</th><th nowrap align="center">관리자 스킨</th><th nowrap align="center">언어</th></tr>
 </thead>
 <tbody>
-<tr><td nowrap align="center"><strong>34종</strong></td><td nowrap align="center"><strong>17종</strong></td><td nowrap align="center"><strong>10종</strong></td><td nowrap align="center"><strong>5단계</strong></td><td nowrap align="center"><strong>3종</strong></td><td nowrap align="center"><strong>KO · EN</strong></td></tr>
+<tr><td nowrap align="center"><strong>34종</strong></td><td nowrap align="center"><strong>20종</strong></td><td nowrap align="center"><strong>10종</strong></td><td nowrap align="center"><strong>5단계</strong></td><td nowrap align="center"><strong>3종</strong></td><td nowrap align="center"><strong>KO · EN</strong></td></tr>
 </tbody>
 </table>
 
@@ -47,7 +47,7 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다.<br/>
 <tr><td nowrap>구축 방식</td><td>홈·섹션은 코딩, 게시물은 authoring, 사이트 CSS 상속과 CSS 테마 교체 — 사이트 요구사항에 맞게 구조·화면·기능을 다양하게 확장 가능</td></tr>
 <tr><td nowrap>운영 흐름</td><td>작성 → 검토 → 승인 → 발행 → 만료, 리비전·휴지통 포함</td></tr>
 <tr><td nowrap>관리자</td><td>메뉴 34종, 스킨 3종(다크·라이트·선셋) 개인 설정, 사이트 관리 &gt; CSS 테마</td></tr>
-<tr><td nowrap>콘텐츠</td><td>블록 17종, 콘텐츠 템플릿 5종, 기본 콘텐츠 등록 상태로 시작 — 사이트 요구사항에 맞게 블록·템플릿·콘텐츠 유형을 다양하게 확장 가능</td></tr>
+<tr><td nowrap>콘텐츠</td><td>블록 20종, 콘텐츠 템플릿 5종, 기본 콘텐츠 등록 상태로 시작 — 사이트 요구사항에 맞게 블록·템플릿·콘텐츠 유형을 다양하게 확장 가능</td></tr>
 <tr><td nowrap>배포</td><td>Podman Compose · Quadlet · Kubernetes Helm</td></tr>
 <tr><td nowrap>라이선스</td><td>Apache License 2.0</td></tr>
 </tbody>
@@ -93,7 +93,7 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다.<br/>
 
 | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-editor.svg" alt="블록 에디터" width="260" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-approval.svg" alt="결재와 발행" width="260" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-assets.svg" alt="자산 관리" width="260" /> |
 |:---:|:---:|:---:|
-| **블록 에디터**<br/>블록 17종으로 조립하는 작성 화면 | **결재와 발행**<br/>다단계 결재와 배포 파이프라인 | **자산 관리(DAM)**<br/>이미지·영상·문서의 등록과 재사용 |
+| **블록 에디터**<br/>블록 20종으로 조립하는 작성 화면 | **결재와 발행**<br/>다단계 결재와 배포 파이프라인 | **자산 관리(DAM)**<br/>이미지·영상·문서의 등록과 재사용 |
 | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-permissions.svg" alt="권한 관리" width="260" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-publish.svg" alt="공개 사이트" width="260" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-geo.svg" alt="AI 검색 GEO" width="260" /> |
 | **권한 관리**<br/>메뉴·라우트·API를 묶는 DB 권한 | **공개 사이트**<br/>게시물이 사이트 CSS를 상속하고 CSS 테마로 디자인을 교체 | **AI 검색(GEO)**<br/>GEO 점수와 AI 인용 추적 |
 
@@ -145,7 +145,7 @@ SUNSET CMS는 정확히 그 구조를 전제로 만들었습니다.
 - **다국어 KO/EN** — 슬러그 URL을 유지하는 언어 전환까지 기본 제공
 - 블록이 저자 · 태그 · 카테고리 · 메뉴 · 배너 등 **관리 데이터와 연동**되어,<br/>관리자에서 바꾸면 공개 사이트에 즉시 반영
 - 개인화 배너와 **A/B 테스트**(최소 노출 각 1,000회, 승자 자동 적용)
-- **CSS 테마** — 기본 · 딥 네이비 기업형 · 웜 페이퍼 매거진형 ·<br/>모노크롬 미니멀형 · 하이 콘트라스트 접근성형 샘플 5종을 제공하고,<br/>토큰(`--sunset-*`)과 블록·영역·화면 키로 공개 사이트 디자인을 교체합니다.<br/>전체 · 메인 · 메뉴 · 게시물 범위에 적용하며, 좁은 범위가 우선하고<br/>버전 이력에서 이전 본문으로 롤백할 수 있습니다
+- **CSS 테마** — 기본 · 딥 네이비 기업형 · 웜 페이퍼 매거진형 ·<br/>모노크롬 미니멀형 · 하이 콘트라스트 접근성형 · 프리미엄 금융 포털형 ·<br/>디지털 뱅킹형 샘플 7종을 제공하고, 토큰(`--sunset-*`)과<br/>블록·영역·화면 키로 공개 사이트 디자인을 교체합니다.<br/>금융 포털형·디지털 뱅킹형은 빠른 메뉴 · 지표 카드 · 공지 목록까지<br/>대형 금융 사이트 느낌으로 바꾸는 샘플입니다.<br/>전체 · 메인 · 메뉴 · 게시물 범위에 적용하며, 좁은 범위가 우선하고<br/>버전 이력에서 이전 본문으로 롤백할 수 있습니다
 
 즉, 개발자는 사이트의 뼈대와 디자인을 코딩으로 잡고,<br/>
 실무자는 그 위에서 게시물을 authoring으로 운영합니다.<br/>
@@ -186,7 +186,7 @@ DB 최초 등록, 최초 관리자 생성, 헬스체크까지 한 번에 진행�
 
 기본 콘텐츠 11건은 전체 메뉴의 하위 메뉴마다 연결되어 있어<br/>
 메뉴를 누르면 대표 페이지가 바로 열리고,<br/>
-소개 페이지는 블록 17종을 모두 실제로 사용해 작성되어 있어<br/>
+소개 페이지는 블록 20종을 모두 실제로 사용해 작성되어 있어<br/>
 제품을 열어보는 것만으로 무엇을 어떻게 쓸 수 있는지 바로 파악할 수 있습니다.
 
 - Windows는 winget으로 Podman까지 자동 설치하고, 실패 단계는 자동 복구를 시도합니다
@@ -246,7 +246,7 @@ DTO는 `request` / `response` 두 폴더로만 나눕니다.<br/>
 
 ### 콘텐츠 작성과 발행
 
-- **블록 기반 에디터** — Lexical 기반 커스텀 블록 17종<br/>(제목 · 본문 · 표 · 카드 · 목록 · 이미지 · 배너 · 레이아웃 · CTA · 파일 ·<br/>아코디언 · 인용 · 구분선 · 탭 · 갤러리 · 코드 · 동영상)
+- **블록 기반 에디터** — Lexical 기반 커스텀 블록 20종<br/>(제목 · 본문 · 표 · 카드 · 목록 · 이미지 · 배너 · 레이아웃 · CTA · 파일 ·<br/>아코디언 · 인용 · 구분선 · 탭 · 갤러리 · 코드 · 동영상 · 빠른 메뉴 ·<br/>지표 카드 · 공지 목록)
 - **템플릿** — 기본 글 · 일반 페이지 · 공지 · FAQ · 가이드 · 게시판 · 카드 ·<br/>갤러리 · 섹션 허브 · 랜딩, 설정 폼으로 화면 구성 변경
 - **결재와 배포** — 승인 라인, 자기 승인 방지, 예약 발행, 만료,<br/>Elasticsearch 색인과 캐시 무효화까지 자동 파이프라인
 - **리비전과 휴지통** — 버전 비교 · 복원, 삭제 후 30일 보관
@@ -264,7 +264,7 @@ DTO는 `request` / `response` 두 폴더로만 나눕니다.<br/>
 - **자산 관리(DAM)** — 업로드 · 메타데이터 · 버전 · WebP 변환 · 분류 · 휴지통,<br/>자산 선택기로 블록에 바로 연결
 - **분류 · 저자 · 태그** — 카테고리 체계와 저자 프로필 관리
 - **다국어** — 슬러그 URL을 유지하는 KO/EN 언어 전환
-- **CSS 테마** — 사이트 관리에서 샘플 5종을 미리 보거나 `.css` 파일을<br/>등록해 전체 · 메인 · 메뉴 · 게시물 범위에 적용하고, 적용 현황 확인 ·<br/>해제 · 버전 이력 롤백까지 한 화면에서 운영
+- **CSS 테마** — 사이트 관리에서 샘플 7종을 미리 보거나 `.css` 파일을<br/>등록해 전체 · 메인 · 메뉴 · 게시물 범위에 적용하고, 적용 현황 확인 ·<br/>해제 · 버전 이력 롤백까지 한 화면에서 운영
 
 ### 통계와 검색
 
@@ -603,7 +603,7 @@ sunset-cms/
 그것이 기본 전제입니다. 홈과 섹션은 코딩으로 구성하고, 게시물은 authoring으로 작성해 사이트 CSS를 상속받아 렌더링됩니다.
 
 **공개 사이트 디자인을 CSS 테마로 바꿀 수 있나요?**<br/>
-가능합니다. 사이트 관리 > CSS 테마에서 샘플 5종(기본, 딥 네이비 기업형, 웜 페이퍼 매거진형, 모노크롬 미니멀형, 하이 콘트라스트 접근성형)을 미리 보거나 직접 작성한 `.css` 파일을 등록해 전체 · 메인 · 메뉴 · 게시물 범위에 적용합니다. 게시물 > 메뉴(상위 메뉴 상속) > 메인 > 전체 순으로 좁은 범위가 우선하며, 버전 이력에서 이전 본문으로 되돌릴 수 있습니다.
+가능합니다. 사이트 관리 > CSS 테마에서 샘플 7종(기본, 딥 네이비 기업형, 웜 페이퍼 매거진형, 모노크롬 미니멀형, 하이 콘트라스트 접근성형, 프리미엄 금융 포털형, 디지털 뱅킹형)을 미리 보거나 직접 작성한 `.css` 파일을 등록해 전체 · 메인 · 메뉴 · 게시물 범위에 적용합니다. 샘플을 내려받아 고친 뒤 다시 올려도 같은 방식으로 적용되며, 금융 포털형·디지털 뱅킹형처럼 대형 금융 사이트 수준의 레이아웃도 CSS만으로 재현할 수 있습니다. 게시물 > 메뉴(상위 메뉴 상속) > 메인 > 전체 순으로 좁은 범위가 우선하며, 버전 이력에서 이전 본문으로 되돌릴 수 있습니다.
 
 **AI 검색 기능만 따로 써야 하나요?**<br/>
 아닙니다. SUNSET CMS는 기본 CMS 솔루션이고, AI 검색(GEO)은 그 위에 얹힌 특화 기능입니다. GEO를 쓰지 않아도 CMS로서 완결됩니다.
@@ -615,7 +615,7 @@ sunset-cms/
 권한은 DB 권한 체계와 권한 부여 메뉴로 관리합니다. 메뉴 · 라우트 · 버튼 · API가 같은 권한 코드로 묶여 있어, 메뉴에서 숨긴 화면은 주소로 직접 접근해도 막힙니다.
 
 **설치하면 빈 사이트가 나오나요?**<br/>
-아닙니다. 소개, 사용법, 관리자 메뉴 전체 가이드 같은 기본 콘텐츠가 블록 17종을 모두 사용해 등록된 상태로 시작합니다.
+아닙니다. 소개, 사용법, 관리자 메뉴 전체 가이드 같은 기본 콘텐츠가 블록 20종을 모두 사용해 등록된 상태로 시작합니다.
 
 **상용으로 판매하거나 납품할 수 있나요?**<br/>
 제품 라이선스는 Apache License 2.0입니다. Redis, Elasticsearch, Silo 등 별도 구성요소는 각자의 라이선스를 따르므로, 납품 형태에 따라 고지 문서를 함께 제공해야 합니다. 자세한 내용은 [오픈소스 라이선스](docs/commercial/open-source-licenses.md)를 보세요.

@@ -12,6 +12,10 @@ SUNSET CMS의 DB는 **최초 등록 기준선** 방식으로 관리한다. 빈 D
 | V3 | `V3__english_default_contents.sql` — 영어 기본 콘텐츠 5건(소개·공지·가이드·FAQ·자료실). 같은 슬러그가 있으면 건너뛴다 |
 | V4 | `V4__css_theme.sql` — CSS 테마·할당 테이블, 관리자 메뉴(사이트 관리 > CSS 테마, 메뉴 34종), `SITE_CSS_THEME` 권한(조회 전 역할·쓰기 편집자 이상), 샘플 테마 5종, CSS 테마 가이드 게시물(가이드 34건) |
 | V5 | `V5__english_content_active_revision.sql` — 영어 기본 콘텐츠 활성 리비전 연결 보정, 영어 시작 가이드에 CSS 테마 안내 추가. 기존 DB에도 적용되며 이미 연결된 값은 덮어쓰지 않는다 |
+| V6 | `V6__css_theme_sample_contrast.sql` — 샘플 테마 히어로 대비·정렬 보정 |
+| V7 | `V7__css_theme_source_and_assignment_restrict.sql` — CSS 테마 출처(source) 컬럼과 할당 FK 강화 |
+| V8 | `V8__css_theme_finance_samples.sql` — 프리미엄 금융 포털형·디지털 뱅킹형 샘플 테마 2종 등록(샘플 7종) |
+| V9 | `V9__finance_blocks_default_content.sql` — 소개·블록 가이드·CSS 테마 가이드 기본 콘텐츠에 빠른 메뉴·지표 카드·공지 목록 블록과 금융형 샘플 안내 추가 |
 | 의존성 | `cms-infra`에 `org.flywaydb:flyway-core` + `flyway-database-postgresql`. 버전은 Spring Boot BOM이 관리한다 |
 | 이력 테이블 | `flyway_schema_history`(기본 스키마) |
 

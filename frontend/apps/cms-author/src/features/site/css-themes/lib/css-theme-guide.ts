@@ -23,7 +23,7 @@ export type CssSelectorKeyDef = Readonly<{
   description: string;
 }>;
 
-/** 콘텐츠 블록 17종(cms-blocks 레지스트리 기준). 계약 파일이 단일 기준이다. */
+/** 콘텐츠 블록 20종(cms-blocks 레지스트리 기준). 계약 파일이 단일 기준이다. */
 export const CSS_BLOCK_SELECTOR_KEYS: readonly CssSelectorKeyDef[] =
   CSS_THEME_BLOCK_SELECTORS;
 
@@ -40,7 +40,7 @@ export const CSS_SELECTOR_KEY_GROUPS: ReadonlyArray<
 > = [
   {
     title: '블록 키 (sunset-block-*)',
-    hint: '게시물 블록 17종 각각의 루트 클래스입니다.',
+    hint: '게시물 블록 20종 각각의 루트 클래스입니다.',
     keys: CSS_BLOCK_SELECTOR_KEYS,
   },
   {
