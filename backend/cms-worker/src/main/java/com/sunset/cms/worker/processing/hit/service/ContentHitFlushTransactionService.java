@@ -1,6 +1,6 @@
 package com.sunset.cms.worker.processing.hit.service;
 
-import com.sunset.cms.worker.processing.hit.dto.row.ContentHitFlushedRow;
+import com.sunset.cms.worker.processing.hit.dto.response.ContentHitFlushedInternalResponse;
 import com.sunset.cms.worker.processing.hit.mapper.ContentHitFlushMapper;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +17,7 @@ public class ContentHitFlushTransactionService {
     private final ContentHitFlushMapper contentHitFlushMapper;
 
     @Transactional
-    public int persistBatchAndSummaries(List<ContentHitFlushedRow> rows) {
+    public int persistBatchAndSummaries(List<ContentHitFlushedInternalResponse> rows) {
         if (rows == null || rows.isEmpty()) {
             return 0;
         }

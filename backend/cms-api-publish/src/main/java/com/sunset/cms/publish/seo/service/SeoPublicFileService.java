@@ -2,7 +2,7 @@ package com.sunset.cms.publish.seo.service;
 
 import com.sunset.cms.publish.seo.dto.response.SeoArtifactStatusResponse;
 import com.sunset.cms.publish.seo.dto.response.SeoStatusResponse;
-import com.sunset.cms.publish.seo.dto.row.SeoArtifactRow;
+import com.sunset.cms.publish.seo.dto.response.SeoArtifactInternalResponse;
 import com.sunset.cms.publish.seo.mapper.SeoArtifactPublishMapper;
 import java.util.ArrayList;
 import java.util.List;
@@ -70,7 +70,7 @@ public class SeoPublicFileService {
 
     @Transactional(readOnly = true)
     public SeoStatusResponse getStatus() {
-        Map<String, SeoArtifactRow> rowsByKey = seoArtifactPublishMapper.selectBySiteKey(SITE_KEY).stream()
+        Map<String, SeoArtifactInternalResponse> rowsByKey = seoArtifactPublishMapper.selectBySiteKey(SITE_KEY).stream()
                 .collect(Collectors.toMap(
                         row -> buildCompositeKey(row.artifactType(), row.artifactKey()),
                         Function.identity(),
@@ -81,7 +81,7 @@ public class SeoPublicFileService {
         artifacts.add(buildStatus(ARTIFACT_AI, DEFAULT_ARTIFACT_KEY, rowsByKey));
         artifacts.add(buildStatus(ARTIFACT_LLM, DEFAULT_ARTIFACT_KEY, rowsByKey));
 
-        for (SeoArtifactRow row : rowsByKey.values()) {
+        for (SeoArtifactInternalResponse row : rowsByKey.values()) {
             if (ARTIFACT_SITEMAP_PART.equals(row.artifactType())) {
                 artifacts.add(buildStatus(ARTIFACT_SITEMAP_PART, row.artifactKey(), rowsByKey));
             }
@@ -90,9 +90,9 @@ public class SeoPublicFileService {
     }
 
     private SeoArtifactStatusResponse buildStatus(
-            String artifactType, String artifactKey, Map<String, SeoArtifactRow> rowsByKey) {
+            String artifactType, String artifactKey, Map<String, SeoArtifactInternalResponse> rowsByKey) {
         ArtifactContent resolved = getArtifactContent(artifactType, artifactKey, "");
-        SeoArtifactRow row = rowsByKey.get(buildCompositeKey(artifactType, artifactKey));
+        SeoArtifactInternalResponse row = rowsByKey.get(buildCompositeKey(artifactType, artifactKey));
         String checksum = row != null ? row.checksum() : null;
         return new SeoArtifactStatusResponse(
                 artifactType,
@@ -119,7 +119,7 @@ public class SeoPublicFileService {
                         artifactType, artifactKey, String.valueOf(e));
             }
         }
-        SeoArtifactRow row = seoArtifactPublishMapper.selectBySiteKeyTypeAndKey(SITE_KEY, artifactType, artifactKey);
+        SeoArtifactInternalResponse row = seoArtifactPublishMapper.selectBySiteKeyTypeAndKey(SITE_KEY, artifactType, artifactKey);
         if (row != null && row.contentText() != null && !row.contentText().isBlank()) {
             if (template != null && !redisFailed) {
                 try {

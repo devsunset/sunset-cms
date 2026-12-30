@@ -1,7 +1,7 @@
 'use client';
 
 /** 소프트 삭제(휴지통). 목록·폴더 집계 갱신 — 휴지통 화면은 별도 쿼리로 열 때 새로고침됨. */
-import { assetsKeys } from '@/features/assets/queryKeys';
+import { assetsKeys } from '@/features/assets/lib/query-keys';
 import { deleteAsset } from '@/features/assets/services/assets';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';

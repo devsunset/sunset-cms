@@ -1,4 +1,4 @@
-import type { RbacMenuItemDto } from '@/features/system/rbac/types';
+import type { RbacMenuItemResponse } from '@/features/system/rbac/types';
 
 const KNOWN_ICONS = [
   'contents',
@@ -140,7 +140,7 @@ export function matchAdminMenuPath(pathname: string, href: string, iconKey: Menu
 }
 
 /** 세션 메뉴 기준 활성 경로 (matchMode 반영). */
-export function matchMenuPath(pathname: string, menu: RbacMenuItemDto): boolean {
+export function matchMenuPath(pathname: string, menu: RbacMenuItemResponse): boolean {
   const href = menu.href.trim();
   const mode = menu.matchMode ?? 'PREFIX';
   if (mode === 'EXACT') {
@@ -154,11 +154,11 @@ export function matchMenuPath(pathname: string, menu: RbacMenuItemDto): boolean 
  * 사이드바에서 맨 위에 오는 단일 링크의 href (`groupMenusForShell` 정렬과 동일).
  * 로그인/루트 진입 시 첫 허용 메뉴 랜딩에 사용한다.
  */
-function visibleShellMenus(menus: readonly RbacMenuItemDto[]): RbacMenuItemDto[] {
+function visibleShellMenus(menus: readonly RbacMenuItemResponse[]): RbacMenuItemResponse[] {
   return [...menus];
 }
 
-export function getFirstSidebarMenuHref(menus: readonly RbacMenuItemDto[]): string | null {
+export function getFirstSidebarMenuHref(menus: readonly RbacMenuItemResponse[]): string | null {
   const visible = visibleShellMenus(menus);
   if (visible.length === 0) {
     return null;
@@ -178,7 +178,7 @@ export function getFirstSidebarMenuHref(menus: readonly RbacMenuItemDto[]): stri
 }
 
 /** API 메뉴 배열 → 사이드바 그룹 (groupSortOrder → 첫 등장 순) */
-export function groupMenusForShell(menus: readonly RbacMenuItemDto[]): ReadonlyArray<{
+export function groupMenusForShell(menus: readonly RbacMenuItemResponse[]): ReadonlyArray<{
   readonly title: string;
   readonly groupIcon: ShellGroupIconKey;
   readonly items: ReadonlyArray<{
@@ -196,7 +196,7 @@ export function groupMenusForShell(menus: readonly RbacMenuItemDto[]): ReadonlyA
     return a.label.localeCompare(b.label, 'ko');
   });
   const order: string[] = [];
-  const map = new Map<string, RbacMenuItemDto[]>();
+  const map = new Map<string, RbacMenuItemResponse[]>();
   for (const m of sorted) {
     const shellTitle = shellGroupTitleFromDbLabel(m.groupLabel);
     if (!map.has(shellTitle)) {

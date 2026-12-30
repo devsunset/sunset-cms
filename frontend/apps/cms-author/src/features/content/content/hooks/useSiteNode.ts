@@ -1,6 +1,6 @@
 'use client';
 
-import type { SiteNode, SiteNodeDeleteCheck, SiteNodeUpsertRequest } from '@/features/content/types/site-node';
+import type { SiteNode, SiteNodeDeleteCheck, SiteNodeUpsertRequest } from '@/features/content/types/types/site-node';
 
 import { apiFetchJson, type ApiResponse } from '@sunset/api-common';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

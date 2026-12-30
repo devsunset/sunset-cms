@@ -7,7 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.sunset.cms.publish.seo.dto.row.SeoArtifactRow;
+import com.sunset.cms.publish.seo.dto.response.SeoArtifactInternalResponse;
 import com.sunset.cms.publish.seo.mapper.SeoArtifactPublishMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +40,7 @@ class SeoPublicFileServiceRedisFailureTest {
     @Test
     void cacheGetFailureFallsBackToDbAndSkipsCacheWrite() {
         when(mapper.selectBySiteKeyTypeAndKey("DEFAULT", "ROBOTS_TXT", "default"))
-                .thenReturn(new SeoArtifactRow("DEFAULT", "ROBOTS_TXT", "default",
+                .thenReturn(new SeoArtifactInternalResponse("DEFAULT", "ROBOTS_TXT", "default",
                         "User-agent: *\nDisallow: /private\n", "sum", null));
 
         assertThat(service.getRobotsTxt("https://example.com"))

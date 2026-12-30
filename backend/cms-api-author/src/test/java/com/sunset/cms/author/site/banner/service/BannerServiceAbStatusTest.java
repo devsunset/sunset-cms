@@ -2,7 +2,7 @@ package com.sunset.cms.author.site.banner.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.sunset.cms.author.site.banner.dto.row.BannerStatsRow;
+import com.sunset.cms.author.site.banner.dto.response.BannerStatsInternalResponse;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -10,10 +10,10 @@ import org.junit.jupiter.api.Test;
 /** 관리자 성과 표의 A/B 자동 승자 상태 판정 테스트. */
 class BannerServiceAbStatusTest {
 
-    private static BannerStatsRow row(
+    private static BannerStatsInternalResponse row(
             long id, int weight, long impressions, long clicks, boolean active,
             OffsetDateTime winnerAt) {
-        return new BannerStatsRow(
+        return new BannerStatsInternalResponse(
                 id, "배너" + id, "HOME_HERO", "hero", id == 1 ? "A" : "B",
                 weight, impressions, clicks, active, winnerAt, "ko", null);
     }

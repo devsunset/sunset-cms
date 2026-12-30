@@ -21,7 +21,7 @@ import {
   IconChevronLeft,
   IconChevronUp,
   IconPlus,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { listBlockDefinitions } from '@sunset/cms-blocks';

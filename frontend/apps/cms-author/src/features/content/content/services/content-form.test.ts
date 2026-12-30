@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ContentFormValues } from '@/features/content/types/content';
+import type { ContentFormValues } from '@/features/content/types/types/content';
 
 import {
   buildMetadataFromForm,

@@ -1,8 +1,8 @@
 package com.sunset.cms.worker.processing.seo;
 
-import com.sunset.cms.worker.processing.seo.dto.row.PublishedUrlRow;
-import com.sunset.cms.worker.processing.seo.dto.row.RecentContentRow;
-import com.sunset.cms.worker.processing.seo.dto.row.SeoConfigRow;
+import com.sunset.cms.worker.processing.seo.dto.response.PublishedUrlInternalResponse;
+import com.sunset.cms.worker.processing.seo.dto.response.RecentContentInternalResponse;
+import com.sunset.cms.worker.processing.seo.dto.response.SeoConfigInternalResponse;
 import com.sunset.cms.worker.processing.seo.mapper.SeoArtifactMapper;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -61,7 +61,7 @@ public class SeoArtifactProcessor {
 
     @Transactional
     public void rebuildAllArtifacts() {
-        SeoConfigRow config = loadConfig();
+        SeoConfigInternalResponse config = loadConfig();
         try {
             validateSeoConfig(config);
         } catch (IllegalArgumentException e) {
@@ -80,7 +80,7 @@ public class SeoArtifactProcessor {
 
     @Transactional
     public void rebuildSitemapOnly() {
-        SeoConfigRow config = loadConfig();
+        SeoConfigInternalResponse config = loadConfig();
         try {
             validateSeoConfig(config);
         } catch (IllegalArgumentException e) {
@@ -103,17 +103,17 @@ public class SeoArtifactProcessor {
         }
     }
 
-    private SeoConfigRow loadConfig() {
-        SeoConfigRow row = seoArtifactMapper.selectSeoConfigBySiteKey(DEFAULT_SITE_KEY);
+    private SeoConfigInternalResponse loadConfig() {
+        SeoConfigInternalResponse row = seoArtifactMapper.selectSeoConfigBySiteKey(DEFAULT_SITE_KEY);
         if (row != null) {
             return row;
         }
-        return new SeoConfigRow(null, DEFAULT_SITE_KEY, Map.of(), 1L);
+        return new SeoConfigInternalResponse(null, DEFAULT_SITE_KEY, Map.of(), 1L);
     }
 
-    private SitemapBuildResult buildSitemap(SeoConfigRow config) {
+    private SitemapBuildResult buildSitemap(SeoConfigInternalResponse config) {
         SitemapOptions options = parseSitemapOptions(config);
-        List<PublishedUrlRow> rows = seoArtifactMapper.selectPublishedUrls();
+        List<PublishedUrlInternalResponse> rows = seoArtifactMapper.selectPublishedUrls();
         String base = normalizeBaseUrl(resolveSiteBaseUrl(config, siteUrl));
         int total = rows.size();
         int chunks = Math.max(1, (int) Math.ceil(total / (double) options.chunkSize()));
@@ -121,7 +121,7 @@ public class SeoArtifactProcessor {
         for (int chunkIndex = 0; chunkIndex < chunks; chunkIndex++) {
             int start = chunkIndex * options.chunkSize();
             int end = Math.min(total, start + options.chunkSize());
-            List<PublishedUrlRow> slice = rows.subList(start, end);
+            List<PublishedUrlInternalResponse> slice = rows.subList(start, end);
             partXmls.add(buildSitemapPartXml(base, slice, options));
         }
         String indexXml = buildSitemapIndexXml(base, partXmls.size());
@@ -129,11 +129,11 @@ public class SeoArtifactProcessor {
     }
 
     private static String buildSitemapPartXml(
-            String base, List<PublishedUrlRow> rows, SitemapOptions options) {
+            String base, List<PublishedUrlInternalResponse> rows, SitemapOptions options) {
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         sb.append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
-        for (PublishedUrlRow row : rows) {
+        for (PublishedUrlInternalResponse row : rows) {
             String loc = base + normalizePublicPath(row.siteNodePath(), row.slug());
             sb.append("  <url>\n");
             sb.append("    <loc>").append(escapeXml(loc)).append("</loc>\n");
@@ -173,7 +173,7 @@ public class SeoArtifactProcessor {
         return sb.toString();
     }
 
-    private String buildRobotsTxt(SeoConfigRow config, String currentSiteUrl) {
+    private String buildRobotsTxt(SeoConfigInternalResponse config, String currentSiteUrl) {
         String base = normalizeBaseUrl(currentSiteUrl);
         Map<String, Object> root = config.configJson() != null ? config.configJson() : Map.of();
         String robotsHost = valueAsString(root.get(CONFIG_KEY_ROBOTS_HOST));
@@ -193,7 +193,7 @@ public class SeoArtifactProcessor {
         return "User-agent: *\nAllow: /\nSitemap: " + base + "/sitemap.xml\n" + hostLine;
     }
 
-    private static String buildAiTxt(SeoConfigRow config) {
+    private static String buildAiTxt(SeoConfigInternalResponse config) {
         Map<String, Object> root = config.configJson() != null ? config.configJson() : Map.of();
         String configured = valueAsString(root.get(CONFIG_KEY_AI_TXT));
         if (!configured.isBlank()) {
@@ -202,7 +202,7 @@ public class SeoArtifactProcessor {
         return "User-agent: *\nAllow: /\n";
     }
 
-    private String buildLlmTxt(SeoConfigRow config) {
+    private String buildLlmTxt(SeoConfigInternalResponse config) {
         Map<String, Object> root = config.configJson() != null ? config.configJson() : Map.of();
         String configured = valueAsString(root.get("llmTxtIntro"));
         StringBuilder sb = new StringBuilder();
@@ -212,12 +212,12 @@ public class SeoArtifactProcessor {
         }
         sb.append("## Recent Contents\n");
         int limit = recentContentLimit > 0 ? recentContentLimit : 20;
-        List<RecentContentRow> rows = seoArtifactMapper.selectRecentPublishedContents(limit);
+        List<RecentContentInternalResponse> rows = seoArtifactMapper.selectRecentPublishedContents(limit);
         if (rows.isEmpty()) {
             sb.append("- No published content yet.\n");
             return sb.toString();
         }
-        for (RecentContentRow row : rows) {
+        for (RecentContentInternalResponse row : rows) {
             String path = normalizePublicPath(row.siteNodePath(), row.slug());
             sb.append("- ")
                     .append(row.title() != null ? row.title() : row.slug())
@@ -288,7 +288,7 @@ public class SeoArtifactProcessor {
         return base;
     }
 
-    private static String resolveSiteBaseUrl(SeoConfigRow config, String fallback) {
+    private static String resolveSiteBaseUrl(SeoConfigInternalResponse config, String fallback) {
         if (config.configJson() == null) {
             return fallback;
         }
@@ -334,7 +334,7 @@ public class SeoArtifactProcessor {
         return "cms:seo:" + siteKey + ":" + artifactType + ":" + artifactKey;
     }
 
-    private static SitemapOptions parseSitemapOptions(SeoConfigRow config) {
+    private static SitemapOptions parseSitemapOptions(SeoConfigInternalResponse config) {
         Map<String, Object> root = config.configJson() != null ? config.configJson() : Map.of();
         Object sitemapObj = root.get("sitemap");
         if (!(sitemapObj instanceof Map<?, ?> sitemapMap)) {
@@ -381,7 +381,7 @@ public class SeoArtifactProcessor {
         return value instanceof String text ? text.trim() : "";
     }
 
-    private static void validateSeoConfig(SeoConfigRow config) {
+    private static void validateSeoConfig(SeoConfigInternalResponse config) {
         Map<String, Object> root = config.configJson() != null ? config.configJson() : Map.of();
         validateTextDirective(root.get(CONFIG_KEY_ROBOTS_TXT), CONFIG_KEY_ROBOTS_TXT);
         validateTextDirective(root.get(CONFIG_KEY_AI_TXT), CONFIG_KEY_AI_TXT);

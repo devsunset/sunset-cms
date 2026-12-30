@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 
-import { FormFieldLabel } from '@/shared/components/field-label';
+import { FormFieldLabel } from '@/shared/components/FieldLabel';
 import { ModalShell } from '@/shared/components/ModalShell';
-import { IconDownload, IconX } from '@/shared/components/ui-icons';
+import { IconDownload, IconX } from '@/shared/components/UiIcons';
 
 import { Button } from '@sunset/ui';
 

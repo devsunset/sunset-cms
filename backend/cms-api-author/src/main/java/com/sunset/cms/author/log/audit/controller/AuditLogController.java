@@ -2,8 +2,8 @@ package com.sunset.cms.author.log.audit.controller;
 
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.author.log.audit.service.AuditLogService;
-import com.sunset.cms.author.log.audit.dto.params.AuditLogListParams;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.author.log.audit.dto.request.AuditLogListInternalRequest;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.infra.audit.AuditLog;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +40,7 @@ public class AuditLogController {
     @Operation(summary = "감사 로그 목록", description = "페이징·필터 조회 (SUPER_ADMIN만)")
     @GetMapping
     @PreAuthorize("@perm.has('AUDIT_LOG','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<AuditLog>>> list(
+    public ResponseEntity<ApiResponse<SearchResultResponse<AuditLog>>> list(
             @RequestParam(required = false) Long id,
             @RequestParam(required = false) String userId,
             @RequestParam(required = false) String accessType,
@@ -70,7 +70,7 @@ public class AuditLogController {
         return ResponseEntity.ok(
                 ApiResponse.ok(
                         auditLogService.list(
-                                new AuditLogListParams(
+                                new AuditLogListInternalRequest(
                                         id,
                                         userId,
                                         accessType,

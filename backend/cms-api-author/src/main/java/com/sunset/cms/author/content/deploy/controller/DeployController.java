@@ -6,7 +6,7 @@ import com.sunset.cms.author.content.deploy.dto.request.DeployCheckRequest;
 import com.sunset.cms.author.content.deploy.dto.request.DeployCreateRequest;
 import com.sunset.cms.author.content.deploy.dto.request.DeployRejectRequest;
 import com.sunset.cms.author.content.deploy.dto.request.DeployRequestsByContentRequest;
-import com.sunset.cms.author.content.deploy.dto.params.DeployQueueListParams;
+import com.sunset.cms.author.content.deploy.dto.request.DeployQueueListInternalRequest;
 import com.sunset.cms.author.content.deploy.dto.response.DeployCheckResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployCreateResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployDetailResponse;
@@ -15,7 +15,7 @@ import com.sunset.cms.author.content.deploy.dto.response.DeployLatestRequestByCo
 import com.sunset.cms.author.content.deploy.dto.response.DeployListResponse;
 import com.sunset.cms.author.content.deploy.service.DeployService;
 import com.sunset.cms.common.dto.response.ApiResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.infra.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -84,7 +84,7 @@ public class DeployController {
     @Operation(summary = "내가 요청한 발행 신청 목록")
     @GetMapping
     @PreAuthorize("@perm.has('CONTENT','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<DeployListResponse>>> listMyRequested(
+    public ResponseEntity<ApiResponse<SearchResultResponse<DeployListResponse>>> listMyRequested(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String status,
@@ -111,7 +111,7 @@ public class DeployController {
     ) {
         String requestedByUserId = myRequested ? principal.userId() : null;
         String currentApproverUserId = myApprovals ? principal.userId() : null;
-        DeployQueueListParams query = new DeployQueueListParams(
+        DeployQueueListInternalRequest query = new DeployQueueListInternalRequest(
                 0,
                 0,
                 null,
@@ -135,7 +135,7 @@ public class DeployController {
     @Operation(summary = "발행 결재 큐 목록", description = "전체 발행·발행 취소 신청을 검색합니다. 콘텐츠 제목·승인자명은 부분 일치로 필터합니다.")
     @GetMapping("/queue")
     @PreAuthorize("@perm.has('CONTENT_DEPLOY','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<DeployListResponse>>> queue(
+    public ResponseEntity<ApiResponse<SearchResultResponse<DeployListResponse>>> queue(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String status,
@@ -155,7 +155,7 @@ public class DeployController {
     ) {
         String requestedByUserId = myRequested ? principal.userId() : null;
         String currentApproverUserId = myApprovals ? principal.userId() : null;
-        DeployQueueListParams query = new DeployQueueListParams(
+        DeployQueueListInternalRequest query = new DeployQueueListInternalRequest(
                 page,
                 size,
                 status,

@@ -3,10 +3,10 @@
 import { FORMAT_TEXT_COMMAND, REDO_COMMAND, UNDO_COMMAND } from 'lexical';
 import { Bold, ChevronDown, Code, FileText, Italic, Link2, Minus, Plus, Redo2, Type, Underline, Undo2 } from 'lucide-react';
 
-import { applyBlockType,clamp } from './LexicalToolbarFormat';
-import { BLOCK_OPTIONS,FONT_FAMILY_OPTIONS } from './LexicalToolbarOptions';
+import { applyBlockType,clamp } from './lexical-toolbar-format';
+import { BLOCK_OPTIONS,FONT_FAMILY_OPTIONS } from './lexical-toolbar-options';
+import { readToolbarBlockTypeFromEditor } from './lexical-toolbar-state-sync';
 import { PortalPanel,ToolbarDivider } from './LexicalToolbarPanels';
-import { readToolbarBlockTypeFromEditor } from './LexicalToolbarStateSync';
 import { useLexicalToolbarModel } from './useLexicalToolbarModel';
 
 import { TOGGLE_LINK_COMMAND } from '@lexical/link';

@@ -1,6 +1,6 @@
 package com.sunset.cms.author.log.export.util;
 
-import com.sunset.cms.author.notification.dto.row.NotificationInboxRow;
+import com.sunset.cms.author.notification.dto.response.NotificationInboxInternalResponse;
 import com.sunset.cms.common.util.CommonUtil;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -25,7 +25,7 @@ public final class InboxListSheetWriter {
 
     private InboxListSheetWriter() {}
 
-    public static void writeXlsx(List<NotificationInboxRow> rows, OutputStream out, boolean sentBox) throws IOException {
+    public static void writeXlsx(List<NotificationInboxInternalResponse> rows, OutputStream out, boolean sentBox) throws IOException {
         try (SXSSFWorkbook wb = new SXSSFWorkbook(100)) {
             Sheet sheet = wb.createSheet("inbox");
             String[] headers = sentBox ? HEADERS_SENT : HEADERS_RECEIVED;
@@ -34,7 +34,7 @@ public final class InboxListSheetWriter {
                 header.createCell(c).setCellValue(headers[c]);
             }
             int r = 1;
-            for (NotificationInboxRow row : rows) {
+            for (NotificationInboxInternalResponse row : rows) {
                 Row dataRow = sheet.createRow(r++);
                 fillRow(dataRow, row, sentBox);
             }
@@ -42,7 +42,7 @@ public final class InboxListSheetWriter {
         }
     }
 
-    public static void writeCsv(List<NotificationInboxRow> rows, OutputStream out, boolean sentBox) throws IOException {
+    public static void writeCsv(List<NotificationInboxInternalResponse> rows, OutputStream out, boolean sentBox) throws IOException {
         out.write(0xEF);
         out.write(0xBB);
         out.write(0xBF);
@@ -50,21 +50,21 @@ public final class InboxListSheetWriter {
         try (Writer w = new OutputStreamWriter(out, StandardCharsets.UTF_8)) {
             w.write(String.join(",", CommonUtil.csvEscapeCells(headers)));
             w.write('\n');
-            for (NotificationInboxRow row : rows) {
+            for (NotificationInboxInternalResponse row : rows) {
                 w.write(String.join(",", CommonUtil.csvEscapeCells(toCells(row, sentBox))));
                 w.write('\n');
             }
         }
     }
 
-    private static void fillRow(Row row, NotificationInboxRow n, boolean sentBox) {
+    private static void fillRow(Row row, NotificationInboxInternalResponse n, boolean sentBox) {
         String[] cells = toCells(n, sentBox);
         for (int c = 0; c < cells.length; c++) {
             row.createCell(c).setCellValue(cells[c]);
         }
     }
 
-    private static String[] toCells(NotificationInboxRow n, boolean sentBox) {
+    private static String[] toCells(NotificationInboxInternalResponse n, boolean sentBox) {
         if (sentBox) {
             return new String[] {
                 CommonUtil.nullToEmpty(n.listNo()),

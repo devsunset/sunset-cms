@@ -1,28 +1,28 @@
 package com.sunset.cms.author.asset.mapper;
 
-import com.sunset.cms.author.asset.dto.row.AssetRow;
+import com.sunset.cms.author.asset.dto.response.AssetInternalResponse;
 
-import com.sunset.cms.author.asset.dto.row.AssetFolderNodeRow;
+import com.sunset.cms.author.asset.dto.response.AssetFolderNodeInternalResponse;
 
-import com.sunset.cms.author.asset.dto.params.AssetInsertParams;
-import com.sunset.cms.author.asset.dto.params.AssetBinaryUpdateParams;
-import com.sunset.cms.author.asset.dto.params.AssetFromVersionUpdateParams;
-import com.sunset.cms.author.asset.dto.params.AssetRenditionUpdateParams;
-import com.sunset.cms.author.asset.dto.params.AssetUpdateParams;
-import com.sunset.cms.author.asset.dto.params.AssetVersionInsertParams;
-import com.sunset.cms.author.asset.dto.params.AssetMetadataFieldInsertParams;
-import com.sunset.cms.author.asset.dto.params.AssetMetadataFieldUpdateParams;
-import com.sunset.cms.author.asset.dto.params.AssetMetadataSchemaInsertParams;
-import com.sunset.cms.author.asset.dto.params.AssetMetadataSchemaUpdateParams;
-import com.sunset.cms.author.asset.dto.params.AssetListParams;
-import com.sunset.cms.author.asset.dto.row.AssetApprovalLogRow;
-import com.sunset.cms.author.asset.dto.row.AssetFacetCountRow;
-import com.sunset.cms.author.asset.dto.row.AssetMetadataFieldRow;
-import com.sunset.cms.author.asset.dto.row.AssetMetadataSchemaRow;
-import com.sunset.cms.author.asset.dto.row.AssetVersionRow;
+import com.sunset.cms.author.asset.dto.request.AssetInsertInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetBinaryUpdateInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetFromVersionUpdateInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetRenditionUpdateInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetUpdateInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetVersionInsertInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetMetadataFieldInsertInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetMetadataFieldUpdateInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetMetadataSchemaInsertInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetMetadataSchemaUpdateInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetListInternalRequest;
+import com.sunset.cms.author.asset.dto.response.AssetApprovalLogInternalResponse;
+import com.sunset.cms.author.asset.dto.response.AssetFacetCountInternalResponse;
+import com.sunset.cms.author.asset.dto.response.AssetMetadataFieldInternalResponse;
+import com.sunset.cms.author.asset.dto.response.AssetMetadataSchemaInternalResponse;
+import com.sunset.cms.author.asset.dto.response.AssetVersionInternalResponse;
 import com.sunset.cms.author.asset.dto.response.AssetFolderNodeResponse;
 import com.sunset.cms.author.asset.dto.response.AssetResponse;
-import com.sunset.cms.author.asset.dto.row.AssetStorageUuidRow;
+import com.sunset.cms.author.asset.dto.response.AssetStorageUuidInternalResponse;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -39,36 +39,36 @@ import java.util.List;
 public interface AssetMapper {
 
     /** 왼쪽 폴더 트리 노드(그룹·부서·날짜 계층)와 건수. */
-    List<AssetFolderNodeRow> selectFolders(@Param("groupCodeFilter") String groupCodeFilter);
+    List<AssetFolderNodeInternalResponse> selectFolders(@Param("groupCodeFilter") String groupCodeFilter);
 
     /** 활성 자산 건수(필터 동일). */
-    long countAssets(@Param("filter") AssetListParams filter);
+    long countAssets(@Param("filter") AssetListInternalRequest filter);
 
     /** 자산 목록 페이지. */
-    List<AssetRow> selectAssets(
-            @Param("filter") AssetListParams filter,
+    List<AssetInternalResponse> selectAssets(
+            @Param("filter") AssetListInternalRequest filter,
             @Param("offset") int offset,
             @Param("limit") int limit);
 
     /** 휴지통 자산 건수. */
-    long countTrashAssets(@Param("filter") AssetListParams filter);
+    long countTrashAssets(@Param("filter") AssetListInternalRequest filter);
 
     /** 휴지통 목록 페이지. */
-    List<AssetRow> selectTrashAssets(
-            @Param("filter") AssetListParams filter,
+    List<AssetInternalResponse> selectTrashAssets(
+            @Param("filter") AssetListInternalRequest filter,
             @Param("offset") int offset,
             @Param("limit") int limit);
 
     /** 신규 자산 INSERT 후 행 반환. */
-    AssetRow insertAndReturn(@Param("params") AssetInsertParams params);
+    AssetInternalResponse insertAndReturn(@Param("params") AssetInsertInternalRequest params);
 
-    AssetRow selectById(@Param("id") Long id);
+    AssetInternalResponse selectById(@Param("id") Long id);
 
     /** 자산에 새로 지정 가능한(존재하고 활성) 분류인지 확인한다. */
     long countActiveAssetCategory(@Param("categoryId") Long categoryId);
 
     /** storageUuid(32 hex)가 포함된 file_key로 자산 1건 조회. */
-    AssetStorageUuidRow selectByStorageUuid(@Param("storageUuid") String storageUuid);
+    AssetStorageUuidInternalResponse selectByStorageUuid(@Param("storageUuid") String storageUuid);
 
     /** file_key로 자산의 그룹 코드 조회(opaque key 다운로드 권한 검증용). */
     String selectGroupCodeByFileKey(@Param("fileKey") String fileKey);
@@ -77,13 +77,13 @@ public interface AssetMapper {
     String selectGroupCodeByAnyFileKey(@Param("fileKey") String fileKey);
 
     /** 마스터 메타데이터 부분 갱신 후 행 반환. */
-    AssetRow updateAndReturn(@Param("params") AssetUpdateParams params);
+    AssetInternalResponse updateAndReturn(@Param("params") AssetUpdateInternalRequest params);
 
     /** 바이너리(파일키·MIME·크기 등) 갱신 후 행 반환. */
-    AssetRow updateBinaryAndReturn(@Param("params") AssetBinaryUpdateParams params);
+    AssetInternalResponse updateBinaryAndReturn(@Param("params") AssetBinaryUpdateInternalRequest params);
 
     /** 버전 스냅샷을 현재 마스터에 반영 후 행 반환. */
-    AssetRow updateFromVersionAndReturn(@Param("params") AssetFromVersionUpdateParams params);
+    AssetInternalResponse updateFromVersionAndReturn(@Param("params") AssetFromVersionUpdateInternalRequest params);
 
     void updateTagsById(
             @Param("id") Long id,
@@ -91,7 +91,7 @@ public interface AssetMapper {
             @Param("lastModifiedBy") String lastModifiedBy);
 
     /** 렌디션·처리 상태 갱신 후 행 반환. */
-    AssetRow updateRenditionsAndReturn(@Param("params") AssetRenditionUpdateParams params);
+    AssetInternalResponse updateRenditionsAndReturn(@Param("params") AssetRenditionUpdateInternalRequest params);
 
     void softDeleteById(@Param("id") Long id, @Param("deletedBy") String deletedBy);
 
@@ -102,11 +102,11 @@ public interface AssetMapper {
 
     Integer selectMaxAssetVersionNo(@Param("assetId") long assetId);
 
-    List<AssetVersionRow> selectAssetVersions(@Param("assetId") long assetId);
+    List<AssetVersionInternalResponse> selectAssetVersions(@Param("assetId") long assetId);
 
-    AssetVersionRow selectAssetVersionByNo(@Param("assetId") long assetId, @Param("versionNo") int versionNo);
+    AssetVersionInternalResponse selectAssetVersionByNo(@Param("assetId") long assetId, @Param("versionNo") int versionNo);
 
-    AssetVersionRow insertAssetVersionAndReturn(@Param("params") AssetVersionInsertParams params);
+    AssetVersionInternalResponse insertAssetVersionAndReturn(@Param("params") AssetVersionInsertInternalRequest params);
 
     void updateCurrentVersionNo(
             @Param("assetId") long assetId,
@@ -124,41 +124,41 @@ public interface AssetMapper {
             @Param("createdBy") String createdBy
     );
 
-    List<AssetFacetCountRow> facetApprovalStatus(@Param("filter") AssetListParams filter);
+    List<AssetFacetCountInternalResponse> facetApprovalStatus(@Param("filter") AssetListInternalRequest filter);
 
-    List<AssetFacetCountRow> facetFileType(@Param("filter") AssetListParams filter);
+    List<AssetFacetCountInternalResponse> facetFileType(@Param("filter") AssetListInternalRequest filter);
 
-    List<AssetFacetCountRow> facetMimeTypeTopN(@Param("filter") AssetListParams filter, @Param("limit") int limit);
+    List<AssetFacetCountInternalResponse> facetMimeTypeTopN(@Param("filter") AssetListInternalRequest filter, @Param("limit") int limit);
 
     /** 업로드일이 {@code [from, toExclusive)} 에 속하는 자산 건수. */
     long countUploadedDateRange(
-            @Param("filter") AssetListParams filter,
+            @Param("filter") AssetListInternalRequest filter,
             @Param("from") LocalDate from,
             @Param("toExclusive") LocalDate toExclusive);
 
-    AssetMetadataSchemaRow selectEnabledMetadataSchemaByMimeExact(@Param("mimeType") String mimeType);
+    AssetMetadataSchemaInternalResponse selectEnabledMetadataSchemaByMimeExact(@Param("mimeType") String mimeType);
 
-    AssetMetadataSchemaRow selectEnabledMetadataSchemaByMimePrefix(@Param("mimeType") String mimeType);
+    AssetMetadataSchemaInternalResponse selectEnabledMetadataSchemaByMimePrefix(@Param("mimeType") String mimeType);
 
-    AssetMetadataSchemaRow selectEnabledDefaultMetadataSchema();
+    AssetMetadataSchemaInternalResponse selectEnabledDefaultMetadataSchema();
 
-    List<AssetMetadataFieldRow> selectEnabledMetadataFieldsBySchemaId(@Param("schemaId") long schemaId);
+    List<AssetMetadataFieldInternalResponse> selectEnabledMetadataFieldsBySchemaId(@Param("schemaId") long schemaId);
 
-    List<AssetMetadataSchemaRow> selectAllMetadataSchemas();
+    List<AssetMetadataSchemaInternalResponse> selectAllMetadataSchemas();
 
-    AssetMetadataSchemaRow selectMetadataSchemaById(@Param("id") long id);
+    AssetMetadataSchemaInternalResponse selectMetadataSchemaById(@Param("id") long id);
 
-    AssetMetadataSchemaRow insertMetadataSchemaAndReturn(@Param("params") AssetMetadataSchemaInsertParams params);
+    AssetMetadataSchemaInternalResponse insertMetadataSchemaAndReturn(@Param("params") AssetMetadataSchemaInsertInternalRequest params);
 
-    AssetMetadataSchemaRow updateMetadataSchemaAndReturn(@Param("params") AssetMetadataSchemaUpdateParams params);
+    AssetMetadataSchemaInternalResponse updateMetadataSchemaAndReturn(@Param("params") AssetMetadataSchemaUpdateInternalRequest params);
 
     void deleteMetadataSchemaById(@Param("id") long id);
 
-    List<AssetMetadataFieldRow> selectMetadataFieldsBySchemaId(@Param("schemaId") long schemaId);
+    List<AssetMetadataFieldInternalResponse> selectMetadataFieldsBySchemaId(@Param("schemaId") long schemaId);
 
-    AssetMetadataFieldRow insertMetadataFieldAndReturn(@Param("params") AssetMetadataFieldInsertParams params);
+    AssetMetadataFieldInternalResponse insertMetadataFieldAndReturn(@Param("params") AssetMetadataFieldInsertInternalRequest params);
 
-    AssetMetadataFieldRow updateMetadataFieldAndReturn(@Param("params") AssetMetadataFieldUpdateParams params);
+    AssetMetadataFieldInternalResponse updateMetadataFieldAndReturn(@Param("params") AssetMetadataFieldUpdateInternalRequest params);
 
     void deleteMetadataFieldById(@Param("schemaId") long schemaId, @Param("id") long id);
 
@@ -170,7 +170,7 @@ public interface AssetMapper {
             @Param("comment") String comment,
             @Param("actorUserId") String actorUserId);
 
-    List<AssetApprovalLogRow> selectAssetApprovalLogsByAssetId(
+    List<AssetApprovalLogInternalResponse> selectAssetApprovalLogsByAssetId(
             @Param("assetId") long assetId, @Param("limit") int limit);
 
     void updateAssetApprovalStatus(

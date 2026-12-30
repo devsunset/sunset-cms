@@ -10,11 +10,11 @@ import {
   canPermission,
   useRbacSession,
 } from '@/features/system/rbac/hooks/useRbacSession';
+import { menuSupportsExcelExport } from '@/features/system/rbac/lib/utils/menu-excel-export';
 import type {
-  RbacMatrixResponseDto,
-  RbacMenuItemDto,
+  RbacMatrixResponse,
+  RbacMenuItemResponse,
 } from '@/features/system/rbac/types';
-import { menuSupportsExcelExport } from '@/features/system/rbac/utils/menuExcelExport';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import {
@@ -31,7 +31,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 
-type MenuWithId = RbacMenuItemDto & { id: number };
+type MenuWithId = RbacMenuItemResponse & { id: number };
 import { useToast } from '@/shared/components/toast/ToastProvider';
 
 import { apiFetchJson } from '@sunset/api-common';
@@ -43,14 +43,14 @@ const th =
 type GroupBlock = Readonly<{
   groupLabel: string;
   groupSortOrder: number;
-  menus: RbacMenuItemDto[];
+  menus: RbacMenuItemResponse[];
 }>;
 
 export function RbacMenusAdminPage() {
   const router = useRouter();
   const { push: toast } = useToast();
   const { session, loading: sessionLoading } = useRbacSession();
-  const [matrix, setMatrix] = useState<RbacMatrixResponseDto | null>(null);
+  const [matrix, setMatrix] = useState<RbacMatrixResponse | null>(null);
   const [matrixLoading, setMatrixLoading] = useState(true);
   const [matrixError, setMatrixError] = useState<string | null>(null);
   const [menuKeyword, setMenuKeyword] = useState('');
@@ -69,7 +69,7 @@ export function RbacMenusAdminPage() {
 
   const loadMatrix = useCallback(() => {
     setMatrixLoading(true);
-    void apiFetchJson<RbacMatrixResponseDto>('/api/admin/system/rbac/matrix', {
+    void apiFetchJson<RbacMatrixResponse>('/api/admin/system/rbac/matrix', {
       credentials: 'same-origin',
     })
       .then((body) => {
@@ -260,7 +260,7 @@ export function RbacMenusAdminPage() {
   );
 
   const groupBlocks = useMemo((): GroupBlock[] => {
-    const map = new Map<string, RbacMenuItemDto[]>();
+    const map = new Map<string, RbacMenuItemResponse[]>();
     for (const m of menusForMatrix) {
       const key = m.groupLabel ?? '';
       let arr = map.get(key);

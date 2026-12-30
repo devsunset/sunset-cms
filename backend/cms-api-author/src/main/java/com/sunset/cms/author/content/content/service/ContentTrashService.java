@@ -3,10 +3,10 @@ package com.sunset.cms.author.content.content.service;
 import com.sunset.cms.author.content.content.dto.request.RevisionWorkflowUpdateRequest;
 import com.sunset.cms.author.content.content.mapper.AuthorContentDeployEventMapper;
 import com.sunset.cms.author.content.content.mapper.ContentMapper;
-import com.sunset.cms.common.config.RedisCacheConfig;
+import com.sunset.cms.common.config.RedisCacheConfiguration;
 import com.sunset.cms.common.dto.response.ContentResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
-import com.sunset.cms.common.dto.row.ContentRevisionRow;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
+import com.sunset.cms.common.dto.response.ContentRevisionInternalResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
@@ -19,6 +19,8 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.sunset.cms.author.content.content.service.support.ContentSlugCacheSupport;
+import com.sunset.cms.author.content.content.service.support.ContentSupport;
 
 /**
  * 콘텐츠 휴지통(소프트 삭제·복원·영구 삭제).
@@ -40,10 +42,10 @@ public class ContentTrashService {
 
     /** 휴지통으로 이동한다. 승인 대기·예약 작업본은 함께 취소해 복원 후 자동 발행되는 일을 막는다. */
     @Transactional
-    @CacheEvict(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
+    @CacheEvict(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public void deleteToTrash(Long id, String actorUserId) {
         ContentResponse content = queryService.findById(id);
-        ContentRevisionRow active = contentMapper.selectActiveRevisionByContentId(id);
+        ContentRevisionInternalResponse active = contentMapper.selectActiveRevisionByContentId(id);
         if (active != null && (ContentSupport.WORKFLOW_PENDING.equals(active.workflowStatus())
                 || ContentSupport.WORKFLOW_SCHEDULED.equals(active.workflowStatus()))) {
             contentMapper.updateRevisionWorkflow(new RevisionWorkflowUpdateRequest(
@@ -63,18 +65,18 @@ public class ContentTrashService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<ContentResponse> listTrash(int page, int size, String q) {
+    public SearchResultResponse<ContentResponse> listTrash(int page, int size, String q) {
         int normalizedPage = CommonUtil.normalizePage(page);
         int normalizedSize = CommonUtil.normalizePageSize(size, MAX_PAGE_SIZE, 20);
         String keyword = CommonUtil.blankToNull(q);
         List<ContentResponse> items = ContentResponse.fromList(
                 contentMapper.selectTrash(normalizedPage * normalizedSize, normalizedSize, keyword));
         long total = contentMapper.countTrash(keyword);
-        return SearchResult.of(total, normalizedPage, normalizedSize, items != null ? items : List.of());
+        return SearchResultResponse.of(total, normalizedPage, normalizedSize, items != null ? items : List.of());
     }
 
     @Transactional
-    @CacheEvict(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
+    @CacheEvict(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse restoreFromTrash(Long id, String actorUserId) {
         ContentResponse trashed = ContentResponse.from(contentMapper.selectTrashedById(id));
         if (trashed == null) {
@@ -97,7 +99,7 @@ public class ContentTrashService {
         if (updated == 0) {
             throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND, "휴지통에서 콘텐츠를 찾을 수 없습니다.");
         }
-        ContentRevisionRow active = contentMapper.selectActiveRevisionByContentId(id);
+        ContentRevisionInternalResponse active = contentMapper.selectActiveRevisionByContentId(id);
         // 만료 시각이 지난 발행 콘텐츠를 PUBLISHED로 되살리면 관리자 상태와 공개 상태가
         // 어긋난다(공개 조회 제외·worker 아카이브 대기). 복원 시점에 ARCHIVED로 맞춘다.
         LocalDateTime masterExpiresAt = contentMapper.selectMasterExpiresAt(id);
@@ -121,7 +123,7 @@ public class ContentTrashService {
 
     /** 영구 삭제. 휴지통에 있는 콘텐츠만 삭제되며 되돌릴 수 없다. */
     @Transactional
-    @CacheEvict(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
+    @CacheEvict(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public void purge(Long id) {
         ContentResponse trashed = ContentResponse.from(contentMapper.selectTrashedById(id));
         if (trashed == null) {

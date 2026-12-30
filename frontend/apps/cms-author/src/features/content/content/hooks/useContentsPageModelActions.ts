@@ -1,9 +1,9 @@
 import { useCallback } from 'react';
 
-import { initialNodeForm, isSiteTreeVisibleRole, validateNodeRequiredFields } from '@/features/content/content/model/contents-page-shared';
+import { initialNodeForm, isSiteTreeVisibleRole, validateNodeRequiredFields } from '@/features/content/content/lib/model/ContentsPageShared';
 import { createDefaultMetadata } from '@/features/content/content/services/content-form';
-import type { ContentResponse } from '@/features/content/types/content';
-import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/site-node';
+import type { ContentResponse } from '@/features/content/types/types/content';
+import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/types/site-node';
 import { canPermission } from '@/features/system/rbac/hooks/useRbacSession';
 
 import { cloneMetadataForCreate, executeSaveNode,fetchContentForCopy, toastLeafCmsCreateFailure } from './contents-page-model-helpers';

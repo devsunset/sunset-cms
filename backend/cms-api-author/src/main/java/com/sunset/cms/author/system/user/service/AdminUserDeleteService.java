@@ -1,6 +1,6 @@
 package com.sunset.cms.author.system.user.service;
 
-import com.sunset.cms.author.system.user.dto.params.AdminUserUpdateParams;
+import com.sunset.cms.author.system.user.dto.request.AdminUserUpdateInternalRequest;
 import com.sunset.cms.author.system.user.dto.response.AdminUserDetailResponse;
 import com.sunset.cms.author.system.user.mapper.CmsUserAdminMapper;
 import com.sunset.cms.common.exception.BusinessException;
@@ -53,7 +53,7 @@ public class AdminUserDeleteService {
                         ErrorCode.INVALID_INPUT, "마지막 활성 최고 관리자 계정은 삭제할 수 없습니다.");
             }
         }
-        AdminUserUpdateParams p = new AdminUserUpdateParams(
+        AdminUserUpdateInternalRequest p = new AdminUserUpdateInternalRequest(
                 targetUserId, editor.userId(), null, null, null, "WITHDRAWN", null,
                 null, null, null, null, null, null, null, OffsetDateTime.now());
         if (cmsUserAdminMapper.updateUserSelective(p) == 0) {

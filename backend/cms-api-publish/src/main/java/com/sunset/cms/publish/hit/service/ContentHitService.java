@@ -4,7 +4,7 @@ import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.infra.config.CmsRedisProperties;
 import com.sunset.cms.publish.content.mapper.PublishMapper;
-import com.sunset.cms.publish.hit.dto.params.ContentHitEventInsertParams;
+import com.sunset.cms.publish.hit.dto.request.ContentHitEventInsertInternalRequest;
 import com.sunset.cms.publish.hit.dto.request.ContentHitRecordRequest;
 import com.sunset.cms.publish.hit.mapper.ContentHitEventMapper;
 import java.net.URI;
@@ -53,7 +53,7 @@ public class ContentHitService {
         if (n == 0L) {
             throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND);
         }
-        ContentHitEventInsertParams params = buildParams(contentId, request.referrer(), request.userAgent());
+        ContentHitEventInsertInternalRequest params = buildParams(contentId, request.referrer(), request.userAgent());
         if (cmsRedisProperties.isEnabled()) {
             publishToStream(params);
             return;
@@ -61,10 +61,10 @@ public class ContentHitService {
         insertDirect(params);
     }
 
-    private ContentHitEventInsertParams buildParams(long contentId, String referrerRaw, String userAgentRaw) {
+    private ContentHitEventInsertInternalRequest buildParams(long contentId, String referrerRaw, String userAgentRaw) {
         Instant occurredAt = Instant.now();
         int hourUtc = occurredAt.atZone(HIT_TIME_ZONE).getHour();
-        return ContentHitEventInsertParams.builder()
+        return ContentHitEventInsertInternalRequest.builder()
                 .contentId(contentId)
                 .occurredAt(occurredAt)
                 .hourOfDay(hourUtc)
@@ -75,7 +75,7 @@ public class ContentHitService {
                 .build();
     }
 
-    private void publishToStream(ContentHitEventInsertParams params) {
+    private void publishToStream(ContentHitEventInsertInternalRequest params) {
         try {
             Map<String, String> body = new LinkedHashMap<>();
             body.put("contentId", Long.toString(params.contentId()));
@@ -123,7 +123,7 @@ public class ContentHitService {
         });
     }
 
-    private void insertDirect(ContentHitEventInsertParams params) {
+    private void insertDirect(ContentHitEventInsertInternalRequest params) {
         try {
             contentHitEventMapper.insertOneAndUpsert(params);
         } catch (RuntimeException e) {

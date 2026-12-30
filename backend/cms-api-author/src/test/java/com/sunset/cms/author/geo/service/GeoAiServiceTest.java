@@ -16,8 +16,8 @@ import static org.mockito.Mockito.when;
 import com.sunset.cms.author.geo.GeoTestFixtures;
 import com.sunset.cms.author.geo.ai.GeoAiProvider;
 import com.sunset.cms.author.geo.dto.request.AiGenerateRequest;
-import com.sunset.cms.author.geo.dto.row.AiGenerationRow;
-import com.sunset.cms.author.geo.dto.row.GeoContentRow;
+import com.sunset.cms.author.geo.dto.response.AiGenerationInternalResponse;
+import com.sunset.cms.author.geo.dto.response.GeoContentInternalResponse;
 import com.sunset.cms.author.geo.exception.GeoApiException;
 import com.sunset.cms.author.geo.mapper.GeoMapper;
 import java.time.OffsetDateTime;
@@ -88,11 +88,11 @@ class GeoAiServiceTest {
     @Test
     @SuppressWarnings("unchecked")
     void approveAppliesSummaryToEditableRevision() {
-        AiGenerationRow generation = generation("SUMMARY", "새 AI 요약", "PENDING_APPROVAL");
+        AiGenerationInternalResponse generation = generation("SUMMARY", "새 AI 요약", "PENDING_APPROVAL");
         when(geoMapper.selectAiGeneration(5L)).thenReturn(generation,
                 generation("SUMMARY", "새 AI 요약", "APPROVED"));
-        GeoContentRow base = GeoTestFixtures.row(GeoTestFixtures.fullMetadata());
-        GeoContentRow withRevision = new GeoContentRow(
+        GeoContentInternalResponse base = GeoTestFixtures.row(GeoTestFixtures.fullMetadata());
+        GeoContentInternalResponse withRevision = new GeoContentInternalResponse(
                 base.contentId(), base.title(), base.slug(), base.serviceStatus(),
                 base.publishedAt(), base.masterUpdatedAt(), base.authorId(), base.authorName(),
                 base.contentTypeCode(), base.contentTypeName(), base.masterMetadata(),
@@ -142,8 +142,8 @@ class GeoAiServiceTest {
                 .isEqualTo("GEO-AI-006");
     }
 
-    private AiGenerationRow generation(String task, String output, String status) {
-        return new AiGenerationRow(
+    private AiGenerationInternalResponse generation(String task, String output, String status) {
+        return new AiGenerationInternalResponse(
                 5L, 1L, task, status, "프롬프트", "원문", output,
                 "openai-compatible", "test-model", 100, "author1",
                 "APPROVED".equals(status) ? "editor1" : null,

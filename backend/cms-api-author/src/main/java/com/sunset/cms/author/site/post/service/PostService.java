@@ -6,8 +6,8 @@ import com.sunset.cms.author.site.post.dto.response.PostResponse;
 
 import com.sunset.cms.author.site.post.dto.request.PostGroupUpsertRequest;
 import com.sunset.cms.author.site.post.dto.request.PostUpsertRequest;
-import com.sunset.cms.author.site.post.dto.row.PostGroupRow;
-import com.sunset.cms.author.site.post.dto.row.PostRow;
+import com.sunset.cms.author.site.post.dto.response.PostGroupInternalResponse;
+import com.sunset.cms.author.site.post.dto.response.PostInternalResponse;
 import com.sunset.cms.author.site.post.mapper.PostMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -27,7 +27,7 @@ public class PostService {
 
     @Transactional(readOnly = true)
     public List<PostGroupResponse> listGroups() {
-        List<PostGroupRow> rows = postMapper.selectGroups();
+        List<PostGroupInternalResponse> rows = postMapper.selectGroups();
         return PostGroupResponse.fromList(rows != null ? rows : List.of());
     }
 
@@ -60,7 +60,7 @@ public class PostService {
     @Transactional(readOnly = true)
     public List<PostResponse> listPosts(String groupCode, String title, String status, Integer viewCount,
             String sortBy, String sortDir) {
-        List<PostRow> rows = postMapper.selectPosts(
+        List<PostInternalResponse> rows = postMapper.selectPosts(
                 CommonUtil.blankToNull(groupCode), CommonUtil.blankToNull(title), CommonUtil.blankToNull(status),
                 viewCount, CommonUtil.blankToNull(sortBy), CommonUtil.blankToNull(sortDir));
         return PostResponse.fromList(rows != null ? rows : List.of());
@@ -68,7 +68,7 @@ public class PostService {
 
     @Transactional(readOnly = true)
     public PostResponse getPost(long id) {
-        PostRow row = postMapper.selectPost(id);
+        PostInternalResponse row = postMapper.selectPost(id);
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }

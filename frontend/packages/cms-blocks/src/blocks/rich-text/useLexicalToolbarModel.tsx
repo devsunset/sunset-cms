@@ -5,10 +5,10 @@ import { type LexicalEditor } from 'lexical';
 import { $getSelection, $isRangeSelection } from 'lexical';
 import { AlignLeft } from 'lucide-react';
 
-import { normalizeHexForPicker } from './LexicalToolbarFormat';
-import { ALIGN_MENU,BLOCK_OPTIONS, DEFAULT_STATE, ToolbarState } from './LexicalToolbarOptions';
+import { normalizeHexForPicker } from './lexical-toolbar-format';
+import { ALIGN_MENU,BLOCK_OPTIONS, DEFAULT_STATE, ToolbarState } from './lexical-toolbar-options';
+import { syncLexicalPlaygroundToolbarFromEditor } from './lexical-toolbar-state-sync';
 import { OpenPanel, useLexicalPlaygroundToolbarDismissPanels, useLexicalPlaygroundToolbarLifecycle } from './LexicalToolbarPanels';
-import { syncLexicalPlaygroundToolbarFromEditor } from './LexicalToolbarStateSync';
 
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $patchStyleText } from '@lexical/selection';

@@ -5,7 +5,7 @@ import { formatPublicDate } from '../../../lib/format-public-date';
 import { withPublicPathSuffix } from '../../../lib/public-path-suffix';
 import { buildPublishedContentListHref } from '../../../lib/published-content-href';
 import { ListPagination } from '../../shared/components/ListPagination';
-import type { DefaultContentItem } from '../types/default.types';
+import type { DefaultContentItem } from '../types/default-types';
 
 const MENU_DESCRIPTIONS: Record<string, string> = {
   소개: 'SUNSET CMS의 기능과 이용 순서를 안내합니다.',

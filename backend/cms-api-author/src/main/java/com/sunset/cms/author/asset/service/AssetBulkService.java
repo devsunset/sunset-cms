@@ -14,6 +14,7 @@ import java.util.Set;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
+import com.sunset.cms.author.asset.service.support.AssetSupport;
 
 /**
  * 자산 일괄 삭제·복원·영구삭제·태그 처리. 건별 실패를 모아 반환한다.

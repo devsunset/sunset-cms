@@ -6,7 +6,7 @@
  * - **일주일 초과** 편집본은 로그인 성공 시 `purgeStaleContentLocalDraftsAfterLogin` 으로 일괄 제거한다.
  */
 
-import type { ContentResponse } from '@/features/content/types/content';
+import type { ContentResponse } from '@/features/content/types/types/content';
 
 const STORAGE_KEY_PREFIX = 'cms-author:content-local-draft:';
 

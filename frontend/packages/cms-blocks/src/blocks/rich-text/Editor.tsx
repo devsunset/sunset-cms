@@ -1,6 +1,6 @@
 'use client';
 
-import { FieldErrorText, RequiredMark } from '../../shared/required';
+import { FieldErrorText, RequiredMark } from '../../shared/Required';
 import { isBlankRichTextHtml } from '../../shared/validation';
 import type { BlockEditorProps, RichTextBlockData } from '../../types';
 import { LexicalBodyEditor } from './LexicalBodyEditor';

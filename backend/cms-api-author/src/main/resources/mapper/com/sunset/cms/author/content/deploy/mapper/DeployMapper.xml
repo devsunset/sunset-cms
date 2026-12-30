@@ -1,0 +1,546 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.content.deploy.mapper.DeployMapper">
+
+    <insert id="insertDeployRequestAndReturnId" useGeneratedKeys="true" keyProperty="idHolder.id" keyColumn="id">
+        INSERT INTO cms_deploy_request (
+            request_type,
+            priority,
+            requested_by,
+            requested_at,
+            schedule_at,
+            message,
+            status,
+            approval_line_id,
+            current_stage_no,
+            created_at,
+            updated_at
+        )
+        VALUES (
+            #{requestType},
+            #{priority},
+            #{requestedBy},
+            NOW(),
+            #{scheduleAt},
+            #{message, jdbcType=VARCHAR},
+            'SUBMITTED',
+            #{approvalLineId},
+            1,
+            NOW(),
+            NOW()
+        )
+    </insert>
+
+    <select id="selectActiveRevisionIdByContentId" resultType="long">
+        SELECT active_revision_id
+        FROM cms_content
+        WHERE id = #{contentId}
+          AND deleted_at IS NULL
+    </select>
+
+    <insert id="insertDeployRequestItem">
+        INSERT INTO cms_deploy_request_item (
+            deploy_request_id,
+            content_id,
+            revision_id,
+            content_snapshot,
+            created_at
+        )
+        VALUES (
+            #{deployRequestId},
+            #{contentId},
+            #{revisionId},
+            #{contentSnapshot, jdbcType=OTHER, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            NOW()
+        )
+    </insert>
+
+    <insert id="insertStageAndReturnId" useGeneratedKeys="true" keyProperty="idHolder.id" keyColumn="id">
+        INSERT INTO cms_deploy_request_stage (
+            deploy_request_id,
+            stage_no,
+            rule,
+            status,
+            approved_count,
+            rejected_count,
+            created_at,
+            updated_at
+        )
+        VALUES (
+            #{deployRequestId},
+            #{stageNo},
+            #{rule},
+            'PENDING',
+            0,
+            0,
+            NOW(),
+            NOW()
+        )
+    </insert>
+
+    <insert id="insertStageApprover">
+        INSERT INTO cms_deploy_request_stage_approver (
+            deploy_request_stage_id,
+            approver_user_id,
+            decision,
+            sort_order,
+            created_at
+        )
+        VALUES (
+            #{stageId},
+            #{approverUserId},
+            'NONE',
+            #{sortOrder},
+            NOW()
+        )
+    </insert>
+
+    <insert id="insertCheckResult">
+        INSERT INTO cms_deploy_request_check (
+            deploy_request_id,
+            check_code,
+            status,
+            message,
+            created_at
+        )
+        VALUES (
+            #{deployRequestId},
+            #{checkCode},
+            #{status},
+            #{message, jdbcType=VARCHAR},
+            NOW()
+        )
+    </insert>
+
+    <select id="countContentIds" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_content
+        WHERE deleted_at IS NULL
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="selectPublishedContentIdsAmong" resultType="long">
+        SELECT id
+        FROM cms_content
+        WHERE deleted_at IS NULL
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+          AND service_status = 'PUBLISHED'
+    </select>
+
+    <select id="selectLatestRequestsByContentIds" resultType="com.sunset.cms.author.content.deploy.dto.response.DeployLatestRequestByContentInternalResponse">
+        SELECT DISTINCT ON (i.content_id)
+            i.content_id AS contentId,
+            r.id AS deployRequestId,
+            r.request_type AS requestType,
+            r.status AS status,
+            r.requested_at AS requestedAt,
+            r.current_stage_no AS currentStageNo
+        FROM cms_deploy_request_item i
+        JOIN cms_deploy_request r ON r.id = i.deploy_request_id
+        WHERE i.content_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY i.content_id, r.requested_at DESC, r.id DESC
+    </select>
+
+    <sql id="requestedWhere">
+        <where>
+            AND r.requested_by = #{requestedBy}
+            <if test="status != null and status != ''">
+                AND r.status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectRequestedList" resultType="com.sunset.cms.author.content.deploy.dto.response.DeployListInternalResponse">
+        SELECT
+            r.id,
+            r.request_type AS requestType,
+            r.priority AS priority,
+            r.status AS status,
+            r.requested_by AS requestedBy,
+            u.userid AS requestedByUserid,
+            u.username AS requestedByUsername,
+            r.requested_at AS requestedAt,
+            r.schedule_at AS scheduleAt,
+            (SELECT COUNT(*) FROM cms_deploy_request_item i WHERE i.deploy_request_id = r.id)::bigint AS itemCount,
+            r.current_stage_no AS currentStageNo,
+            (
+                SELECT c0.title
+                FROM cms_deploy_request_item i0
+                JOIN cms_content c0 ON c0.id = i0.content_id
+                WHERE i0.deploy_request_id = r.id
+                ORDER BY i0.id ASC
+                LIMIT 1
+            ) AS firstContentTitle,
+            (
+                SELECT ua.username
+                FROM cms_deploy_request_stage st0
+                JOIN cms_deploy_request_stage_approver a0 ON a0.deploy_request_stage_id = st0.id
+                JOIN cms_user ua ON ua.userid = a0.approver_user_id
+                WHERE st0.deploy_request_id = r.id
+                  AND r.current_stage_no IS NOT NULL
+                  AND st0.stage_no = r.current_stage_no
+                ORDER BY a0.sort_order ASC, a0.id ASC
+                LIMIT 1
+            ) AS firstApproverUsername,
+            COALESCE(
+                (
+                    SELECT COUNT(*)::bigint
+                    FROM cms_deploy_request_stage stc
+                    JOIN cms_deploy_request_stage_approver ac ON ac.deploy_request_stage_id = stc.id
+                    WHERE stc.deploy_request_id = r.id
+                      AND r.current_stage_no IS NOT NULL
+                      AND stc.stage_no = r.current_stage_no
+                ),
+                0
+            ) AS currentStageApproverCount
+        FROM cms_deploy_request r
+        JOIN cms_user u ON u.userid = r.requested_by
+        <include refid="requestedWhere"/>
+        ORDER BY r.requested_at DESC, r.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 발행 결재 큐: 상태 제외 공통 필터(요약 집계용). param: q -->
+    <sql id="queueBaseFilters">
+        <if test="q.base.requestType != null and q.base.requestType != ''">
+            AND r.request_type = #{q.base.requestType}
+        </if>
+        <if test="q.base.priority != null and q.base.priority != ''">
+            AND r.priority = #{q.base.priority}
+        </if>
+        <if test="q.base.requestedByUserId != null and q.base.requestedByUserId != ''">
+            AND r.requested_by = #{q.base.requestedByUserId}
+        </if>
+        <if test="q.base.requestedFrom != null">
+            AND r.requested_at &gt;= #{q.base.requestedFrom}
+        </if>
+        <if test="q.base.requestedTo != null">
+            AND r.requested_at &lt;= #{q.base.requestedTo}
+        </if>
+        <if test="q.base.requesterQuery != null and q.base.requesterQuery != ''">
+            AND u.username ILIKE ('%' || #{q.base.requesterQuery} || '%')
+        </if>
+        <if test="q.base.contentTitleQuery != null and q.base.contentTitleQuery != ''">
+            AND EXISTS (
+                SELECT 1
+                FROM cms_deploy_request_item i_title
+                JOIN cms_content c_title ON c_title.id = i_title.content_id
+                WHERE i_title.deploy_request_id = r.id
+                  AND c_title.title ILIKE ('%' || #{q.base.contentTitleQuery} || '%')
+            )
+        </if>
+        <if test="q.base.approverNameQuery != null and q.base.approverNameQuery != ''">
+            AND EXISTS (
+                SELECT 1
+                FROM cms_deploy_request_stage st_apr
+                JOIN cms_deploy_request_stage_approver a_apr ON a_apr.deploy_request_stage_id = st_apr.id
+                JOIN cms_user ua_apr ON ua_apr.userid = a_apr.approver_user_id
+                WHERE st_apr.deploy_request_id = r.id
+                  AND ua_apr.username ILIKE ('%' || #{q.base.approverNameQuery} || '%')
+            )
+        </if>
+        <if test="q.base.currentApproverUserId != null and q.base.currentApproverUserId != ''">
+            AND EXISTS (
+                SELECT 1
+                FROM cms_deploy_request_stage st_me
+                JOIN cms_deploy_request_stage_approver a_me ON a_me.deploy_request_stage_id = st_me.id
+                WHERE st_me.deploy_request_id = r.id
+                  AND r.current_stage_no IS NOT NULL
+                  AND st_me.stage_no = r.current_stage_no
+                  AND a_me.approver_user_id = #{q.base.currentApproverUserId}
+                  AND a_me.decision = 'NONE'
+            )
+        </if>
+        <if test="q.base.stageNo != null">
+            AND r.current_stage_no = #{q.base.stageNo}
+        </if>
+    </sql>
+
+    <!-- 목록용: 공통 필터 + 선택적 상태 -->
+    <sql id="queueListFilters">
+        <include refid="queueBaseFilters"/>
+        <if test="q.status != null and q.status != ''">
+            AND r.status = #{q.status}
+        </if>
+    </sql>
+
+    <select id="selectQueueList" resultType="com.sunset.cms.author.content.deploy.dto.response.DeployListInternalResponse">
+        SELECT
+            r.id,
+            r.request_type AS requestType,
+            r.priority AS priority,
+            r.status AS status,
+            r.requested_by AS requestedBy,
+            u.userid AS requestedByUserid,
+            u.username AS requestedByUsername,
+            r.requested_at AS requestedAt,
+            r.schedule_at AS scheduleAt,
+            (SELECT COUNT(*) FROM cms_deploy_request_item i WHERE i.deploy_request_id = r.id)::bigint AS itemCount,
+            r.current_stage_no AS currentStageNo,
+            (
+                SELECT c0.title
+                FROM cms_deploy_request_item i0
+                JOIN cms_content c0 ON c0.id = i0.content_id
+                WHERE i0.deploy_request_id = r.id
+                ORDER BY i0.id ASC
+                LIMIT 1
+            ) AS firstContentTitle,
+            (
+                SELECT ua.username
+                FROM cms_deploy_request_stage st0
+                JOIN cms_deploy_request_stage_approver a0 ON a0.deploy_request_stage_id = st0.id
+                JOIN cms_user ua ON ua.userid = a0.approver_user_id
+                WHERE st0.deploy_request_id = r.id
+                  AND r.current_stage_no IS NOT NULL
+                  AND st0.stage_no = r.current_stage_no
+                ORDER BY a0.sort_order ASC, a0.id ASC
+                LIMIT 1
+            ) AS firstApproverUsername,
+            COALESCE(
+                (
+                    SELECT COUNT(*)::bigint
+                    FROM cms_deploy_request_stage stc
+                    JOIN cms_deploy_request_stage_approver ac ON ac.deploy_request_stage_id = stc.id
+                    WHERE stc.deploy_request_id = r.id
+                      AND r.current_stage_no IS NOT NULL
+                      AND stc.stage_no = r.current_stage_no
+                ),
+                0
+            ) AS currentStageApproverCount
+        FROM cms_deploy_request r
+        JOIN cms_user u ON u.userid = r.requested_by
+        <where>
+            <include refid="queueListFilters"/>
+        </where>
+        ORDER BY
+        <choose>
+            <when test="page.sortBy == 'id'">r.id</when>
+            <when test="page.sortBy == 'requestType'">r.request_type</when>
+            <when test="page.sortBy == 'priority'">r.priority</when>
+            <when test="page.sortBy == 'status'">r.status</when>
+            <when test="page.sortBy == 'requestedByUsername'">u.username</when>
+            <when test="page.sortBy == 'currentStageNo'">r.current_stage_no</when>
+            <when test="page.sortBy == 'itemCount'">
+                (SELECT COUNT(*)::bigint FROM cms_deploy_request_item i WHERE i.deploy_request_id = r.id)
+            </when>
+            <when test="page.sortBy == 'scheduleAt'">r.schedule_at</when>
+            <otherwise>r.requested_at</otherwise>
+        </choose>
+        <choose>
+            <when test="page.sortDesc">DESC</when>
+            <otherwise>ASC</otherwise>
+        </choose>
+        <if test="page.sortBy != 'id'">
+            , r.id
+            <choose>
+                <when test="page.sortDesc">DESC</when>
+                <otherwise>ASC</otherwise>
+            </choose>
+        </if>
+        LIMIT #{page.limit} OFFSET #{page.offset}
+    </select>
+
+    <select id="countQueueList" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_deploy_request r
+        JOIN cms_user u ON u.userid = r.requested_by
+        <where>
+            <include refid="queueListFilters"/>
+        </where>
+    </select>
+
+    <select id="selectQueueStatusCounts" resultType="com.sunset.cms.author.content.deploy.dto.response.DeployStatusCountInternalResponse">
+        SELECT r.status AS status, COUNT(*)::bigint AS cnt
+        FROM cms_deploy_request r
+        JOIN cms_user u ON u.userid = r.requested_by
+        <where>
+            <include refid="queueBaseFilters"/>
+        </where>
+        GROUP BY r.status
+        ORDER BY r.status ASC
+    </select>
+
+    <select id="countRequestedList" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_deploy_request r
+        <include refid="requestedWhere"/>
+    </select>
+
+    <select id="selectStatusForUpdate" resultType="com.sunset.cms.author.content.deploy.dto.response.DeployStatusInternalResponse">
+        SELECT
+            id,
+            status,
+            requested_by AS requestedBy,
+            current_stage_no AS currentStageNo
+        FROM cms_deploy_request
+        WHERE id = #{deployRequestId}
+        FOR UPDATE
+    </select>
+
+    <select id="selectCurrentStageApproverIds" resultType="string">
+        SELECT a.approver_user_id
+        FROM cms_deploy_request_stage s
+        JOIN cms_deploy_request r ON r.id = s.deploy_request_id
+        JOIN cms_deploy_request_stage_approver a ON a.deploy_request_stage_id = s.id
+        WHERE r.id = #{deployRequestId}
+          AND s.stage_no = r.current_stage_no
+        ORDER BY a.sort_order ASC, a.id ASC
+    </select>
+
+    <update id="cancelByRequester">
+        UPDATE cms_deploy_request
+        SET status = 'CANCELLED', updated_at = NOW()
+        WHERE id = #{deployRequestId}
+          AND requested_by = #{requestedBy}
+          AND status IN ('SUBMITTED', 'IN_REVIEW')
+    </update>
+
+    <select id="selectDeployDetailHeader" resultType="com.sunset.cms.author.content.deploy.dto.response.DeployDetailHeaderInternalResponse">
+        SELECT
+            r.id,
+            r.request_type AS requestType,
+            r.priority,
+            r.status,
+            r.requested_by AS requestedBy,
+            u.username AS requestedByUsername,
+            r.requested_at AS requestedAt,
+            r.schedule_at AS scheduleAt,
+            r.message,
+            r.current_stage_no AS currentStageNo,
+            r.approval_line_id AS approvalLineId
+        FROM cms_deploy_request r
+        JOIN cms_user u ON u.userid = r.requested_by
+        WHERE r.id = #{deployRequestId}
+    </select>
+
+    <select id="selectContentTitleSlugByIds" resultType="com.sunset.cms.author.content.deploy.dto.response.DeployContentTitleSlugInternalResponse">
+        SELECT id AS contentId, title, slug
+        FROM cms_content
+        WHERE deleted_at IS NULL
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="selectDeployDetailItems" resultType="com.sunset.cms.author.content.deploy.dto.response.DeployDetailItemInternalResponse">
+        SELECT
+            i.id,
+            i.content_id AS contentId,
+            i.revision_id AS revisionId,
+            COALESCE(
+                NULLIF(BTRIM(COALESCE(i.content_snapshot->>'title', '')), ''),
+                NULLIF(BTRIM(COALESCE(c.title, '')), '')
+            ) AS snapshotTitle,
+            COALESCE(
+                NULLIF(BTRIM(COALESCE(i.content_snapshot->>'slug', '')), ''),
+                NULLIF(BTRIM(COALESCE(c.slug, '')), '')
+            ) AS snapshotSlug,
+            (SELECT sn.path FROM cms_site_node sn WHERE sn.id = c.site_node_id LIMIT 1) AS siteNodePath,
+            c.title AS contentTitleFallback
+        FROM cms_deploy_request_item i
+        LEFT JOIN cms_content c ON c.id = i.content_id
+        WHERE i.deploy_request_id = #{deployRequestId}
+        ORDER BY i.id ASC
+    </select>
+
+    <select id="selectDeployStageApproversFlat" resultType="com.sunset.cms.author.content.deploy.dto.response.DeployStageApproverFlatInternalResponse">
+        SELECT
+            s.id AS stageId,
+            s.stage_no AS stageNo,
+            s.rule,
+            s.status AS stageStatus,
+            s.approved_count AS approvedCount,
+            s.rejected_count AS rejectedCount,
+            a.id AS approverRowId,
+            a.approver_user_id AS approverUserId,
+            ua.username AS approverUsername,
+            a.decision,
+            a.decided_at AS decidedAt,
+            a.comment,
+            a.sort_order AS sortOrder
+        FROM cms_deploy_request_stage s
+        JOIN cms_deploy_request_stage_approver a ON a.deploy_request_stage_id = s.id
+        JOIN cms_user ua ON ua.userid = a.approver_user_id
+        WHERE s.deploy_request_id = #{deployRequestId}
+        ORDER BY s.stage_no ASC, a.sort_order ASC, a.id ASC
+    </select>
+
+    <select id="selectCurrentStageActorApprover" resultType="com.sunset.cms.author.content.deploy.dto.response.DeployActorApproverInternalResponse">
+        SELECT
+            a.id AS approverRowId,
+            s.id AS stageId,
+            s.stage_no AS stageNo,
+            s.rule AS rule
+        FROM cms_deploy_request r
+        JOIN cms_deploy_request_stage s ON s.deploy_request_id = r.id AND s.stage_no = r.current_stage_no
+        JOIN cms_deploy_request_stage_approver a ON a.deploy_request_stage_id = s.id
+        WHERE r.id = #{deployRequestId}
+          AND a.approver_user_id = #{actorUserId}
+    </select>
+
+    <select id="selectStageApproverStats" resultType="com.sunset.cms.author.content.deploy.dto.response.DeployStageApproverStatsInternalResponse">
+        SELECT
+            COUNT(*)::int AS total,
+            COALESCE(SUM(CASE WHEN a.decision = 'APPROVE' THEN 1 ELSE 0 END), 0)::int AS approveCnt,
+            COALESCE(SUM(CASE WHEN a.decision = 'REJECT' THEN 1 ELSE 0 END), 0)::int AS rejectCnt,
+            COALESCE(SUM(CASE WHEN a.decision = 'NONE' THEN 1 ELSE 0 END), 0)::int AS noneCnt
+        FROM cms_deploy_request_stage_approver a
+        WHERE a.deploy_request_stage_id = #{stageId}
+    </select>
+
+    <select id="selectMaxStageNo" resultType="java.lang.Integer">
+        SELECT MAX(s.stage_no)
+        FROM cms_deploy_request_stage s
+        WHERE s.deploy_request_id = #{deployRequestId}
+    </select>
+
+    <select id="selectStageApproverUserIds" resultType="string">
+        SELECT a.approver_user_id
+        FROM cms_deploy_request_stage s
+        JOIN cms_deploy_request_stage_approver a ON a.deploy_request_stage_id = s.id
+        WHERE s.deploy_request_id = #{deployRequestId}
+          AND s.stage_no = #{stageNo}
+        ORDER BY a.sort_order ASC, a.id ASC
+    </select>
+
+    <update id="updateApproverDecision">
+        UPDATE cms_deploy_request_stage_approver
+        SET decision = #{decision},
+            decided_at = NOW(),
+            comment = #{comment, jdbcType=VARCHAR}
+        WHERE id = #{approverRowId}
+          AND decision = 'NONE'
+    </update>
+
+    <update id="updateStageCountsAndStatus">
+        UPDATE cms_deploy_request_stage
+        SET approved_count = #{approved},
+            rejected_count = #{rejected},
+            status = #{status},
+            updated_at = NOW()
+        WHERE id = #{stageId}
+    </update>
+
+    <update id="updateDeployRequestAfterDecision">
+        UPDATE cms_deploy_request
+        SET status = #{status},
+        <if test="currentStageNo != null">
+            current_stage_no = #{currentStageNo},
+        </if>
+        updated_at = NOW()
+        WHERE id = #{deployRequestId}
+    </update>
+
+</mapper>

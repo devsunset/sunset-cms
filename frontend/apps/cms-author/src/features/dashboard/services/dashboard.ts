@@ -64,9 +64,9 @@ type DashboardOverviewPayload = Readonly<{
   inboxUnreadCount: number;
   contentTemplateOverview: DashboardContentTemplateOverview;
   contentTaxonomyOverview: DashboardContentTaxonomyOverview;
-  contentCreatedDaily: DashboardDailyCountRow[];
-  assetsRegisteredDaily: DashboardDailyCountRow[];
-  contentViewsDaily: DashboardDailyCountRow[];
+  contentCreatedDaily: DashboardDailyCountResponse[];
+  assetsRegisteredDaily: DashboardDailyCountResponse[];
+  contentViewsDaily: DashboardDailyCountResponse[];
 }>;
 
 export type DashboardOverviewBundle = Readonly<{
@@ -78,13 +78,13 @@ export type DashboardOverviewBundle = Readonly<{
   inboxUnreadCount: number;
   contentTemplateOverview: DashboardContentTemplateOverview;
   contentTaxonomyOverview: DashboardContentTaxonomyOverview;
-  contentCreatedDaily: DashboardDailyCountRow[];
-  assetsRegisteredDaily: DashboardDailyCountRow[];
-  contentViewsDaily: DashboardDailyCountRow[];
+  contentCreatedDaily: DashboardDailyCountResponse[];
+  assetsRegisteredDaily: DashboardDailyCountResponse[];
+  contentViewsDaily: DashboardDailyCountResponse[];
 }>;
 
 /** Author {@code DashboardDailyCountResponse} JSON */
-export type DashboardDailyCountRow = Readonly<{
+export type DashboardDailyCountResponse = Readonly<{
   statDate: string;
   count: number;
 }>;

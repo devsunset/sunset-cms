@@ -1,6 +1,6 @@
 package com.sunset.cms.author.system.request.controller;
 
-import com.sunset.cms.author.system.request.dto.params.AccountRequestListParams;
+import com.sunset.cms.author.system.request.dto.request.AccountRequestListInternalRequest;
 import com.sunset.cms.author.system.request.dto.request.AccountRequestApproveRequest;
 import com.sunset.cms.author.system.request.dto.request.AccountRequestRejectRequest;
 import com.sunset.cms.author.system.request.dto.response.AccountRequestDetailResponse;
@@ -9,7 +9,7 @@ import com.sunset.cms.author.system.request.service.AccountRequestService;
 import com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionResponse;
 import com.sunset.cms.common.dto.response.ApiResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.infra.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -59,7 +59,7 @@ public class AccountRequestAdminController {
     @Operation(summary = "계정 신청 목록", description = "ACCOUNT_REQUEST·READ")
     @GetMapping
     @PreAuthorize("@perm.has('ACCOUNT_REQUEST','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<AccountRequestListItemResponse>>> list(
+    public ResponseEntity<ApiResponse<SearchResultResponse<AccountRequestListItemResponse>>> list(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String requestedUserid,
             @RequestParam(required = false) String username,
@@ -72,7 +72,7 @@ public class AccountRequestAdminController {
         return ResponseEntity.ok(
                 ApiResponse.ok(
                         accountRequestService.list(
-                                new AccountRequestListParams(
+                                new AccountRequestListInternalRequest(
                                         status,
                                         requestedUserid,
                                         username,

@@ -2,9 +2,9 @@ package com.sunset.cms.author.asset.service;
 
 import com.sunset.cms.author.asset.dto.response.AssetResponse;
 import com.sunset.cms.author.asset.dto.response.AssetVersionDetailResponse;
-import com.sunset.cms.author.asset.dto.row.AssetStorageUuidRow;
+import com.sunset.cms.author.asset.dto.response.AssetStorageUuidInternalResponse;
 import com.sunset.cms.author.asset.mapper.AssetMapper;
-import com.sunset.cms.author.asset.service.storage.AuthorStorageUrlIssuer;
+import com.sunset.cms.author.asset.service.support.storage.AuthorStorageUrlIssuer;
 import com.sunset.cms.common.asset.AssetResourceKeyResolver;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -18,6 +18,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
+import com.sunset.cms.author.asset.service.support.AssetRenditionKeyResolver;
+import com.sunset.cms.author.asset.service.support.AssetSupport;
 
 /**
  * 자산 원본·버전·렌디션 접근 URL 발급.
@@ -63,7 +65,7 @@ public class AssetDownloadService {
         }
         String r = sanitizeResourceFilename(resourcePath);
 
-        AssetStorageUuidRow row = assetMapper.selectByStorageUuid(u);
+        AssetStorageUuidInternalResponse row = assetMapper.selectByStorageUuid(u);
         if (row == null || Boolean.TRUE.equals(row.deleted())) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "자산을 찾을 수 없습니다.");
         }

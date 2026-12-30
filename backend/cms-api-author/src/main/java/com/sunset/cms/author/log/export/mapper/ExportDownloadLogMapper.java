@@ -1,10 +1,10 @@
 package com.sunset.cms.author.log.export.mapper;
 
-import com.sunset.cms.author.log.export.dto.row.ExportDownloadLogItemRow;
+import com.sunset.cms.author.log.export.dto.response.ExportDownloadLogItemInternalResponse;
 
-import com.sunset.cms.author.log.export.dto.params.ExportDownloadLogInsertParams;
+import com.sunset.cms.author.log.export.dto.request.ExportDownloadLogInsertInternalRequest;
 import com.sunset.cms.author.log.export.dto.response.ExportDownloadLogItemResponse;
-import com.sunset.cms.author.log.export.dto.params.ExportDownloadLogParams;
+import com.sunset.cms.author.log.export.dto.request.ExportDownloadLogInternalRequest;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 /**
@@ -17,9 +17,9 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface ExportDownloadLogMapper {
 
-    void insert(ExportDownloadLogInsertParams row);
+    void insert(ExportDownloadLogInsertInternalRequest row);
 
-    List<ExportDownloadLogItemRow> selectList(ExportDownloadLogParams query);
+    List<ExportDownloadLogItemInternalResponse> selectList(ExportDownloadLogInternalRequest query);
 
-    long countByFilter(ExportDownloadLogParams query);
+    long countByFilter(ExportDownloadLogInternalRequest query);
 }

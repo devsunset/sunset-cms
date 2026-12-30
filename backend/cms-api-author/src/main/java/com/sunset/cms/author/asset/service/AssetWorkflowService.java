@@ -2,7 +2,7 @@ package com.sunset.cms.author.asset.service;
 
 import com.sunset.cms.author.asset.dto.response.AssetApprovalLogResponse;
 import com.sunset.cms.author.asset.dto.response.AssetResponse;
-import com.sunset.cms.author.asset.dto.row.AssetApprovalLogRow;
+import com.sunset.cms.author.asset.dto.response.AssetApprovalLogInternalResponse;
 import com.sunset.cms.author.asset.mapper.AssetMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -15,6 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
+import com.sunset.cms.author.asset.service.support.AssetSupport;
 
 /**
  * 자산 심의 상신·승인·반려·철회와 이력 조회.
@@ -131,12 +132,12 @@ public class AssetWorkflowService {
         if (Boolean.TRUE.equals(existing.deleted())) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "삭제된 자산입니다.");
         }
-        List<AssetApprovalLogRow> rows = assetMapper.selectAssetApprovalLogsByAssetId(id, 100);
+        List<AssetApprovalLogInternalResponse> rows = assetMapper.selectAssetApprovalLogsByAssetId(id, 100);
         if (rows == null || rows.isEmpty()) {
             return List.of();
         }
         List<AssetApprovalLogResponse> out = new ArrayList<>();
-        for (AssetApprovalLogRow r : rows) {
+        for (AssetApprovalLogInternalResponse r : rows) {
             out.add(
                     new AssetApprovalLogResponse(
                             r.id(),
@@ -152,9 +153,9 @@ public class AssetWorkflowService {
 
     /** 최근 상신(SUBMIT) 행위자. 이력이 없으면 업로더를 요청자로 본다. */
     private String latestSubmitter(long assetId, String fallbackUserId) {
-        List<AssetApprovalLogRow> rows = assetMapper.selectAssetApprovalLogsByAssetId(assetId, 100);
+        List<AssetApprovalLogInternalResponse> rows = assetMapper.selectAssetApprovalLogsByAssetId(assetId, 100);
         if (rows != null) {
-            for (AssetApprovalLogRow row : rows) {
+            for (AssetApprovalLogInternalResponse row : rows) {
                 if (row != null && "SUBMIT".equals(row.action())) {
                     return row.actorUserId();
                 }

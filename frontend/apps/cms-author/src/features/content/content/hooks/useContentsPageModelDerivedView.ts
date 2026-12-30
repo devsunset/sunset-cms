@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 
-import { buildContentColumns, includeDescendantsLabel, nodeInputClassName, nodeModalTitleByMode, normalizeDisplayPath, toSafePageSize } from '@/features/content/content/model/contents-page-shared';
-import type { ContentResponse } from '@/features/content/types/content';
+import { buildContentColumns, includeDescendantsLabel, nodeInputClassName, nodeModalTitleByMode, normalizeDisplayPath, toSafePageSize } from '@/features/content/content/lib/model/ContentsPageShared';
+import type { ContentResponse } from '@/features/content/types/types/content';
 import { type SystemColumnDef } from '@/shared/lib/system-table';
 
 import { useContentsPageModelActions } from './useContentsPageModelActions';

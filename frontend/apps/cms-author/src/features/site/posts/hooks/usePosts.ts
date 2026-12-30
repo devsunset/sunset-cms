@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import { isValidPostGroupCode } from '@/features/site/posts/lib/postGroupCode';
+import { isValidPostGroupCode } from '@/features/site/posts/lib/post-group-code';
 import {
   createPost,
   createPostGroup,

@@ -1,14 +1,14 @@
 package com.sunset.cms.author.asset.service;
 
-import com.sunset.cms.author.asset.dto.params.AssetUpdateParams;
+import com.sunset.cms.author.asset.dto.request.AssetUpdateInternalRequest;
 import com.sunset.cms.author.asset.dto.request.AssetUpdateRequest;
 import com.sunset.cms.author.asset.dto.response.AssetResponse;
-import com.sunset.cms.author.asset.dto.row.AssetMetadataFieldRow;
-import com.sunset.cms.author.asset.dto.row.AssetMetadataSchemaRow;
+import com.sunset.cms.author.asset.dto.response.AssetMetadataFieldInternalResponse;
+import com.sunset.cms.author.asset.dto.response.AssetMetadataSchemaInternalResponse;
 import com.sunset.cms.author.asset.mapper.AssetMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
-import com.sunset.cms.author.asset.dto.row.AssetApprovalLogRow;
+import com.sunset.cms.author.asset.dto.response.AssetApprovalLogInternalResponse;
 import com.sunset.cms.infra.approval.SelfApprovalGuard;
 import com.sunset.cms.infra.security.UserPrincipal;
 import java.time.LocalDate;
@@ -20,6 +20,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
+import com.sunset.cms.author.asset.service.support.AssetSupport;
 
 /**
  * 자산 부분 수정과 스키마 기반 커스텀 메타데이터 검증.
@@ -59,7 +60,7 @@ public class AssetUpdateService {
         Long nextCategoryId = resolveNextCategoryId(request, existing);
 
         AssetResponse updated = AssetResponse.from(assetMapper.updateAndReturn(
-                new AssetUpdateParams(
+                new AssetUpdateInternalRequest(
                         id,
                         request.altText(),
                         nextTags,
@@ -166,18 +167,18 @@ public class AssetUpdateService {
             String assetMimeType,
             Map<String, Object> existingCustom,
             Map<String, Object> incomingCustom) {
-        AssetMetadataSchemaRow schema = resolveActiveMetadataSchemaForMime(assetMimeType);
-        List<AssetMetadataFieldRow> fieldRows = assetMapper.selectEnabledMetadataFieldsBySchemaId(schema.id());
-        List<AssetMetadataFieldRow> fields = fieldRows != null ? fieldRows : List.of();
+        AssetMetadataSchemaInternalResponse schema = resolveActiveMetadataSchemaForMime(assetMimeType);
+        List<AssetMetadataFieldInternalResponse> fieldRows = assetMapper.selectEnabledMetadataFieldsBySchemaId(schema.id());
+        List<AssetMetadataFieldInternalResponse> fields = fieldRows != null ? fieldRows : List.of();
 
-        Map<String, AssetMetadataFieldRow> fieldByKey = indexMetadataFieldsByKey(fields);
+        Map<String, AssetMetadataFieldInternalResponse> fieldByKey = indexMetadataFieldsByKey(fields);
         validateIncomingCustomKeysAgainstSchema(incomingCustom, fieldByKey);
         validateRequiredCustomFieldsMerged(fields, existingCustom, incomingCustom);
     }
 
-    private AssetMetadataSchemaRow resolveActiveMetadataSchemaForMime(String assetMimeType) {
+    private AssetMetadataSchemaInternalResponse resolveActiveMetadataSchemaForMime(String assetMimeType) {
         String normalizedMime = AssetSupport.normalizeMimeTypeOrNull(assetMimeType);
-        AssetMetadataSchemaRow schema = null;
+        AssetMetadataSchemaInternalResponse schema = null;
         if (normalizedMime != null) {
             schema = assetMapper.selectEnabledMetadataSchemaByMimeExact(normalizedMime);
             if (schema == null) {
@@ -193,9 +194,9 @@ public class AssetUpdateService {
         return schema;
     }
 
-    private static Map<String, AssetMetadataFieldRow> indexMetadataFieldsByKey(List<AssetMetadataFieldRow> fields) {
-        Map<String, AssetMetadataFieldRow> fieldByKey = new HashMap<>();
-        for (AssetMetadataFieldRow f : fields) {
+    private static Map<String, AssetMetadataFieldInternalResponse> indexMetadataFieldsByKey(List<AssetMetadataFieldInternalResponse> fields) {
+        Map<String, AssetMetadataFieldInternalResponse> fieldByKey = new HashMap<>();
+        for (AssetMetadataFieldInternalResponse f : fields) {
             if (f == null) {
                 continue;
             }
@@ -208,13 +209,13 @@ public class AssetUpdateService {
     }
 
     private static void validateIncomingCustomKeysAgainstSchema(
-            Map<String, Object> incomingCustom, Map<String, AssetMetadataFieldRow> fieldByKey) {
+            Map<String, Object> incomingCustom, Map<String, AssetMetadataFieldInternalResponse> fieldByKey) {
         for (Map.Entry<String, Object> e : incomingCustom.entrySet()) {
             String key = e.getKey();
             if (key == null || key.isBlank()) {
                 throw new BusinessException(ErrorCode.INVALID_INPUT, "customMetadata의 key가 비어 있습니다.");
             }
-            AssetMetadataFieldRow def = fieldByKey.get(key);
+            AssetMetadataFieldInternalResponse def = fieldByKey.get(key);
             if (def == null) {
                 throw new BusinessException(ErrorCode.INVALID_INPUT, "스키마에 없는 customMetadata key는 저장할 수 없습니다: " + key);
             }
@@ -226,12 +227,12 @@ public class AssetUpdateService {
     }
 
     private static void validateRequiredCustomFieldsMerged(
-            List<AssetMetadataFieldRow> fields,
+            List<AssetMetadataFieldInternalResponse> fields,
             Map<String, Object> existingCustom,
             Map<String, Object> incomingCustom) {
         Map<String, Object> merged = new HashMap<>(existingCustom != null ? existingCustom : Map.of());
         merged.putAll(incomingCustom);
-        for (AssetMetadataFieldRow def : fields) {
+        for (AssetMetadataFieldInternalResponse def : fields) {
             if (def == null || !def.required()) {
                 continue;
             }
@@ -336,9 +337,9 @@ public class AssetUpdateService {
             return;
         }
         String submitter = existing.uploadedBy();
-        List<AssetApprovalLogRow> rows = assetMapper.selectAssetApprovalLogsByAssetId(assetId, 100);
+        List<AssetApprovalLogInternalResponse> rows = assetMapper.selectAssetApprovalLogsByAssetId(assetId, 100);
         if (rows != null) {
-            for (AssetApprovalLogRow row : rows) {
+            for (AssetApprovalLogInternalResponse row : rows) {
                 if (row != null && "SUBMIT".equals(row.action())) {
                     submitter = row.actorUserId();
                     break;

@@ -1,7 +1,7 @@
 package com.sunset.cms.author.geo;
 
-import com.sunset.cms.author.geo.dto.row.GeoContentRow;
-import com.sunset.cms.author.geo.service.GeoContentSnapshot;
+import com.sunset.cms.author.geo.dto.response.GeoContentInternalResponse;
+import com.sunset.cms.author.geo.service.support.GeoContentSnapshot;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -53,8 +53,8 @@ public final class GeoTestFixtures {
         return metadata;
     }
 
-    public static GeoContentRow row(Map<String, Object> metadata) {
-        return new GeoContentRow(
+    public static GeoContentInternalResponse row(Map<String, Object> metadata) {
+        return new GeoContentInternalResponse(
                 1L, "제품 가이드", "product-guide", "PUBLISHED",
                 OffsetDateTime.parse("2026-12-20T09:00:00+09:00"),
                 OffsetDateTime.parse("2026-12-26T09:00:00+09:00"),

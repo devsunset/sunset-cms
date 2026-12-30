@@ -105,7 +105,7 @@
 
 | 모듈 | 역할 |
 |------|------|
-| `cms-common` | 공유 DTO(`ApiResponse`, `SearchResult`), `ErrorCode`, 커스텀 검증, 유틸리티 |
+| `cms-common` | 공유 DTO(`ApiResponse`, `SearchResultResponse`), `ErrorCode`, 커스텀 검증, 유틸리티 |
 | `cms-infra` | Security, MyBatis, Redis, Elasticsearch, 감사, 스토리지 설정 |
 | `cms-api-author` | 관리자 API (46개 컨트롤러) - 콘텐츠 CRUD, 인증, 자산, 사용자, RBAC, 감사, 배포 등 |
 | `cms-api-publish` | 공개 API (읽기 전용) - 콘텐츠 조회, 검색, 자산 다운로드, 히트 수집 |
@@ -263,14 +263,14 @@ sunset-cms/
 │   ├── gradle.properties                  # Spring Boot 버전 등
 │   ├── cms-common/                        # 공유 DTO, 예외, 유틸리티
 │   │   └── src/main/java/.../common/
-│   │       ├── dto/                       # ApiResponse, SearchResult
+│   │       ├── dto/                       # ApiResponse, SearchResultResponse
 │   │       ├── exception/                 # BusinessException, ErrorCode
 │   │       ├── validation/                # 커스텀 검증 (@StrongPassword 등)
 │   │       └── util/                      # ContentSlug, AuthUtil, CommonUtil
 │   ├── cms-infra/                         # 인프라 설정
 │   │   └── src/main/java/.../infra/
-│   │       ├── security/                  # SecurityConfig, 보안 필터 체인
-│   │       ├── mybatis/                   # MyBatisConfig, TypeHandler, 인터셉터
+│   │       ├── security/                  # SecurityConfiguration, 보안 필터 체인
+│   │       ├── mybatis/                   # MyBatisConfiguration, TypeHandler, 인터셉터
 │   │       ├── elasticsearch/             # Elasticsearch 설정·색인
 │   │       ├── config/                    # 공통 인프라 설정
 │   │       ├── storage/                   # 스토리지 설정

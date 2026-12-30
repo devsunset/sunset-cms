@@ -10,8 +10,8 @@ import com.sunset.cms.author.geo.dto.response.CitationImportErrorResponse;
 import com.sunset.cms.author.geo.dto.response.CitationImportResponse;
 import com.sunset.cms.author.geo.dto.response.CitationQueryResponse;
 import com.sunset.cms.author.geo.dto.response.CitationRecordResponse;
-import com.sunset.cms.author.geo.dto.row.CitationQueryRow;
-import com.sunset.cms.author.geo.dto.row.CitationRecordRow;
+import com.sunset.cms.author.geo.dto.response.CitationQueryInternalResponse;
+import com.sunset.cms.author.geo.dto.response.CitationRecordInternalResponse;
 import com.sunset.cms.author.geo.mapper.GeoMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -188,8 +188,8 @@ public class GeoCitationService {
         return Math.round((double) citations / checks * 10000.0) / 10000.0;
     }
 
-    private CitationQueryRow requireQuery(long id) {
-        CitationQueryRow row = geoMapper.selectCitationQuery(id);
+    private CitationQueryInternalResponse requireQuery(long id) {
+        CitationQueryInternalResponse row = geoMapper.selectCitationQuery(id);
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "인용 질의를 찾을 수 없습니다: " + id);
         }
@@ -226,13 +226,13 @@ public class GeoCitationService {
         return s == null || s.isBlank() ? null : s.trim();
     }
 
-    private static CitationQueryResponse toQueryResponse(CitationQueryRow r) {
+    private static CitationQueryResponse toQueryResponse(CitationQueryInternalResponse r) {
         return new CitationQueryResponse(
                 r.id(), r.engine(), r.queryText(), r.contentId(), r.active(),
                 r.createdAt(), r.updatedAt());
     }
 
-    private static CitationRecordResponse toRecordResponse(CitationRecordRow r) {
+    private static CitationRecordResponse toRecordResponse(CitationRecordInternalResponse r) {
         return new CitationRecordResponse(
                 r.id(), r.queryId(), r.engine(), r.queryText(), r.contentId(), r.cited(),
                 r.citedUrl(), r.checkedAt(), r.note(), r.source(), r.createdAt());

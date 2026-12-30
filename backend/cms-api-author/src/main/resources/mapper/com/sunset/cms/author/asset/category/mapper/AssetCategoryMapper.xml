@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.asset.category.mapper.AssetCategoryMapper">
+    <sql id="categoryColumns">
+        c.id,
+        c.code,
+        c.name,
+        c.description,
+        c.sort_order AS sortOrder,
+        c.active,
+        (SELECT COUNT(*) FROM cms_asset a WHERE a.category_id = c.id) AS assetCount,
+        c.updated_at AS updatedAt
+    </sql>
+
+    <select id="selectCategories" resultType="com.sunset.cms.author.asset.category.dto.response.AssetCategoryInternalResponse">
+        SELECT
+            <include refid="categoryColumns"/>
+        FROM cms_asset_category c
+        <where>
+            <if test="q != null and q != ''">
+                AND (
+                    LOWER(c.code) LIKE CONCAT('%', LOWER(#{q}), '%')
+                    OR LOWER(c.name) LIKE CONCAT('%', LOWER(#{q}), '%')
+                    OR LOWER(COALESCE(c.description, '')) LIKE CONCAT('%', LOWER(#{q}), '%')
+                )
+            </if>
+            <if test="active != null">AND c.active = #{active}</if>
+        </where>
+        <!-- 전체 데이터 기준 정렬: 화면 컬럼만 화이트리스트로 허용하고, 없으면 정렬순서 기본값을 유지한다. -->
+        <choose>
+            <when test="sortBy == 'name'">
+                ORDER BY c.name
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                , c.id ASC
+            </when>
+            <when test="sortBy == 'code'">
+                ORDER BY c.code
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                , c.id ASC
+            </when>
+            <when test="sortBy == 'assetCount'">
+                ORDER BY assetCount
+                <choose><when test="sortDir == 'asc' or sortDir == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>
+                , c.id ASC
+            </when>
+            <when test="sortBy == 'active'">
+                ORDER BY c.active
+                <choose><when test="sortDir == 'asc' or sortDir == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>
+                , c.sort_order ASC, c.id ASC
+            </when>
+            <when test="sortBy == 'updatedAt'">
+                ORDER BY c.updated_at
+                <choose><when test="sortDir == 'asc' or sortDir == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>
+                , c.id DESC
+            </when>
+            <otherwise>
+                ORDER BY c.sort_order
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                , c.name ASC, c.id ASC
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="selectCategory" resultType="com.sunset.cms.author.asset.category.dto.response.AssetCategoryInternalResponse">
+        SELECT
+            <include refid="categoryColumns"/>
+        FROM cms_asset_category c
+        WHERE c.id = #{id}
+    </select>
+
+    <select id="selectCategoryByCode" resultType="com.sunset.cms.author.asset.category.dto.response.AssetCategoryInternalResponse">
+        SELECT
+            <include refid="categoryColumns"/>
+        FROM cms_asset_category c
+        WHERE c.code = #{code}
+    </select>
+
+    <insert id="insertCategory">
+        INSERT INTO cms_asset_category (
+            code, name, description, sort_order, active, created_by, updated_by
+        ) VALUES (
+            #{code}, #{body.name}, #{body.description},
+            COALESCE(#{body.sortOrder}, 0), COALESCE(#{body.active}, true),
+            #{userId}, #{userId}
+        )
+    </insert>
+
+    <update id="updateCategory">
+        UPDATE cms_asset_category
+        SET code = #{code},
+            name = #{body.name},
+            description = #{body.description},
+            sort_order = COALESCE(#{body.sortOrder}, 0),
+            active = COALESCE(#{body.active}, true),
+            updated_at = NOW(),
+            updated_by = #{userId}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteCategory">
+        DELETE FROM cms_asset_category WHERE id = #{id}
+    </delete>
+</mapper>

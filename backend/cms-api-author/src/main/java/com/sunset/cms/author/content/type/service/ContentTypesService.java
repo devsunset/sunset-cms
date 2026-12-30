@@ -6,8 +6,8 @@ import com.sunset.cms.author.content.type.dto.request.ContentTypesUpdateRequest;
 import com.sunset.cms.author.content.type.dto.response.ContentTypesBlockResponse;
 import com.sunset.cms.author.content.type.dto.response.ContentTypesDetailResponse;
 import com.sunset.cms.author.content.type.dto.response.ContentTypesSummaryResponse;
-import com.sunset.cms.author.content.type.dto.row.ContentTypesBlockRow;
-import com.sunset.cms.author.content.type.dto.row.ContentTypesRow;
+import com.sunset.cms.author.content.type.dto.response.ContentTypesBlockInternalResponse;
+import com.sunset.cms.author.content.type.dto.response.ContentTypesInternalResponse;
 import com.sunset.cms.author.content.type.mapper.ContentTypesMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -53,7 +53,7 @@ public class ContentTypesService {
 
     @Transactional(readOnly = true)
     public ContentTypesDetailResponse findById(Long id) {
-        ContentTypesRow master = contentTypesMapper.selectMasterById(id);
+        ContentTypesInternalResponse master = contentTypesMapper.selectMasterById(id);
         if (master == null) {
             throw new BusinessException(ErrorCode.CONTENT_TYPE_NOT_FOUND);
         }
@@ -103,7 +103,7 @@ public class ContentTypesService {
 
     @Transactional
     public ContentTypesDetailResponse update(Long id, ContentTypesUpdateRequest request, String userId) {
-        ContentTypesRow existing = contentTypesMapper.selectMasterById(id);
+        ContentTypesInternalResponse existing = contentTypesMapper.selectMasterById(id);
         if (existing == null) {
             throw new BusinessException(ErrorCode.CONTENT_TYPE_NOT_FOUND);
         }
@@ -129,7 +129,7 @@ public class ContentTypesService {
 
     @Transactional
     public void deleteDraftOnly(Long id) {
-        ContentTypesRow existing = contentTypesMapper.selectMasterById(id);
+        ContentTypesInternalResponse existing = contentTypesMapper.selectMasterById(id);
         if (existing == null) {
             throw new BusinessException(ErrorCode.CONTENT_TYPE_NOT_FOUND);
         }
@@ -165,8 +165,8 @@ public class ContentTypesService {
         contentTypesMapper.insertBlocks(contentTypeId, blocks);
     }
 
-    private static ContentTypesDetailResponse toDetail(ContentTypesRow master, List<ContentTypesBlockRow> blockRows) {
-        List<ContentTypesBlockRow> safe = blockRows != null ? blockRows : List.of();
+    private static ContentTypesDetailResponse toDetail(ContentTypesInternalResponse master, List<ContentTypesBlockInternalResponse> blockRows) {
+        List<ContentTypesBlockInternalResponse> safe = blockRows != null ? blockRows : List.of();
         List<ContentTypesBlockResponse> blocks = safe.stream()
                 .map(b -> new ContentTypesBlockResponse(
                         b.id(),

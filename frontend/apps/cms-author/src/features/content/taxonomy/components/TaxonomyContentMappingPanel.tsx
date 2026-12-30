@@ -10,8 +10,8 @@ import {
 } from '@/features/content/content/lib/content-list-query-params';
 import { SERVICE_STATUS_LABELS, WORKFLOW_STATUS_SELECT_KEYS, workflowStatusLabel } from '@/features/content/content/lib/content-status';
 import { DEPLOY_QUEUE_STATUS_OPTIONS } from '@/features/content/deploy/types';
-import type { ContentResponse } from '@/features/content/types/content';
-import type { SiteNode } from '@/features/content/types/site-node';
+import type { ContentResponse } from '@/features/content/types/types/content';
+import type { SiteNode } from '@/features/content/types/types/site-node';
 import { DatetimeLocalField } from '@/shared/components/FilterControls';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
@@ -25,14 +25,14 @@ import {
   IconRotateCcw,
   IconSearch,
   IconX,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
-import type { ContentPickerSort, TaxonomyContentRow } from '../services/content-taxonomies';
+import type { ContentPickerSort, TaxonomyContentResponse } from '../services/content-taxonomies';
 import { fetchAdminContentsForPicker, fetchTaxonomyGroups } from '../services/content-taxonomies';
 import {
   attachTaxonomyToContent,
-  type ContentTaxonomyMapRow,
+  type ContentTaxonomyMapResponse,
   detachTaxonomyFromContent,
   fetchContentTaxonomyMappings,
 } from '../services/content-taxonomy-mapping';
@@ -458,7 +458,7 @@ function LinkedContentsSection(props: Readonly<{
   selectedNodePath: string | null;
   linkedLoading: boolean;
   linkedTotal: number;
-  linkedItems: TaxonomyContentRow[];
+  linkedItems: TaxonomyContentResponse[];
   linkedPage: number;
   linkedPageSize: number;
   onLinkedPageChange: (p: number) => void;
@@ -565,7 +565,7 @@ function LinkedContentsSection(props: Readonly<{
 function MappingDetailsModal(props: Readonly<{
   open: boolean;
   title: string;
-  rows: ContentTaxonomyMapRow[];
+  rows: ContentTaxonomyMapResponse[];
   groups: TaxonomyGroup[];
   selectedNode: TaxonomyTreeNode | null;
   loading: boolean;
@@ -623,7 +623,7 @@ export type TaxonomyContentMappingPanelProps = Readonly<{
   onMappingIncludeDescendantsChange: (v: boolean) => void;
   linkedLoading: boolean;
   linkedTotal: number;
-  linkedItems: TaxonomyContentRow[];
+  linkedItems: TaxonomyContentResponse[];
   linkedPage: number;
   linkedPageSize: number;
   onLinkedPageChange: (p: number) => void;

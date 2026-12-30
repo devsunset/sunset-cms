@@ -11,11 +11,11 @@ import type {
   AssetResponse,
   AssetUpdateRequest,
 } from '@/features/assets/types/asset';
-import type { SearchResult } from '@/shared/types/search-result';
+import type { SearchResultResponse } from '@/shared/types/search-result-response';
 
 import { apiFetchJson } from '@sunset/api-common';
 
-export * from '@/features/assets/services/assets.workflow';
+export * from '@/features/assets/services/assets-workflow';
 
 /** 접근 가능한 저장소 그룹 한 건(cms_common_code, category=GROUP 기준 표시명). */
 export type AssetAccessibleGroupItem = Readonly<{
@@ -66,7 +66,7 @@ export async function getAssetFolders(groupCode?: string): Promise<AssetFolderNo
   return res.data ?? [];
 }
 
-type AssetFacetFilterParams = Readonly<{
+type AssetFacetFilterRequest = Readonly<{
   groupCode?: string;
   deptCode?: string;
   year?: string;
@@ -86,7 +86,7 @@ type AssetFacetFilterParams = Readonly<{
   categoryId?: number;
 }>;
 
-type AssetListParams = AssetFacetFilterParams &
+type AssetListRequest = AssetFacetFilterRequest &
   Readonly<{
     page: number;
     size: number;
@@ -94,7 +94,7 @@ type AssetListParams = AssetFacetFilterParams &
     sortDir?: 'ASC' | 'DESC';
   }>;
 
-function appendAssetFilterSearchParams(sp: URLSearchParams, params: AssetFacetFilterParams): void {
+function appendAssetFilterSearchParams(sp: URLSearchParams, params: AssetFacetFilterRequest): void {
   const pairs: ReadonlyArray<readonly [string, string | number | undefined]> = [
     ['groupCode', params.groupCode],
     ['deptCode', params.deptCode],
@@ -125,7 +125,7 @@ function appendAssetFilterSearchParams(sp: URLSearchParams, params: AssetFacetFi
  * `GET /api/admin/assets` — 자산 목록(페이지네이션). 쿼리스트링은 `params`와 1:1 대응.
  * 날짜 `*To`는 화면에서 inclusive로 쓰이고, 서버가 end-exclusive로 변환할 수 있다.
  */
-export async function getAssetsList(params: AssetListParams): Promise<SearchResult<AssetResponse>> {
+export async function getAssetsList(params: AssetListRequest): Promise<SearchResultResponse<AssetResponse>> {
   const sp = new URLSearchParams();
   sp.set('page', String(params.page));
   sp.set('size', String(params.size));
@@ -134,7 +134,7 @@ export async function getAssetsList(params: AssetListParams): Promise<SearchResu
   if (params.sortDir) sp.set('sortDir', params.sortDir);
 
   const url = `/api/admin/assets?${sp.toString()}`;
-  const res = await apiFetchJson<SearchResult<AssetResponse>>(url, { credentials: 'same-origin' });
+  const res = await apiFetchJson<SearchResultResponse<AssetResponse>>(url, { credentials: 'same-origin' });
   if (!res.data) {
     throw new Error('자산 목록 조회에 실패했습니다.');
   }
@@ -208,7 +208,7 @@ export type AssetFacets = Readonly<{
  * `GET /api/admin/assets/facets` — Facet(속성별 집계: 승인·유형·MIME·업로드 기간 버킷 등).
  * 목록과 **동일한 필터 스코프**를 넘겨야 필터 옵션과 목록이 일치한다.
  */
-export async function getAssetFacets(params: AssetFacetFilterParams): Promise<AssetFacets> {
+export async function getAssetFacets(params: AssetFacetFilterRequest): Promise<AssetFacets> {
   const sp = new URLSearchParams();
   appendAssetFilterSearchParams(sp, params);
 
@@ -317,7 +317,7 @@ export async function getTrashAssetsList(params: {
   uploadedBy?: number;
   sortBy?: 'UPLOADED_DATE' | 'CREATED_AT' | 'MODIFIED_AT' | 'NAME' | 'FILE_SIZE';
   sortDir?: 'ASC' | 'DESC';
-}): Promise<SearchResult<AssetResponse>> {
+}): Promise<SearchResultResponse<AssetResponse>> {
   const sp = new URLSearchParams();
   sp.set('page', String(params.page));
   sp.set('size', String(params.size));
@@ -334,7 +334,7 @@ export async function getTrashAssetsList(params: {
   if (params.sortDir) sp.set('sortDir', params.sortDir);
 
   const url = `/api/admin/assets/trash?${sp.toString()}`;
-  const res = await apiFetchJson<SearchResult<AssetResponse>>(url, { credentials: 'same-origin' });
+  const res = await apiFetchJson<SearchResultResponse<AssetResponse>>(url, { credentials: 'same-origin' });
   if (!res.data) {
     throw new Error('휴지통 목록 조회에 실패했습니다.');
   }

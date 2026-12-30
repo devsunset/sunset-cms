@@ -13,14 +13,14 @@
  */
 import { useEffect } from 'react';
 
-import { useSetAdminHeadingOverride } from '@/features/admin-layout/context/AdminHeadingOverrideContext';
+import { useSetAdminHeadingOverride } from '@/features/admin-layout/lib/context/AdminHeadingOverrideContext';
 import { AssetUploadWizard } from '@/features/assets/components/asset-upload/AssetUploadWizard';
 import { AssetDetailsPanel } from '@/features/assets/components/AssetDetailsPanel';
 import { FacetFilterInner } from '@/features/assets/components/AssetFacetFilterPanel';
 import { AssetListDisplayOptions } from '@/features/assets/components/AssetListDisplayOptions';
 import { AssetSelectionActionBar } from '@/features/assets/components/AssetSelectionActionBar';
-import { ASSETS_LIST_COPYWRITING } from '@/features/assets/constants/assets-list-copywriting';
-import { assetsKeys } from '@/features/assets/queryKeys';
+import { ASSETS_LIST_COPYWRITING } from '@/features/assets/lib/constants/assets-list-copywriting';
+import { assetsKeys } from '@/features/assets/lib/query-keys';
 import {
   SelectField as FilterSelectField,
   TextField as FilterTextField,
@@ -32,7 +32,7 @@ import {
 } from '@/shared/components/ListPaging';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
-import { IconPlus, IconSave, IconX } from '@/shared/components/ui-icons';
+import { IconPlus, IconSave, IconX } from '@/shared/components/UiIcons';
 
 import { AssetDeleteConfirmModal } from './AssetDeleteConfirmModal';
 import {

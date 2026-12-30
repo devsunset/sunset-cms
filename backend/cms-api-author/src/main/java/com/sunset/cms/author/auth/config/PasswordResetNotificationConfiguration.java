@@ -2,7 +2,7 @@ package com.sunset.cms.author.auth.config;
 
 import com.sunset.cms.author.auth.adapter.PasswordResetEmailNotificationAdapter;
 import com.sunset.cms.author.auth.port.PasswordResetNotificationPort;
-import com.sunset.cms.author.notification.service.NotificationFacade;
+import com.sunset.cms.author.notification.service.support.NotificationFacade;
 import com.sunset.cms.common.mail.port.OutboundEmailPort;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;

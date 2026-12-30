@@ -1,7 +1,7 @@
 package com.sunset.cms.author.site.tag.mapper;
 
 import com.sunset.cms.author.site.tag.dto.request.TagUpsertRequest;
-import com.sunset.cms.author.site.tag.dto.row.TagRow;
+import com.sunset.cms.author.site.tag.dto.response.TagInternalResponse;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -14,7 +14,7 @@ import org.apache.ibatis.annotations.Param;
 
 @Mapper
 public interface TagMapper {
-    List<TagRow> selectTags(
+    List<TagInternalResponse> selectTags(
             @Param("keyword") String keyword,
             @Param("displayLabel") String displayLabel,
             @Param("active") Boolean active,
@@ -22,9 +22,9 @@ public interface TagMapper {
             @Param("sortBy") String sortBy,
             @Param("sortDir") String sortDir);
 
-    TagRow selectTag(@Param("id") long id);
+    TagInternalResponse selectTag(@Param("id") long id);
 
-    TagRow selectTagByNormalizedKeyword(@Param("normalizedKeyword") String normalizedKeyword);
+    TagInternalResponse selectTagByNormalizedKeyword(@Param("normalizedKeyword") String normalizedKeyword);
 
     int insertTag(
             @Param("body") TagUpsertRequest body,

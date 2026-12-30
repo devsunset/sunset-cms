@@ -1,9 +1,9 @@
 import type { ComponentType } from 'react';
 
-export type ScreenBindingParams = Readonly<Record<string, unknown> | null | undefined>;
+export type ScreenBindingValues = Readonly<Record<string, unknown> | null | undefined>;
 
 export type ScreenProps = Readonly<{
-  bindingParams?: ScreenBindingParams;
+  bindingParams?: ScreenBindingValues;
 }>;
 
 export type SiteScreenComponent = ComponentType<ScreenProps>;

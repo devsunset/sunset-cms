@@ -1,22 +1,22 @@
 'use client';
 
 import type {
-  CommonCodeGroupRow,
-  CommonCodeItemRow,
+  CommonCodeGroupResponse,
+  CommonCodeItemResponse,
 } from '@/features/system/code/types';
-import type { SearchResult } from '@/shared/types/search-result';
+import type { SearchResultResponse } from '@/shared/types/search-result-response';
 
 import { apiFetchJson } from '@sunset/api-common';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-export type GroupListParams = Readonly<{
+export type GroupListRequest = Readonly<{
   enabled?: boolean;
   searchText?: string;
   page?: number;
   size?: number;
 }>;
 
-function buildGroupListQs(params: GroupListParams): string {
+function buildGroupListQs(params: GroupListRequest): string {
   const sp = new URLSearchParams();
   if (params.enabled !== undefined)
     sp.set('enabled', params.enabled ? 'true' : 'false');
@@ -29,14 +29,14 @@ function buildGroupListQs(params: GroupListParams): string {
 }
 
 export function useCommonCodeGroups(
-  params: GroupListParams,
+  params: GroupListRequest,
   queryOptions?: Readonly<{ enabled?: boolean }>,
 ) {
   const qs = buildGroupListQs(params);
   return useQuery({
     queryKey: ['admin-common-code-groups', qs],
     queryFn: async () => {
-      const r = await apiFetchJson<SearchResult<CommonCodeGroupRow>>(
+      const r = await apiFetchJson<SearchResultResponse<CommonCodeGroupResponse>>(
         `/api/admin/system/code/groups${qs}`,
       );
       if (!r.success || r.data == null)
@@ -72,7 +72,7 @@ export function useCreateCommonCodeGroup() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: Record<string, unknown>) => {
-      const json = await apiFetchJson<CommonCodeGroupRow>(
+      const json = await apiFetchJson<CommonCodeGroupResponse>(
         '/api/admin/system/code/groups',
         {
           method: 'POST',
@@ -100,7 +100,7 @@ export function usePatchCommonCodeGroup() {
       id: number;
       body: Record<string, unknown>;
     }) => {
-      const json = await apiFetchJson<CommonCodeGroupRow>(
+      const json = await apiFetchJson<CommonCodeGroupResponse>(
         `/api/admin/system/code/groups/${id}`,
         {
           method: 'PATCH',
@@ -118,13 +118,13 @@ export function usePatchCommonCodeGroup() {
   });
 }
 
-export type ItemListParams = Readonly<{
+export type ItemListRequest = Readonly<{
   groupId: number;
   parentId?: number | null;
   enabled?: boolean;
 }>;
 
-function buildItemListQs(params: ItemListParams): string {
+function buildItemListQs(params: ItemListRequest): string {
   const sp = new URLSearchParams();
   if (params.parentId !== undefined && params.parentId !== null)
     sp.set('parentId', String(params.parentId));
@@ -135,14 +135,14 @@ function buildItemListQs(params: ItemListParams): string {
 }
 
 export function useCommonCodeItems(
-  params: ItemListParams,
+  params: ItemListRequest,
   queryOptions?: Readonly<{ enabled?: boolean }>,
 ) {
   const qs = buildItemListQs(params);
   return useQuery({
     queryKey: ['admin-common-code-items', params.groupId, qs],
     queryFn: async () => {
-      const r = await apiFetchJson<CommonCodeItemRow[]>(
+      const r = await apiFetchJson<CommonCodeItemResponse[]>(
         `/api/admin/system/code/groups/${params.groupId}/items${qs}`,
       );
       if (!r.success || r.data == null)
@@ -192,7 +192,7 @@ export function useCreateCommonCodeItem() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: Record<string, unknown>) => {
-      const json = await apiFetchJson<CommonCodeItemRow>(
+      const json = await apiFetchJson<CommonCodeItemResponse>(
         '/api/admin/system/code/items',
         {
           method: 'POST',
@@ -224,7 +224,7 @@ export function usePatchCommonCodeItem() {
       id: number;
       body: Record<string, unknown>;
     }) => {
-      const json = await apiFetchJson<CommonCodeItemRow>(
+      const json = await apiFetchJson<CommonCodeItemResponse>(
         `/api/admin/system/code/items/${id}`,
         {
           method: 'PATCH',

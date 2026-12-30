@@ -2,11 +2,11 @@ package com.sunset.cms.author.log.export.controller;
 
 import com.sunset.cms.author.log.export.dto.request.ExportDownloadLogExportRequest;
 import com.sunset.cms.author.log.export.dto.response.ExportDownloadLogItemResponse;
-import com.sunset.cms.author.log.export.dto.params.ExportDownloadLogListParams;
+import com.sunset.cms.author.log.export.dto.request.ExportDownloadLogListInternalRequest;
 import com.sunset.cms.author.log.export.service.ExportDownloadLogExportService;
 import com.sunset.cms.author.log.export.service.ExportDownloadLogQueryService;
 import com.sunset.cms.common.dto.response.ApiResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -50,7 +50,7 @@ public class ExportDownloadLogController {
     @Operation(summary = "다운로드 이력 목록", description = "페이징·필터 조회")
     @GetMapping
     @PreAuthorize("@perm.has('DOWNLOAD_EXPORT_LOG','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<ExportDownloadLogItemResponse>>> list(
+    public ResponseEntity<ApiResponse<SearchResultResponse<ExportDownloadLogItemResponse>>> list(
             @RequestParam(required = false) Long id,
             @RequestParam(required = false) String exportType,
             @RequestParam(required = false) Boolean success,
@@ -73,7 +73,7 @@ public class ExportDownloadLogController {
         return ResponseEntity.ok(
                 ApiResponse.ok(
                         exportDownloadLogQueryService.list(
-                                new ExportDownloadLogListParams(
+                                new ExportDownloadLogListInternalRequest(
                                         id,
                                         exportType,
                                         success,

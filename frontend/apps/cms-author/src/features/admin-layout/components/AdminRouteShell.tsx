@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
 import { RBAC_SESSION_QUERY_KEY } from '@/features/system/rbac/hooks/useRbacSession';
-import type { RbacSessionDto } from '@/features/system/rbac/types';
+import type { RbacSessionResponse } from '@/features/system/rbac/types';
 
 import { AdminLayout } from './AdminLayout';
 
@@ -17,7 +17,7 @@ type AdminRouteShellProps = Readonly<{
   children: ReactNode;
   userLabel?: string | null;
   /** 서버에서 미리 조회한 RBAC 세션. 쿼리 캐시 시딩용(조회 실패 시 null). */
-  rbacSession?: RbacSessionDto | null;
+  rbacSession?: RbacSessionResponse | null;
 }>;
 
 export function AdminRouteShell({ children, userLabel, rbacSession }: AdminRouteShellProps) {

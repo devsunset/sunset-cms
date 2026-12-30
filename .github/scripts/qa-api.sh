@@ -133,7 +133,7 @@ expect "분류 노드 생성" "200 201"; TN_ID=$(data_id)
 req GET "$AUTHOR/api/admin/content/taxonomies/$TG_ID/root" "$AJAR" -
 expect "분류 루트 조회(행 매핑)" "200"
 req GET "$AUTHOR/api/admin/content/taxonomies/$TG_ID/search?q=QA" "$AJAR" -
-expect "분류 검색 조회(TaxonomySearchRow 매핑)" "200"
+expect "분류 검색 조회(TaxonomySearchResponse 매핑)" "200"
 req GET "$AUTHOR/api/admin/content/taxonomies/$TG_ID/nodes/code-availability?code=QA_NODE_$LETTERS" "$AJAR" -
 expect "노드 코드 중복 확인" "200"
 req PATCH "$AUTHOR/api/admin/content/taxonomies/$TG_ID/move" "$AJAR" \
@@ -214,13 +214,13 @@ expect "콘텐츠 분류 조회" "200"
 req GET "$AUTHOR/api/content/contents/$QA_CONTENT_ID/diff" "$AJAR" -
 expect "콘텐츠 diff 조회" "200 404"
 req POST "$AUTHOR/api/admin/geo/contents/$QA_CONTENT_ID/score/evaluate" "$AJAR" -
-expect "GEO 점수 평가(GeoContentRow 매핑)" "200"
+expect "GEO 점수 평가(GeoContentInternalResponse 매핑)" "200"
 req GET "$AUTHOR/api/admin/geo/contents/$QA_CONTENT_ID/score" "$AJAR" -
 expect "GEO 점수 조회" "200"
 req GET "$AUTHOR/api/admin/geo/contents/$QA_CONTENT_ID/score/history" "$AJAR" -
-expect "GEO 점수 이력(ScoreHistoryRow 매핑)" "200"
+expect "GEO 점수 이력(ScoreHistoryInternalResponse 매핑)" "200"
 req GET "$AUTHOR/api/admin/geo/scores" "$AJAR" -
-expect "GEO 점수 목록(ScoreSummaryRow 매핑)" "200"
+expect "GEO 점수 목록(ScoreSummaryInternalResponse 매핑)" "200"
 req GET "$AUTHOR/api/admin/geo/contents/$QA_CONTENT_ID/jsonld" "$AJAR" -
 expect "JSON-LD 조회" "200"
 req GET "$AUTHOR/api/admin/geo/contents/$QA_CONTENT_ID/publish-readiness" "$AJAR" -
@@ -241,11 +241,11 @@ expect "히트 일별 통계(ContentHitDailyStatResponse 매핑)" "200"
 # GEO 인용 질의/기록/대시보드/CSV
 req POST "$AUTHOR/api/admin/geo/citation-queries" "$AJAR" \
   "$(jq -n --argjson c "${QA_CONTENT_ID:-0}" '{engine:"OTHER",queryText:"QA API 인용 질의",contentId:$c,active:true}')"
-expect "인용 질의 생성(CitationQueryRow 매핑)" "200 201"; CQ_ID=$(data_id)
+expect "인용 질의 생성(CitationQueryInternalResponse 매핑)" "200 201"; CQ_ID=$(data_id)
 req POST "$AUTHOR/api/admin/geo/citations" "$AJAR" \
   "$(jq -n --argjson c "${QA_CONTENT_ID:-0}" --argjson q "${CQ_ID:-0}" \
      '{engine:"OTHER",queryText:"QA API 인용 질의",contentId:$c,cited:true,citationQueryId:$q,note:"qa"}')"
-expect "인용 기록 생성(CitationRecordRow 매핑)" "200 201"; CR_ID=$(data_id)
+expect "인용 기록 생성(CitationRecordInternalResponse 매핑)" "200 201"; CR_ID=$(data_id)
 req GET "$AUTHOR/api/admin/geo/citations/dashboard?days=30" "$AJAR" -
 expect "인용 대시보드(엔진/일자 통계 행 매핑)" "200"
 req POST "$AUTHOR/api/admin/geo/citations/import" "$AJAR" \
@@ -261,7 +261,7 @@ if [ "$CODE" = "200" ] || [ "$CODE" = "201" ]; then pass; else
   expect_not "AI 생성 거부 시 500 아님" "500"
 fi
 req GET "$AUTHOR/api/admin/geo/ai/generations" "$AJAR" -
-expect "AI 생성 이력 조회(AiGenerationRow 매핑, 행 없으면 빈 목록)" "200"
+expect "AI 생성 이력 조회(AiGenerationInternalResponse 매핑, 행 없으면 빈 목록)" "200"
 
 # 자산 메타데이터 스키마/필드
 req POST "$AUTHOR/api/assets/metadata-schemas" "$AJAR" \
@@ -291,7 +291,7 @@ if [ -n "$UPLOAD_URL" ] && [ -n "$FILE_KEY" ]; then
   req GET "$AUTHOR/api/assets/$ASSET_ID" "$AJAR" -
   expect "자산 조회(AssetResponse 매핑)" "200"
   req GET "$AUTHOR/api/assets/$ASSET_ID/versions" "$AJAR" -
-  expect "자산 버전 목록(AssetVersionRow 매핑)" "200"
+  expect "자산 버전 목록(AssetVersionInternalResponse 매핑)" "200"
   req PATCH "$AUTHOR/api/assets/$ASSET_ID" "$AJAR" \
     "$(jq -n '{altText:"QA API 자산 수정",title:"QA API 자산2"}')"
   expect "자산 수정" "200"
@@ -307,7 +307,7 @@ if [ -n "$UPLOAD_URL" ] && [ -n "$FILE_KEY" ]; then
   req POST "$AUTHOR/api/assets/$ASSET_ID/workflow/approve" "$APJAR" -
   expect "자산 심의 승인(두 번째 승인자)" "200"
   req GET "$AUTHOR/api/assets/$ASSET_ID/workflow/logs" "$AJAR" -
-  expect "자산 심의 로그(AssetApprovalLogRow 매핑)" "200"
+  expect "자산 심의 로그(AssetApprovalLogInternalResponse 매핑)" "200"
   req GET "$AUTHOR/api/assets/export" "$AJAR" -
   expect "자산 엑셀 내보내기" "200"
   req GET "$AUTHOR/api/storage/download-url?fileKey=$(jq -rn --arg v "$FILE_KEY" '$v|@uri')" "$AJAR" -
@@ -347,13 +347,13 @@ req POST "$AUTHOR/api/public/account-requests" - \
      '{requestedUserid:$u,username:"QA 신청자",email:$e,phone:"010-0000-0000",reason:"QA API 검증",roleId:"VIEWER",validFrom:"2026-01-01T00:00:00+09:00",validUntil:"2027-01-01T00:00:00+09:00"}')"
 expect "계정 신청(공개)" "200 201"; AR_ID=$(data_id)
 req GET "$AUTHOR/api/admin/system/rbac/menus" "$AJAR" -
-expect "RBAC 메뉴 조회(CmsMenuRow 매핑)" "200"
+expect "RBAC 메뉴 조회(CmsMenuInternalResponse 매핑)" "200"
 req GET "$AUTHOR/api/admin/system/rbac/matrix" "$AJAR" -
 expect "RBAC 매트릭스 조회(RoleMenu 행 매핑)" "200"
 req GET "$AUTHOR/api/admin/content/approval-lines/me" "$AJAR" -
-expect "결재 라인 조회(ApprovalLineStageApproverFlatRow 매핑)" "200"
+expect "결재 라인 조회(ApprovalLineStageApproverFlatInternalResponse 매핑)" "200"
 req GET "$AUTHOR/api/admin/content/deploy" "$AJAR" -
-expect "배포 신청 목록(DeployListRow 매핑)" "200"
+expect "배포 신청 목록(DeployListInternalResponse 매핑)" "200"
 DEPLOY_ID=$(echo "$BODY" | jq -r '.data.items[0].id // .data[0].id // empty' 2>/dev/null)
 if [ -n "$DEPLOY_ID" ]; then
   req GET "$AUTHOR/api/admin/content/deploy/$DEPLOY_ID" "$AJAR" -
@@ -362,7 +362,7 @@ else known "배포 신청 행 없음: 상세 행 매핑 미검증(core 선행 �
 req GET "$AUTHOR/api/admin/content/deploy/queue" "$AJAR" -
 expect "배포 큐 조회" "200"
 req GET "$AUTHOR/api/admin/content/deploy/queue/summary" "$AJAR" -
-expect "배포 큐 요약(DeployStatusCountRow 매핑)" "200"
+expect "배포 큐 요약(DeployStatusCountInternalResponse 매핑)" "200"
 req GET "$AUTHOR/api/admin/dashboard/overview" "$AJAR" -
 expect "대시보드 조회(생성자 매핑 포함)" "200"
 SLUG=$(cat /tmp/qa-e2e-slug 2>/dev/null || echo "")
@@ -372,7 +372,7 @@ if [ -n "$SLUG" ]; then
 else known "발행 slug 없음: 공개 조회는 core에서 검증"; fi
 known "publish SUPER_ADMIN 3개 정상 호출 미검증(publish 로그인 없음), 미인증 거부만 검증"
 known "재색인 실행 정상 호출 미검증(CI에 ES 없음), 거부만 검증"
-known "워커 ActiveQueryRow 매핑은 정적 수정+활성 질의 생성까지만 검증(스케줄 실행 미보장)"
+known "워커 ActiveQueryInternalResponse 매핑은 정적 수정+활성 질의 생성까지만 검증(스케줄 실행 미보장)"
 
 # VIEWER 유효 본문 권한 거부(403 정확히)
 echo "== viewer forbidden with valid body =="

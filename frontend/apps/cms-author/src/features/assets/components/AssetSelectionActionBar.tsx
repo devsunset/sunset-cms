@@ -2,12 +2,12 @@
 
 import { useMemo } from 'react';
 
-import { runAutoWorkflow } from '@/features/assets/lib/assetApprovalWorkflow';
-import { assetsKeys } from '@/features/assets/queryKeys';
+import { runAutoWorkflow } from '@/features/assets/lib/asset-approval-workflow';
+import { assetsKeys } from '@/features/assets/lib/query-keys';
 import type { AssetResponse } from '@/features/assets/types/asset';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconCheck, IconTrash, IconX } from '@/shared/components/ui-icons';
+import { IconCheck, IconTrash, IconX } from '@/shared/components/UiIcons';
 
 import { Button } from '@sunset/ui';
 import { useQueryClient } from '@tanstack/react-query';

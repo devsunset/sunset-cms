@@ -6,7 +6,7 @@ import { usePosts } from '@/features/site/posts/hooks/usePosts';
 import {
   isValidPostGroupCode,
   sanitizePostGroupCodeInput,
-} from '@/features/site/posts/lib/postGroupCode';
+} from '@/features/site/posts/lib/post-group-code';
 import {
   canPermission,
   useRbacSession,
@@ -28,7 +28,7 @@ import {
   IconRotateCcw,
   IconSave,
   IconTrash,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { GRID_ROW_LINK_BUTTON_CLASS } from '@/shared/lib/grid-row-link-class';
 import { codeLabel } from '@/shared/lib/status-labels';

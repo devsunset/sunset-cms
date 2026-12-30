@@ -4,15 +4,15 @@ import com.sunset.cms.author.notification.dto.response.NotificationInboxResponse
 
 import com.sunset.cms.author.log.export.config.CmsExportProperties;
 import com.sunset.cms.author.log.export.dto.request.InboxExportRequest;
-import com.sunset.cms.author.log.export.model.ExportDownloadMode;
-import com.sunset.cms.author.log.export.model.ExportFileFormat;
-import com.sunset.cms.author.log.export.model.ExportType;
+import com.sunset.cms.author.log.export.type.ExportDownloadMode;
+import com.sunset.cms.author.log.export.type.ExportFileFormat;
+import com.sunset.cms.author.log.export.type.ExportType;
 import com.sunset.cms.author.log.export.support.ExportDownloadLogRecorder;
 import com.sunset.cms.author.log.export.support.ExportPageModeSupport;
 import com.sunset.cms.author.log.export.util.ExportResponseWriter;
 import com.sunset.cms.author.log.export.util.InboxListSheetWriter;
-import com.sunset.cms.author.notification.dto.params.NotificationParams;
-import com.sunset.cms.author.notification.dto.row.NotificationInboxRow;
+import com.sunset.cms.author.notification.dto.request.NotificationInternalRequest;
+import com.sunset.cms.author.notification.dto.response.NotificationInboxInternalResponse;
 import com.sunset.cms.author.notification.mapper.NotificationMapper;
 import com.sunset.cms.common.util.AuthUtil;
 import com.sunset.cms.common.util.CommonUtil;
@@ -47,7 +47,7 @@ public class InboxExportService {
         validatePageMode(body);
         UserPrincipal principal = requirePrincipal(authentication);
 
-        NotificationParams query = buildQuery(body, principal.userId());
+        NotificationInternalRequest query = buildQuery(body, principal.userId());
         final long totalMatching;
         if (isSentBox(body)) {
             totalMatching = notificationMapper.countSentBox(query);
@@ -104,25 +104,25 @@ public class InboxExportService {
     }
 
     private record InboxExportRows(
-            List<NotificationInboxRow> rows, long rowCount, Integer pageIndex, Integer pageSize) {}
+            List<NotificationInboxInternalResponse> rows, long rowCount, Integer pageIndex, Integer pageSize) {}
 
-    private InboxExportRows loadRows(InboxExportRequest body, NotificationParams query, long totalMatching) {
+    private InboxExportRows loadRows(InboxExportRequest body, NotificationInternalRequest query, long totalMatching) {
         if (body.mode() == ExportDownloadMode.FILTERED_ALL) {
             ExportPageModeSupport.requireWithinMaxRows(totalMatching, exportProperties.getMaxRows());
             int limit = ExportPageModeSupport.limitForFilteredAll(totalMatching);
 
             query = query.withPaging(0, limit);
-            List<NotificationInboxRow> rows = fetchList(query, body);
+            List<NotificationInboxInternalResponse> rows = fetchList(query, body);
             return new InboxExportRows(rows, rows.size(), null, null);
         }
         ExportPageModeSupport.NormalizedPageSize n =
                 ExportPageModeSupport.normalizePageAndSize(body.page(), body.pageSize());
         query = query.withPaging(n.offset(), n.size());
-        List<NotificationInboxRow> rows = fetchList(query, body);
+        List<NotificationInboxInternalResponse> rows = fetchList(query, body);
         return new InboxExportRows(rows, rows.size(), n.page(), n.size());
     }
 
-    private List<NotificationInboxRow> fetchList(NotificationParams query, InboxExportRequest body) {
+    private List<NotificationInboxInternalResponse> fetchList(NotificationInternalRequest query, InboxExportRequest body) {
         if (isSentBox(body)) {
             return notificationMapper.selectSentBoxList(query);
         }
@@ -134,9 +134,9 @@ public class InboxExportService {
         return b != null && "SENT".equalsIgnoreCase(b.trim());
     }
 
-    private static NotificationParams buildQuery(InboxExportRequest req, String userId) {
+    private static NotificationInternalRequest buildQuery(InboxExportRequest req, String userId) {
         boolean sentBox = isSentBox(req);
-        return new NotificationParams(
+        return new NotificationInternalRequest(
                 sentBox ? null : userId,
                 sentBox ? userId : null,
                 null,

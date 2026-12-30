@@ -7,7 +7,7 @@
  * - `staleTime: 0` → 캐시를 오래 신뢰하지 않음(목록은 자주 바뀌는 데이터로 가정).
  * - 서버 호출·쿼리 파라미터 의미는 `getAssetsList`(`services/assets.ts`) 참고.
  */
-import { assetsKeys } from '@/features/assets/queryKeys';
+import { assetsKeys } from '@/features/assets/lib/query-keys';
 import { getAssetsList } from '@/features/assets/services/assets';
 
 import { useQuery } from '@tanstack/react-query';

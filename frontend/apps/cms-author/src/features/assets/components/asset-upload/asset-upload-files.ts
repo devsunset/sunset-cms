@@ -8,7 +8,7 @@
  * `GROUP_SELECTION_ALL`은 목록 페이지와 동일하게 “전체 저장소” 의미.
  */
 
-import { formatBytes, ruleForFile } from '@/features/assets/constants/asset-upload-policy';
+import { formatBytes, ruleForFile } from '@/features/assets/lib/constants/asset-upload-policy';
 
 
 export const GROUP_SELECTION_ALL = 'ALL';

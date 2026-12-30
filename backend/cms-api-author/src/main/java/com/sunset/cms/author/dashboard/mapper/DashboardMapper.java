@@ -1,12 +1,12 @@
 package com.sunset.cms.author.dashboard.mapper;
 
-import com.sunset.cms.author.asset.dto.row.AssetFacetItemRow;
+import com.sunset.cms.author.asset.dto.response.AssetFacetItemInternalResponse;
 
-import com.sunset.cms.author.dashboard.dto.row.DashboardDailyCountRow;
+import com.sunset.cms.author.dashboard.dto.response.DashboardDailyCountInternalResponse;
 
 import com.sunset.cms.author.asset.dto.response.AssetFacetItemResponse;
 import com.sunset.cms.author.dashboard.dto.response.DashboardDailyCountResponse;
-import com.sunset.cms.author.content.deploy.dto.row.DeployStatusCountRow;
+import com.sunset.cms.author.content.deploy.dto.response.DeployStatusCountInternalResponse;
 import java.time.LocalDate;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -21,16 +21,16 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface DashboardMapper {
 
-    List<DashboardDailyCountRow> selectContentCreatedDailyCounts(
+    List<DashboardDailyCountInternalResponse> selectContentCreatedDailyCounts(
             @Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    List<DashboardDailyCountRow> selectAssetRegisteredDailyCounts(
+    List<DashboardDailyCountInternalResponse> selectAssetRegisteredDailyCounts(
             @Param("superAdmin") boolean superAdmin,
             @Param("assetGroupCode") String assetGroupCode,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
     
-    List<DashboardDailyCountRow> selectContentViewedDailyCounts(
+    List<DashboardDailyCountInternalResponse> selectContentViewedDailyCounts(
             @Param("from") LocalDate from, @Param("to") LocalDate to);
     
     long countDashboardContentTemplatesAll();
@@ -61,7 +61,7 @@ public interface DashboardMapper {
 
     long countDashboardUsersByRoleId(@Param("roleId") String roleId);
 
-    List<DeployStatusCountRow> selectDashboardDeployQueueStatusCounts();
+    List<DeployStatusCountInternalResponse> selectDashboardDeployQueueStatusCounts();
 
     long countDashboardMyDeployRequests(@Param("userId") String userId);
 
@@ -72,18 +72,18 @@ public interface DashboardMapper {
 
     long countDashboardAssets(@Param("superAdmin") boolean superAdmin, @Param("assetGroupCode") String assetGroupCode);
 
-    List<AssetFacetItemRow> selectDashboardFacetApproval(
+    List<AssetFacetItemInternalResponse> selectDashboardFacetApproval(
             @Param("superAdmin") boolean superAdmin, @Param("assetGroupCode") String assetGroupCode);
 
-    List<AssetFacetItemRow> selectDashboardFacetFileType(
+    List<AssetFacetItemInternalResponse> selectDashboardFacetFileType(
             @Param("superAdmin") boolean superAdmin, @Param("assetGroupCode") String assetGroupCode);
 
-    List<AssetFacetItemRow> selectDashboardFacetMimeTopN(
+    List<AssetFacetItemInternalResponse> selectDashboardFacetMimeTopN(
             @Param("superAdmin") boolean superAdmin,
             @Param("assetGroupCode") String assetGroupCode,
             @Param("limit") int limit);
     
-    List<AssetFacetItemRow> selectDashboardFacetFileExtensionTopN(
+    List<AssetFacetItemInternalResponse> selectDashboardFacetFileExtensionTopN(
             @Param("superAdmin") boolean superAdmin,
             @Param("assetGroupCode") String assetGroupCode,
             @Param("limit") int limit);

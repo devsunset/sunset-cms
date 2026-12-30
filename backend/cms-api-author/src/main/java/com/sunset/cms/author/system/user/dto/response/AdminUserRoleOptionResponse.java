@@ -1,6 +1,5 @@
 package com.sunset.cms.author.system.user.dto.response;
 
-import com.sunset.cms.author.system.user.dto.row.AdminUserRoleOptionRow;
 
 import java.util.List;
 
@@ -15,12 +14,12 @@ public record AdminUserRoleOptionResponse(
         String name,
         String label) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static AdminUserRoleOptionResponse from(AdminUserRoleOptionRow row) {
+    public static AdminUserRoleOptionResponse from(AdminUserRoleOptionInternalResponse row) {
         return row == null ? null : new AdminUserRoleOptionResponse(row.id(), row.name(), row.label());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<AdminUserRoleOptionResponse> fromList(List<AdminUserRoleOptionRow> rows) {
+    public static List<AdminUserRoleOptionResponse> fromList(List<AdminUserRoleOptionInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(AdminUserRoleOptionResponse::from).toList();
     }
 

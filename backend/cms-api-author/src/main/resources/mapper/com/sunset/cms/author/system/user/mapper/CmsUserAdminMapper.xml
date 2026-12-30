@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.system.user.mapper.CmsUserAdminMapper">
+
+    <resultMap id="adminUserResult" type="com.sunset.cms.author.system.user.dto.response.AdminUserListItemInternalResponse">
+        <constructor>
+            <arg column="userid" javaType="java.lang.String" />
+            <arg column="email" javaType="java.lang.String" />
+            <arg column="account_status" javaType="java.lang.String" />
+            <arg column="role_name" javaType="java.lang.String" />
+            <arg column="username" javaType="java.lang.String" />
+            <arg column="department_id" javaType="java.lang.Long" />
+            <arg column="department_code" javaType="java.lang.String" />
+            <arg column="department_name" javaType="java.lang.String" />
+            <arg column="phone" javaType="java.lang.String" />
+            <arg column="last_login_at" javaType="java.time.OffsetDateTime" />
+            <arg column="valid_from" javaType="java.time.OffsetDateTime" />
+            <arg column="valid_until" javaType="java.time.OffsetDateTime" />
+            <arg column="created_at" javaType="java.time.OffsetDateTime" />
+            <arg column="updated_at" javaType="java.time.OffsetDateTime" />
+            <arg column="list_no" javaType="java.lang.Long" />
+        </constructor>
+    </resultMap>
+
+    <sql id="userFrom">
+        FROM cms_user u
+        JOIN cms_role r ON u.role_id = r.role_id
+        LEFT JOIN cms_department d ON u.department_id = d.id
+    </sql>
+
+    <sql id="filterWhere">
+        <where>
+            <if test="userIdExact != null and userIdExact != ''">
+                AND u.userid = #{userIdExact}
+            </if>
+            <if test="userIdContains != null and userIdContains != ''">
+                AND u.userid ILIKE ('%' || #{userIdContains} || '%')
+            </if>
+            <if test="emailContains != null and emailContains != ''">
+                AND u.email ILIKE ('%' || #{emailContains} || '%')
+            </if>
+            <if test="accountStatus != null and accountStatus != ''">
+                AND u.account_status = #{accountStatus}
+            </if>
+            <if test="roleNameContains != null and roleNameContains != ''">
+                AND r.label ILIKE ('%' || #{roleNameContains} || '%')
+            </if>
+            <if test="usernameContains != null and usernameContains != ''">
+                AND u.username ILIKE ('%' || #{usernameContains} || '%')
+            </if>
+            <if test="departmentId != null">
+                AND u.department_id = #{departmentId}
+            </if>
+            <if test="phoneContains != null and phoneContains != ''">
+                AND u.phone ILIKE ('%' || #{phoneContains} || '%')
+            </if>
+            <if test="createdFrom != null">
+                <![CDATA[ AND u.created_at >= #{createdFrom} ]]>
+            </if>
+            <if test="createdTo != null">
+                <![CDATA[ AND u.created_at <= #{createdTo} ]]>
+            </if>
+            <if test="lastLoginFrom != null">
+                <![CDATA[ AND u.last_login_at >= #{lastLoginFrom} ]]>
+            </if>
+            <if test="lastLoginTo != null">
+                <![CDATA[ AND u.last_login_at <= #{lastLoginTo} ]]>
+            </if>
+            <choose>
+                <when test="validPeriodFrom != null and validPeriodTo != null">
+                    <![CDATA[
+                    AND u.valid_from <= #{validPeriodTo}
+                    AND u.valid_until >= #{validPeriodFrom}
+                    ]]>
+                </when>
+                <when test="validPeriodFrom != null">
+                    <![CDATA[ AND u.valid_until >= #{validPeriodFrom} ]]>
+                </when>
+                <when test="validPeriodTo != null">
+                    <![CDATA[ AND u.valid_from <= #{validPeriodTo} ]]>
+                </when>
+            </choose>
+        </where>
+    </sql>
+
+    <sql id="userListOrderByForWindow">
+        <choose>
+            <when test="sortBy == 'internalId' or sortBy == 'userId'">u.userid</when>
+            <when test="sortBy == 'email'">u.email</when>
+            <when test="sortBy == 'accountStatus'">u.account_status</when>
+            <when test="sortBy == 'roleName'">r.label</when>
+            <when test="sortBy == 'username'">u.username</when>
+            <when test="sortBy == 'department'">d.dept_name</when>
+            <when test="sortBy == 'departmentId'">u.department_id</when>
+            <when test="sortBy == 'departmentCode'">d.dept_code</when>
+            <when test="sortBy == 'departmentName'">d.dept_name</when>
+            <when test="sortBy == 'phone'">u.phone</when>
+            <when test="sortBy == 'lastLoginAt'">u.last_login_at</when>
+            <when test="sortBy == 'validFrom'">u.valid_from</when>
+            <when test="sortBy == 'validUntil'">u.valid_until</when>
+            <when test="sortBy == 'createdAt'">u.created_at</when>
+            <when test="sortBy == 'updatedAt'">u.updated_at</when>
+            <otherwise>u.userid</otherwise>
+        </choose>
+        <choose>
+            <when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when>
+            <otherwise>ASC</otherwise>
+        </choose>
+        , u.userid ASC
+    </sql>
+
+    <select id="selectList" resultMap="adminUserResult">
+        <!--
+          성능 최적화:
+          - ROW_NUMBER/COUNT OVER 기반 페이징은 필터 결과 전체를 정렬·윈도우 계산하므로 대량 데이터에서 급격히 느려진다.
+          - 목록은 LIMIT/OFFSET로 가져오고, total은 별도 countByFilter로 계산한다.
+          - list_no는 컨트롤러/엑셀 서비스에서 계산한다.
+        -->
+        SELECT
+            u.userid, u.email, u.account_status, r.label AS role_name,
+            u.username, u.department_id, d.dept_code AS department_code, d.dept_name AS department_name, u.phone,
+            u.last_login_at, u.valid_from, u.valid_until, u.created_at, u.updated_at,
+            NULL::bigint AS list_no
+        <include refid="userFrom"/>
+        <include refid="filterWhere"/>
+        ORDER BY
+          <include refid="userListOrderByForWindow"/>
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countByFilter" resultType="long">
+        SELECT COUNT(*)
+        <include refid="userFrom"/>
+        <include refid="filterWhere"/>
+    </select>
+
+    <resultMap id="adminUserDetailResult" type="com.sunset.cms.author.system.user.dto.response.AdminUserDetailInternalResponse">
+        <constructor>
+            <arg column="userid" javaType="java.lang.String" />
+            <arg column="email" javaType="java.lang.String" />
+            <arg column="account_status" javaType="java.lang.String" />
+            <arg column="role_id" javaType="java.lang.String" />
+            <arg column="role_name" javaType="java.lang.String" />
+            <arg column="username" javaType="java.lang.String" />
+            <arg column="department_id" javaType="java.lang.Long" />
+            <arg column="department_code" javaType="java.lang.String" />
+            <arg column="department_name" javaType="java.lang.String" />
+            <arg column="phone" javaType="java.lang.String" />
+            <arg column="last_login_at" javaType="java.time.OffsetDateTime" />
+            <arg column="valid_from" javaType="java.time.OffsetDateTime" />
+            <arg column="valid_until" javaType="java.time.OffsetDateTime" />
+            <arg column="created_at" javaType="java.time.OffsetDateTime" />
+            <arg column="updated_at" javaType="java.time.OffsetDateTime" />
+            <arg column="groups" javaType="java.util.List" typeHandler="org.apache.ibatis.type.UnknownTypeHandler"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="adminUserGroupMembershipResult" type="com.sunset.cms.author.system.user.dto.response.AdminUserGroupMembershipInternalResponse">
+        <constructor>
+            <arg column="group_id" javaType="java.lang.Long"/>
+            <arg column="group_code" javaType="java.lang.String"/>
+            <arg column="group_name" javaType="java.lang.String"/>
+            <arg column="is_default" javaType="java.lang.Boolean"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectDetailByUserId" resultMap="adminUserDetailResult">
+        SELECT u.userid, u.email, u.account_status,
+               r.role_id AS role_id, r.label AS role_name,
+               u.username, u.department_id, d.dept_code AS department_code, d.dept_name AS department_name, u.phone,
+               u.last_login_at, u.valid_from, u.valid_until, u.created_at, u.updated_at,
+               NULL AS groups
+        <include refid="userFrom"/>
+        WHERE u.userid = #{userId}
+    </select>
+
+    <select id="selectAllRoles" resultType="com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionInternalResponse">
+        SELECT role_id AS id, role_id AS name, label FROM cms_role ORDER BY role_id ASC
+    </select>
+
+    <select id="selectEnabledDepartments" resultType="com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionInternalResponse">
+        SELECT id,
+               dept_code AS code,
+               dept_name AS name
+        FROM cms_department
+        WHERE enabled = TRUE
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <select id="countEnabledDepartmentById" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_department
+        WHERE id = #{id}
+          AND enabled = TRUE
+    </select>
+
+    <select id="selectGroupMembershipsByUserId" resultMap="adminUserGroupMembershipResult">
+        SELECT g.id AS group_id,
+               g.code AS group_code,
+               g.name AS group_name,
+               ug.is_default
+        FROM cms_user_group ug
+        JOIN cms_common_code_item g ON ug.group_id = g.id
+        JOIN cms_common_code_group gg ON gg.id = g.group_id AND gg.group_key = 'TENANT_GROUP'
+        WHERE ug.user_id = #{userId}
+        ORDER BY ug.is_default DESC, g.sort_order ASC, g.id ASC
+    </select>
+
+    <select id="countRoleById" resultType="long">
+        SELECT COUNT(*) FROM cms_role WHERE role_id = #{id}
+    </select>
+
+    <select id="selectRoleNameById" resultType="string">
+        SELECT role_id FROM cms_role WHERE role_id = #{id}
+    </select>
+
+    <select id="countUserIdExceptId" resultType="long">
+        SELECT COUNT(*) FROM cms_user WHERE userid = #{userId} AND userid &lt;&gt; #{excludeUserId}
+    </select>
+
+    <select id="countByUserId" resultType="long">
+        SELECT COUNT(*) FROM cms_user WHERE userid = #{userId}
+    </select>
+
+    <select id="countByEmail" resultType="long">
+        SELECT COUNT(*) FROM cms_user WHERE email = #{email}
+    </select>
+
+    <insert id="insertUser">
+        INSERT INTO cms_user (
+            userid, password, email, account_status, role_id,
+            username, department_id, phone,
+            valid_from, valid_until, must_change_password,
+            created_by, updated_by
+        ) VALUES (
+            #{userId}, #{password}, #{email, jdbcType=VARCHAR}, #{accountStatus}, #{roleId},
+            #{username, jdbcType=VARCHAR}, #{departmentId, jdbcType=BIGINT},
+            #{phone, jdbcType=VARCHAR},
+            #{validFrom}, #{validUntil}, #{mustChangePassword},
+            #{createdBy}, #{updatedBy}
+        )
+    </insert>
+
+    <delete id="deleteUserGroups">
+        DELETE FROM cms_user_group WHERE user_id = #{userId}
+    </delete>
+
+    <insert id="insertUserGroup">
+        INSERT INTO cms_user_group (user_id, group_id, is_default, created_at)
+        VALUES (#{userId}, #{groupId}, #{isDefault}, NOW())
+    </insert>
+
+    <update id="updateUserGroupId">
+        UPDATE cms_user
+        SET group_id = #{groupId, jdbcType=BIGINT},
+            updated_at = NOW()
+        WHERE userid = #{userId}
+    </update>
+
+    <select id="countEnabledGroupsByIds" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_common_code_item i
+        JOIN cms_common_code_group g ON g.id = i.group_id
+        WHERE g.group_key = 'TENANT_GROUP'
+          AND i.enabled = TRUE
+        <if test="ids != null and ids.size() > 0">
+            AND i.id IN
+            <foreach collection="ids" item="id" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </if>
+    </select>
+
+    <update id="updateUserSelective">
+        UPDATE cms_user
+        <set>
+            <if test="userId != null">userid = #{userId},</if>
+            <if test="emailTouched != null and emailTouched">email = #{email, jdbcType=VARCHAR},</if>
+            <if test="accountStatus != null">account_status = #{accountStatus},</if>
+            <if test="roleId != null">role_id = #{roleId},</if>
+            <if test="usernameTouched != null and usernameTouched">username = #{username, jdbcType=VARCHAR},</if>
+            <if test="departmentIdTouched != null and departmentIdTouched">department_id = #{departmentId, jdbcType=BIGINT},</if>
+            <if test="phoneTouched != null and phoneTouched">phone = #{phone, jdbcType=VARCHAR},</if>
+            <if test="validFrom != null">valid_from = #{validFrom},</if>
+            <if test="validUntil != null">valid_until = #{validUntil},</if>
+            updated_at = NOW(),
+            <if test="updatedBy != null">updated_by = #{updatedBy},</if>
+        </set>
+        WHERE userid = #{loginId}
+    </update>
+
+    <select id="selectEmailsByUserIds" resultType="com.sunset.cms.author.system.user.dto.response.CmsUserEmailInternalResponse">
+        SELECT userid AS userId, email
+        FROM cms_user
+        WHERE userid IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="countActiveSuperAdmins" resultType="long">
+        SELECT COUNT(*) FROM cms_user
+        WHERE role_id = 'SUPER_ADMIN' AND account_status = 'ACTIVE'
+    </select>
+
+    <select id="selectAdminSkinByUserId" resultType="string">
+        SELECT admin_skin FROM cms_user WHERE userid = #{userId}
+    </select>
+
+    <update id="updateAdminSkin">
+        UPDATE cms_user
+        SET admin_skin = #{skin},
+            updated_at = NOW()
+        WHERE userid = #{userId}
+    </update>
+
+</mapper>

@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.sunset.cms.worker.processing.banner.dto.row.BannerAbVariantStatsRow;
+import com.sunset.cms.worker.processing.banner.dto.response.BannerAbVariantStatsInternalResponse;
 import com.sunset.cms.worker.processing.banner.mapper.BannerAbWinnerMapper;
 import java.lang.reflect.Field;
 import java.time.OffsetDateTime;
@@ -15,9 +15,9 @@ import org.junit.jupiter.api.Test;
 /** A/B 승자 자동 적용 판정 규칙 테스트. */
 class BannerAbWinnerProcessorTest {
 
-    private static BannerAbVariantStatsRow row(
+    private static BannerAbVariantStatsInternalResponse row(
             long id, int weight, long impressions, long clicks, OffsetDateTime winnerAt) {
-        return new BannerAbVariantStatsRow(
+        return new BannerAbVariantStatsInternalResponse(
                 id, "HOME_HERO", "hero", id == 1 ? "A" : "B", weight, winnerAt, impressions, clicks,
                 "ko", null);
     }

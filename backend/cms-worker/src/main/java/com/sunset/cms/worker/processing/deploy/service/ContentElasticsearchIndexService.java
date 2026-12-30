@@ -38,7 +38,7 @@ import java.util.Set;
  * 프로세서는 해당 발행 후처리 큐 행을 완료 처리하지 않고 재시도한다.</p>
  *
  * <p>설정 키: {@code elasticsearch.content-index}(기본 {@code cms_content}).
- * 클라이언트 빈: {@code com.sunset.cms.worker.config.WorkerElasticsearchConfig}.</p>
+ * 클라이언트 빈: {@code com.sunset.cms.worker.config.WorkerElasticsearchConfiguration}.</p>
  */
 @Service
 @RequiredArgsConstructor

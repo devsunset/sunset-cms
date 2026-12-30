@@ -8,7 +8,7 @@ import {
 } from '@/shared/components/FilterControls';
 import { PageSizeSearchRow } from '@/shared/components/ListPaging';
 import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
-import { IconRotateCcw, IconSearch } from '@/shared/components/ui-icons';
+import { IconRotateCcw, IconSearch } from '@/shared/components/UiIcons';
 
 import { Button, cn } from '@sunset/ui';
 

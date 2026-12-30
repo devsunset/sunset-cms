@@ -1,7 +1,7 @@
 package com.sunset.cms.author.asset.category.mapper;
 
 import com.sunset.cms.author.asset.category.dto.request.AssetCategoryUpsertRequest;
-import com.sunset.cms.author.asset.category.dto.row.AssetCategoryRow;
+import com.sunset.cms.author.asset.category.dto.response.AssetCategoryInternalResponse;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -13,15 +13,15 @@ import org.apache.ibatis.annotations.Param;
  */
 @Mapper
 public interface AssetCategoryMapper {
-    List<AssetCategoryRow> selectCategories(
+    List<AssetCategoryInternalResponse> selectCategories(
             @Param("q") String q,
             @Param("active") Boolean active,
             @Param("sortBy") String sortBy,
             @Param("sortDir") String sortDir);
 
-    AssetCategoryRow selectCategory(@Param("id") long id);
+    AssetCategoryInternalResponse selectCategory(@Param("id") long id);
 
-    AssetCategoryRow selectCategoryByCode(@Param("code") String code);
+    AssetCategoryInternalResponse selectCategoryByCode(@Param("code") String code);
 
     int insertCategory(
             @Param("body") AssetCategoryUpsertRequest body,

@@ -12,7 +12,7 @@ import {
   IconCopy,
   IconRotateCcw,
   IconX,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import { useClientPagination } from '@/shared/hooks/useClientPagination';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
@@ -31,7 +31,7 @@ import {
   GeoDropdown,
   NoticeBanner,
   SectionCard,
-} from './geo-ui';
+} from './GeoUi';
 
 import { cn } from '@sunset/ui';
 

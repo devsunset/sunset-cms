@@ -26,7 +26,7 @@ cms-worker (bootJar) ── cms-common만 의존하는 별도 데몬(cms-infra �
 주의 사항:
 
 - author/publish는 `scanBasePackages="com.sunset.cms"`라 탑재 모듈의 빈이 전부 스캔된다. infra/common에 빈을 추가하면 탑재 앱 모두에 들어간다는 전제로 조건을 설계한다(예: `FlywayValidateOnlyConfiguration`은 `cms.flyway.mode=validate`일 때만 등록).
-- 같은 이름의 빈이 common과 infra에 중복 등록되면 기동이 실패한다. `Jackson2ObjectMapperConfiguration`, `RedisCacheConfig`, `JsonbTypeHandler`는 worker와 공유하므로 `cms-common` 단일 원본만 둔다.
+- 같은 이름의 빈이 common과 infra에 중복 등록되면 기동이 실패한다. `Jackson2ObjectMapperConfiguration`, `RedisCacheConfiguration`, `JsonbTypeHandler`는 worker와 공유하므로 `cms-common` 단일 원본만 둔다.
 
 ## 운영 결정
 

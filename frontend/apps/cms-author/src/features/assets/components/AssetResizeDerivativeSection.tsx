@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { resizeAssetDerivative } from '@/features/assets/services/assets';
 import { type AssetResponse } from '@/features/assets/types/asset';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconChevronDown, IconChevronUp, IconSave } from '@/shared/components/ui-icons';
+import { IconChevronDown, IconChevronUp, IconSave } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { Button, Input, Select } from '@sunset/ui';

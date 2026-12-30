@@ -1,8 +1,8 @@
 package com.sunset.cms.worker.processing.hit;
 
-import com.sunset.cms.worker.processing.hit.dto.row.ContentHitFlushedRow;
+import com.sunset.cms.worker.processing.hit.dto.response.ContentHitFlushedInternalResponse;
 import com.sunset.cms.worker.processing.hit.service.ContentHitFlushTransactionService;
-import com.sunset.cms.worker.processing.hit.service.ContentHitStreamKeys;
+import com.sunset.cms.worker.processing.hit.service.support.ContentHitStreamKeys;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -35,7 +35,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 콘텐츠 조회수(히트) Redis Stream 소비 후 DB 적재 및 XACK
- * ({@value com.sunset.cms.worker.processing.hit.service.ContentHitStreamKeys#STREAM_KEY}).
+ * ({@value com.sunset.cms.worker.processing.hit.service.support.ContentHitStreamKeys#STREAM_KEY}).
  *
  * <p>{@link com.sunset.cms.worker.processing.deploy.ContentDeployProcessor} 와 동일하게
  * 도메인 루트에 {@code *Processor} 명명을 둔다.</p>
@@ -104,10 +104,10 @@ public class ContentHitProcessor {
                 updateDbLockWaitGauge();
                 return;
             }
-            List<ContentHitFlushedRow> rows = new ArrayList<>(records.size());
+            List<ContentHitFlushedInternalResponse> rows = new ArrayList<>(records.size());
             List<MapRecord<String, Object, Object>> recordsToAckAfterDb = new ArrayList<>(records.size());
             for (MapRecord<String, Object, Object> rec : records) {
-                ContentHitFlushedRow row = parseRecord(rec);
+                ContentHitFlushedInternalResponse row = parseRecord(rec);
                 if (row != null) {
                     rows.add(row);
                     recordsToAckAfterDb.add(rec);
@@ -195,7 +195,7 @@ public class ContentHitProcessor {
         }
     }
 
-    private ContentHitFlushedRow parseRecord(MapRecord<String, Object, Object> rec) {
+    private ContentHitFlushedInternalResponse parseRecord(MapRecord<String, Object, Object> rec) {
         Map<Object, Object> v = rec.getValue();
         if (v == null) {
             return null;
@@ -217,7 +217,7 @@ public class ContentHitProcessor {
             if (msgId == null || msgId.isBlank()) {
                 return null;
             }
-            return new ContentHitFlushedRow(contentId, occurredAt, hour, ref, ua, source, msgId);
+            return new ContentHitFlushedInternalResponse(contentId, occurredAt, hour, ref, ua, source, msgId);
         } catch (RuntimeException e) {
             log.warn("[CONTENT-HIT-FLUSH] skip malformed record id={}", rec.getId(), e);
             return null;

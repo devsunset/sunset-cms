@@ -5,7 +5,7 @@ import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef } fr
 import { type ContentLocalDraftPayload, hasContentLocalDraftStorageKey, isContentLocalDraftExpired, isLocalDraftSyncedWithServer, readContentLocalDraft, saveContentLocalDraft } from '@/features/content/content/lib/content-local-draft';
 import { buildMetadataFromForm } from '@/features/content/content/services/content-form';
 import { parseCanvasBlocksExcludingStudio } from '@/features/content/studio/lib/map-studio-to-content-blocks';
-import type { ContentFormValues, ContentResponse } from '@/features/content/types/content';
+import type { ContentFormValues, ContentResponse } from '@/features/content/types/types/content';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { cloneMetadataRecord } from './edit-content-studio-helpers';

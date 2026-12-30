@@ -4,12 +4,12 @@ import com.sunset.cms.author.system.template.dto.response.NotificationTemplateRe
 
 import com.sunset.cms.author.log.export.config.CmsExportProperties;
 import com.sunset.cms.author.log.export.dto.request.NotificationTemplateExportRequest;
-import com.sunset.cms.author.log.export.model.ExportFileFormat;
-import com.sunset.cms.author.log.export.model.ExportType;
+import com.sunset.cms.author.log.export.type.ExportFileFormat;
+import com.sunset.cms.author.log.export.type.ExportType;
 import com.sunset.cms.author.log.export.support.ExportDownloadLogRecorder;
 import com.sunset.cms.author.log.export.util.ExportResponseWriter;
 import com.sunset.cms.author.log.export.util.NotificationTemplateSheetWriter;
-import com.sunset.cms.author.system.template.dto.row.NotificationTemplateRow;
+import com.sunset.cms.author.system.template.dto.response.NotificationTemplateInternalResponse;
 import com.sunset.cms.author.notification.mapper.NotificationMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -45,7 +45,7 @@ public class NotificationTemplateExportService {
             throws IOException {
         UserPrincipal principal = requirePrincipal(authentication);
 
-        List<NotificationTemplateRow> rows = notificationMapper.selectTemplates();
+        List<NotificationTemplateInternalResponse> rows = notificationMapper.selectTemplates();
         if (rows.size() > exportProperties.getMaxRows()) {
             throw new BusinessException(ErrorCode.EXPORT_ROW_LIMIT_EXCEEDED);
         }

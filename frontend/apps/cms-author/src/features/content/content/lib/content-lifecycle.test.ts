@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ContentRevisionResponse } from '@/features/content/types/content';
+import type { ContentRevisionResponse } from '@/features/content/types/types/content';
 
 import {
   diffRevisionFields,

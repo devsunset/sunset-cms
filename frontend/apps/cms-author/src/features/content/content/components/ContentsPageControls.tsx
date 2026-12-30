@@ -1,8 +1,8 @@
 'use client';
 
 
-import type { SiteNode } from '@/features/content/types/site-node';
-import { IconPencil, IconTrash } from '@/shared/components/ui-icons';
+import type { SiteNode } from '@/features/content/types/types/site-node';
+import { IconPencil, IconTrash } from '@/shared/components/UiIcons';
 
 import { Button } from '@sunset/ui';
 

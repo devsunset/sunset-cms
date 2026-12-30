@@ -2,7 +2,7 @@
 
 import { type ChangeEvent } from 'react';
 
-import { fetchTaxonomyContents, fetchTaxonomySearch, type TaxonomyContentRow } from '../services/content-taxonomies';
+import { fetchTaxonomyContents, fetchTaxonomySearch, type TaxonomyContentResponse } from '../services/content-taxonomies';
 import type { TaxonomyGroup, TaxonomyTreeNode } from '../types';
 
 
@@ -15,7 +15,7 @@ export function pickDefaultGroupId(selectedGroupId: number | null, groups: Taxon
 }
 
 export function emptyContentsResult(page: number, size: number) {
-  return { total: 0, page, size, items: [] as TaxonomyContentRow[] };
+  return { total: 0, page, size, items: [] as TaxonomyContentResponse[] };
 }
 
 export function normalizeTaxonomyGroupCodeInput(s: string) {

@@ -1,13 +1,13 @@
-import type { SearchResult } from '../types/search';
+import type { SearchResultResponse } from '../types/search';
 
 import { apiFetchJson, type ApiResponse } from '@sunset/api-common';
 
 export async function searchContents(
   q: string,
   page: number,
-): Promise<{ data?: SearchResult; error?: string }> {
+): Promise<{ data?: SearchResultResponse; error?: string }> {
   try {
-    const json = await apiFetchJson<SearchResult>(
+    const json = await apiFetchJson<SearchResultResponse>(
       `/api/search?q=${encodeURIComponent(q)}&page=${page}&size=20`,
       { cache: 'no-store' },
     );

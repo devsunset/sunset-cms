@@ -4,7 +4,7 @@
  * Facet(필터 옵션별 건수 집계). **목록과 같은 스코프**의 `params`를 넘겨야 옵션·목록이 일치한다.
  * 상세는 `getAssetFacets`(`services/assets.ts`).
  */
-import { assetsKeys } from '@/features/assets/queryKeys';
+import { assetsKeys } from '@/features/assets/lib/query-keys';
 import { getAssetFacets } from '@/features/assets/services/assets';
 
 import { useQuery } from '@tanstack/react-query';

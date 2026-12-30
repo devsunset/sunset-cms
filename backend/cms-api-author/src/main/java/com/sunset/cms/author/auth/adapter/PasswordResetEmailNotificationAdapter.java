@@ -4,7 +4,7 @@ import com.sunset.cms.common.mail.dto.request.OutboundEmailRequest;
 import com.sunset.cms.common.mail.port.OutboundEmailPort;
 import com.sunset.cms.author.auth.port.PasswordResetNotificationPort;
 import com.sunset.cms.author.notification.dto.request.NotificationSendRequest;
-import com.sunset.cms.author.notification.service.NotificationFacade;
+import com.sunset.cms.author.notification.service.support.NotificationFacade;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.util.CommonUtil;
 import java.util.LinkedHashMap;

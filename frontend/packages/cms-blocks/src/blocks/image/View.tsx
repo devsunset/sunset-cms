@@ -2,8 +2,8 @@ import type { ContentBlockViewProps } from '../../manifest';
 import {
   resolveImageBlockMobileUrl,
   resolveImageBlockWebUrl,
-} from '../../publish/publishAssetUrls';
-import { studioAuthorOriginalUrl } from '../../shared/authorAssetUrls';
+} from '../../publish/publish-asset-urls';
+import { studioAuthorOriginalUrl } from '../../shared/author-asset-urls';
 import type { BlockViewProps, ImageBlockData } from '../../types';
 import { safeMediaUrl } from '../simple/definitions';
 

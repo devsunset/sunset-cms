@@ -4,13 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { appendContentListFilterParams, emptyContentListFilters } from '@/features/content/content/lib/content-list-query-params';
 import { buildPublicContentPathPreview } from '@/features/content/content/lib/public-content-path';
-import type { ContentResponse } from '@/features/content/types/content';
+import type { ContentResponse } from '@/features/content/types/types/content';
 import { AdminScrollableModalCard } from '@/shared/components/AdminScrollableModalCard';
 import { TextField } from '@/shared/components/FilterControls';
 import { ModalShell } from '@/shared/components/ModalShell';
-import { IconCheck, IconSearch } from '@/shared/components/ui-icons';
+import { IconCheck, IconSearch } from '@/shared/components/UiIcons';
 import { ADMIN_FORM_CONTROL_HEIGHT_CLASS } from '@/shared/lib/admin-form-control-height';
-import type { SearchResult } from '@/shared/types/search-result';
+import type { SearchResultResponse } from '@/shared/types/search-result-response';
 
 import { apiFetchJson } from '@sunset/api-common';
 import { Button } from '@sunset/ui';
@@ -23,7 +23,7 @@ async function fetchContentsSearchPage(keyword: string): Promise<readonly Conten
   qp.set('size', '30');
   const filters = { ...emptyContentListFilters(), q: keyword };
   appendContentListFilterParams(qp, filters);
-  const res = await apiFetchJson<SearchResult<ContentResponse>>(`/api/admin/content/contents?${qp.toString()}`, {
+  const res = await apiFetchJson<SearchResultResponse<ContentResponse>>(`/api/admin/content/contents?${qp.toString()}`, {
     credentials: 'same-origin',
   });
   if (!res.success || res.data == null) {
@@ -32,7 +32,7 @@ async function fetchContentsSearchPage(keyword: string): Promise<readonly Conten
   return res.data.items ?? [];
 }
 
-type PickedRow = Readonly<{
+type PickedResponse = Readonly<{
   id: number;
   path: string;
   title: string;
@@ -51,7 +51,7 @@ export function ContentPathPickerModal({ open, onClose, onPick }: ContentPathPic
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [hint, setHint] = useState('');
-  const [picked, setPicked] = useState<PickedRow | null>(null);
+  const [picked, setPicked] = useState<PickedResponse | null>(null);
 
   const loadRows = useCallback(async (keyword: string) => {
     setLoading(true);

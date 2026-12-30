@@ -10,7 +10,7 @@ import {
   canPermission,
   useRbacSession,
 } from '@/features/system/rbac/hooks/useRbacSession';
-import { IconFilter, IconSave } from '@/shared/components/ui-icons';
+import { IconFilter, IconSave } from '@/shared/components/UiIcons';
 import {
   isFormDirty,
   useUnsavedChangesGuard,

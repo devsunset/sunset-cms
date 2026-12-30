@@ -1,6 +1,6 @@
 package com.sunset.cms.author.asset.service;
 
-import com.sunset.cms.author.asset.dto.params.AssetRenditionUpdateParams;
+import com.sunset.cms.author.asset.dto.request.AssetRenditionUpdateInternalRequest;
 import com.sunset.cms.author.asset.dto.request.AssetResizeRequest;
 import com.sunset.cms.author.asset.dto.response.AssetResponse;
 import com.sunset.cms.author.asset.mapper.AssetMapper;
@@ -29,6 +29,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
+import com.sunset.cms.author.asset.service.support.AssetSupport;
 
 /**
  * 자산 이미지 리사이즈 파생 생성.
@@ -96,7 +97,7 @@ public class AssetResizeService {
 
         AssetResponse updated =
                 AssetResponse.from(assetMapper.updateRenditionsAndReturn(
-                        new AssetRenditionUpdateParams(
+                        new AssetRenditionUpdateInternalRequest(
                                 id, technical, existing.processingState(), principal.userId())));
         if (updated == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "리사이즈 메타데이터 반영에 실패했습니다.");

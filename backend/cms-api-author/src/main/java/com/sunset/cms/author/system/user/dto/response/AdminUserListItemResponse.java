@@ -1,6 +1,5 @@
 package com.sunset.cms.author.system.user.dto.response;
 
-import com.sunset.cms.author.system.user.dto.row.AdminUserListItemRow;
 
 import java.util.List;
 
@@ -34,12 +33,12 @@ public record AdminUserListItemResponse(
         return new AdminUserListItemResponse(userId, email, accountStatus, roleName, username, departmentId, departmentCode, departmentName, phone, lastLoginAt, validFrom, validUntil, createdAt, updatedAt, newListNo);
     }
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static AdminUserListItemResponse from(AdminUserListItemRow row) {
+    public static AdminUserListItemResponse from(AdminUserListItemInternalResponse row) {
         return row == null ? null : new AdminUserListItemResponse(row.userId(), row.email(), row.accountStatus(), row.roleName(), row.username(), row.departmentId(), row.departmentCode(), row.departmentName(), row.phone(), row.lastLoginAt(), row.validFrom(), row.validUntil(), row.createdAt(), row.updatedAt(), row.listNo());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<AdminUserListItemResponse> fromList(List<AdminUserListItemRow> rows) {
+    public static List<AdminUserListItemResponse> fromList(List<AdminUserListItemInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(AdminUserListItemResponse::from).toList();
     }
 

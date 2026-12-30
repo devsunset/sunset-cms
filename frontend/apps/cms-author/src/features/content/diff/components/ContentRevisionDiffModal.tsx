@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { getContentDiff } from '@/features/content/content/services/content';
-import { IconSearch } from '@/shared/components/ui-icons';
+import { IconSearch } from '@/shared/components/UiIcons';
 import { runWithGlobalLoading } from '@/shared/lib/global-loading-store';
 
 import type {

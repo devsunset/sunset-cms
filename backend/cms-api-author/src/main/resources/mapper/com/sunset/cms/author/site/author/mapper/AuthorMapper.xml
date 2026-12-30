@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.site.author.mapper.AuthorMapper">
+    <select id="selectAuthors" resultType="com.sunset.cms.author.site.author.dto.response.AuthorInternalResponse">
+        SELECT a.id,
+               a.display_name AS displayName,
+               a.organization,
+               a.position_name AS positionName,
+               a.bio,
+               a.profile_image_url AS profileImageUrl,
+               a.active,
+               COALESCE(pm.post_count, 0) AS mappedPostCount,
+               a.updated_at AS updatedAt
+        FROM cms_author_profile a
+        LEFT JOIN (
+            SELECT author_id, COUNT(*) AS post_count
+            FROM cms_post_author_map
+            GROUP BY author_id
+        ) pm ON pm.author_id = a.id
+        <where>
+            <if test="displayName != null">LOWER(a.display_name) LIKE CONCAT('%', LOWER(#{displayName}), '%')</if>
+            <if test="organization != null">AND LOWER(a.organization) LIKE CONCAT('%', LOWER(#{organization}), '%')</if>
+            <if test="positionName != null">AND LOWER(a.position_name) LIKE CONCAT('%', LOWER(#{positionName}), '%')</if>
+            <if test="profileImageUrl != null">AND LOWER(a.profile_image_url) LIKE CONCAT('%', LOWER(#{profileImageUrl}), '%')</if>
+            <if test="bio != null">AND LOWER(a.bio) LIKE CONCAT('%', LOWER(#{bio}), '%')</if>
+            <if test="active != null">AND a.active = #{active}</if>
+        </where>
+        <!-- 전체 데이터 기준 정렬: 화면 컬럼만 화이트리스트로 허용하고, 없으면 기존 기본 순서를 유지한다. -->
+        <choose>
+            <when test="sortBy == 'displayName'">
+                ORDER BY a.display_name
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, a.id ASC
+            </when>
+            <when test="sortBy == 'organization'">
+                ORDER BY a.organization
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, a.id ASC
+            </when>
+            <when test="sortBy == 'positionName'">
+                ORDER BY a.position_name
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, a.id ASC
+            </when>
+            <when test="sortBy == 'bio'">
+                ORDER BY a.bio
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, a.id ASC
+            </when>
+            <when test="sortBy == 'active'">
+                ORDER BY a.active
+                <choose><when test="sortDir == 'desc' or sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, a.id ASC
+            </when>
+            <otherwise>ORDER BY a.active DESC, a.display_name ASC, a.id ASC</otherwise>
+        </choose>
+    </select>
+    <select id="selectAuthor" resultType="com.sunset.cms.author.site.author.dto.response.AuthorInternalResponse">
+        SELECT a.id,
+               a.display_name AS displayName,
+               a.organization,
+               a.position_name AS positionName,
+               a.bio,
+               a.profile_image_url AS profileImageUrl,
+               a.active,
+               COALESCE(pm.post_count, 0) AS mappedPostCount,
+               a.updated_at AS updatedAt
+        FROM cms_author_profile a
+        LEFT JOIN (
+            SELECT author_id, COUNT(*) AS post_count
+            FROM cms_post_author_map
+            GROUP BY author_id
+        ) pm ON pm.author_id = a.id
+        WHERE a.id = #{id}
+    </select>
+    <insert id="insertAuthor">
+        INSERT INTO cms_author_profile (
+            display_name, organization, position_name, bio, profile_image_url, active, created_by, updated_by
+        ) VALUES (
+            #{body.displayName}, #{body.organization}, #{body.positionName}, #{body.bio}, #{body.profileImageUrl},
+            COALESCE(#{body.active}, true), #{userId}, #{userId}
+        )
+    </insert>
+    <update id="updateAuthor">
+        UPDATE cms_author_profile
+        SET display_name = #{body.displayName},
+            organization = #{body.organization},
+            position_name = #{body.positionName},
+            bio = #{body.bio},
+            profile_image_url = #{body.profileImageUrl},
+            active = COALESCE(#{body.active}, true),
+            updated_at = NOW(),
+            updated_by = #{userId}
+        WHERE id = #{id}
+    </update>
+    <delete id="deleteAuthor">
+        DELETE FROM cms_author_profile WHERE id = #{id}
+    </delete>
+    <delete id="deleteAuthorMappings">
+        DELETE FROM cms_post_author_map WHERE author_id = #{authorId}
+    </delete>
+    <select id="selectMappedPosts" resultType="com.sunset.cms.author.site.author.dto.response.AuthorMappedPostInternalResponse">
+        SELECT p.id AS postId, p.title AS postTitle, p.status AS postStatus
+        FROM cms_post_author_map m
+        INNER JOIN cms_post p
+                ON p.id = m.post_id
+        WHERE m.author_id = #{authorId}
+        ORDER BY p.updated_at DESC, p.id DESC
+    </select>
+</mapper>

@@ -1,4 +1,4 @@
-export type AccountRequestRow = Readonly<{
+export type AccountRequestResponse = Readonly<{
   id: number;
   status: string;
   /** 백엔드 SQL CASE 표시명. 없으면 status로 클라이언트 매핑 */

@@ -2,7 +2,7 @@
 
 
 import { type ContentLocalDraftPayload } from '@/features/content/content/lib/content-local-draft';
-import type { ContentResponse } from '@/features/content/types/content';
+import type { ContentResponse } from '@/features/content/types/types/content';
 
 
 export function cloneMetadataRecord(meta: Record<string, unknown>): Record<string, unknown> {

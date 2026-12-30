@@ -8,13 +8,13 @@ import {
   useState,
 } from 'react';
 
-import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
+import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/lib/context/SystemAdminHeaderActionsContext';
 import {
   canPermission,
   useRbacSession,
 } from '@/features/system/rbac/hooks/useRbacSession';
 import { ExportReasonDialog } from '@/shared/components/ExportReasonDialog';
-import { FormFieldLabel } from '@/shared/components/field-label';
+import { FormFieldLabel } from '@/shared/components/FieldLabel';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { TableCellText } from '@/shared/components/TableCellText';
@@ -23,7 +23,7 @@ import {
   IconDownloadArchive,
   IconPlus,
   IconTrash,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import {
   exportReasonDialogTitle,
@@ -38,7 +38,7 @@ function sanitizeTemplateCode(input: string): string {
   return input.toUpperCase().replaceAll(/[^A-Z0-9_-]/g, '');
 }
 
-type TemplateRow = Readonly<{
+type TemplateResponse = Readonly<{
   id: number;
   /** 목록 조회 시 API가 SQL(ROW_NUMBER 등)으로 내려주는 표시 번호 */
   listNo?: number | null;
@@ -72,10 +72,10 @@ const EMPTY_DRAFT: Draft = {
   emailBodyTpl: '',
 };
 
-type CellProps = Readonly<{ row: TemplateRow }>;
+type CellProps = Readonly<{ row: TemplateResponse }>;
 type TemplateNameCellProps = Readonly<{
-  row: TemplateRow;
-  onSelect: (row: TemplateRow) => void;
+  row: TemplateResponse;
+  onSelect: (row: TemplateResponse) => void;
   interactive: boolean;
 }>;
 
@@ -148,9 +148,9 @@ function UpdatedByCell({ row }: CellProps) {
 }
 
 type ActionCellProps = Readonly<{
-  row: TemplateRow;
+  row: TemplateResponse;
   disabled: boolean;
-  onDelete: (row: TemplateRow) => void;
+  onDelete: (row: TemplateResponse) => void;
 }>;
 
 function ActionCell({ row, disabled, onDelete }: ActionCellProps) {
@@ -170,8 +170,8 @@ function ActionCell({ row, disabled, onDelete }: ActionCellProps) {
 
 type ColumnsOptions = Readonly<{
   loading: boolean;
-  onDelete: (row: TemplateRow) => void;
-  onSelect: (row: TemplateRow) => void;
+  onDelete: (row: TemplateResponse) => void;
+  onSelect: (row: TemplateResponse) => void;
   /** 행 클릭(수정 모달) 가능 여부 — INBOX_TEMPLATE:UPDATE */
   canUpdate: boolean;
   /** 삭제 버튼 열 표시 여부 — INBOX_TEMPLATE:DELETE */
@@ -184,8 +184,8 @@ function getTemplateColumns({
   onSelect,
   canUpdate,
   canDelete,
-}: ColumnsOptions): SystemColumnDef<TemplateRow>[] {
-  const cols: SystemColumnDef<TemplateRow>[] = [
+}: ColumnsOptions): SystemColumnDef<TemplateResponse>[] {
+  const cols: SystemColumnDef<TemplateResponse>[] = [
     {
       id: 'no',
       header: 'No',
@@ -275,7 +275,7 @@ export function NotificationTemplatesPage() {
     'INBOX_TEMPLATE',
     'EXPORT_EXCEL',
   );
-  const [rows, setRows] = useState<readonly TemplateRow[]>([]);
+  const [rows, setRows] = useState<readonly TemplateResponse[]>([]);
   const [listError, setListError] = useState<string | null>(null);
   const [keyword, setKeyword] = useState('');
   const visibleRows = useMemo(() => {
@@ -303,7 +303,7 @@ export function NotificationTemplatesPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await apiFetchJson<TemplateRow[]>(
+      const r = await apiFetchJson<TemplateResponse[]>(
         '/api/admin/system/templates',
       );
       if (!r.success || r.data == null) {
@@ -338,7 +338,7 @@ export function NotificationTemplatesPage() {
   }, [toast]);
 
   const deleteTemplate = useCallback(
-    async (row: TemplateRow) => {
+    async (row: TemplateResponse) => {
       if (!canDelete) return;
       const ok = await confirmAction(
         `템플릿을 삭제하시겠습니까?\n대상: ${row.templateCode}`,
@@ -381,7 +381,7 @@ export function NotificationTemplatesPage() {
     [canDelete, load, toast],
   );
 
-  const onSelect = useCallback((row: TemplateRow) => {
+  const onSelect = useCallback((row: TemplateResponse) => {
     setSelectedCode(row.templateCode);
     setDraft({
       templateCode: row.templateCode,

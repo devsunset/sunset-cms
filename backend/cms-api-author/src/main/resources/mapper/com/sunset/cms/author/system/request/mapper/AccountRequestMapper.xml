@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.system.request.mapper.AccountRequestMapper">
+
+    <select id="insertAndReturnId" resultType="long">
+        INSERT INTO cms_account_request (
+            status, requested_userid, username, email, phone, reason,
+            requested_role_id, department_id, valid_from, valid_until, requested_group_membership_json
+        ) VALUES (
+            #{status}, #{requestedUserid}, #{username}, #{email}, #{phone}, #{reason},
+            #{requestedRoleId}, #{departmentId}, #{validFrom}, #{validUntil}, #{requestedGroupMembershipJson}
+        )
+        RETURNING id
+    </select>
+
+    <select id="countPendingByRequestedUserid" resultType="int">
+        SELECT COUNT(*)::int
+        FROM cms_account_request
+        WHERE status = 'PENDING'
+          AND requested_userid = #{requestedUserid}
+    </select>
+
+    <select id="countPendingByEmailLower" resultType="int">
+        SELECT COUNT(*)::int
+        FROM cms_account_request
+        WHERE status = 'PENDING'
+          AND lower(trim(email)) = #{emailLower}
+    </select>
+
+    <select id="selectAccountRequestNotifierUserIds" resultType="string">
+        SELECT DISTINCT u.userid
+        FROM cms_user u
+        INNER JOIN cms_role r ON u.role_id = r.role_id
+        LEFT JOIN cms_role_permission p ON p.role_id = r.role_id
+        WHERE u.account_status = 'ACTIVE'
+          AND (
+            r.role_id = 'SUPER_ADMIN'
+            OR (p.resource_code = 'USER_ADMIN' AND p.action = 'READ')
+          )
+    </select>
+
+    <sql id="listWhere">
+        <where>
+            <if test="f.status != null and f.status != ''">
+                AND r.status = #{f.status}
+            </if>
+            <if test="f.requestedUseridContains != null and f.requestedUseridContains != ''">
+                AND r.requested_userid ILIKE ('%' || #{f.requestedUseridContains} || '%')
+            </if>
+            <if test="f.usernameContains != null and f.usernameContains != ''">
+                AND COALESCE(r.username, '') ILIKE ('%' || #{f.usernameContains} || '%')
+            </if>
+            <if test="f.emailContains != null and f.emailContains != ''">
+                AND r.email ILIKE ('%' || #{f.emailContains} || '%')
+            </if>
+            <if test="f.phoneContains != null and f.phoneContains != ''">
+                AND COALESCE(r.phone, '') ILIKE ('%' || #{f.phoneContains} || '%')
+            </if>
+            <if test="f.createdFrom != null">
+                <![CDATA[ AND r.created_at >= #{f.createdFrom} ]]>
+            </if>
+            <if test="f.createdTo != null">
+                <![CDATA[ AND r.created_at <= #{f.createdTo} ]]>
+            </if>
+        </where>
+    </sql>
+
+    <select id="countList" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_account_request r
+        <include refid="listWhere"/>
+    </select>
+
+    <select id="selectList" resultType="com.sunset.cms.author.system.request.dto.response.AccountRequestListItemInternalResponse">
+        SELECT
+            r.id,
+            r.status,
+            CASE r.status
+                WHEN 'PENDING' THEN '대기'
+                WHEN 'APPROVED' THEN '승인'
+                WHEN 'REJECTED' THEN '거절'
+                ELSE COALESCE(r.status, '')
+            END AS status_display_label,
+            r.requested_userid AS requestedUserid,
+            r.username,
+            r.email,
+            r.phone,
+            r.reason,
+            r.created_at AS createdAt,
+            r.processed_at AS processedAt,
+            pu.userid AS processedByUserid
+        FROM cms_account_request r
+        LEFT JOIN cms_user pu ON pu.userid = r.processed_by
+        <include refid="listWhere"/>
+        ORDER BY r.created_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectEnabledTenantGroupItems"
+            resultType="com.sunset.cms.author.system.request.dto.response.PublicTenantGroupOptionInternalResponse">
+        SELECT i.id, i.code, i.name
+        FROM cms_common_code_item i
+        INNER JOIN cms_common_code_group g ON g.id = i.group_id AND g.group_key = 'TENANT_GROUP'
+        WHERE i.enabled = TRUE
+          AND i.parent_id IS NULL
+        ORDER BY i.sort_order ASC, i.id ASC
+    </select>
+
+    <select id="selectDetailById" resultType="com.sunset.cms.author.system.request.dto.response.AccountRequestDetailInternalResponse">
+        SELECT
+            r.id,
+            r.status,
+            r.requested_userid AS requestedUserid,
+            r.username,
+            r.email,
+            r.phone,
+            r.reason,
+            r.requested_role_id AS requestedRoleId,
+            rr.label AS requestedRoleLabel,
+            rr.role_id AS requestedRoleName,
+            r.department_id AS departmentId,
+            r.valid_from AS validFrom,
+            r.valid_until AS validUntil,
+            r.requested_group_membership_json AS requestedGroupMembershipJson,
+            r.created_user_id AS createdUserId,
+            r.reject_reason AS rejectReason,
+            r.created_at AS createdAt,
+            r.updated_at AS updatedAt,
+            r.processed_at AS processedAt,
+            r.processed_by AS processedBy,
+            pu.userid AS processedByUserid
+        FROM cms_account_request r
+        LEFT JOIN cms_role rr ON rr.role_id = r.requested_role_id
+        LEFT JOIN cms_user pu ON pu.userid = r.processed_by
+        WHERE r.id = #{id}
+    </select>
+
+    <update id="updateApproved">
+        UPDATE cms_account_request
+        SET status = 'APPROVED',
+            created_user_id = #{createdUserId},
+            processed_at = NOW(),
+            processed_by = #{processedBy},
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND status = 'PENDING'
+    </update>
+
+    <update id="updateRejected">
+        UPDATE cms_account_request
+        SET status = 'REJECTED',
+            reject_reason = #{rejectReason},
+            processed_at = NOW(),
+            processed_by = #{processedBy},
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND status = 'PENDING'
+    </update>
+</mapper>

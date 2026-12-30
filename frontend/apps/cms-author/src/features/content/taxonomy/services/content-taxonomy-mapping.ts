@@ -1,6 +1,6 @@
 import { apiFetchJson } from '@sunset/api-common';
 
-export type ContentTaxonomyMapRow = {
+export type ContentTaxonomyMapResponse = {
   contentId: number;
   taxonomyId: number;
   groupId: number;
@@ -10,8 +10,8 @@ export type ContentTaxonomyMapRow = {
   taxonomyName?: string | null;
 };
 
-export async function fetchContentTaxonomyMappings(contentId: number): Promise<ContentTaxonomyMapRow[]> {
-  const res = await apiFetchJson<ContentTaxonomyMapRow[]>(`/api/admin/content/contents/${contentId}/taxonomies`);
+export async function fetchContentTaxonomyMappings(contentId: number): Promise<ContentTaxonomyMapResponse[]> {
+  const res = await apiFetchJson<ContentTaxonomyMapResponse[]>(`/api/admin/content/contents/${contentId}/taxonomies`);
   return res.data ?? [];
 }
 

@@ -22,8 +22,8 @@ import {
 } from 'lexical';
 import { ArrowDownUp, GripVertical, Plus } from 'lucide-react';
 
-import { getThemeSelector } from './utils/getThemeSelector';
-import { $isSimpleTable, $moveTableColumn } from './utils/lexicalTableSimpleMove';
+import { getThemeSelector } from './utils/get-theme-selector';
+import { $isSimpleTable, $moveTableColumn } from './utils/lexical-table-simple-move';
 
 import {
   draggable,

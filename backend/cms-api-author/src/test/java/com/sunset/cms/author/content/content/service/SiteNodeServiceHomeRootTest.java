@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.sunset.cms.author.content.content.dto.request.SiteNodeUpsertRequest;
 import com.sunset.cms.author.content.content.dto.request.SiteNodeWriteRequest;
-import com.sunset.cms.author.content.content.dto.row.SiteNodeRow;
+import com.sunset.cms.author.content.content.dto.response.SiteNodeInternalResponse;
 import com.sunset.cms.author.content.content.mapper.SiteNodeMapper;
 import com.sunset.cms.author.system.rbac.security.PermBean;
 import com.sunset.cms.common.exception.BusinessException;
@@ -25,8 +25,8 @@ class SiteNodeServiceHomeRootTest {
     private final PermBean permBean = mock(PermBean.class);
     private final SiteNodeService service = new SiteNodeService(mapper, permBean);
 
-    private static SiteNodeRow homeRoot(Map<String, Object> params) {
-        return new SiteNodeRow(
+    private static SiteNodeInternalResponse homeRoot(Map<String, Object> params) {
+        return new SiteNodeInternalResponse(
                 1L, null, "홈", null, "", "LEAF_MODULE", "APP_SCREEN", "HOME_MAIN",
                 params, Map.of("en", "Home"), "ACTIVE", 0, LocalDateTime.now(), LocalDateTime.now());
     }
@@ -56,7 +56,7 @@ class SiteNodeServiceHomeRootTest {
 
     @Test
     void updateNonRootWithoutSlugStillRejected() {
-        SiteNodeRow menu = new SiteNodeRow(
+        SiteNodeInternalResponse menu = new SiteNodeInternalResponse(
                 2L, 1L, "소개", "menu1", "menu1", "LEAF_MODULE", "APP_SCREEN", "MENU1",
                 Map.of(), Map.of("en", "About"), "ACTIVE", 1, LocalDateTime.now(), LocalDateTime.now());
         when(mapper.selectById(2L)).thenReturn(menu);

@@ -6,7 +6,7 @@ export { richTextBlockDefinition } from './blocks/rich-text';
 export { LexicalBodyEditor } from './blocks/rich-text/LexicalBodyEditor';
 export { parseBlocksFromMetadata } from './content/parse-metadata';
 export { sanitizeRichTextHtml } from './content/sanitize-rich-html';
-export { CmsBlockEditor, CmsBlockView } from './dynamic';
+export { CmsBlockEditor, CmsBlockView } from './Dynamic';
 export { getBlockManifest } from './generated/manifests';
 export type { AnyContentBlock, AnyStudioBlock } from './manifest';
 export {
@@ -29,7 +29,7 @@ export {
   parseSerializedBlock,
   replaceBlockData,
 } from './registry';
-export { CmsBlocksRenderer } from './renderer';
+export { CmsBlocksRenderer } from './Renderer';
 export type {
   StudioAssetKind,
   StudioImageAssetPickerContextValue,

@@ -11,6 +11,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
+import com.sunset.cms.author.asset.service.support.AssetSupport;
 
 /**
  * 자산 휴지통 이동·복원·영구삭제.

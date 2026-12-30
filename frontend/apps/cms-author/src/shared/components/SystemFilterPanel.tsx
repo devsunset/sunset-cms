@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
-import { IconChevronDown, IconChevronUp, IconSearch } from '@/shared/components/ui-icons';
+import { IconChevronDown, IconChevronUp, IconSearch } from '@/shared/components/UiIcons';
 
 import { cn } from '@sunset/ui';
 

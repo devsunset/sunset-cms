@@ -6,13 +6,13 @@ import { Loader2 } from 'lucide-react';
 
 import { chartColorAt } from '@/features/dashboard/lib/chart-palette';
 import type { ChartSpec } from '@/features/dashboard/lib/chart-spec';
-import type { DashboardDailyCountRow } from '@/features/dashboard/services/dashboard';
+import type { DashboardDailyCountResponse } from '@/features/dashboard/services/dashboard';
 
 import { ChartPane } from './ChartPane';
 
 export function ContentViewsTrendChart(
   props: Readonly<{
-    daily: DashboardDailyCountRow[] | undefined;
+    daily: DashboardDailyCountResponse[] | undefined;
     isLoading: boolean;
   }>,
 ) {
@@ -22,7 +22,7 @@ export function ContentViewsTrendChart(
     }
     // Always render a 7-day zero trend when no source data exists.
     const today = new Date();
-    const fallback: DashboardDailyCountRow[] = [];
+    const fallback: DashboardDailyCountResponse[] = [];
     for (let i = 6; i >= 0; i -= 1) {
       fallback.push({
         statDate: format(subDays(today, i), 'yyyy-MM-dd'),

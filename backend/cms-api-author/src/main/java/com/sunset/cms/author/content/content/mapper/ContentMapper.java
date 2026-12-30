@@ -1,10 +1,10 @@
 package com.sunset.cms.author.content.content.mapper;
 
-import com.sunset.cms.common.dto.row.ContentRow;
+import com.sunset.cms.common.dto.response.ContentInternalResponse;
 
-import com.sunset.cms.author.content.content.dto.params.ContentListFilterParams;
+import com.sunset.cms.author.content.content.dto.request.ContentListFilterInternalRequest;
 import com.sunset.cms.common.dto.response.ContentResponse;
-import com.sunset.cms.common.dto.row.ContentRevisionRow;
+import com.sunset.cms.common.dto.response.ContentRevisionInternalResponse;
 import com.sunset.cms.author.content.content.dto.request.ContentRevisionWriteRequest;
 import com.sunset.cms.author.content.content.dto.request.RevisionSnapshotUpdateRequest;
 import com.sunset.cms.author.content.content.dto.request.RevisionWorkflowUpdateRequest;
@@ -35,7 +35,7 @@ public interface ContentMapper {
                 @Param("idHolder") Map<String, Object> idHolder);
 
     /** INSERT 후 생성된 행 전체 반환 (RETURNING). 조회 1회 절감용. */
-    ContentRow insertAndReturn(@Param("title") String title,
+    ContentInternalResponse insertAndReturn(@Param("title") String title,
                                     @Param("slug") String slug,
                                     @Param("metadata") Map<String, Object> metadata,
                                     @Param("authorId") String authorId,
@@ -43,32 +43,32 @@ public interface ContentMapper {
                                     @Param("contentTypeId") Long contentTypeId,
                                     @Param("expiresAt") LocalDateTime expiresAt);
 
-    ContentRow selectById(@Param("id") Long id);
+    ContentInternalResponse selectById(@Param("id") Long id);
 
-    ContentRow selectBySlug(@Param("slug") String slug);
+    ContentInternalResponse selectBySlug(@Param("slug") String slug);
 
     /** 라이브(마스터 cms_content)만 슬러그로 조회. */
-    ContentRow selectLiveBySlug(@Param("slug") String slug);
+    ContentInternalResponse selectLiveBySlug(@Param("slug") String slug);
 
     /** 라이브(마스터 cms_content)만 id로 조회. */
-    ContentRow selectLiveById(@Param("id") Long id);
+    ContentInternalResponse selectLiveById(@Param("id") Long id);
 
     /** 활성 리비전(cms_content_revision)만 슬러그로 조회. */
-    ContentRow selectActiveRevisionBySlug(@Param("slug") String slug);
+    ContentInternalResponse selectActiveRevisionBySlug(@Param("slug") String slug);
 
     /** 활성 리비전(cms_content_revision)만 마스터 콘텐츠 id로 조회(미리보기 등). */
-    ContentRow selectActiveRevisionAsContentByContentId(@Param("contentId") Long contentId);
+    ContentInternalResponse selectActiveRevisionAsContentByContentId(@Param("contentId") Long contentId);
 
-    List<ContentRow> selectAll(
+    List<ContentInternalResponse> selectAll(
             @Param("offset") int offset,
             @Param("limit") int limit,
-            @Param("f") ContentListFilterParams filter,
+            @Param("f") ContentListFilterInternalRequest filter,
             @Param("sortBy") String sortBy,
             @Param("sortDir") String sortDir);
 
-    long countAll(@Param("f") ContentListFilterParams filter);
+    long countAll(@Param("f") ContentListFilterInternalRequest filter);
 
-    List<ContentRow> selectPendingApprovals(
+    List<ContentInternalResponse> selectPendingApprovals(
             @Param("offset") int offset,
             @Param("limit") int limit,
             @Param("q") String q,
@@ -101,17 +101,17 @@ public interface ContentMapper {
     /** 작업본 저장 시 마스터 {@code cms_content.content_type_id}를 리비전과 동기화한다. */
     void updateMasterContentTypeId(@Param("id") Long id, @Param("contentTypeId") Long contentTypeId);
 
-    ContentRevisionRow selectRevisionById(@Param("revisionId") Long revisionId);
+    ContentRevisionInternalResponse selectRevisionById(@Param("revisionId") Long revisionId);
 
-    ContentRevisionRow selectActiveRevisionByContentId(@Param("contentId") Long contentId);
+    ContentRevisionInternalResponse selectActiveRevisionByContentId(@Param("contentId") Long contentId);
 
-    ContentRevisionRow insertRevisionAndReturn(@Param("req") ContentRevisionWriteRequest req);
+    ContentRevisionInternalResponse insertRevisionAndReturn(@Param("req") ContentRevisionWriteRequest req);
 
     void updateRevisionSnapshot(@Param("req") RevisionSnapshotUpdateRequest req);
 
     void updateRevisionWorkflow(@Param("req") RevisionWorkflowUpdateRequest req);
 
-    ContentRevisionRow selectLatestPendingRevision(@Param("contentId") Long contentId);
+    ContentRevisionInternalResponse selectLatestPendingRevision(@Param("contentId") Long contentId);
 
     /** 해당 리비전의 최근 상신(SUBMIT) 행위자. 자기 승인 방지 판단용이며 없으면 null. */
     String selectLatestSubmitActorByRevisionId(@Param("revisionId") Long revisionId);
@@ -155,7 +155,7 @@ public interface ContentMapper {
                 @Param("metadata") Map<String, Object> metadata);
 
     /** UPDATE 후 변경 행 전체 반환 (RETURNING). 조회 1회 절감. */
-    ContentRow updateAndReturn(@Param("id") Long id,
+    ContentInternalResponse updateAndReturn(@Param("id") Long id,
                                     @Param("title") String title,
                                     @Param("slug") String slug,
                                     @Param("metadata") Map<String, Object> metadata,
@@ -164,16 +164,16 @@ public interface ContentMapper {
     void updateStatus(@Param("id") Long id, @Param("status") String status);
 
     /** updateStatus 후 변경 행 전체 반환 (RETURNING). */
-    ContentRow updateStatusAndReturn(@Param("id") Long id, @Param("status") String status);
+    ContentInternalResponse updateStatusAndReturn(@Param("id") Long id, @Param("status") String status);
 
     /** 휴지통 목록(삭제 최신순). q는 제목·슬러그 검색. */
-    List<ContentRow> selectTrash(
+    List<ContentInternalResponse> selectTrash(
             @Param("offset") int offset, @Param("limit") int limit, @Param("q") String q);
 
     long countTrash(@Param("q") String q);
 
     /** 휴지통에 있는 콘텐츠만 조회(복원·영구 삭제 판단용). 없으면 null. */
-    ContentRow selectTrashedById(@Param("id") Long id);
+    ContentInternalResponse selectTrashedById(@Param("id") Long id);
 
     /** 휴지통 이동(소프트 삭제). 이미 휴지통이면 0. */
     int updateSoftDelete(@Param("id") Long id, @Param("deletedBy") String deletedBy);
@@ -182,13 +182,13 @@ public interface ContentMapper {
     int updateRestoreFromTrash(@Param("id") Long id);
 
     /** 리비전 이력 목록(버전 최신순). */
-    List<ContentRevisionRow> selectRevisionsByContentId(
+    List<ContentRevisionInternalResponse> selectRevisionsByContentId(
             @Param("contentId") Long contentId, @Param("offset") int offset, @Param("limit") int limit);
 
     long countRevisionsByContentId(@Param("contentId") Long contentId);
 
     /** 콘텐츠 소속 리비전만 조회(다른 콘텐츠 리비전 접근 차단). */
-    ContentRevisionRow selectRevisionByContentAndId(
+    ContentRevisionInternalResponse selectRevisionByContentAndId(
             @Param("contentId") Long contentId, @Param("revisionId") Long revisionId);
 
     Integer selectMaxRevisionVersion(@Param("contentId") Long contentId);

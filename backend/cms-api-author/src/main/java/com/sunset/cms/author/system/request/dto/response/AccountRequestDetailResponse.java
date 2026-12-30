@@ -1,6 +1,5 @@
 package com.sunset.cms.author.system.request.dto.response;
 
-import com.sunset.cms.author.system.request.dto.row.AccountRequestDetailRow;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.OffsetDateTime;
@@ -47,12 +46,12 @@ public record AccountRequestDetailResponse(
                 updatedAt, processedAt, processedBy, processedByUserid);
     }
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static AccountRequestDetailResponse from(AccountRequestDetailRow row) {
+    public static AccountRequestDetailResponse from(AccountRequestDetailInternalResponse row) {
         return row == null ? null : new AccountRequestDetailResponse(row.id(), row.status(), row.requestedUserid(), row.username(), row.email(), row.phone(), row.reason(), row.requestedRoleId(), row.requestedRoleLabel(), row.requestedRoleName(), row.departmentId(), row.validFrom(), row.validUntil(), null, null, row.requestedGroupMembershipJson(), row.createdUserId(), row.rejectReason(), row.createdAt(), row.updatedAt(), row.processedAt(), row.processedBy(), row.processedByUserid());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<AccountRequestDetailResponse> fromList(List<AccountRequestDetailRow> rows) {
+    public static List<AccountRequestDetailResponse> fromList(List<AccountRequestDetailInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(AccountRequestDetailResponse::from).toList();
     }
 

@@ -15,11 +15,11 @@ import {
   parseCanvasBlocksExcludingStudio,
 } from '@/features/content/studio/lib/map-studio-to-content-blocks';
 import { ContentTypesPicker } from '@/features/content/types/components/ContentTypesPicker';
-import type { ContentFormValues } from '@/features/content/types/content';
 import { newContentStudioHistoryKey } from '@/features/content/types/lib/new-content-studio-key';
+import type { ContentFormValues } from '@/features/content/types/types/content';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconPlus } from '@/shared/components/ui-icons';
+import { IconPlus } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { runWithGlobalLoading } from '@/shared/lib/global-loading-store';
 import { useTransitionGlobalLoading } from '@/shared/lib/use-transition-global-loading';

@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
+import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/lib/context/SystemAdminHeaderActionsContext';
 import { ContentTypePreviewModal } from '@/features/content/types/components/ContentTypePreviewModal';
 import type { ContentTypesSummary } from '@/features/content/types/types';
 import {
@@ -22,7 +22,7 @@ import {
   IconRotateCcw,
   IconSearch,
   IconTrash,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { apiFetchJson } from '@sunset/api-common';

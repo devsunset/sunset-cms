@@ -1,17 +1,17 @@
 package com.sunset.cms.author.content.deploy.mapper;
 
-import com.sunset.cms.author.content.deploy.dto.params.DeployQueueListPagingParams;
-import com.sunset.cms.author.content.deploy.dto.params.DeployQueueScopedFilterParams;
-import com.sunset.cms.author.content.deploy.dto.row.DeployActorApproverRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployContentTitleSlugRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployDetailHeaderRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployDetailItemRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployLatestRequestByContentRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployListRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployStageApproverFlatRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployStageApproverStatsRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployStatusCountRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployStatusRow;
+import com.sunset.cms.author.content.deploy.dto.request.DeployQueueListPagingInternalRequest;
+import com.sunset.cms.author.content.deploy.dto.request.DeployQueueScopedFilterInternalRequest;
+import com.sunset.cms.author.content.deploy.dto.response.DeployActorApproverInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployContentTitleSlugInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployDetailHeaderInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployDetailItemInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployLatestRequestByContentInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployListInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployStageApproverFlatInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployStageApproverStatsInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployStatusCountInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployStatusInternalResponse;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -72,11 +72,11 @@ public interface DeployMapper {
     Long selectActiveRevisionIdByContentId(@Param("contentId") Long contentId);
 
     /** 발행 요청 항목에 넣을 제목·슬러그 스냅샷(cms_content 마스터 기준). */
-    List<DeployContentTitleSlugRow> selectContentTitleSlugByIds(@Param("ids") List<Long> ids);
+    List<DeployContentTitleSlugInternalResponse> selectContentTitleSlugByIds(@Param("ids") List<Long> ids);
 
     List<Long> selectPublishedContentIdsAmong(@Param("ids") List<Long> ids);
 
-    List<DeployListRow> selectRequestedList(
+    List<DeployListInternalResponse> selectRequestedList(
             @Param("requestedBy") String requestedBy,
             @Param("status") String status,
             @Param("offset") int offset,
@@ -85,16 +85,16 @@ public interface DeployMapper {
 
     long countRequestedList(@Param("requestedBy") String requestedBy, @Param("status") String status);
 
-    List<DeployListRow> selectQueueList(
-            @Param("q") DeployQueueScopedFilterParams q,
-            @Param("page") DeployQueueListPagingParams page
+    List<DeployListInternalResponse> selectQueueList(
+            @Param("q") DeployQueueScopedFilterInternalRequest q,
+            @Param("page") DeployQueueListPagingInternalRequest page
     );
 
-    long countQueueList(@Param("q") DeployQueueScopedFilterParams q);
+    long countQueueList(@Param("q") DeployQueueScopedFilterInternalRequest q);
 
-    List<DeployStatusCountRow> selectQueueStatusCounts(@Param("q") DeployQueueScopedFilterParams q);
+    List<DeployStatusCountInternalResponse> selectQueueStatusCounts(@Param("q") DeployQueueScopedFilterInternalRequest q);
 
-    DeployStatusRow selectStatusForUpdate(@Param("deployRequestId") long deployRequestId);
+    DeployStatusInternalResponse selectStatusForUpdate(@Param("deployRequestId") long deployRequestId);
 
     List<String> selectCurrentStageApproverIds(@Param("deployRequestId") long deployRequestId);
 
@@ -103,20 +103,20 @@ public interface DeployMapper {
             @Param("requestedBy") String requestedBy
     );
 
-    List<DeployLatestRequestByContentRow> selectLatestRequestsByContentIds(@Param("ids") List<Long> ids);
+    List<DeployLatestRequestByContentInternalResponse> selectLatestRequestsByContentIds(@Param("ids") List<Long> ids);
 
-    DeployDetailHeaderRow selectDeployDetailHeader(@Param("deployRequestId") long deployRequestId);
+    DeployDetailHeaderInternalResponse selectDeployDetailHeader(@Param("deployRequestId") long deployRequestId);
 
-    List<DeployDetailItemRow> selectDeployDetailItems(@Param("deployRequestId") long deployRequestId);
+    List<DeployDetailItemInternalResponse> selectDeployDetailItems(@Param("deployRequestId") long deployRequestId);
 
-    List<DeployStageApproverFlatRow> selectDeployStageApproversFlat(@Param("deployRequestId") long deployRequestId);
+    List<DeployStageApproverFlatInternalResponse> selectDeployStageApproversFlat(@Param("deployRequestId") long deployRequestId);
 
-    DeployActorApproverRow selectCurrentStageActorApprover(
+    DeployActorApproverInternalResponse selectCurrentStageActorApprover(
             @Param("deployRequestId") long deployRequestId,
             @Param("actorUserId") String actorUserId
     );
 
-    DeployStageApproverStatsRow selectStageApproverStats(@Param("stageId") long stageId);
+    DeployStageApproverStatsInternalResponse selectStageApproverStats(@Param("stageId") long stageId);
 
     Integer selectMaxStageNo(@Param("deployRequestId") long deployRequestId);
 

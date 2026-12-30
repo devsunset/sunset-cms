@@ -12,9 +12,9 @@
  * API·쿼리스트링 의미는 `services/assets.ts`, React Query 키는 `hooks/useAssets.ts` 등과 대응한다.
  */
 
-import { ASSETS_LIST_COPYWRITING } from '@/features/assets/constants/assets-list-copywriting';
+import { ASSETS_LIST_COPYWRITING } from '@/features/assets/lib/constants/assets-list-copywriting';
 import { type AssetFolderNodeResponse } from '@/features/assets/types/asset';
-import { IconChevronDown, IconRotateCcw } from '@/shared/components/ui-icons';
+import { IconChevronDown, IconRotateCcw } from '@/shared/components/UiIcons';
 
 import { buildEffectiveTree,EffectiveTree, FolderTreeYearsList, TreeDay, TreeYear } from './AssetsFolderTree';
 import { COUNT_BADGE_ACTIVE, COUNT_BADGE_BASE } from './AssetsPageBadges';

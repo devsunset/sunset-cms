@@ -1,12 +1,12 @@
 package com.sunset.cms.author.stat.content.mapper;
 
-import com.sunset.cms.author.stat.content.dto.row.AdminContentTaxonomyHierarchyRow;
+import com.sunset.cms.author.stat.content.dto.response.AdminContentTaxonomyHierarchyInternalResponse;
 
-import com.sunset.cms.author.stat.content.dto.row.AdminContentTypeStatsRow;
+import com.sunset.cms.author.stat.content.dto.response.AdminContentTypeStatsInternalResponse;
 
-import com.sunset.cms.author.stat.content.dto.row.AdminStatsLabelCountRow;
+import com.sunset.cms.author.stat.content.dto.response.AdminStatsLabelCountInternalResponse;
 
-import com.sunset.cms.author.stat.content.dto.row.AdminStatsDailyCountRow;
+import com.sunset.cms.author.stat.content.dto.response.AdminStatsDailyCountInternalResponse;
 
 import com.sunset.cms.author.stat.content.dto.response.AdminContentTypeStatsResponse;
 import com.sunset.cms.author.stat.content.dto.response.AdminContentTaxonomyHierarchyResponse;
@@ -34,19 +34,19 @@ public interface ContentStatsMapper {
 
     long countRejectedContentsCreatedBetween(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    List<AdminStatsDailyCountRow> selectContentsCreatedDaily(@Param("from") LocalDate from, @Param("to") LocalDate to);
+    List<AdminStatsDailyCountInternalResponse> selectContentsCreatedDaily(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    List<AdminStatsDailyCountRow> selectContentsPublishedDaily(@Param("from") LocalDate from, @Param("to") LocalDate to);
+    List<AdminStatsDailyCountInternalResponse> selectContentsPublishedDaily(@Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    List<AdminStatsLabelCountRow> selectContentStatusDistribution(
+    List<AdminStatsLabelCountInternalResponse> selectContentStatusDistribution(
             @Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    List<AdminStatsLabelCountRow> selectWorkflowStatusDistribution(
+    List<AdminStatsLabelCountInternalResponse> selectWorkflowStatusDistribution(
             @Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    List<AdminContentTypeStatsRow> selectContentTypeRows(
+    List<AdminContentTypeStatsInternalResponse> selectContentTypeRows(
             @Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    List<AdminContentTaxonomyHierarchyRow> selectTaxonomyHierarchyRows(
+    List<AdminContentTaxonomyHierarchyInternalResponse> selectTaxonomyHierarchyRows(
             @Param("from") LocalDate from, @Param("to") LocalDate to);
 }

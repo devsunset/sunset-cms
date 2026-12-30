@@ -3,9 +3,9 @@ package com.sunset.cms.author.asset.controller;
 import com.sunset.cms.author.asset.dto.response.StorageDownloadUrlResponse;
 import com.sunset.cms.author.asset.policy.AssetUploadPolicy;
 import com.sunset.cms.author.asset.dto.response.StorageUploadUrlResponse;
-import com.sunset.cms.author.asset.service.storage.StorageAccessService;
-import com.sunset.cms.author.asset.service.storage.AuthorStorageUrlIssuer;
-import com.sunset.cms.author.asset.service.storage.StorageSignedUrlService;
+import com.sunset.cms.author.asset.service.support.storage.StorageAccessService;
+import com.sunset.cms.author.asset.service.support.storage.AuthorStorageUrlIssuer;
+import com.sunset.cms.author.asset.service.support.storage.StorageSignedUrlService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -60,7 +60,7 @@ public class StorageController {
      */
     private static final int MAX_SIGNED_UPLOAD_BYTES = 50 * 1024 * 1024;
 
-    /** 실제 바이트 읽기/쓰기(S3 또는 {@link com.sunset.cms.infra.storage.impl.LocalObjectStorage}). */
+    /** 실제 바이트 읽기/쓰기(S3 또는 {@link com.sunset.cms.infra.storage.adapter.LocalObjectStorage}). */
     private final ObjectStorage objectStorage;
 
     /** 업로드·다운로드 시 저장소 그룹 정합성 검사와 그룹 코드 역조회. */

@@ -1,24 +1,24 @@
 package com.sunset.cms.author.system.user.mapper;
 
-import com.sunset.cms.author.system.user.dto.row.AdminUserGroupMembershipRow;
+import com.sunset.cms.author.system.user.dto.response.AdminUserGroupMembershipInternalResponse;
 
-import com.sunset.cms.author.system.user.dto.row.AdminDepartmentOptionRow;
+import com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionInternalResponse;
 
-import com.sunset.cms.author.system.user.dto.row.AdminUserRoleOptionRow;
+import com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionInternalResponse;
 
-import com.sunset.cms.author.system.user.dto.row.AdminUserDetailRow;
+import com.sunset.cms.author.system.user.dto.response.AdminUserDetailInternalResponse;
 
-import com.sunset.cms.author.system.user.dto.row.AdminUserListItemRow;
+import com.sunset.cms.author.system.user.dto.response.AdminUserListItemInternalResponse;
 
 import com.sunset.cms.author.system.user.dto.response.AdminUserDetailResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminUserGroupMembershipResponse;
-import com.sunset.cms.author.system.user.dto.params.AdminUserInsertParams;
+import com.sunset.cms.author.system.user.dto.request.AdminUserInsertInternalRequest;
 import com.sunset.cms.author.system.user.dto.response.AdminUserListItemResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionResponse;
-import com.sunset.cms.author.system.user.dto.row.CmsUserEmailRow;
+import com.sunset.cms.author.system.user.dto.response.CmsUserEmailInternalResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionResponse;
-import com.sunset.cms.author.system.user.dto.params.AdminUserUpdateParams;
-import com.sunset.cms.author.system.user.dto.params.CmsUserParams;
+import com.sunset.cms.author.system.user.dto.request.AdminUserUpdateInternalRequest;
+import com.sunset.cms.author.system.user.dto.request.CmsUserInternalRequest;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -33,15 +33,15 @@ import java.util.List;
 @Mapper
 public interface CmsUserAdminMapper {
 
-    List<AdminUserListItemRow> selectList(CmsUserParams query);
+    List<AdminUserListItemInternalResponse> selectList(CmsUserInternalRequest query);
 
-    long countByFilter(CmsUserParams query);
+    long countByFilter(CmsUserInternalRequest query);
 
-    AdminUserDetailRow selectDetailByUserId(@Param("userId") String userId);
+    AdminUserDetailInternalResponse selectDetailByUserId(@Param("userId") String userId);
 
-    List<AdminUserRoleOptionRow> selectAllRoles();
+    List<AdminUserRoleOptionInternalResponse> selectAllRoles();
 
-    List<AdminDepartmentOptionRow> selectEnabledDepartments();
+    List<AdminDepartmentOptionInternalResponse> selectEnabledDepartments();
 
     long countEnabledDepartmentById(@Param("id") long id);
 
@@ -55,11 +55,11 @@ public interface CmsUserAdminMapper {
 
     long countByEmail(@Param("email") String email);
 
-    int insertUser(AdminUserInsertParams params);
+    int insertUser(AdminUserInsertInternalRequest params);
 
-    int updateUserSelective(AdminUserUpdateParams params);
+    int updateUserSelective(AdminUserUpdateInternalRequest params);
 
-    List<AdminUserGroupMembershipRow> selectGroupMembershipsByUserId(@Param("userId") String userId);
+    List<AdminUserGroupMembershipInternalResponse> selectGroupMembershipsByUserId(@Param("userId") String userId);
 
     int deleteUserGroups(@Param("userId") String userId);
 
@@ -72,7 +72,7 @@ public interface CmsUserAdminMapper {
 
     long countEnabledGroupsByIds(@Param("ids") List<Long> ids);
 
-    List<CmsUserEmailRow> selectEmailsByUserIds(@Param("ids") List<String> ids);
+    List<CmsUserEmailInternalResponse> selectEmailsByUserIds(@Param("ids") List<String> ids);
 
     long countActiveSuperAdmins();
 

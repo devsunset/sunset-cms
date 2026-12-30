@@ -2,10 +2,10 @@ package com.sunset.cms.author.log.export.support;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sunset.cms.author.log.export.dto.params.ExportDownloadLogInsertParams;
+import com.sunset.cms.author.log.export.dto.request.ExportDownloadLogInsertInternalRequest;
 import com.sunset.cms.author.log.export.mapper.ExportDownloadLogMapper;
-import com.sunset.cms.author.log.export.model.ExportFileFormat;
-import com.sunset.cms.author.log.export.model.ExportType;
+import com.sunset.cms.author.log.export.type.ExportFileFormat;
+import com.sunset.cms.author.log.export.type.ExportType;
 import com.sunset.cms.author.log.export.util.ExportHttpUtil;
 import com.sunset.cms.infra.security.UserPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
@@ -53,7 +53,7 @@ public class ExportDownloadLogRecorder {
             String errorMessage) {
         try {
             exportDownloadLogMapper.insert(
-                    new ExportDownloadLogInsertParams(
+                    new ExportDownloadLogInsertInternalRequest(
                             exportType.name(),
                             downloadMode,
                             reason,

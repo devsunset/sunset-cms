@@ -1,6 +1,5 @@
 package com.sunset.cms.author.asset.dto.response;
 
-import com.sunset.cms.author.asset.dto.row.AssetFacetItemRow;
 
 import java.util.List;
 
@@ -16,12 +15,12 @@ public record AssetFacetItemResponse(
         Long count
 ) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static AssetFacetItemResponse from(AssetFacetItemRow row) {
+    public static AssetFacetItemResponse from(AssetFacetItemInternalResponse row) {
         return row == null ? null : new AssetFacetItemResponse(row.value(), row.label(), row.count());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<AssetFacetItemResponse> fromList(List<AssetFacetItemRow> rows) {
+    public static List<AssetFacetItemResponse> fromList(List<AssetFacetItemInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(AssetFacetItemResponse::from).toList();
     }
 }

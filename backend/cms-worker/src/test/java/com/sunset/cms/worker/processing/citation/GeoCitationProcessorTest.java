@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.sunset.cms.worker.processing.citation.mapper.GeoCitationWorkerMapper;
-import com.sunset.cms.worker.processing.citation.mapper.GeoCitationWorkerMapper.ActiveQueryRow;
+import com.sunset.cms.worker.processing.citation.dto.response.ActiveQueryInternalResponse;
 import com.sunset.cms.worker.processing.citation.provider.GeoCitationCheckProvider;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -29,8 +29,8 @@ class GeoCitationProcessorTest {
     @Test
     void manualModeWritesNoRecords() {
         when(mapper.selectActiveQueries()).thenReturn(List.of(
-                new ActiveQueryRow(1L, "CHATGPT", "제품 설치 방법", 10L),
-                new ActiveQueryRow(2L, "GEMINI", "제품 가격 안내", null)));
+                new ActiveQueryInternalResponse(1L, "CHATGPT", "제품 설치 방법", 10L),
+                new ActiveQueryInternalResponse(2L, "GEMINI", "제품 가격 안내", null)));
         when(provider.isConfigured(any())).thenReturn(false);
         when(provider.supportsAutoCheck(any())).thenReturn(false);
 
@@ -46,7 +46,7 @@ class GeoCitationProcessorTest {
     @Test
     void autoCheckProviderRecordsResult() {
         when(mapper.selectActiveQueries()).thenReturn(List.of(
-                new ActiveQueryRow(1L, "CHATGPT", "제품 설치 방법", 10L)));
+                new ActiveQueryInternalResponse(1L, "CHATGPT", "제품 설치 방법", 10L)));
         when(provider.isConfigured("CHATGPT")).thenReturn(true);
         when(provider.supportsAutoCheck("CHATGPT")).thenReturn(true);
         when(provider.check("CHATGPT", "제품 설치 방법", 10L)).thenReturn(

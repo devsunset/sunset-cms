@@ -21,7 +21,7 @@ import com.sunset.cms.author.asset.dto.response.AssetResponse;
 import com.sunset.cms.author.asset.dto.response.AssetVersionDetailResponse;
 import com.sunset.cms.author.asset.dto.response.AssetVersionItemResponse;
 import com.sunset.cms.author.asset.dto.response.AssetVersionUploadUrlResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -66,7 +66,7 @@ public class AssetService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<AssetResponse> findAssets(AssetListFilterRequest filter, Authentication authentication) {
+    public SearchResultResponse<AssetResponse> findAssets(AssetListFilterRequest filter, Authentication authentication) {
         return assetQueryService.findAssets(filter, authentication);
     }
 
@@ -76,7 +76,7 @@ public class AssetService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<AssetResponse> findTrashAssets(AssetListFilterRequest filter, Authentication authentication) {
+    public SearchResultResponse<AssetResponse> findTrashAssets(AssetListFilterRequest filter, Authentication authentication) {
         return assetQueryService.findTrashAssets(filter, authentication);
     }
 

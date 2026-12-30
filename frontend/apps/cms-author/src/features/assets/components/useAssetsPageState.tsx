@@ -19,7 +19,7 @@ import type { AssetCategoryItem } from '@/features/assets/categories/types';
 import { GROUP_SELECTION_ALL } from '@/features/assets/components/asset-upload/AssetUploadWizard';
 import { type AssetDetailPanelTabKey } from '@/features/assets/components/AssetDetailsPanel';
 import { type AssetListSortBy, type AssetListSortDir, type AssetListViewMode } from '@/features/assets/components/AssetListDisplayOptions';
-import { applyAssetListTreeParamsFromSearchParams, type AssetListSearchFilters, EMPTY_ASSET_LIST_SEARCH_FILTERS, readAssetListSearchFiltersFromSearchParams, type SearchParamsLike } from '@/features/assets/components/assets-page/assetsPageHelpers';
+import { applyAssetListTreeParamsFromSearchParams, type AssetListSearchFilters, EMPTY_ASSET_LIST_SEARCH_FILTERS, readAssetListSearchFiltersFromSearchParams, type SearchParamsLike } from '@/features/assets/components/assets-page/assets-page-helpers';
 import { useAccessibleAssetGroups } from '@/features/assets/hooks/useAccessibleAssetGroups';
 import { useBulkAddAssetTags, useBulkDeleteAssets, useBulkRemoveAssetTags } from '@/features/assets/hooks/useAssetBulk';
 import { useAssetFacets } from '@/features/assets/hooks/useAssetFacets';

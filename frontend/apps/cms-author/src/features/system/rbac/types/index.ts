@@ -1,5 +1,5 @@
 /** 백엔드 RbacMenuItemResponse / CmsMenuRow(관리 목록) */
-export type RbacMenuItemDto = Readonly<{
+export type RbacMenuItemResponse = Readonly<{
   id?: number;
   groupLabel: string;
   groupSortOrder: number;
@@ -30,25 +30,25 @@ export type RbacAction =
   | 'PUBLISH'
   | 'APPROVE';
 
-export type RbacSessionDto = Readonly<{
-  menus: RbacMenuItemDto[];
+export type RbacSessionResponse = Readonly<{
+  menus: RbacMenuItemResponse[];
   permissionKeys: string[];
   /** 백엔드 ROLE_SUPER_ADMIN 여부 */
   superAdmin?: boolean;
 }>;
 
-export type RbacMatrixRoleDto = Readonly<{
+export type RbacMatrixRoleResponse = Readonly<{
   id: string;
   name: string;
 }>;
 
-export type RbacMatrixAccessDto = Readonly<{
+export type RbacMatrixAccessResponse = Readonly<{
   roleId: string;
   menuId: number;
   allowed: boolean;
 }>;
 
-export type RbacMatrixActionDto = Readonly<{
+export type RbacMatrixActionResponse = Readonly<{
   roleId: string;
   menuId: number;
   allowRead: boolean;
@@ -58,9 +58,9 @@ export type RbacMatrixActionDto = Readonly<{
   allowExport: boolean;
 }>;
 
-export type RbacMatrixResponseDto = Readonly<{
-  roles: RbacMatrixRoleDto[];
-  menus: RbacMenuItemDto[];
-  access: RbacMatrixAccessDto[];
-  actions: RbacMatrixActionDto[];
+export type RbacMatrixResponse = Readonly<{
+  roles: RbacMatrixRoleResponse[];
+  menus: RbacMenuItemResponse[];
+  access: RbacMatrixAccessResponse[];
+  actions: RbacMatrixActionResponse[];
 }>;

@@ -7,7 +7,7 @@ import { templateBlocksToStudioBlocks } from '@/features/content/types/lib/map-t
 import type { ContentTypesDetail, ContentTypesSummary } from '@/features/content/types/types';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconEye, IconGrid, IconGripVertical } from '@/shared/components/ui-icons';
+import { IconEye, IconGrid, IconGripVertical } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import {

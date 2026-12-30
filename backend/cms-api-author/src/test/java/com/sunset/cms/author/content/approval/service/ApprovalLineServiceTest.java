@@ -15,7 +15,7 @@ import static org.mockito.Mockito.when;
 import com.sunset.cms.author.content.approval.dto.request.ApprovalLineMePutRequest;
 import com.sunset.cms.author.content.approval.dto.request.ApprovalLineStageWriteRequest;
 import com.sunset.cms.author.content.approval.dto.response.ApprovalLineMeResponse;
-import com.sunset.cms.author.content.approval.dto.row.ApprovalLineStageApproverFlatRow;
+import com.sunset.cms.author.content.approval.dto.response.ApprovalLineStageApproverFlatInternalResponse;
 import com.sunset.cms.author.content.approval.mapper.ApprovalLineMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -89,7 +89,7 @@ class ApprovalLineServiceTest {
             return null;
         }).when(approvalLineMapper).insertStageAndReturnId(eq(50L), eq(1), eq("ANY"), any());
         when(approvalLineMapper.selectUserDefaultLineFlat(ADMIN)).thenReturn(List.of(
-                new ApprovalLineStageApproverFlatRow(50L, 501L, 1, "ANY", ADMIN, ADMIN, "관리자", 0)));
+                new ApprovalLineStageApproverFlatInternalResponse(50L, 501L, 1, "ANY", ADMIN, ADMIN, "관리자", 0)));
 
         ApprovalLineMeResponse response = newService(false).putMe(selfOnlyLine(), superAdminAuth());
 
@@ -108,7 +108,7 @@ class ApprovalLineServiceTest {
             return null;
         }).when(approvalLineMapper).insertStageAndReturnId(eq(50L), eq(1), eq("ANY"), any());
         when(approvalLineMapper.selectUserDefaultLineFlat(ADMIN)).thenReturn(List.of(
-                new ApprovalLineStageApproverFlatRow(
+                new ApprovalLineStageApproverFlatInternalResponse(
                         50L, 501L, 1, "ANY", "approver1", "approver1", "결재자1", 0)));
 
         ApprovalLineMeResponse response = newService(true).putMe(

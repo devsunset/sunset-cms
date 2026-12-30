@@ -1,4 +1,4 @@
-export interface NotificationInboxRow {
+export interface NotificationInboxResponse {
   /** 목록 조회 시 API가 SQL(ROW_NUMBER 등)으로 내려주는 표시 번호 */
   listNo?: number | null;
   box: 'RECEIVED' | 'SENT';
@@ -21,7 +21,7 @@ export interface NotificationInboxRow {
   readAt: string | null;
 }
 
-export interface NotificationRecipientStatusRow {
+export interface NotificationRecipientStatusResponse {
   receiverUserId: number;
   readAt: string | null;
 }

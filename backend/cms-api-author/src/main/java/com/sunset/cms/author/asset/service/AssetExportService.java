@@ -1,11 +1,11 @@
 package com.sunset.cms.author.asset.service;
 
-import com.sunset.cms.author.asset.dto.params.AssetListMode;
-import com.sunset.cms.author.asset.dto.params.AssetListParams;
+import com.sunset.cms.author.asset.service.support.AssetListMode;
+import com.sunset.cms.author.asset.dto.request.AssetListInternalRequest;
 import com.sunset.cms.author.asset.dto.request.AssetListFilterRequest;
 import com.sunset.cms.author.asset.dto.response.AssetResponse;
 import com.sunset.cms.author.asset.mapper.AssetMapper;
-import com.sunset.cms.author.asset.service.support.AssetListParamsFactory;
+import com.sunset.cms.author.asset.service.support.AssetListInternalRequestFactory;
 import com.sunset.cms.author.asset.service.support.AssetTenantContext;
 import com.sunset.cms.author.asset.service.support.AssetTenantResolver;
 import com.sunset.cms.common.exception.BusinessException;
@@ -24,6 +24,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
+import com.sunset.cms.author.asset.service.support.AssetSupport;
 
 /**
  * 자산 목록 XLSX 내보내기.
@@ -44,7 +45,7 @@ public class AssetExportService {
             throws IOException {
         AssetTenantContext tenant = assetTenantResolver.resolveTenant(filter.groupCode(), authentication);
         // export는 현재 API 표면에서 업로드일(from/to)을 받지 않으므로 year/month/day만 반영한다.
-        AssetListParams listFilter = AssetListParamsFactory.build(tenant, filter, AssetListMode.EXPORT);
+        AssetListInternalRequest listFilter = AssetListInternalRequestFactory.build(tenant, filter, AssetListMode.EXPORT);
         long total = assetMapper.countAssets(listFilter);
         if (total > AssetSupport.MAX_EXPORT_ROWS) {
             throw new BusinessException(ErrorCode.EXPORT_ROW_LIMIT_EXCEEDED);

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconCheck } from '@/shared/components/ui-icons';
+import { IconCheck } from '@/shared/components/UiIcons';
 import { saveSkin } from '@/shared/lib/skin-preference';
 import {
   type AdminSkin,

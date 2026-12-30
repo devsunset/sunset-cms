@@ -1,10 +1,10 @@
 package com.sunset.cms.author.stat.asset.mapper;
 
-import com.sunset.cms.author.stat.asset.dto.row.AdminAssetMimeStatsRow;
+import com.sunset.cms.author.stat.asset.dto.response.AdminAssetMimeStatsInternalResponse;
 
-import com.sunset.cms.author.stat.asset.dto.row.AdminStatsLabelCountRow;
+import com.sunset.cms.author.stat.asset.dto.response.AdminStatsLabelCountInternalResponse;
 
-import com.sunset.cms.author.stat.asset.dto.row.AdminStatsDailyCountRow;
+import com.sunset.cms.author.stat.asset.dto.response.AdminStatsDailyCountInternalResponse;
 
 import com.sunset.cms.author.stat.asset.dto.response.AdminAssetMimeStatsResponse;
 import com.sunset.cms.author.stat.asset.dto.response.AdminStatsDailyCountResponse;
@@ -41,37 +41,37 @@ public interface AssetStatsMapper {
 
     long countImageAssets(@Param("superAdmin") boolean superAdmin, @Param("assetGroupCode") String assetGroupCode);
 
-    List<AdminStatsDailyCountRow> selectAssetsUploadedDaily(
+    List<AdminStatsDailyCountInternalResponse> selectAssetsUploadedDaily(
             @Param("superAdmin") boolean superAdmin,
             @Param("assetGroupCode") String assetGroupCode,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
 
-    List<AdminStatsDailyCountRow> selectAssetsTrashedDaily(
+    List<AdminStatsDailyCountInternalResponse> selectAssetsTrashedDaily(
             @Param("superAdmin") boolean superAdmin,
             @Param("assetGroupCode") String assetGroupCode,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
 
-    List<AdminStatsLabelCountRow> selectAssetMimeDistribution(
+    List<AdminStatsLabelCountInternalResponse> selectAssetMimeDistribution(
             @Param("superAdmin") boolean superAdmin,
             @Param("assetGroupCode") String assetGroupCode,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
 
-    List<AdminStatsLabelCountRow> selectContentTemplateUsageDistribution(
+    List<AdminStatsLabelCountInternalResponse> selectContentTemplateUsageDistribution(
             @Param("superAdmin") boolean superAdmin,
             @Param("assetGroupCode") String assetGroupCode,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
 
-    List<AdminStatsLabelCountRow> selectContentTaxonomyGroupUsageDistribution(
+    List<AdminStatsLabelCountInternalResponse> selectContentTaxonomyGroupUsageDistribution(
             @Param("superAdmin") boolean superAdmin,
             @Param("assetGroupCode") String assetGroupCode,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);
 
-    List<AdminAssetMimeStatsRow> selectAssetMimeRows(
+    List<AdminAssetMimeStatsInternalResponse> selectAssetMimeRows(
             @Param("superAdmin") boolean superAdmin,
             @Param("assetGroupCode") String assetGroupCode,
             @Param("from") LocalDate from,

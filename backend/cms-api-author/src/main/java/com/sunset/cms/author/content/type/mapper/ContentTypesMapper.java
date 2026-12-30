@@ -1,10 +1,10 @@
 package com.sunset.cms.author.content.type.mapper;
 
-import com.sunset.cms.author.content.type.dto.row.ContentTypesSummaryRow;
+import com.sunset.cms.author.content.type.dto.response.ContentTypesSummaryInternalResponse;
 
 import com.sunset.cms.author.content.type.dto.request.ContentTypesBlockWriteRequest;
-import com.sunset.cms.author.content.type.dto.row.ContentTypesBlockRow;
-import com.sunset.cms.author.content.type.dto.row.ContentTypesRow;
+import com.sunset.cms.author.content.type.dto.response.ContentTypesBlockInternalResponse;
+import com.sunset.cms.author.content.type.dto.response.ContentTypesInternalResponse;
 import com.sunset.cms.author.content.type.dto.response.ContentTypesSummaryResponse;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -25,15 +25,15 @@ public interface ContentTypesMapper {
 
     String selectCodeById(@Param("id") Long id);
 
-    List<ContentTypesSummaryRow> selectAllSummaries(
+    List<ContentTypesSummaryInternalResponse> selectAllSummaries(
             @Param("activeOnly") boolean activeOnly,
             @Param("q") String q,
             @Param("status") String status,
             @Param("sort") String sort);
 
-    ContentTypesRow selectMasterById(@Param("id") Long id);
+    ContentTypesInternalResponse selectMasterById(@Param("id") Long id);
 
-    List<ContentTypesBlockRow> selectBlocksByContentTypeId(@Param("contentTypeId") Long contentTypeId);
+    List<ContentTypesBlockInternalResponse> selectBlocksByContentTypeId(@Param("contentTypeId") Long contentTypeId);
 
     void insertType(
             @Param("code") String code,

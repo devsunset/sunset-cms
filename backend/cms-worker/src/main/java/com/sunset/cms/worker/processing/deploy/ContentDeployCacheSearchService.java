@@ -1,9 +1,9 @@
 package com.sunset.cms.worker.processing.deploy;
 
-import com.sunset.cms.common.config.RedisCacheConfig;
+import com.sunset.cms.common.config.RedisCacheConfiguration;
 import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.common.exception.BusinessException;
-import com.sunset.cms.worker.processing.deploy.dto.row.ContentDeployRow;
+import com.sunset.cms.worker.processing.deploy.dto.response.ContentDeployInternalResponse;
 import com.sunset.cms.worker.processing.deploy.mapper.ContentDeployMapper;
 import com.sunset.cms.worker.processing.deploy.service.ContentElasticsearchIndexService;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -45,7 +45,7 @@ public class ContentDeployCacheSearchService {
             "${cms.worker.publish-frontend.revalidate-secret:}")
     private String revalidateSecret;
 
-    public boolean handleContentRemovedEvent(ContentDeployRow row) {
+    public boolean handleContentRemovedEvent(ContentDeployInternalResponse row) {
         boolean esOk = true;
         Long contentId = row.aggregateId();
         if (contentId != null) {
@@ -62,7 +62,7 @@ public class ContentDeployCacheSearchService {
         Map<String, Object> payload = row.payload() != null ? row.payload() : Map.of();
         Object slug = payload.get("slug");
         if (slug != null && !slug.toString().isBlank()) {
-            org.springframework.cache.Cache cache = cacheManager.getCache(RedisCacheConfig.CACHE_CONTENT);
+            org.springframework.cache.Cache cache = cacheManager.getCache(RedisCacheConfiguration.CACHE_CONTENT);
             if (cache != null) {
                 cache.evict(slug.toString());
                 log.debug("[CONTENT-DEPLOY] Evicted publish cache by slug={}", slug);
@@ -126,13 +126,13 @@ public class ContentDeployCacheSearchService {
         if (slug == null || slug.isBlank()) {
             return;
         }
-        Cache cache = cacheManager.getCache(RedisCacheConfig.CACHE_CONTENT);
+        Cache cache = cacheManager.getCache(RedisCacheConfiguration.CACHE_CONTENT);
         if (cache != null) {
             cache.evict(slug);
         }
     }
 
-    public void evictPublishPublicCache(ContentDeployRow row) {
+    public void evictPublishPublicCache(ContentDeployInternalResponse row) {
         // Next 데이터 캐시도 함께 만료시킨다. 그러지 않으면 삭제·만료·예약 발행이
         // 프론트 fetch 캐시(60~180초)와 nginx HTML 캐시에 수 분간 남는다.
         notifyPublishFrontendRevalidate();
@@ -178,7 +178,7 @@ public class ContentDeployCacheSearchService {
         }
     }
 
-    private String resolveSlugForEvent(ContentDeployRow row) {
+    private String resolveSlugForEvent(ContentDeployInternalResponse row) {
         Map<String, Object> payload = row.payload() != null ? row.payload() : Map.of();
         Object payloadSlug = payload.get(PAYLOAD_KEY_SLUG);
         if (payloadSlug != null && !payloadSlug.toString().isBlank()) {

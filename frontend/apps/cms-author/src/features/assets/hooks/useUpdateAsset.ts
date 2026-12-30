@@ -1,7 +1,7 @@
 'use client';
 
 /** 상세 메타 수정(`PATCH`). 목록·폴더 집계 갱신. */
-import { assetsKeys } from '@/features/assets/queryKeys';
+import { assetsKeys } from '@/features/assets/lib/query-keys';
 import { updateAsset } from '@/features/assets/services/assets';
 import type { AssetUpdateRequest } from '@/features/assets/types/asset';
 

@@ -1,7 +1,7 @@
 'use client';
 
 
-import type { CommonCodeItemRow } from '@/features/system/code/types';
+import type { CommonCodeItemResponse } from '@/features/system/code/types';
 
 import { SortableRow } from './CommonCodeGroupsSection';
 
@@ -11,7 +11,7 @@ import { Badge, Button } from '@sunset/ui';
 
 /** 하위 열: 자식이 있으면 보기, 없으면 등록(동작은 동일 — 해당 행으로 이동) */
 export function childHierarchyButtonLabel(
-  item: Readonly<Pick<CommonCodeItemRow, 'childCount'>>,
+  item: Readonly<Pick<CommonCodeItemResponse, 'childCount'>>,
 ): string {
   return (item.childCount ?? 0) > 0 ? '보기' : '등록';
 }
@@ -22,11 +22,11 @@ export function ItemsSection(
     dragItemsEnabled: boolean;
     itemSensors: ReturnType<typeof useSensors>;
     onItemDragEnd: (e: DragEndEvent) => void;
-    displayItems: CommonCodeItemRow[];
+    displayItems: CommonCodeItemResponse[];
     canUpdate: boolean;
     reorderPending: boolean;
-    onEditItem: (i: CommonCodeItemRow) => void;
-    onNavigateChildren: (i: CommonCodeItemRow) => void;
+    onEditItem: (i: CommonCodeItemResponse) => void;
+    onNavigateChildren: (i: CommonCodeItemResponse) => void;
   }>,
 ) {
   if (props.selectedGroupId == null) {

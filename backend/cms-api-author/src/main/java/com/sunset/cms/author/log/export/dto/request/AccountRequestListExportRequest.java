@@ -1,6 +1,6 @@
 package com.sunset.cms.author.log.export.dto.request;
 
-import com.sunset.cms.author.log.export.model.ExportDownloadMode;
+import com.sunset.cms.author.log.export.type.ExportDownloadMode;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;

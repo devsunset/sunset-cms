@@ -5,7 +5,7 @@ import com.sunset.cms.author.content.content.dto.request.RevisionWorkflowUpdateR
 import com.sunset.cms.author.content.content.mapper.AuthorContentDeployEventMapper;
 import com.sunset.cms.author.content.content.mapper.ContentMapper;
 import com.sunset.cms.common.dto.response.ContentResponse;
-import com.sunset.cms.common.dto.row.ContentRevisionRow;
+import com.sunset.cms.common.dto.response.ContentRevisionInternalResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.infra.approval.SelfApprovalGuard;
@@ -15,6 +15,8 @@ import java.util.Map;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
+import com.sunset.cms.author.content.content.service.support.ContentSlugCacheSupport;
+import com.sunset.cms.author.content.content.service.support.ContentSupport;
 
 /**
  * 콘텐츠 리비전 워크플로 전이(상신·반려·승인 병합·상태 요청).
@@ -33,7 +35,7 @@ public class ContentWorkflowService {
                                    LocalDateTime scheduledPublishAt, String actorUserId) {
         switch (requestStatus) {
             case ContentSupport.WORKFLOW_DRAFT, ContentSupport.WORKFLOW_EDITING -> {
-                ContentRevisionRow cur = mustFindRevision(revisionId);
+                ContentRevisionInternalResponse cur = mustFindRevision(revisionId);
                 if (requestStatus.equals(cur.workflowStatus())) {
                     break;
                 }
@@ -45,7 +47,7 @@ public class ContentWorkflowService {
             case ContentSupport.WORKFLOW_CANCELLED -> cancelRevision(contentId, revisionId, actorUserId, "AUTHOR_CANCEL");
             case ContentSupport.WORKFLOW_SCHEDULED -> scheduleRevision(contentId, revisionId, scheduledPublishAt, actorUserId);
             case ContentSupport.SERVICE_PUBLISHED -> {
-                ContentRevisionRow cur = mustFindRevision(revisionId);
+                ContentRevisionInternalResponse cur = mustFindRevision(revisionId);
                 ContentSupport.assertSlugPresent(cur.slug());
                 assertNotSelfPublish(contentId, cur, actorUserId);
                 assertExpiresAtInFuture(cur.expiresAt());
@@ -67,7 +69,7 @@ public class ContentWorkflowService {
         if (!scheduledPublishAt.isAfter(LocalDateTime.now(java.time.ZoneOffset.UTC))) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "예약 발행 시각은 현재보다 이후여야 합니다.");
         }
-        ContentRevisionRow cur = mustFindRevision(revisionId);
+        ContentRevisionInternalResponse cur = mustFindRevision(revisionId);
         ContentSupport.assertSlugPresent(cur.slug());
         String from = cur.workflowStatus();
         boolean schedulable = ContentSupport.WORKFLOW_DRAFT.equals(from)
@@ -92,7 +94,7 @@ public class ContentWorkflowService {
 
     /** 예약 취소: SCHEDULED 리비전을 편집 가능 상태로 되돌리고 예약 시각을 지운다. */
     public void cancelSchedule(Long contentId, Long revisionId, String serviceStatus, String actorUserId) {
-        ContentRevisionRow cur = mustFindRevision(revisionId);
+        ContentRevisionInternalResponse cur = mustFindRevision(revisionId);
         if (!ContentSupport.WORKFLOW_SCHEDULED.equals(cur.workflowStatus())) {
             throw new BusinessException(ErrorCode.CONTENT_WORKFLOW_TRANSITION_INVALID, "예약 발행 상태가 아닙니다.");
         }
@@ -107,7 +109,7 @@ public class ContentWorkflowService {
      * 승인 대기 리비전을 상신자 본인이 승인·직접 발행·예약으로 반영하는 것을 막는다.
      * 상신 이력이 없는 레거시 리비전은 판단 근거가 없어 통과시킨다(승인 경로에서는 작성자로 폴백한다).
      */
-    public void assertNotSelfApprovalIfPending(ContentRevisionRow revision, String actorUserId) {
+    public void assertNotSelfApprovalIfPending(ContentRevisionInternalResponse revision, String actorUserId) {
         if (revision == null || !ContentSupport.WORKFLOW_PENDING.equals(revision.workflowStatus())) {
             return;
         }
@@ -124,7 +126,7 @@ public class ContentWorkflowService {
      * 상신자, 리비전 최종 수정자, 콘텐츠 원작성자 중 누구와도 행위자가 같으면 거부한다.
      * 단일 관리자 운영은 정책을 끄는 것으로 명시적으로 선택한다.</p>
      */
-    public void assertNotSelfPublish(Long contentId, ContentRevisionRow revision, String actorUserId) {
+    public void assertNotSelfPublish(Long contentId, ContentRevisionInternalResponse revision, String actorUserId) {
         if (revision == null || !selfApprovalGuard.isPreventSelfApproval()) {
             return;
         }
@@ -145,12 +147,12 @@ public class ContentWorkflowService {
     }
 
     public void submitRevision(Long contentId, Long revisionId, String actorUserId) {
-        ContentRevisionRow pending = contentMapper.selectLatestPendingRevision(contentId);
+        ContentRevisionInternalResponse pending = contentMapper.selectLatestPendingRevision(contentId);
         if (pending != null && !pending.id().equals(revisionId)) {
             contentMapper.updateRevisionWorkflow(new RevisionWorkflowUpdateRequest(pending.id(), ContentSupport.WORKFLOW_SUPERSEDED, null, actorUserId));
             contentMapper.insertApprovalLog(contentId, pending.id(), "SUPERSEDE", pending.workflowStatus(), ContentSupport.WORKFLOW_SUPERSEDED, "LATEST_SUBMIT_WINS", actorUserId);
         }
-        ContentRevisionRow cur = mustFindRevision(revisionId);
+        ContentRevisionInternalResponse cur = mustFindRevision(revisionId);
         ContentSupport.assertWorkflowTransitionAllowed(cur.workflowStatus(), ContentSupport.WORKFLOW_PENDING);
         contentMapper.updateRevisionWorkflow(new RevisionWorkflowUpdateRequest(revisionId, ContentSupport.WORKFLOW_PENDING, null, actorUserId));
         contentMapper.insertApprovalLog(contentId, revisionId, "SUBMIT", cur.workflowStatus(), ContentSupport.WORKFLOW_PENDING, null, actorUserId);
@@ -158,14 +160,14 @@ public class ContentWorkflowService {
     }
 
     public void rejectRevision(Long contentId, Long revisionId, String actorUserId, String comment) {
-        ContentRevisionRow cur = mustFindRevision(revisionId);
+        ContentRevisionInternalResponse cur = mustFindRevision(revisionId);
         ContentSupport.assertWorkflowTransitionAllowed(cur.workflowStatus(), ContentSupport.WORKFLOW_REJECTED);
         contentMapper.updateRevisionWorkflow(new RevisionWorkflowUpdateRequest(revisionId, ContentSupport.WORKFLOW_REJECTED, null, actorUserId));
         contentMapper.insertApprovalLog(contentId, revisionId, "REJECT", cur.workflowStatus(), ContentSupport.WORKFLOW_REJECTED, comment, actorUserId);
     }
 
     private void cancelRevision(Long contentId, Long revisionId, String actorUserId, String comment) {
-        ContentRevisionRow cur = mustFindRevision(revisionId);
+        ContentRevisionInternalResponse cur = mustFindRevision(revisionId);
         ContentSupport.assertWorkflowTransitionAllowed(cur.workflowStatus(), ContentSupport.WORKFLOW_CANCELLED);
         contentMapper.updateRevisionWorkflow(new RevisionWorkflowUpdateRequest(revisionId, ContentSupport.WORKFLOW_CANCELLED, null, actorUserId));
         contentMapper.insertApprovalLog(contentId, revisionId, "CANCEL", cur.workflowStatus(), ContentSupport.WORKFLOW_CANCELLED, comment, actorUserId);
@@ -173,7 +175,7 @@ public class ContentWorkflowService {
 
     public void mergeRevisionToMaster(
             Long contentId, Long revisionId, String actorUserId, String serviceStatus, String deployEventType) {
-        ContentRevisionRow revision = mustFindRevision(revisionId);
+        ContentRevisionInternalResponse revision = mustFindRevision(revisionId);
         // 승인된 revision 스냅샷을 master로 머지(제목/슬러그/메타데이터 일괄 반영)
         contentMapper.updateMasterFromRevision(
                 contentId,
@@ -198,14 +200,14 @@ public class ContentWorkflowService {
         slugCacheSupport.evictPublishCacheBySlug(revision.slug());
     }
 
-    public ContentRevisionRow ensureActiveRevision(ContentResponse existing, String actorUserId) {
-        ContentRevisionRow active = contentMapper.selectActiveRevisionByContentId(existing.id());
+    public ContentRevisionInternalResponse ensureActiveRevision(ContentResponse existing, String actorUserId) {
+        ContentRevisionInternalResponse active = contentMapper.selectActiveRevisionByContentId(existing.id());
         if (active != null) {
             return active;
         }
         String workflow = ContentSupport.SERVICE_PUBLISHED.equals(existing.serviceStatus()) ? ContentSupport.WORKFLOW_EDITING : ContentSupport.WORKFLOW_DRAFT;
         Map<String, Object> branchMeta = slugCacheSupport.revisionMetadataWithContentType(existing.metadata(), existing.contentTypeId());
-        ContentRevisionRow created = contentMapper.insertRevisionAndReturn(new ContentRevisionWriteRequest(
+        ContentRevisionInternalResponse created = contentMapper.insertRevisionAndReturn(new ContentRevisionWriteRequest(
                 existing.id(),
                 existing.title(),
                 existing.slug(),
@@ -221,8 +223,8 @@ public class ContentWorkflowService {
         return created;
     }
 
-    private ContentRevisionRow mustFindRevision(Long revisionId) {
-        ContentRevisionRow revision = contentMapper.selectRevisionById(revisionId);
+    private ContentRevisionInternalResponse mustFindRevision(Long revisionId) {
+        ContentRevisionInternalResponse revision = contentMapper.selectRevisionById(revisionId);
         if (revision == null) {
             throw new BusinessException(ErrorCode.CONTENT_REVISION_NOT_FOUND);
         }

@@ -7,7 +7,7 @@ import com.sunset.cms.infra.elasticsearch.ElasticsearchIndexService;
 import com.sunset.cms.publish.content.mapper.PublishMapper;
 import com.sunset.cms.publish.search.dto.request.PublishSearchReindexHistoryCreateRequest;
 import com.sunset.cms.publish.search.dto.response.PublishSearchReindexResponse;
-import com.sunset.cms.publish.search.dto.row.PublishSearchReindexHistoryRow;
+import com.sunset.cms.publish.search.dto.response.PublishSearchReindexHistoryInternalResponse;
 import com.sunset.cms.publish.search.mapper.PublishSearchAdminMapper;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

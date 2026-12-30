@@ -2,7 +2,7 @@
 
 
 import { PermissionDenied, PermissionSessionLoading } from '@/features/system/rbac/components/PermissionGate';
-import { IconChevronsDown, IconChevronsUp, IconPencil, IconPlus, IconSearch } from '@/shared/components/ui-icons';
+import { IconChevronsDown, IconChevronsUp, IconPencil, IconPlus, IconSearch } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import type { TaxonomyTreeNode } from '../types';

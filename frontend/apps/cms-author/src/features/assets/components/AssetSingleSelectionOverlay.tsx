@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { assetsKeys } from '@/features/assets/queryKeys';
+import { assetsKeys } from '@/features/assets/lib/query-keys';
 import {
   approveAssetWorkflow,
   rejectAssetWorkflow,
@@ -20,7 +20,7 @@ import {
   IconRotateCcw,
   IconTrash,
   IconX,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { Button } from '@sunset/ui';

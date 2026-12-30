@@ -4,7 +4,7 @@ import type {
   DeployCheckResponse,
   DeployCreateResponse,
   DeployFlowType,
-  DeployLatestRequestByContentRow,
+  DeployLatestRequestByContentResponse,
   DeployPriority,
 } from '@/features/content/deploy/types';
 
@@ -47,7 +47,7 @@ export async function cancelDeploy(deployRequestId: number, comment: string) {
 }
 
 export async function latestDeployRequestsByContentIds(contentIds: readonly number[]) {
-  return apiFetchJson<DeployLatestRequestByContentRow[]>('/api/admin/content/deploy/requests/by-content', {
+  return apiFetchJson<DeployLatestRequestByContentResponse[]>('/api/admin/content/deploy/requests/by-content', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ contentIds }),

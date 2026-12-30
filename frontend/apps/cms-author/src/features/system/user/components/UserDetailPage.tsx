@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 
-import { useSetAdminHeadingOverride } from '@/features/admin-layout/context/AdminHeadingOverrideContext';
+import { useSetAdminHeadingOverride } from '@/features/admin-layout/lib/context/AdminHeadingOverrideContext';
 import {
   canPermission,
   useRbacSession,
@@ -25,7 +25,7 @@ import type {
   AdminUserDetail,
   AdminUserRoleOption,
 } from '@/features/system/user/types';
-import { FormFieldLabel } from '@/shared/components/field-label';
+import { FormFieldLabel } from '@/shared/components/FieldLabel';
 import {
   DatetimeLocalField,
   FILTER_CONTROL_CLASS,
@@ -33,7 +33,7 @@ import {
 } from '@/shared/components/FilterControls';
 import { ReadonlyStat } from '@/shared/components/ReadonlyStat';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconSave, IconTrash } from '@/shared/components/ui-icons';
+import { IconSave, IconTrash } from '@/shared/components/UiIcons';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
 import {
   isFormDirty,

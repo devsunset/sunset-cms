@@ -14,8 +14,8 @@
 
 import { GROUP_SELECTION_ALL } from '@/features/assets/components/asset-upload/AssetUploadWizard';
 import { type AssetDetailPanelTabKey } from '@/features/assets/components/AssetDetailsPanel';
-import { type SearchParamsLike, type UrlSyncApprovalStatus, type UrlSyncFileType } from '@/features/assets/components/assets-page/assetsPageHelpers';
-import { ASSETS_LIST_COPYWRITING } from '@/features/assets/constants/assets-list-copywriting';
+import { type SearchParamsLike, type UrlSyncApprovalStatus, type UrlSyncFileType } from '@/features/assets/components/assets-page/assets-page-helpers';
+import { ASSETS_LIST_COPYWRITING } from '@/features/assets/lib/constants/assets-list-copywriting';
 import { type AssetAccessibleGroups } from '@/features/assets/services/assets';
 import { type AssetFolderNodeResponse } from '@/features/assets/types/asset';
 

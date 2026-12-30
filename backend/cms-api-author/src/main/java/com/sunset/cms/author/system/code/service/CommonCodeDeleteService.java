@@ -1,7 +1,7 @@
 package com.sunset.cms.author.system.code.service;
 
-import com.sunset.cms.author.system.code.dto.row.CommonCodeGroupRow;
-import com.sunset.cms.author.system.code.dto.row.CommonCodeItemRow;
+import com.sunset.cms.author.system.code.dto.response.CommonCodeGroupInternalResponse;
+import com.sunset.cms.author.system.code.dto.response.CommonCodeItemInternalResponse;
 import com.sunset.cms.author.system.code.mapper.CommonCodeMapper;
 import com.sunset.cms.author.system.rbac.security.PermBean;
 import com.sunset.cms.common.exception.BusinessException;
@@ -25,7 +25,7 @@ public class CommonCodeDeleteService {
 
     @Transactional
     public void deleteGroup(long id) {
-        CommonCodeGroupRow existing = mapper.selectGroupById(id, perm.isSuperAdmin());
+        CommonCodeGroupInternalResponse existing = mapper.selectGroupById(id, perm.isSuperAdmin());
         if (existing == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -44,7 +44,7 @@ public class CommonCodeDeleteService {
 
     @Transactional
     public void deleteItem(long id) {
-        CommonCodeItemRow existing = mapper.selectItemById(id, perm.isSuperAdmin());
+        CommonCodeItemInternalResponse existing = mapper.selectItemById(id, perm.isSuperAdmin());
         if (existing == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }

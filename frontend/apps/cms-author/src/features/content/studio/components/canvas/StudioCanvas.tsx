@@ -12,7 +12,7 @@ import {
   STUDIO_CANVAS_DROP_ZONE_ID,
   studioBlockElementId,
   type StudioSerializedBlock,
-} from '@/features/content/studio/model/studio-blocks';
+} from '@/features/content/studio/lib/model/studio-blocks';
 
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';

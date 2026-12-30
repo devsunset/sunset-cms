@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.system.group.mapper.TenantGroupMapper">
+
+    <!-- 그룹(테넌트) = 공통 코드 TENANT_GROUP 루트 항목.
+         자산 저장소 그룹 ASSET_TENANT_GROUP의 동일 코드 항목과 쌍으로 동기화한다. -->
+
+    <resultMap id="tenantGroupRow" type="com.sunset.cms.author.system.group.dto.response.TenantGroupInternalResponse">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="description" javaType="java.lang.String"/>
+            <arg column="enabled" javaType="java.lang.Boolean"/>
+            <arg column="sort_order" javaType="java.lang.Integer"/>
+            <arg column="member_count" javaType="java.lang.Long"/>
+            <arg column="default_member_count" javaType="java.lang.Long"/>
+            <arg column="asset_count" javaType="java.lang.Long"/>
+            <arg column="child_count" javaType="java.lang.Long"/>
+            <arg column="permission_count" javaType="java.lang.Long"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="updated_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="tenantGroupMemberRow" type="com.sunset.cms.author.system.group.dto.response.TenantGroupMemberInternalResponse">
+        <constructor>
+            <arg column="user_id" javaType="java.lang.String"/>
+            <arg column="username" javaType="java.lang.String"/>
+            <arg column="email" javaType="java.lang.String"/>
+            <arg column="role_id" javaType="java.lang.String"/>
+            <arg column="account_status" javaType="java.lang.String"/>
+            <arg column="is_default" javaType="java.lang.Boolean"/>
+            <arg column="joined_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="tenantGroupCandidateRow" type="com.sunset.cms.author.system.group.dto.response.TenantGroupCandidateInternalResponse">
+        <constructor>
+            <arg column="user_id" javaType="java.lang.String"/>
+            <arg column="username" javaType="java.lang.String"/>
+            <arg column="email" javaType="java.lang.String"/>
+            <arg column="role_id" javaType="java.lang.String"/>
+            <arg column="account_status" javaType="java.lang.String"/>
+            <arg column="group_count" javaType="java.lang.Long"/>
+            <arg column="default_group_name" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="userGroupMembershipRow" type="com.sunset.cms.author.system.group.dto.response.UserGroupMembershipInternalResponse">
+        <constructor>
+            <arg column="group_id" javaType="java.lang.Long"/>
+            <arg column="is_default" javaType="java.lang.Boolean"/>
+            <arg column="sort_order" javaType="java.lang.Integer"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="tenantGroupPermissionRow" type="com.sunset.cms.author.system.group.dto.response.TenantGroupPermissionInternalResponse">
+        <constructor>
+            <arg column="resource_code" javaType="java.lang.String"/>
+            <arg column="action" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="tenantGroupPermissionCatalogRow" type="com.sunset.cms.author.system.group.dto.response.TenantGroupPermissionCatalogInternalResponse">
+        <constructor>
+            <arg column="resource_code" javaType="java.lang.String"/>
+            <arg column="menu_labels" javaType="java.lang.String"/>
+            <arg column="group_labels" javaType="java.lang.String"/>
+            <arg column="supports_export" javaType="java.lang.Boolean"/>
+        </constructor>
+    </resultMap>
+
+    <!-- i = TENANT_GROUP 루트 항목 별칭인 SELECT에서만 사용 -->
+    <sql id="groupColumns">
+        i.id, i.code, i.name, i.description, i.enabled, i.sort_order,
+        (SELECT COUNT(*)::bigint
+         FROM (SELECT ug.user_id FROM cms_user_group ug WHERE ug.group_id = i.id
+               UNION
+               SELECT u.userid FROM cms_user u WHERE u.group_id = i.id) m
+        ) AS member_count,
+        (SELECT COUNT(*)::bigint
+         FROM cms_user_group ug
+         WHERE ug.group_id = i.id AND ug.is_default = TRUE
+        ) AS default_member_count,
+        (SELECT COUNT(*)::bigint
+         FROM cms_asset a
+         JOIN cms_common_code_item ai ON ai.id = a.group_id
+         JOIN cms_common_code_group ag ON ag.id = ai.group_id AND ag.group_key = 'ASSET_TENANT_GROUP'
+         WHERE ai.code = i.code
+        ) AS asset_count,
+        (SELECT COUNT(*)::bigint
+         FROM cms_common_code_item ch
+         WHERE ch.parent_id = i.id
+        ) AS child_count,
+        (SELECT COUNT(*)::bigint
+         FROM cms_group_permission gp
+         WHERE gp.group_id = i.id
+        ) AS permission_count,
+        i.created_at, i.updated_at
+    </sql>
+
+    <sql id="groupFrom">
+        FROM cms_common_code_item i
+        JOIN cms_common_code_group g ON g.id = i.group_id AND g.group_key = 'TENANT_GROUP'
+        WHERE i.parent_id IS NULL
+    </sql>
+
+    <sql id="groupFilters">
+        <if test="enabled != null">
+            AND i.enabled = #{enabled}
+        </if>
+        <if test="searchText != null and searchText != ''">
+            AND (
+                i.code ILIKE CONCAT('%', #{searchText}, '%') ESCAPE '\'
+                OR i.name ILIKE CONCAT('%', #{searchText}, '%') ESCAPE '\'
+                OR COALESCE(i.description, '') ILIKE CONCAT('%', #{searchText}, '%') ESCAPE '\'
+            )
+        </if>
+    </sql>
+
+    <select id="countGroups" resultType="long">
+        SELECT COUNT(*)
+        <include refid="groupFrom"/>
+        <include refid="groupFilters"/>
+    </select>
+
+    <select id="selectGroupsPaged" resultMap="tenantGroupRow">
+        SELECT <include refid="groupColumns"/>
+        <include refid="groupFrom"/>
+        <include refid="groupFilters"/>
+        ORDER BY
+        <choose>
+            <when test="sortBy == 'code'">i.code</when>
+            <when test="sortBy == 'name'">i.name</when>
+            <when test="sortBy == 'memberCount'">member_count</when>
+            <when test="sortBy == 'assetCount'">asset_count</when>
+            <when test="sortBy == 'createdAt'">i.created_at</when>
+            <when test="sortBy == 'updatedAt'">i.updated_at</when>
+            <otherwise>i.sort_order</otherwise>
+        </choose>
+        <choose>
+            <when test="sortDir == 'desc'">DESC</when>
+            <otherwise>ASC</otherwise>
+        </choose>
+        , i.sort_order ASC, i.id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectGroupById" resultMap="tenantGroupRow">
+        SELECT <include refid="groupColumns"/>
+        <include refid="groupFrom"/>
+          AND i.id = #{id}
+    </select>
+
+    <select id="selectCodeGroupIdByKey" resultType="java.lang.Long">
+        SELECT id FROM cms_common_code_group WHERE group_key = #{groupKey}
+    </select>
+
+    <select id="selectItemIdByGroupKeyAndCode" resultType="java.lang.Long">
+        SELECT i.id
+        FROM cms_common_code_item i
+        JOIN cms_common_code_group g ON g.id = i.group_id AND g.group_key = #{groupKey}
+        WHERE i.code = #{code}
+          AND i.parent_id IS NULL
+    </select>
+
+    <select id="selectNextSortOrder" resultType="int">
+        SELECT COALESCE(MAX(i.sort_order), -1) + 1
+        FROM cms_common_code_item i
+        JOIN cms_common_code_group g ON g.id = i.group_id AND g.group_key = #{groupKey}
+        WHERE i.parent_id IS NULL
+    </select>
+
+    <insert id="insertItem">
+        INSERT INTO cms_common_code_item (
+            group_id, parent_id, code, name, description,
+            code_division, system_only, enabled, sort_order, created_at, updated_at
+        )
+        VALUES (
+            #{p.codeGroupId}, NULL, #{p.code}, #{p.name}, #{p.description, jdbcType=VARCHAR},
+            'GENERAL', FALSE, #{p.enabled}, #{p.sortOrder}, NOW(), NOW()
+        )
+    </insert>
+
+    <update id="updateItemPatch">
+        UPDATE cms_common_code_item
+        <set>
+            <if test="p.nameTouched">name = #{p.name},</if>
+            <if test="p.descriptionTouched">description = #{p.description, jdbcType=VARCHAR},</if>
+            <if test="p.enabled != null">enabled = #{p.enabled},</if>
+            <if test="p.sortOrder != null">sort_order = #{p.sortOrder},</if>
+            updated_at = NOW()
+        </set>
+        WHERE id = #{p.id}
+    </update>
+
+    <update id="updateItemSortOrder">
+        UPDATE cms_common_code_item
+        SET sort_order = #{sortOrder},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteItem">
+        DELETE FROM cms_common_code_item WHERE id = #{id}
+    </delete>
+
+    <select id="countMirrorChildren" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_common_code_item ch
+        JOIN cms_common_code_item ai ON ai.id = ch.parent_id
+        JOIN cms_common_code_group ag ON ag.id = ai.group_id AND ag.group_key = 'ASSET_TENANT_GROUP'
+        WHERE ai.code = #{code}
+          AND ai.parent_id IS NULL
+    </select>
+
+    <select id="countPendingAccountRequests" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_account_request
+        WHERE status = 'PENDING'
+          AND requested_group_membership_json IS NOT NULL
+          AND (
+              requested_group_membership_json::jsonb
+                  @> jsonb_build_object('groupIds', jsonb_build_array(#{id}::bigint))
+              OR requested_group_membership_json::jsonb ->> 'defaultGroupId' = #{id}::text
+          )
+    </select>
+
+    <sql id="memberFrom">
+        FROM cms_user u
+        LEFT JOIN cms_user_group ug ON ug.user_id = u.userid AND ug.group_id = #{id}
+        WHERE (ug.user_id IS NOT NULL OR u.group_id = #{id})
+        <if test="searchText != null and searchText != ''">
+            AND (
+                u.userid ILIKE CONCAT('%', #{searchText}, '%') ESCAPE '\'
+                OR COALESCE(u.username, '') ILIKE CONCAT('%', #{searchText}, '%') ESCAPE '\'
+                OR COALESCE(u.email, '') ILIKE CONCAT('%', #{searchText}, '%') ESCAPE '\'
+            )
+        </if>
+    </sql>
+
+    <select id="countMembers" resultType="long">
+        SELECT COUNT(*)
+        <include refid="memberFrom"/>
+    </select>
+
+    <select id="selectMembersPaged" resultMap="tenantGroupMemberRow">
+        SELECT u.userid AS user_id, u.username, u.email, u.role_id, u.account_status,
+               COALESCE(ug.is_default, FALSE) AS is_default,
+               ug.created_at AS joined_at
+        <include refid="memberFrom"/>
+        ORDER BY COALESCE(ug.is_default, FALSE) DESC,
+                 u.username ASC NULLS LAST, u.userid ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 추가 후보: 멤버십도 레거시 기본 그룹 소속도 없는 사용자 -->
+    <sql id="candidateFrom">
+        FROM cms_user u
+        WHERE NOT EXISTS (
+                SELECT 1 FROM cms_user_group ug
+                WHERE ug.user_id = u.userid AND ug.group_id = #{id}
+            )
+          AND (u.group_id IS NULL OR u.group_id &lt;&gt; #{id})
+        <if test="searchText != null and searchText != ''">
+            AND (
+                u.userid ILIKE CONCAT('%', #{searchText}, '%') ESCAPE '\'
+                OR COALESCE(u.username, '') ILIKE CONCAT('%', #{searchText}, '%') ESCAPE '\'
+                OR COALESCE(u.email, '') ILIKE CONCAT('%', #{searchText}, '%') ESCAPE '\'
+            )
+        </if>
+    </sql>
+
+    <select id="countCandidates" resultType="long">
+        SELECT COUNT(*)
+        <include refid="candidateFrom"/>
+    </select>
+
+    <select id="selectCandidatesPaged" resultMap="tenantGroupCandidateRow">
+        SELECT u.userid AS user_id, u.username, u.email, u.role_id, u.account_status,
+               (SELECT COUNT(*)::bigint FROM cms_user_group ug WHERE ug.user_id = u.userid)
+                   AS group_count,
+               (SELECT gi.name
+                FROM cms_user_group ug
+                JOIN cms_common_code_item gi ON gi.id = ug.group_id
+                WHERE ug.user_id = u.userid AND ug.is_default = TRUE
+                LIMIT 1) AS default_group_name
+        <include refid="candidateFrom"/>
+        ORDER BY u.username ASC NULLS LAST, u.userid ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectExistingUserIds" resultType="java.lang.String">
+        SELECT userid FROM cms_user
+        WHERE userid IN
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+    </select>
+
+    <select id="selectUserMemberships" resultMap="userGroupMembershipRow">
+        SELECT ug.group_id, ug.is_default, gi.sort_order
+        FROM cms_user_group ug
+        JOIN cms_common_code_item gi ON gi.id = ug.group_id
+        JOIN cms_common_code_group gg ON gg.id = gi.group_id AND gg.group_key = 'TENANT_GROUP'
+        WHERE ug.user_id = #{userId}
+        ORDER BY gi.sort_order ASC, gi.id ASC
+    </select>
+
+    <select id="selectUserLegacyGroupId" resultType="java.lang.Long">
+        SELECT group_id FROM cms_user WHERE userid = #{userId}
+    </select>
+
+    <insert id="insertMembership">
+        INSERT INTO cms_user_group (user_id, group_id, is_default, created_at)
+        VALUES (#{userId}, #{groupId}, #{isDefault}, NOW())
+        ON CONFLICT (user_id, group_id) DO NOTHING
+    </insert>
+
+    <delete id="deleteMembership">
+        DELETE FROM cms_user_group
+        WHERE user_id = #{userId} AND group_id = #{groupId}
+    </delete>
+
+    <update id="clearUserDefaultMemberships">
+        UPDATE cms_user_group
+        SET is_default = FALSE
+        WHERE user_id = #{userId} AND is_default = TRUE
+    </update>
+
+    <update id="setMembershipDefault">
+        UPDATE cms_user_group
+        SET is_default = TRUE
+        WHERE user_id = #{userId} AND group_id = #{groupId}
+    </update>
+
+    <update id="updateUserLegacyGroupId">
+        UPDATE cms_user
+        SET group_id = #{groupId, jdbcType=BIGINT},
+            updated_at = NOW()
+        WHERE userid = #{userId}
+    </update>
+
+    <select id="countGroupPermissions" resultType="long">
+        SELECT COUNT(*) FROM cms_group_permission WHERE group_id = #{id}
+    </select>
+
+    <select id="selectGroupPermissions" resultMap="tenantGroupPermissionRow">
+        SELECT resource_code, action
+        FROM cms_group_permission
+        WHERE group_id = #{id}
+        ORDER BY resource_code ASC,
+                 CASE action
+                     WHEN 'READ' THEN 0 WHEN 'CREATE' THEN 1 WHEN 'UPDATE' THEN 2
+                     WHEN 'DELETE' THEN 3 ELSE 4
+                 END
+    </select>
+
+    <delete id="deleteGroupPermissions">
+        DELETE FROM cms_group_permission WHERE group_id = #{id}
+    </delete>
+
+    <insert id="insertGroupPermission">
+        INSERT INTO cms_group_permission (group_id, resource_code, action, created_at, updated_at)
+        VALUES (#{id}, #{resourceCode}, #{action}, NOW(), NOW())
+    </insert>
+
+    <!-- 카탈로그: 메뉴 리소스 ∪ 역할 권한 리소스.
+         메뉴에 없는 리소스(예: ASSET 업로드)도 역할 권한 시드에 있으면 부여 가능하다. -->
+    <select id="selectPermissionCatalog" resultMap="tenantGroupPermissionCatalogRow">
+        SELECT r.resource_code,
+               m.menu_labels,
+               m.group_labels,
+               COALESCE(m.supports_export, FALSE) OR COALESCE(rp.has_export, FALSE)
+                   AS supports_export
+        FROM (
+            SELECT resource_code FROM cms_menu
+            UNION
+            SELECT resource_code FROM cms_role_permission
+        ) r
+        LEFT JOIN (
+            SELECT resource_code,
+                   STRING_AGG(DISTINCT label, ', ' ORDER BY label) AS menu_labels,
+                   STRING_AGG(DISTINCT group_label, ', ' ORDER BY group_label) AS group_labels,
+                   BOOL_OR(supports_excel_export) AS supports_export
+            FROM cms_menu
+            GROUP BY resource_code
+        ) m ON m.resource_code = r.resource_code
+        LEFT JOIN (
+            SELECT resource_code, BOOL_OR(action = 'EXPORT_EXCEL') AS has_export
+            FROM cms_role_permission
+            GROUP BY resource_code
+        ) rp ON rp.resource_code = r.resource_code
+        ORDER BY r.resource_code ASC
+    </select>
+
+</mapper>

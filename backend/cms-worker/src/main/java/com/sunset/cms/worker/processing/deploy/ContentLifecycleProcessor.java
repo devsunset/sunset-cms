@@ -1,6 +1,6 @@
 package com.sunset.cms.worker.processing.deploy;
 
-import com.sunset.cms.common.dto.row.ContentRow;
+import com.sunset.cms.common.dto.response.ContentInternalResponse;
 import com.sunset.cms.worker.processing.deploy.mapper.ContentDeployMapper;
 import java.util.HashMap;
 import java.util.List;
@@ -64,7 +64,7 @@ public class ContentLifecycleProcessor {
 
     @Transactional
     public void archiveOneExpiredContent(Long contentId) {
-        ContentRow before = contentDeployMapper.selectById(contentId);
+        ContentInternalResponse before = contentDeployMapper.selectById(contentId);
         int updated = contentDeployMapper.updateArchiveExpiredContent(contentId);
         if (updated == 0) {
             return;

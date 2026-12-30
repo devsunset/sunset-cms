@@ -1,4 +1,4 @@
-import type { ScreenBindingParams } from '../types';
+import type { ScreenBindingValues } from '../types';
 
 /**
  * 코딩 구성 화면(홈·서브페이지 템플릿)의 운영자 설정 해석 단일 지점.
@@ -25,7 +25,7 @@ export type BindingFeature = Readonly<{
 
 export type BindingStat = Readonly<{ value: string; label: string }>;
 
-export type ParsedBindingParams = Readonly<{
+export type ParsedBindingValues = Readonly<{
   eyebrow: string;
   title: string;
   /** 홈 히어로 제목 아래 큰 문구(다른 템플릿은 쓰지 않는다). */
@@ -116,8 +116,8 @@ function parseQuickLinks(value: unknown): BindingLink[] {
 }
 
 export function parseBindingParams(
-  params: ScreenBindingParams,
-): ParsedBindingParams {
+  params: ScreenBindingValues,
+): ParsedBindingValues {
   const root: Record<string, unknown> = isRecord(params) ? params : {};
   // hero 하위 객체와 평면 키를 모두 받는다(평면 키 우선).
   const hero: Record<string, unknown> = isRecord(root.hero) ? root.hero : {};

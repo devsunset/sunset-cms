@@ -39,7 +39,7 @@ import {
   IconRotateCcw,
   IconSave,
   IconTrash,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { GRID_ROW_LINK_BUTTON_CLASS } from '@/shared/lib/grid-row-link-class';
 import { normalizeApiResponse } from '@/shared/lib/normalize-api-response';

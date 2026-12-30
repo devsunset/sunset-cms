@@ -13,7 +13,7 @@ import com.sunset.cms.author.dashboard.dto.response.DashboardOverviewResponse;
 import com.sunset.cms.author.dashboard.dto.response.DashboardUserBreakdownResponse;
 import com.sunset.cms.author.dashboard.mapper.DashboardMapper;
 import com.sunset.cms.author.content.deploy.dto.response.DeployQueueSummaryResponse;
-import com.sunset.cms.author.content.deploy.dto.row.DeployStatusCountRow;
+import com.sunset.cms.author.content.deploy.dto.response.DeployStatusCountInternalResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.infra.security.UserPrincipal;
@@ -208,11 +208,11 @@ public class DashboardService {
     }
 
     private DeployQueueSummaryResponse deployQueueSummary() {
-        List<DeployStatusCountRow> rows =
+        List<DeployStatusCountInternalResponse> rows =
                 Objects.requireNonNullElse(dashboardMapper.selectDashboardDeployQueueStatusCounts(), List.of());
         Map<String, Long> countByStatus = new LinkedHashMap<>();
         long total = 0L;
-        for (DeployStatusCountRow row : rows) {
+        for (DeployStatusCountInternalResponse row : rows) {
             if (row.status() != null && !row.status().isBlank()) {
                 countByStatus.put(row.status(), row.cnt());
                 total += row.cnt();

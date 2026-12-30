@@ -4,11 +4,11 @@ import { deployQueueSortingToQueryParams } from '@/features/content/deploy/lib/d
 import type {
   DeployDetailResponse,
   DeployQueueFilterState,
-  DeployQueueRow,
+  DeployQueueResponse,
   DeployQueueSummaryResponse,
 } from '@/features/content/deploy/types';
 import { toIsoQueryParam } from '@/shared/lib/date-time';
-import type { SearchResult } from '@/shared/types/search-result';
+import type { SearchResultResponse } from '@/shared/types/search-result-response';
 
 import { apiFetchJson } from '@sunset/api-common';
 import { useQuery } from '@tanstack/react-query';
@@ -135,7 +135,7 @@ export function useDeployQueueList(
   return useQuery({
     queryKey: ['deploy-queue', page, pageSize, applied, sorting, quickScope, searchSeq],
     queryFn: () =>
-      apiFetchJson<SearchResult<DeployQueueRow>>(`/api/admin/content/deploy/queue?${qs}`, {
+      apiFetchJson<SearchResultResponse<DeployQueueResponse>>(`/api/admin/content/deploy/queue?${qs}`, {
         credentials: 'same-origin',
       }),
     enabled,

@@ -3,16 +3,16 @@
 import { type Dispatch, type ReactNode, type SetStateAction, useEffect, useState } from 'react';
 import { type Control, Controller, type FieldErrors, useController,type UseFieldArrayReturn, type UseFormRegister } from 'react-hook-form';
 
-import { normalizeSlugSegmentInput } from '@/features/content/content/model/contents-page-shared';
+import { normalizeSlugSegmentInput } from '@/features/content/content/lib/model/ContentsPageShared';
 import { ContentTaxonomyMappingSection } from '@/features/content/taxonomy/components/ContentTaxonomyMappingSection';
 import { fetchTaxonomyGroups, fetchTaxonomySearch } from '@/features/content/taxonomy/services/content-taxonomies';
-import { type ContentFormValues } from '@/features/content/types/content';
-import type { SiteNode } from '@/features/content/types/site-node';
+import { type ContentFormValues } from '@/features/content/types/types/content';
+import type { SiteNode } from '@/features/content/types/types/site-node';
 import { fetchAuthors } from '@/features/site/authors/services/authors';
 import type { AuthorItem } from '@/features/site/authors/types';
 import { fetchTags } from '@/features/site/tags/services/tags';
-import { FieldLabel } from '@/shared/components/field-label';
-import { IconPlus, IconTrash } from '@/shared/components/ui-icons';
+import { FieldLabel } from '@/shared/components/FieldLabel';
+import { IconPlus, IconTrash } from '@/shared/components/UiIcons';
 
 import { Button, Input, Select } from '@sunset/ui';
 

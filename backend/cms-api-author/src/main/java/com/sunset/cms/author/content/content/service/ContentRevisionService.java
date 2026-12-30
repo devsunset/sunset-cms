@@ -4,11 +4,11 @@ import com.sunset.cms.author.content.content.dto.request.ContentRevisionWriteReq
 import com.sunset.cms.author.content.content.dto.request.RevisionWorkflowUpdateRequest;
 import com.sunset.cms.author.content.content.dto.response.ContentRevisionDiffResponse;
 import com.sunset.cms.author.content.content.mapper.ContentMapper;
-import com.sunset.cms.common.config.RedisCacheConfig;
+import com.sunset.cms.common.config.RedisCacheConfiguration;
 import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.common.dto.response.ContentRevisionResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
-import com.sunset.cms.common.dto.row.ContentRevisionRow;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
+import com.sunset.cms.common.dto.response.ContentRevisionInternalResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
@@ -21,6 +21,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.sunset.cms.author.content.content.service.support.ContentSupport;
 
 /**
  * 콘텐츠 리비전 이력 조회·비교·복원.
@@ -38,14 +39,14 @@ public class ContentRevisionService {
     private final ContentQueryService queryService;
 
     @Transactional(readOnly = true)
-    public SearchResult<ContentRevisionResponse> listRevisions(Long contentId, int page, int size) {
+    public SearchResultResponse<ContentRevisionResponse> listRevisions(Long contentId, int page, int size) {
         queryService.findById(contentId);
         int normalizedPage = CommonUtil.normalizePage(page);
         int normalizedSize = CommonUtil.normalizePageSize(size, MAX_PAGE_SIZE, 20);
         List<ContentRevisionResponse> items = ContentRevisionResponse.fromList(
                 contentMapper.selectRevisionsByContentId(contentId, normalizedPage * normalizedSize, normalizedSize));
         long total = contentMapper.countRevisionsByContentId(contentId);
-        return SearchResult.of(total, normalizedPage, normalizedSize, items != null ? items : List.of());
+        return SearchResultResponse.of(total, normalizedPage, normalizedSize, items != null ? items : List.of());
     }
 
     @Transactional(readOnly = true)
@@ -55,8 +56,8 @@ public class ContentRevisionService {
 
     @Transactional(readOnly = true)
     public ContentRevisionDiffResponse diffRevisions(Long contentId, Long fromRevisionId, Long toRevisionId) {
-        ContentRevisionRow from = requireRevision(contentId, fromRevisionId);
-        ContentRevisionRow to = requireRevision(contentId, toRevisionId);
+        ContentRevisionInternalResponse from = requireRevision(contentId, fromRevisionId);
+        ContentRevisionInternalResponse to = requireRevision(contentId, toRevisionId);
         return new ContentRevisionDiffResponse(
                 contentId, ContentRevisionResponse.from(from), ContentRevisionResponse.from(to));
     }
@@ -66,11 +67,11 @@ public class ContentRevisionService {
      * 그 흐름을 끊지 않도록 먼저 반려·예약 취소를 요구한다.
      */
     @Transactional
-    @CacheEvict(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#contentId")
+    @CacheEvict(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#contentId")
     public ContentResponse restoreRevision(Long contentId, Long revisionId, String actorUserId) {
         ContentResponse existing = queryService.findById(contentId);
-        ContentRevisionRow source = requireRevision(contentId, revisionId);
-        ContentRevisionRow active = contentMapper.selectActiveRevisionByContentId(contentId);
+        ContentRevisionInternalResponse source = requireRevision(contentId, revisionId);
+        ContentRevisionInternalResponse active = contentMapper.selectActiveRevisionByContentId(contentId);
         if (active != null && (ContentSupport.WORKFLOW_PENDING.equals(active.workflowStatus())
                 || ContentSupport.WORKFLOW_SCHEDULED.equals(active.workflowStatus()))) {
             throw new BusinessException(ErrorCode.INVALID_INPUT,
@@ -97,7 +98,7 @@ public class ContentRevisionService {
             restoredContentTypeId = null;
             metadata.remove(ContentSupport.METADATA_KEY_CONTENT_TYPE_ID);
         }
-        ContentRevisionRow restored;
+        ContentRevisionInternalResponse restored;
         try {
             restored = contentMapper.insertRevisionAndReturn(new ContentRevisionWriteRequest(
                     contentId,
@@ -129,9 +130,9 @@ public class ContentRevisionService {
         return queryService.findById(contentId);
     }
 
-    private ContentRevisionRow requireRevision(Long contentId, Long revisionId) {
+    private ContentRevisionInternalResponse requireRevision(Long contentId, Long revisionId) {
         queryService.findById(contentId);
-        ContentRevisionRow revision = contentMapper.selectRevisionByContentAndId(contentId, revisionId);
+        ContentRevisionInternalResponse revision = contentMapper.selectRevisionByContentAndId(contentId, revisionId);
         if (revision == null) {
             throw new BusinessException(ErrorCode.CONTENT_REVISION_NOT_FOUND);
         }

@@ -1,6 +1,6 @@
 import { use } from 'react';
 
-import { getHomeMenus, getLatestContents } from '../services/home-content.service';
+import { getHomeMenus, getLatestContents } from '../services/home-content-service';
 
 export function useHomeScreenModel() {
   const [{ contents, error }, menus] = use(

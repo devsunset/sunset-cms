@@ -4,7 +4,7 @@ import com.sunset.cms.common.asset.AssetResourceKeyResolver;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.infra.storage.ObjectStorage;
-import com.sunset.cms.publish.asset.dto.row.PublishAssetStorageRow;
+import com.sunset.cms.publish.asset.dto.response.PublishAssetStorageInternalResponse;
 import com.sunset.cms.publish.asset.mapper.PublishAssetMapper;
 import java.util.List;
 import java.util.Locale;
@@ -44,7 +44,7 @@ public class PublishAssetService {
         validateStorageUuid(storageUuid);
         String safeResource = sanitizeResourceName(resourcePath);
 
-        PublishAssetStorageRow row = publishAssetMapper.selectByStorageUuid(storageUuid);
+        PublishAssetStorageInternalResponse row = publishAssetMapper.selectByStorageUuid(storageUuid);
         if (row == null || row.fileKey() == null || row.fileKey().isBlank()) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "자산을 찾을 수 없습니다.");
         }

@@ -1,12 +1,12 @@
 package com.sunset.cms.author.content.taxonomy.mapper;
 
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyGroupRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyContentRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyNodeRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomySearchRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyTreeNodeRow;
-import com.sunset.cms.author.content.taxonomy.dto.params.TaxonomyGroupCreateParams;
-import com.sunset.cms.author.content.taxonomy.dto.params.TaxonomyNodeCreateParams;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyGroupInternalResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyContentInternalResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyNodeInternalResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomySearchInternalResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyTreeNodeInternalResponse;
+import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyGroupCreateInternalRequest;
+import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyNodeCreateInternalRequest;
 import java.util.List;
 import java.util.Map;
 import org.apache.ibatis.annotations.Mapper;
@@ -21,16 +21,16 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface TaxonomyMapper {
 
-    List<TaxonomyGroupRow> selectGroups(@Param("enabled") Boolean enabled);
+    List<TaxonomyGroupInternalResponse> selectGroups(@Param("enabled") Boolean enabled);
 
-    TaxonomyGroupRow selectGroupById(@Param("id") long id);
+    TaxonomyGroupInternalResponse selectGroupById(@Param("id") long id);
 
     long countGroupByCode(@Param("code") String code);
 
     int selectNextGroupSortOrder();
 
     int insertGroup(
-            @Param("p") TaxonomyGroupCreateParams p,
+            @Param("p") TaxonomyGroupCreateInternalRequest p,
             @Param("idHolder") Map<String, Object> idHolder);
 
     int updateGroup(
@@ -46,7 +46,7 @@ public interface TaxonomyMapper {
     long countNodesByGroup(@Param("groupId") long groupId);
 
     // Nodes
-    TaxonomyNodeRow selectNodeById(@Param("id") long id);
+    TaxonomyNodeInternalResponse selectNodeById(@Param("id") long id);
 
     long countNodeByGroupAndCode(@Param("groupId") long groupId, @Param("code") String code);
 
@@ -58,7 +58,7 @@ public interface TaxonomyMapper {
     int selectNextNodeSortOrder(@Param("groupId") long groupId, @Param("parentId") Long parentId);
 
     int insertNode(
-            @Param("p") TaxonomyNodeCreateParams p,
+            @Param("p") TaxonomyNodeCreateInternalRequest p,
             @Param("idHolder") Map<String, Object> idHolder);
 
     int updateNode(
@@ -100,12 +100,12 @@ public interface TaxonomyMapper {
 
     long countChildNodes(@Param("id") long id);
 
-    List<TaxonomyTreeNodeRow> selectChildren(
+    List<TaxonomyTreeNodeInternalResponse> selectChildren(
             @Param("groupId") long groupId,
             @Param("parentId") Long parentId,
             @Param("enabled") Boolean enabled);
 
-    List<TaxonomySearchRow> searchNodes(
+    List<TaxonomySearchInternalResponse> searchNodes(
             @Param("groupId") long groupId,
             @Param("q") String q,
             @Param("enabled") Boolean enabled,
@@ -130,7 +130,7 @@ public interface TaxonomyMapper {
             @Param("taxonomyId") long taxonomyId,
             @Param("includeDescendants") boolean includeDescendants);
 
-    List<TaxonomyContentRow> selectContentsByTaxonomyPaged(
+    List<TaxonomyContentInternalResponse> selectContentsByTaxonomyPaged(
             @Param("groupId") long groupId,
             @Param("taxonomyId") long taxonomyId,
             @Param("includeDescendants") boolean includeDescendants,

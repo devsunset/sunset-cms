@@ -2,15 +2,17 @@ package com.sunset.cms.author.geo.service;
 
 import com.sunset.cms.author.geo.dto.response.GeoIssueResponse;
 import com.sunset.cms.author.geo.dto.response.PublishReadinessResponse;
-import com.sunset.cms.author.geo.dto.row.GeoContentRow;
+import com.sunset.cms.author.geo.dto.response.GeoContentInternalResponse;
 import com.sunset.cms.author.geo.mapper.GeoMapper;
-import com.sunset.cms.author.geo.service.GeoMetadataReader.View;
+import com.sunset.cms.author.geo.service.support.GeoMetadataReader.View;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.sunset.cms.author.geo.service.support.GeoContentSnapshot;
+import com.sunset.cms.author.geo.service.support.GeoMetadataReader;
 
 /**
  * 배포 준비 상태(SEO/GEO 메타데이터 경고) 판정과 배포 검사 연동.
@@ -73,7 +75,7 @@ public class GeoPublishReadinessService {
     }
 
     GeoContentSnapshot loadSnapshot(long contentId) {
-        GeoContentRow row = geoMapper.selectContentSnapshot(contentId);
+        GeoContentInternalResponse row = geoMapper.selectContentSnapshot(contentId);
         if (row == null) {
             throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND, "콘텐츠를 찾을 수 없습니다: " + contentId);
         }

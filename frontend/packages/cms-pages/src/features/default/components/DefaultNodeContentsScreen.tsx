@@ -1,6 +1,6 @@
 import { parseBindingParams } from '../../../lib/binding-params';
 import { useDefaultNodeContentsModel } from '../hooks/use-default-node-contents-model';
-import type { DefaultNodeContentsProps } from '../types/default.types';
+import type { DefaultNodeContentsProps } from '../types/default-types';
 import { NodeContentsList } from './NodeContentsList';
 
 export function DefaultNodeContentsScreen(props: DefaultNodeContentsProps) {

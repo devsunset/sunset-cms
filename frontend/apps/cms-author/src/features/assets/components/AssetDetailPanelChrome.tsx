@@ -9,7 +9,7 @@
  */
 
 import { ASSET_CUSTOM_METADATA_KEYS, type AssetResponse } from '@/features/assets/types/asset';
-import { IconSave, IconTrash, IconX } from '@/shared/components/ui-icons';
+import { IconSave, IconTrash, IconX } from '@/shared/components/UiIcons';
 
 import { Button } from '@sunset/ui';
 

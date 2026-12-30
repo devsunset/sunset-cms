@@ -1,5 +1,5 @@
 import type { BlockManifest } from '../../manifest';
-import { studioAuthorOriginalUrl } from '../../shared/authorAssetUrls';
+import { studioAuthorOriginalUrl } from '../../shared/author-asset-urls';
 import { imageBlockDefinition } from './index';
 
 export const manifest: BlockManifest = {

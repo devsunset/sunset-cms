@@ -2,8 +2,8 @@ package com.sunset.cms.author.site.post.mapper;
 
 import com.sunset.cms.author.site.post.dto.request.PostGroupUpsertRequest;
 import com.sunset.cms.author.site.post.dto.request.PostUpsertRequest;
-import com.sunset.cms.author.site.post.dto.row.PostGroupRow;
-import com.sunset.cms.author.site.post.dto.row.PostRow;
+import com.sunset.cms.author.site.post.dto.response.PostGroupInternalResponse;
+import com.sunset.cms.author.site.post.dto.response.PostInternalResponse;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -16,7 +16,7 @@ import org.apache.ibatis.annotations.Param;
 
 @Mapper
 public interface PostMapper {
-    List<PostGroupRow> selectGroups();
+    List<PostGroupInternalResponse> selectGroups();
 
     int insertGroup(@Param("body") PostGroupUpsertRequest body, @Param("userId") String userId);
 
@@ -28,7 +28,7 @@ public interface PostMapper {
 
     int deleteGroup(@Param("id") long id);
 
-    List<PostRow> selectPosts(
+    List<PostInternalResponse> selectPosts(
             @Param("groupCode") String groupCode,
             @Param("title") String title,
             @Param("status") String status,
@@ -36,7 +36,7 @@ public interface PostMapper {
             @Param("sortBy") String sortBy,
             @Param("sortDir") String sortDir);
 
-    PostRow selectPost(@Param("id") long id);
+    PostInternalResponse selectPost(@Param("id") long id);
 
     int insertPost(@Param("body") PostUpsertRequest body, @Param("userId") String userId);
 

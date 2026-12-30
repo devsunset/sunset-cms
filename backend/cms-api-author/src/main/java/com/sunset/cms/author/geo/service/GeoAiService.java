@@ -7,8 +7,8 @@ import com.sunset.cms.author.geo.dto.request.AiGenerateRequest;
 import com.sunset.cms.author.geo.dto.response.AiGenerateResponse;
 import com.sunset.cms.author.geo.dto.response.AiGenerationResponse;
 import com.sunset.cms.author.geo.dto.response.AiStatusResponse;
-import com.sunset.cms.author.geo.dto.row.AiGenerationRow;
-import com.sunset.cms.author.geo.dto.row.GeoContentRow;
+import com.sunset.cms.author.geo.dto.response.AiGenerationInternalResponse;
+import com.sunset.cms.author.geo.dto.response.GeoContentInternalResponse;
 import com.sunset.cms.author.geo.exception.GeoApiException;
 import com.sunset.cms.author.geo.mapper.GeoMapper;
 import com.sunset.cms.common.exception.BusinessException;
@@ -125,7 +125,7 @@ public class GeoAiService {
      */
     @Transactional
     public AiGenerationResponse approve(long generationId, String actor) {
-        AiGenerationRow generation = requireGeneration(generationId);
+        AiGenerationInternalResponse generation = requireGeneration(generationId);
         if (!"PENDING_APPROVAL".equals(generation.status())) {
             throw GeoApiException.aiNotPending(generation.status());
         }
@@ -150,7 +150,7 @@ public class GeoAiService {
 
     @Transactional
     public AiGenerationResponse reject(long generationId, String actor) {
-        AiGenerationRow generation = requireGeneration(generationId);
+        AiGenerationInternalResponse generation = requireGeneration(generationId);
         if (!"PENDING_APPROVAL".equals(generation.status())) {
             throw GeoApiException.aiNotPending(generation.status());
         }
@@ -165,8 +165,8 @@ public class GeoAiService {
     private record Applied(String appliedTo, String appliedField) {
     }
 
-    private Applied applyToContent(AiGenerationRow generation, String actor) {
-        GeoContentRow row = geoMapper.selectContentSnapshot(generation.contentId());
+    private Applied applyToContent(AiGenerationInternalResponse generation, String actor) {
+        GeoContentInternalResponse row = geoMapper.selectContentSnapshot(generation.contentId());
         if (row == null) {
             throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND,
                     "콘텐츠를 찾을 수 없습니다: " + generation.contentId());
@@ -190,7 +190,7 @@ public class GeoAiService {
     }
 
     /** task별 반영 필드에 출력물을 쓴다. 반환값은 반영 경로 문자열. */
-    String applyOutput(Map<String, Object> metadata, AiGenerationRow generation, String actor) {
+    String applyOutput(Map<String, Object> metadata, AiGenerationInternalResponse generation, String actor) {
         Map<String, Object> page = childMap(metadata, "page");
         String output = generation.output() == null ? "" : generation.output().trim();
         switch (generation.task()) {
@@ -278,8 +278,8 @@ public class GeoAiService {
         return start >= 0 && end > start ? output.substring(start, end + 1) : null;
     }
 
-    private AiGenerationRow requireGeneration(long generationId) {
-        AiGenerationRow row = geoMapper.selectAiGeneration(generationId);
+    private AiGenerationInternalResponse requireGeneration(long generationId) {
+        AiGenerationInternalResponse row = geoMapper.selectAiGeneration(generationId);
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
                     "AI 생성 이력을 찾을 수 없습니다: " + generationId);
@@ -321,7 +321,7 @@ public class GeoAiService {
         return value instanceof String s ? s.trim() : "";
     }
 
-    private static AiGenerationResponse toResponse(AiGenerationRow r) {
+    private static AiGenerationResponse toResponse(AiGenerationInternalResponse r) {
         return new AiGenerationResponse(
                 r.id(), r.contentId(), r.task(), r.status(), r.output(), r.tokensUsed(),
                 r.provider(), r.model(), r.requestedBy(), r.approvedBy(), r.approvedAt(),

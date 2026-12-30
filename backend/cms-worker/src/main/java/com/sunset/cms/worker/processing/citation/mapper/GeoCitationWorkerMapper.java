@@ -1,6 +1,7 @@
 package com.sunset.cms.worker.processing.citation.mapper;
 
 import java.time.OffsetDateTime;
+import com.sunset.cms.worker.processing.citation.dto.response.ActiveQueryInternalResponse;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -12,11 +13,7 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface GeoCitationWorkerMapper {
 
-    /** 활성 인용 질의 행. */
-    record ActiveQueryRow(Long id, String engine, String queryText, Long contentId) {
-    }
-
-    List<ActiveQueryRow> selectActiveQueries();
+    List<ActiveQueryInternalResponse> selectActiveQueries();
 
     void insertCitationRecord(
             @Param("queryId") Long queryId,

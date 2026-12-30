@@ -5,11 +5,11 @@ import { useSession } from 'next-auth/react';
 import { useContentListWithNodeFilter } from '@/features/content/content/hooks/useContents';
 import { useCreateSiteNode, useDeleteSiteNode, useSiteNodeDeleteCheck, useSiteNodeTree, useUpdateSiteNode } from '@/features/content/content/hooks/useSiteNode';
 import { type ContentListFilters, emptyContentListFilters } from '@/features/content/content/lib/content-list-query-params';
-import { allowedBindingTypesByRole, buildVisibleTree, type ContentPageSizeOption, initialNodeForm, isSiteTreeVisibleRole, normalizeDisplayPath, PAGE_SIZE } from '@/features/content/content/model/contents-page-shared';
+import { allowedBindingTypesByRole, buildVisibleTree, type ContentPageSizeOption, initialNodeForm, isSiteTreeVisibleRole, normalizeDisplayPath, PAGE_SIZE } from '@/features/content/content/lib/model/ContentsPageShared';
 import { useDeployRequestsByContentIds } from '@/features/content/deploy/hooks/useDeployRequestsByContentIds';
-import type { DeployLatestRequestByContentRow } from '@/features/content/deploy/types';
-import type { ContentResponse } from '@/features/content/types/content';
-import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/site-node';
+import type { DeployLatestRequestByContentResponse } from '@/features/content/deploy/types';
+import type { ContentResponse } from '@/features/content/types/types/content';
+import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/types/site-node';
 import { useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
@@ -143,7 +143,7 @@ export function useContentsPageModelState() {
     !isLoading && contentIds.length > 0,
   );
   const latestDeployReqByContentId = useMemo(() => {
-    const map = new Map<number, DeployLatestRequestByContentRow>();
+    const map = new Map<number, DeployLatestRequestByContentResponse>();
     for (const r of deployReqRows ?? []) {
       map.set(r.contentId, r);
     }

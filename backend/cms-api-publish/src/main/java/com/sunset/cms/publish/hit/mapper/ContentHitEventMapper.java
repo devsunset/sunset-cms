@@ -1,6 +1,6 @@
 package com.sunset.cms.publish.hit.mapper;
 
-import com.sunset.cms.publish.hit.dto.params.ContentHitEventInsertParams;
+import com.sunset.cms.publish.hit.dto.request.ContentHitEventInsertInternalRequest;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 /**
@@ -14,5 +14,5 @@ import org.apache.ibatis.annotations.Param;
 public interface ContentHitEventMapper {
 
     /** 단건 이벤트 insert + summary upsert를 한 번에 수행한다. */
-    int insertOneAndUpsert(@Param("p") ContentHitEventInsertParams params);
+    int insertOneAndUpsert(@Param("p") ContentHitEventInsertInternalRequest params);
 }

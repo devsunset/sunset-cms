@@ -7,10 +7,10 @@ import type { AssetResponse } from '@/features/assets/types/asset';
 import { AdminScrollableModalCard } from '@/shared/components/AdminScrollableModalCard';
 import { TextField } from '@/shared/components/FilterControls';
 import { ModalShell } from '@/shared/components/ModalShell';
-import { IconChevronLeft, IconChevronRight, IconSearch } from '@/shared/components/ui-icons';
+import { IconChevronLeft, IconChevronRight, IconSearch } from '@/shared/components/UiIcons';
 import { ADMIN_FORM_CONTROL_HEIGHT_CLASS } from '@/shared/lib/admin-form-control-height';
 import { assetPublishUrl } from '@/shared/lib/asset-publish-url';
-import type { SearchResult } from '@/shared/types/search-result';
+import type { SearchResultResponse } from '@/shared/types/search-result-response';
 
 import { Button } from '@sunset/ui';
 
@@ -37,7 +37,7 @@ export function AdminImageAssetPickerModal({ open, onClose, onPick, urlMode = 'a
   const [q, setQ] = useState('');
   const [activeSearchQuery, setActiveSearchQuery] = useState('');
   const [page, setPage] = useState(0);
-  const [result, setResult] = useState<SearchResult<AssetResponse> | null>(null);
+  const [result, setResult] = useState<SearchResultResponse<AssetResponse> | null>(null);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [hint, setHint] = useState('');

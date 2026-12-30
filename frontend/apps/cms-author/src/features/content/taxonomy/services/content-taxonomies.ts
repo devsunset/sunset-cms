@@ -2,13 +2,13 @@ import {
   appendContentListFilterParams,
   type ContentListFilters,
 } from '@/features/content/content/lib/content-list-query-params';
-import type { ContentResponse } from '@/features/content/types/content';
+import type { ContentResponse } from '@/features/content/types/types/content';
 
 import type { TaxonomyGroup, TaxonomyNodeUpsert, TaxonomyTreeNode } from '../types';
 
 import { apiFetchJson } from '@sunset/api-common';
 
-export type TaxonomyContentRow = {
+export type TaxonomyContentResponse = {
   id: number;
   title: string;
   siteNodeNamePath?: string | null;
@@ -17,14 +17,14 @@ export type TaxonomyContentRow = {
   updatedAt: string | null;
 };
 
-export type SearchResult<T> = {
+export type SearchResultResponse<T> = {
   total: number;
   page: number;
   size: number;
   items: T[];
 };
 
-export type TaxonomySearchRow = {
+export type TaxonomySearchResponse = {
   id: number;
   groupId: number;
   parentId: number | null;
@@ -121,11 +121,11 @@ export async function fetchTaxonomySearch(params: {
   groupId: number;
   q: string;
   includeDisabled: boolean;
-}): Promise<TaxonomySearchRow[]> {
+}): Promise<TaxonomySearchResponse[]> {
   const qs = new URLSearchParams();
   qs.set('q', params.q);
   qs.set('includeDisabled', String(params.includeDisabled));
-  const res = await apiFetchJson<TaxonomySearchRow[]>(
+  const res = await apiFetchJson<TaxonomySearchResponse[]>(
     `/api/admin/content/taxonomies/${params.groupId}/search?${qs.toString()}`,
   );
   return res.data ?? [];
@@ -137,12 +137,12 @@ export async function fetchTaxonomyContents(params: {
   includeDescendants: boolean;
   page: number;
   size: number;
-}): Promise<SearchResult<TaxonomyContentRow>> {
+}): Promise<SearchResultResponse<TaxonomyContentResponse>> {
   const qs = new URLSearchParams();
   qs.set('includeDescendants', String(params.includeDescendants));
   qs.set('page', String(params.page));
   qs.set('size', String(params.size));
-  const res = await apiFetchJson<SearchResult<TaxonomyContentRow>>(
+  const res = await apiFetchJson<SearchResultResponse<TaxonomyContentResponse>>(
     `/api/admin/content/taxonomies/${params.groupId}/${params.taxonomyId}/contents?${qs.toString()}`,
   );
   return res.data ?? { total: 0, page: params.page, size: params.size, items: [] };
@@ -247,7 +247,7 @@ export async function fetchAdminContentsForPicker(params: {
   siteNodeId?: number | null;
   taxonomyId?: number | null;
   mappingFilter?: 'all' | 'unmapped' | 'mapped';
-}): Promise<SearchResult<ContentResponse>> {
+}): Promise<SearchResultResponse<ContentResponse>> {
   const qp = new URLSearchParams();
   qp.set('page', String(params.page));
   qp.set('size', String(params.size));
@@ -266,7 +266,7 @@ export async function fetchAdminContentsForPicker(params: {
   if (params.mappingFilter != null && params.mappingFilter !== 'all') {
     qp.set('mappingFilter', params.mappingFilter);
   }
-  const res = await apiFetchJson<SearchResult<ContentResponse>>(`/api/admin/content/contents?${qp.toString()}`);
+  const res = await apiFetchJson<SearchResultResponse<ContentResponse>>(`/api/admin/content/contents?${qp.toString()}`);
   return res.data ?? { total: 0, page: params.page, size: params.size, items: [] };
 }
 

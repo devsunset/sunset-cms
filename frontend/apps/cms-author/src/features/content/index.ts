@@ -9,5 +9,5 @@ export type {
   ContentCreateRequest,
   ContentResponse,
   ContentUpdateRequest,
-} from './types/content';
-export { type ContentFormValues, contentSchema } from './types/content';
+} from './types/types/content';
+export { type ContentFormValues, contentSchema } from './types/types/content';

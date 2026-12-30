@@ -5,7 +5,7 @@ import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyNodeResponse;
 import com.sunset.cms.author.content.taxonomy.dto.response.ContentTaxonomyMapResponse;
 
 import com.sunset.cms.author.content.taxonomy.dto.request.ContentTaxonomyMapPutRequest;
-import com.sunset.cms.author.content.taxonomy.dto.row.ContentTaxonomyMapRow;
+import com.sunset.cms.author.content.taxonomy.dto.response.ContentTaxonomyMapInternalResponse;
 import com.sunset.cms.author.content.taxonomy.mapper.ContentTaxonomyMapper;
 import com.sunset.cms.author.content.taxonomy.mapper.TaxonomyMapper;
 import com.sunset.cms.common.exception.BusinessException;

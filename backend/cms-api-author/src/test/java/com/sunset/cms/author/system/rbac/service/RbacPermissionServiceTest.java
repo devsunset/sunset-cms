@@ -10,10 +10,10 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.sunset.cms.author.system.rbac.dto.params.RolePermissionBulkItemParams;
+import com.sunset.cms.author.system.rbac.dto.request.RolePermissionBulkItemInternalRequest;
 import com.sunset.cms.author.system.rbac.dto.response.RbacMenuItemResponse;
 import com.sunset.cms.author.system.rbac.dto.response.RbacSessionResponse;
-import com.sunset.cms.author.system.rbac.dto.row.CmsMenuRow;
+import com.sunset.cms.author.system.rbac.dto.response.CmsMenuInternalResponse;
 import com.sunset.cms.author.system.rbac.mapper.RbacMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -148,11 +148,11 @@ class RbacPermissionServiceTest {
 
         verify(rbacMapper).deleteMenuRolePermissionsByRole("EDITOR");
         @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<RolePermissionBulkItemParams>> captor = ArgumentCaptor.forClass(List.class);
+        ArgumentCaptor<List<RolePermissionBulkItemInternalRequest>> captor = ArgumentCaptor.forClass(List.class);
         verify(rbacMapper).insertRolePermissionsBulk(eq("EDITOR"), captor.capture());
         assertThat(captor.getValue()).containsExactly(
-                new RolePermissionBulkItemParams("CONTENT", "READ"),
-                new RolePermissionBulkItemParams("ASSET", "DELETE"));
+                new RolePermissionBulkItemInternalRequest("CONTENT", "READ"),
+                new RolePermissionBulkItemInternalRequest("ASSET", "DELETE"));
     }
 
     @Test
@@ -206,9 +206,9 @@ class RbacPermissionServiceTest {
     @Test
     void listMenusForRoleFiltersDisabledAndAppliesDefaults() {
         when(rbacMapper.selectMenusForRoleAccessible("EDITOR")).thenReturn(List.of(
-                new CmsMenuRow(1L, "콘텐츠", 1, 1, "콘텐츠 목록", "/contents", "icon", null,
+                new CmsMenuInternalResponse(1L, "콘텐츠", 1, 1, "콘텐츠 목록", "/contents", "icon", null,
                         true, true, "CONTENT", "READ", null, false),
-                new CmsMenuRow(2L, "콘텐츠", 1, 2, "비활성 메뉴", "/off", "icon", "설명",
+                new CmsMenuInternalResponse(2L, "콘텐츠", 1, 2, "비활성 메뉴", "/off", "icon", "설명",
                         false, true, "CONTENT", "READ", "EXACT", false)));
 
         List<RbacMenuItemResponse> menus = service.listMenusForRole("EDITOR");
@@ -243,14 +243,14 @@ class RbacPermissionServiceTest {
         when(rbacMapper.selectGroupPermissionKeys("user1"))
                 .thenReturn(List.of("CONTENT:READ", "CONTENT:UPDATE"));
         when(rbacMapper.selectMenusForRoleAccessible("VIEWER")).thenReturn(List.of(
-                new CmsMenuRow(1L, "대시보드", 1, 1, "대시보드", "/dashboard", "icon", "",
+                new CmsMenuInternalResponse(1L, "대시보드", 1, 1, "대시보드", "/dashboard", "icon", "",
                         true, true, "DASHBOARD", "READ", "EXACT", false)));
         when(rbacMapper.selectAllMenusForAdmin()).thenReturn(List.of(
-                new CmsMenuRow(1L, "대시보드", 1, 1, "대시보드", "/dashboard", "icon", "",
+                new CmsMenuInternalResponse(1L, "대시보드", 1, 1, "대시보드", "/dashboard", "icon", "",
                         true, true, "DASHBOARD", "READ", "EXACT", false),
-                new CmsMenuRow(2L, "콘텐츠 관리", 2, 1, "콘텐츠 목록", "/contents", "icon", "",
+                new CmsMenuInternalResponse(2L, "콘텐츠 관리", 2, 1, "콘텐츠 목록", "/contents", "icon", "",
                         true, true, "CONTENT", "READ", "PREFIX", false),
-                new CmsMenuRow(3L, "시스템 관리", 6, 1, "사용자 관리", "/users", "icon", "",
+                new CmsMenuInternalResponse(3L, "시스템 관리", 6, 1, "사용자 관리", "/users", "icon", "",
                         true, true, "USER_ADMIN", "READ", "PREFIX", false)));
 
         RbacSessionResponse response = service.resolveSession(authentication, false);

@@ -1,13 +1,13 @@
 package com.sunset.cms.author.log.export.service;
 
 import com.sunset.cms.author.log.export.config.CmsExportProperties;
-import com.sunset.cms.author.log.export.dto.params.ExportDownloadLogParams;
+import com.sunset.cms.author.log.export.dto.request.ExportDownloadLogInternalRequest;
 import com.sunset.cms.author.log.export.dto.request.ExportDownloadLogExportRequest;
 import com.sunset.cms.author.log.export.dto.response.ExportDownloadLogItemResponse;
 import com.sunset.cms.author.log.export.mapper.ExportDownloadLogMapper;
-import com.sunset.cms.author.log.export.model.ExportDownloadMode;
-import com.sunset.cms.author.log.export.model.ExportFileFormat;
-import com.sunset.cms.author.log.export.model.ExportType;
+import com.sunset.cms.author.log.export.type.ExportDownloadMode;
+import com.sunset.cms.author.log.export.type.ExportFileFormat;
+import com.sunset.cms.author.log.export.type.ExportType;
 import com.sunset.cms.author.log.export.support.ExportDownloadLogRecorder;
 import com.sunset.cms.author.log.export.support.ExportPageModeSupport;
 import com.sunset.cms.author.log.export.util.ExportDownloadLogSheetWriter;
@@ -45,7 +45,7 @@ public class ExportDownloadLogExportService {
         validatePageMode(body);
         UserPrincipal principal = requirePrincipal(authentication);
 
-        ExportDownloadLogParams query = buildQuery(body);
+        ExportDownloadLogInternalRequest query = buildQuery(body);
         long totalMatching = exportDownloadLogMapper.countByFilter(query);
         ExportLogRows bundle = loadRows(body, query, totalMatching);
 
@@ -97,7 +97,7 @@ public class ExportDownloadLogExportService {
             List<ExportDownloadLogItemResponse> rows, long rowCount, Integer pageIndex, Integer pageSize) {}
 
     private ExportLogRows loadRows(
-            ExportDownloadLogExportRequest body, ExportDownloadLogParams query, long totalMatching) {
+            ExportDownloadLogExportRequest body, ExportDownloadLogInternalRequest query, long totalMatching) {
         if (body.mode() == ExportDownloadMode.FILTERED_ALL) {
             ExportPageModeSupport.requireWithinMaxRows(totalMatching, exportProperties.getMaxRows());
             int limit = ExportPageModeSupport.limitForFilteredAll(totalMatching);
@@ -122,8 +122,8 @@ public class ExportDownloadLogExportService {
         return AuthUtil.requirePrincipal(authentication, UserPrincipal.class);
     }
 
-    private static ExportDownloadLogParams buildQuery(ExportDownloadLogExportRequest req) {
-        ExportDownloadLogParams q = new ExportDownloadLogParams(
+    private static ExportDownloadLogInternalRequest buildQuery(ExportDownloadLogExportRequest req) {
+        ExportDownloadLogInternalRequest q = new ExportDownloadLogInternalRequest(
                 req.id(),
                 CommonUtil.blankToNull(req.exportType()),
                 req.success(),

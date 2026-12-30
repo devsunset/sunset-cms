@@ -1,6 +1,6 @@
 'use client';
 
-import type { StudioSerializedBlock } from '@/features/content/studio/model/studio-blocks';
+import type { StudioSerializedBlock } from '@/features/content/studio/lib/model/studio-blocks';
 import { ModalShell } from '@/shared/components/ModalShell';
 
 import { getBlockDefinition } from '@sunset/cms-blocks';

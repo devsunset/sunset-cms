@@ -10,8 +10,8 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunset.cms.common.dto.response.ContentResponse;
-import com.sunset.cms.common.dto.row.ContentRow;
-import com.sunset.cms.publish.content.dto.row.SiteTreeNodeRow;
+import com.sunset.cms.common.dto.response.ContentInternalResponse;
+import com.sunset.cms.publish.content.dto.response.SiteTreeNodeInternalResponse;
 import com.sunset.cms.publish.content.mapper.PublishMapper;
 import java.util.List;
 import java.time.Duration;
@@ -37,7 +37,7 @@ class PublishServiceRedisFailureTest {
     private final ObjectProvider<StringRedisTemplate> provider = mock(ObjectProvider.class);
     private final PublishService service = new PublishService(publishMapper, provider, new ObjectMapper());
 
-    private final ContentRow dbRow = new ContentRow(
+    private final ContentInternalResponse dbRow = new ContentInternalResponse(
             1L, "제목", "hello", Map.of(), "PUBLISHED", null, null, "admin",
             null, null, 1, null, null, null, "", null, null, null, null, null, null);
 
@@ -61,8 +61,8 @@ class PublishServiceRedisFailureTest {
     void siteTreeMapsRowsToResponses() {
         when(valueOps.get(anyString())).thenReturn(null);
         when(publishMapper.selectSiteTree()).thenReturn(List.of(
-                new SiteTreeNodeRow(1L, null, "홈", "", "FOLDER", "APP_SCREEN", "HOME_MAIN", 0, java.util.Map.of("en", "Home")),
-                new SiteTreeNodeRow(2L, 1L, "서비스", "service", "FOLDER", "APP_SCREEN", "SECTION_HUB", 1, null)));
+                new SiteTreeNodeInternalResponse(1L, null, "홈", "", "FOLDER", "APP_SCREEN", "HOME_MAIN", 0, java.util.Map.of("en", "Home")),
+                new SiteTreeNodeInternalResponse(2L, 1L, "서비스", "service", "FOLDER", "APP_SCREEN", "SECTION_HUB", 1, null)));
 
         var tree = service.findSiteTree();
 

@@ -8,7 +8,7 @@
  * `GROUP_SELECTION_ALL`은 목록 페이지와 동일하게 “전체 저장소” 의미.
  */
 
-import { IconX } from '@/shared/components/ui-icons';
+import { IconX } from '@/shared/components/UiIcons';
 
 import { AssetUploadWizardStep1 } from './AssetUploadWizardStep1';
 import { AssetUploadWizardStep2 } from './AssetUploadWizardStep2';

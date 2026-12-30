@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 
 import { type ContentsPageModel } from '@/features/content/content/hooks/useContentsPageModel';
-import { normalizeDisplayPath } from '@/features/content/content/model/contents-page-shared';
-import type { SiteNode } from '@/features/content/types/site-node';
-import { IconChevronDown, IconChevronsDown, IconChevronsUp, IconChevronUp, IconPlus } from '@/shared/components/ui-icons';
+import { normalizeDisplayPath } from '@/features/content/content/lib/model/ContentsPageShared';
+import type { SiteNode } from '@/features/content/types/types/site-node';
+import { IconChevronDown, IconChevronsDown, IconChevronsUp, IconChevronUp, IconPlus } from '@/shared/components/UiIcons';
 
 import { DeleteControl, EditControl, EditDeleteMode, getEditDeleteMode, NodeActionButton, PlaceholderControl, RoleIcon, toggleAriaLabel } from './ContentsPageControls';
 

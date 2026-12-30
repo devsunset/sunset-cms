@@ -1,6 +1,6 @@
 'use client';
 
-import { CmsBlockView } from '../../dynamic';
+import { CmsBlockView } from '../../Dynamic';
 import type { BlockViewProps, LayoutRowData, StudioBlock } from '../../types';
 
 import { cn } from '@sunset/ui';

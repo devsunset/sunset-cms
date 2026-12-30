@@ -1,9 +1,9 @@
-import type { ContentTypesBlockDto } from '@/features/content/types/types';
+import type { ContentTypesBlockResponse } from '@/features/content/types/types';
 
 import { duplicateStudioBlock, parseSerializedBlock, type StudioBlock } from '@sunset/cms-blocks';
 
 /** DB 템플릿 행 → 스튜디오 블록(새 id 부여). */
-export function templateBlocksToStudioBlocks(rows: readonly ContentTypesBlockDto[]): StudioBlock[] {
+export function templateBlocksToStudioBlocks(rows: readonly ContentTypesBlockResponse[]): StudioBlock[] {
   return [...rows]
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map((row) => {

@@ -18,8 +18,8 @@ import com.sunset.cms.author.content.content.dto.request.RevisionWorkflowUpdateR
 import com.sunset.cms.author.content.content.mapper.AuthorContentDeployEventMapper;
 import com.sunset.cms.author.content.content.mapper.ContentMapper;
 import com.sunset.cms.common.dto.response.ContentResponse;
-import com.sunset.cms.common.dto.row.ContentRevisionRow;
-import com.sunset.cms.common.dto.row.ContentRow;
+import com.sunset.cms.common.dto.response.ContentRevisionInternalResponse;
+import com.sunset.cms.common.dto.response.ContentInternalResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.infra.approval.ApprovalPolicyProperties;
@@ -30,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.cache.CacheManager;
+import com.sunset.cms.author.content.content.service.support.ContentSlugCacheSupport;
 
 /** 예약 발행·리비전 복원·휴지통·자기 승인 우회 차단 단위 테스트. */
 class ContentLifecycleAuthorTest {
@@ -55,13 +56,13 @@ class ContentLifecycleAuthorTest {
         trashService = new ContentTrashService(contentMapper, deployEventMapper, queryService, slugCacheSupport);
     }
 
-    private ContentRevisionRow revision(long id, String workflow, LocalDateTime expiresAt) {
-        return new ContentRevisionRow(id, 5L, "제목", "hello", Map.of(), 3L, workflow, 2,
+    private ContentRevisionInternalResponse revision(long id, String workflow, LocalDateTime expiresAt) {
+        return new ContentRevisionInternalResponse(id, 5L, "제목", "hello", Map.of(), 3L, workflow, 2,
                 null, null, null, expiresAt);
     }
 
-    private ContentRow contentRow(String serviceStatus) {
-        return new ContentRow(5L, "제목", "hello", Map.of(), serviceStatus, serviceStatus,
+    private ContentInternalResponse contentRow(String serviceStatus) {
+        return new ContentInternalResponse(5L, "제목", "hello", Map.of(), serviceStatus, serviceStatus,
                 "MERGED", "author1", null, 3L, 2, null, null, null, null, null, null, null,
                 null, null, null);
     }

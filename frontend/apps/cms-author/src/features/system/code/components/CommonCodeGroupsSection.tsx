@@ -2,8 +2,8 @@
 
 import type { ReactNode } from 'react';
 
-import type { CommonCodeGroupRow } from '@/features/system/code/types';
-import { IconGripVertical } from '@/shared/components/ui-icons';
+import type { CommonCodeGroupResponse } from '@/features/system/code/types';
+import { IconGripVertical } from '@/shared/components/UiIcons';
 
 import { closestCenter, DndContext, type DragEndEvent, useSensors } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -15,12 +15,12 @@ export function GroupsSection(
     dragGroupsEnabled: boolean;
     groupSensors: ReturnType<typeof useSensors>;
     onGroupDragEnd: (e: DragEndEvent) => void;
-    displayGroups: CommonCodeGroupRow[];
+    displayGroups: CommonCodeGroupResponse[];
     selectedGroupId: number | null;
     canUpdate: boolean;
     reorderPending: boolean;
     onSelectGroup: (id: number) => void;
-    onEditGroup: (g: CommonCodeGroupRow) => void;
+    onEditGroup: (g: CommonCodeGroupResponse) => void;
   }>,
 ) {
   if (props.dragGroupsEnabled) {

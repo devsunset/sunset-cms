@@ -1,7 +1,7 @@
 package com.sunset.cms.publish.search.mapper;
 
 import com.sunset.cms.publish.search.dto.request.PublishSearchReindexHistoryCreateRequest;
-import com.sunset.cms.publish.search.dto.row.PublishSearchReindexHistoryRow;
+import com.sunset.cms.publish.search.dto.response.PublishSearchReindexHistoryInternalResponse;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -17,5 +17,5 @@ public interface PublishSearchAdminMapper {
 
     int insertReindexHistory(PublishSearchReindexHistoryCreateRequest request);
 
-    List<PublishSearchReindexHistoryRow> selectRecentReindexHistories(@Param("limit") int limit);
+    List<PublishSearchReindexHistoryInternalResponse> selectRecentReindexHistories(@Param("limit") int limit);
 }

@@ -4,7 +4,7 @@ import com.sunset.cms.author.site.search.dto.response.SearchReindexHistoryRespon
 
 import com.sunset.cms.author.site.search.dto.request.SearchReindexHistoryCreateRequest;
 import com.sunset.cms.author.site.search.dto.response.SearchReindexRunResponse;
-import com.sunset.cms.author.site.search.dto.row.SearchReindexHistoryRow;
+import com.sunset.cms.author.site.search.dto.response.SearchReindexHistoryInternalResponse;
 import com.sunset.cms.author.site.search.mapper.SearchAdminMapper;
 import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.infra.elasticsearch.ElasticsearchIndexService;
@@ -82,7 +82,7 @@ public class SearchAdminService {
         if (rawLimit != null && rawLimit > 0) {
             limit = Math.min(rawLimit, MAX_HISTORY_LIMIT);
         }
-        List<SearchReindexHistoryRow> rows = searchAdminMapper.selectRecentReindexHistories(limit);
+        List<SearchReindexHistoryInternalResponse> rows = searchAdminMapper.selectRecentReindexHistories(limit);
         return SearchReindexHistoryResponse.fromList(rows != null ? rows : List.of());
     }
 

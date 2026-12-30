@@ -4,9 +4,9 @@ import com.sunset.cms.author.content.deploy.dto.response.DeployDetailApproverRes
 import com.sunset.cms.author.content.deploy.dto.response.DeployDetailItemResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployDetailResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployDetailStageResponse;
-import com.sunset.cms.author.content.deploy.dto.row.DeployDetailHeaderRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployDetailItemRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployStageApproverFlatRow;
+import com.sunset.cms.author.content.deploy.dto.response.DeployDetailHeaderInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployDetailItemInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployStageApproverFlatInternalResponse;
 import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -21,6 +21,7 @@ import java.util.TreeMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.sunset.cms.author.content.deploy.service.support.DeploySupport;
 
 /**
  * 발행 요청 상세 조회 전용 서비스이다.
@@ -38,35 +39,35 @@ public class DeployDetailQueryService {
 
     @Transactional(readOnly = true)
     public DeployDetailResponse getDeployDetail(long deployRequestId, String actorUserId) {
-        DeployDetailHeaderRow header = deployMapper.selectDeployDetailHeader(deployRequestId);
+        DeployDetailHeaderInternalResponse header = deployMapper.selectDeployDetailHeader(deployRequestId);
         if (header == null || header.id() <= 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "발행 신청을 찾을 수 없습니다.");
         }
-        List<DeployDetailItemRow> itemRows =
+        List<DeployDetailItemInternalResponse> itemRows =
                 Objects.requireNonNullElse(deployMapper.selectDeployDetailItems(deployRequestId), List.of());
-        List<DeployStageApproverFlatRow> flat =
+        List<DeployStageApproverFlatInternalResponse> flat =
                 Objects.requireNonNullElse(deployMapper.selectDeployStageApproversFlat(deployRequestId), List.of());
         return buildDeployDetailResponse(header, itemRows, flat, actorUserId);
     }
 
     private DeployDetailResponse buildDeployDetailResponse(
-            DeployDetailHeaderRow header,
-            List<DeployDetailItemRow> itemRows,
-            List<DeployStageApproverFlatRow> flat,
+            DeployDetailHeaderInternalResponse header,
+            List<DeployDetailItemInternalResponse> itemRows,
+            List<DeployStageApproverFlatInternalResponse> flat,
             String actorUserId) {
         List<DeployDetailItemResponse> items = itemRows.stream()
                 .map(DeployDetailQueryService::toItemResponse)
                 .toList();
 
-        Map<Integer, List<DeployStageApproverFlatRow>> byStage = new TreeMap<>();
-        for (DeployStageApproverFlatRow row : flat) {
+        Map<Integer, List<DeployStageApproverFlatInternalResponse>> byStage = new TreeMap<>();
+        for (DeployStageApproverFlatInternalResponse row : flat) {
             byStage.computeIfAbsent(row.stageNo(), k -> new ArrayList<>()).add(row);
         }
         List<DeployDetailStageResponse> stages = new ArrayList<>();
-        for (Map.Entry<Integer, List<DeployStageApproverFlatRow>> e : byStage.entrySet()) {
+        for (Map.Entry<Integer, List<DeployStageApproverFlatInternalResponse>> e : byStage.entrySet()) {
             List<DeployDetailApproverResponse> approvers = e.getValue().stream()
-                    .sorted(Comparator.comparingInt(DeployStageApproverFlatRow::sortOrder)
-                            .thenComparingLong(DeployStageApproverFlatRow::approverRowId))
+                    .sorted(Comparator.comparingInt(DeployStageApproverFlatInternalResponse::sortOrder)
+                            .thenComparingLong(DeployStageApproverFlatInternalResponse::approverRowId))
                     .map(r -> new DeployDetailApproverResponse(
                             r.approverRowId(),
                             r.approverUserId(),
@@ -75,7 +76,7 @@ public class DeployDetailQueryService {
                             r.decidedAt(),
                             r.comment()))
                     .toList();
-            DeployStageApproverFlatRow first = e.getValue().get(0);
+            DeployStageApproverFlatInternalResponse first = e.getValue().get(0);
             stages.add(new DeployDetailStageResponse(
                     e.getKey(), first.rule(), first.stageStatus(), approvers));
         }
@@ -108,7 +109,7 @@ public class DeployDetailQueryService {
                 canCancel);
     }
 
-    private static DeployDetailItemResponse toItemResponse(DeployDetailItemRow row) {
+    private static DeployDetailItemResponse toItemResponse(DeployDetailItemInternalResponse row) {
         String title = CommonUtil.blankToNull(row.snapshotTitle());
         if (title == null) {
             title = Objects.requireNonNullElse(row.contentTitleFallback(), "");
@@ -119,7 +120,7 @@ public class DeployDetailQueryService {
     }
 
     private static boolean isCurrentStagePendingApprover(
-            List<DeployStageApproverFlatRow> flat, int currentStageNo, String actorUserId) {
+            List<DeployStageApproverFlatInternalResponse> flat, int currentStageNo, String actorUserId) {
         return flat.stream()
                 .filter(r -> r.stageNo() == currentStageNo)
                 .filter(r -> Objects.equals(r.approverUserId(), actorUserId))

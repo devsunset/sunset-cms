@@ -3,7 +3,7 @@
 /**
  * 자산 버전 목록. `assetId`가 없으면 `enabled: false`로 요청하지 않는다.
  */
-import { assetsKeys } from '@/features/assets/queryKeys';
+import { assetsKeys } from '@/features/assets/lib/query-keys';
 import { getAssetVersions } from '@/features/assets/services/assets';
 
 import { useQuery } from '@tanstack/react-query';

@@ -83,7 +83,7 @@ function cancelRequestWithdrawConfirmMessage(requestType: string): string {
 }
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconEye, IconRotateCcw, IconX } from '@/shared/components/ui-icons';
+import { IconEye, IconRotateCcw, IconX } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { apiFetchJson } from '@sunset/api-common';

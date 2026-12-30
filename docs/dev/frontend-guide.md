@@ -132,14 +132,15 @@ export default function AuthorsPage() {
 ### 4.1 디렉토리 구조
 
 ```
-features/[기능명]/
-├── components/        # React 컴포넌트
+features/[그룹]/[단위]/
+├── components/        # React 컴포넌트 (표는 components/table/)
 ├── hooks/             # 커스텀 훅 (데이터 패칭, 상태)
+├── lib/               # 기능별 유틸리티 (모델·스토어·컨텍스트·상수·설정은 lib/ 아래 하위 폴더)
 ├── services/          # API 호출 함수
-├── types/             # TypeScript 타입 정의
-├── config/            # 기능별 설정
-└── lib/               # 기능별 유틸리티
+└── types/             # TypeScript 타입 정의
 ```
+
+모든 기능 단위는 위 다섯 폴더를 모두 둔다(비어도 `.gitkeep` 유지). 단위 루트에 파일을 두지 않는다(배럴 `index.ts` 제외). 파일명은 컴포넌트 TSX PascalCase, 훅 `useXxx.ts(x)`, 그 외 TS kebab-case, 폴더명 kebab-case로 통일한다. API 데이터 타입은 `*Request`/`*Response`로 통일하고 `*Dto`/데이터 `*Row`/`*Params` 타입명을 만들지 않는다. 정본 규칙은 `code-guide.md` 6장이다.
 
 ### 4.2 예시: Authors 기능 모듈
 

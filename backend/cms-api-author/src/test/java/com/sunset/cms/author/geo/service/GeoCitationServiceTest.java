@@ -7,8 +7,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.sunset.cms.author.geo.dto.row.CitationDayStatRow;
-import com.sunset.cms.author.geo.dto.row.CitationEngineStatRow;
+import com.sunset.cms.author.geo.dto.response.CitationDayStatInternalResponse;
+import com.sunset.cms.author.geo.dto.response.CitationEngineStatInternalResponse;
 import com.sunset.cms.author.geo.mapper.GeoMapper;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -25,9 +25,9 @@ class GeoCitationServiceTest {
     void dashboardFillsEmptyEnginesAndDays() {
         String today = LocalDate.now(ZoneId.of("Asia/Seoul")).toString();
         when(geoMapper.selectCitationStatsByEngine(any()))
-                .thenReturn(List.of(new CitationEngineStatRow("CHATGPT", 4L, 1L)));
+                .thenReturn(List.of(new CitationEngineStatInternalResponse("CHATGPT", 4L, 1L)));
         when(geoMapper.selectCitationStatsByDay(any()))
-                .thenReturn(List.of(new CitationDayStatRow(today, 4L, 1L)));
+                .thenReturn(List.of(new CitationDayStatInternalResponse(today, 4L, 1L)));
 
         var dashboard = service.dashboard(7);
         assertThat(dashboard.totalChecks()).isEqualTo(4);

@@ -13,7 +13,7 @@ import com.sunset.cms.author.content.content.dto.request.ContentUpdateRequest;
 import com.sunset.cms.author.content.content.service.ContentService;
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.common.dto.response.ContentResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.infra.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -114,7 +114,7 @@ public class ContentController {
     @Operation(summary = "콘텐츠 목록 조회", description = "total, page, size, items 메타 포함. 페이지네이션 UX용.")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping
-    public ResponseEntity<ApiResponse<SearchResult<ContentResponse>>> getAll(
+    public ResponseEntity<ApiResponse<SearchResultResponse<ContentResponse>>> getAll(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(value = "id", required = false) Long id,
@@ -171,7 +171,7 @@ public class ContentController {
                     + "sortBy는 title/updatedAt/createdAt/id/author 화이트리스트, 기본은 상신 최신순입니다.")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping("/workflow/pending")
-    public ResponseEntity<ApiResponse<SearchResult<ContentResponse>>> getPendingApprovals(
+    public ResponseEntity<ApiResponse<SearchResultResponse<ContentResponse>>> getPendingApprovals(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(value = "q", required = false) String q,
@@ -203,7 +203,7 @@ public class ContentController {
     @Operation(summary = "휴지통 목록", description = "삭제 최신순. q는 제목·슬러그 검색.")
     @PreAuthorize("@perm.has('CONTENT','DELETE')")
     @GetMapping("/trash")
-    public ResponseEntity<ApiResponse<SearchResult<ContentResponse>>> listTrash(
+    public ResponseEntity<ApiResponse<SearchResultResponse<ContentResponse>>> listTrash(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(value = "q", required = false) String q) {
@@ -306,7 +306,7 @@ public class ContentController {
     @Operation(summary = "리비전 이력 목록", description = "버전 최신순 페이지네이션.")
     @PreAuthorize("@perm.has('CONTENT','READ')")
     @GetMapping("/{id}/revisions")
-    public ResponseEntity<ApiResponse<SearchResult<ContentRevisionResponse>>> listRevisions(
+    public ResponseEntity<ApiResponse<SearchResultResponse<ContentRevisionResponse>>> listRevisions(
             @PathVariable @Positive Long id,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {

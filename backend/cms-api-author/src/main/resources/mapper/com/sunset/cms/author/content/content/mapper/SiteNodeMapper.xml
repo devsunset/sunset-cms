@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.content.content.mapper.SiteNodeMapper">
+
+    <!-- findAllOrdered 등 다건 조회 시 생성자 idArg 재사용 이슈 방지 -->
+    <resultMap id="siteNodeResult" type="com.sunset.cms.author.content.content.dto.response.SiteNodeInternalResponse">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="parent_id" javaType="java.lang.Long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="slug_segment" javaType="java.lang.String"/>
+            <arg column="path" javaType="java.lang.String"/>
+            <arg column="node_role" javaType="java.lang.String"/>
+            <arg column="binding_type" javaType="java.lang.String"/>
+            <arg column="binding_ref" javaType="java.lang.String"/>
+            <arg column="binding_params" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="name_i18n" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="status" javaType="java.lang.String"/>
+            <arg column="sort_order" javaType="java.lang.Integer"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectById" resultMap="siteNodeResult">
+        SELECT id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, name_i18n, status, sort_order,
+               created_at::timestamp AS created_at,
+               updated_at::timestamp AS updated_at
+        FROM cms_site_node
+        WHERE id = #{id}
+          AND status != 'DELETED'
+    </select>
+
+    <select id="selectByPath" resultMap="siteNodeResult">
+        SELECT id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, name_i18n, status, sort_order,
+               created_at::timestamp AS created_at,
+               updated_at::timestamp AS updated_at
+        FROM cms_site_node
+        WHERE path = #{path}
+          AND status != 'DELETED'
+    </select>
+
+    <select id="countByPathExcludingId" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_site_node
+        WHERE path = #{path}
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="selectAllOrdered" resultMap="siteNodeResult">
+        SELECT id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, name_i18n, status, sort_order,
+               created_at::timestamp AS created_at,
+               updated_at::timestamp AS updated_at
+        FROM cms_site_node
+        WHERE status != 'DELETED'
+        ORDER BY path ASC, sort_order ASC, id ASC
+    </select>
+
+    <select id="insertAndReturn" resultMap="siteNodeResult">
+        INSERT INTO cms_site_node (
+            parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, name_i18n, status, sort_order
+        )
+        VALUES (
+            #{req.parentId},
+            #{req.name},
+            #{req.slugSegment},
+            #{req.path},
+            #{req.nodeRole},
+            #{req.bindingType},
+            #{req.bindingRef},
+            #{req.bindingParams, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            #{req.nameI18n, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            #{req.status},
+            #{req.sortOrder}
+        )
+        RETURNING id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, name_i18n, status, sort_order,
+                  created_at::timestamp AS created_at,
+                  updated_at::timestamp AS updated_at
+    </select>
+
+    <select id="updateAndReturn" resultMap="siteNodeResult">
+        UPDATE cms_site_node
+        SET parent_id = #{req.parentId},
+            name = #{req.name},
+            slug_segment = #{req.slugSegment},
+            path = #{req.path},
+            node_role = #{req.nodeRole},
+            binding_type = #{req.bindingType},
+            binding_ref = #{req.bindingRef},
+            binding_params = #{req.bindingParams, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            name_i18n = #{req.nameI18n, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            status = #{req.status},
+            sort_order = #{req.sortOrder},
+            updated_at = NOW()
+        WHERE id = #{req.id}
+        RETURNING id, parent_id, name, slug_segment, path, node_role, binding_type, binding_ref, binding_params, name_i18n, status, sort_order,
+                  created_at::timestamp AS created_at,
+                  updated_at::timestamp AS updated_at
+    </select>
+
+    <update id="updatePathPrefix">
+        UPDATE cms_site_node
+        SET path = #{newPrefix} || SUBSTRING(path FROM LENGTH(#{oldPrefix}) + 1),
+            updated_at = NOW()
+        WHERE path LIKE #{oldPrefix} || '/%'
+    </update>
+
+    <select id="countDescendantsByPathPrefix" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_site_node
+        WHERE (path = #{pathPrefix} OR path LIKE #{pathPrefix} || '/%')
+          AND id != #{excludeId}
+          AND status != 'DELETED'
+    </select>
+
+    <select id="countLinkedContentsByPathPrefix" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_content c
+        JOIN cms_site_node n ON n.id = c.site_node_id
+        <choose>
+            <when test="pathPrefix != null and pathPrefix.length() == 0">
+                WHERE c.site_node_id IS NOT NULL
+                  AND c.deleted_at IS NULL
+                  AND n.status != 'DELETED'
+            </when>
+            <otherwise>
+                WHERE n.status != 'DELETED'
+                  AND c.deleted_at IS NULL
+                  AND (n.path = #{pathPrefix}
+                   OR n.path LIKE #{pathPrefix} || '/%')
+            </otherwise>
+        </choose>
+    </select>
+
+    <update id="softDeleteById">
+        UPDATE cms_site_node
+        SET status = 'DELETED',
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND status != 'DELETED'
+    </update>
+
+</mapper>

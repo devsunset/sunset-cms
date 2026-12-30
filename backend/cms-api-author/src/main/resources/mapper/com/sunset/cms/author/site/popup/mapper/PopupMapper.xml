@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.site.popup.mapper.PopupMapper">
+    <select id="selectPopups" resultType="com.sunset.cms.author.site.popup.dto.response.PopupInternalResponse">
+        SELECT id, title, channel, target_path AS targetPath, content_type AS contentType, body_html AS bodyHtml, image_url AS imageUrl,
+               link_url AS linkUrl, open_in_new_window AS openInNewWindow, hide_for_day AS hideForDay, dismiss_policy AS dismissPolicy,
+               dismiss_days AS dismissDays, expose_from AS exposeFrom,
+               expose_to AS exposeTo, priority, active, updated_at AS updatedAt
+        FROM cms_popup
+        <where>
+            <if test="filter.title != null">LOWER(title) LIKE CONCAT('%', LOWER(#{filter.title}), '%')</if>
+            <if test="filter.channel != null">AND LOWER(channel) LIKE CONCAT('%', LOWER(#{filter.channel}), '%')</if>
+            <if test="filter.targetPath != null">AND LOWER(target_path) LIKE CONCAT('%', LOWER(#{filter.targetPath}), '%')</if>
+            <if test="filter.contentType != null">AND LOWER(content_type) LIKE CONCAT('%', LOWER(#{filter.contentType}), '%')</if>
+            <if test="filter.bodyHtml != null">AND LOWER(body_html) LIKE CONCAT('%', LOWER(#{filter.bodyHtml}), '%')</if>
+            <if test="filter.imageUrl != null">AND LOWER(image_url) LIKE CONCAT('%', LOWER(#{filter.imageUrl}), '%')</if>
+            <if test="filter.linkUrl != null">AND LOWER(link_url) LIKE CONCAT('%', LOWER(#{filter.linkUrl}), '%')</if>
+            <if test="filter.dismissPolicy != null">AND LOWER(dismiss_policy) LIKE CONCAT('%', LOWER(#{filter.dismissPolicy}), '%')</if>
+            <if test="filter.dismissDays != null">AND dismiss_days = #{filter.dismissDays}</if>
+            <if test="filter.priority != null">AND priority = #{filter.priority}</if>
+            <if test="filter.active != null">AND active = #{filter.active}</if>
+        </where>
+        <!-- 전체 데이터 기준 정렬: 화면 컬럼만 화이트리스트로 허용하고, 없으면 기존 기본 순서를 유지한다. -->
+        <choose>
+            <when test="filter.sortBy == 'title'">
+                ORDER BY title
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'channel'">
+                ORDER BY channel
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'targetPath'">
+                ORDER BY target_path
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'contentType'">
+                ORDER BY content_type
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'dismissPolicy'">
+                ORDER BY dismiss_policy
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'dismissDays'">
+                ORDER BY dismiss_days
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'priority'">
+                ORDER BY priority
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <when test="filter.sortBy == 'active'">
+                ORDER BY active
+                <choose><when test="filter.sortDir == 'desc' or filter.sortDir == 'DESC'">DESC</when><otherwise>ASC</otherwise></choose>
+                NULLS LAST, id ASC
+            </when>
+            <otherwise>ORDER BY active DESC, priority ASC, updated_at DESC, id DESC</otherwise>
+        </choose>
+    </select>
+    <select id="selectPopup" resultType="com.sunset.cms.author.site.popup.dto.response.PopupInternalResponse">
+        SELECT id, title, channel, target_path AS targetPath, content_type AS contentType, body_html AS bodyHtml, image_url AS imageUrl,
+               link_url AS linkUrl, open_in_new_window AS openInNewWindow, hide_for_day AS hideForDay, dismiss_policy AS dismissPolicy,
+               dismiss_days AS dismissDays, expose_from AS exposeFrom,
+               expose_to AS exposeTo, priority, active, updated_at AS updatedAt
+        FROM cms_popup
+        WHERE id = #{id}
+    </select>
+    <insert id="insertPopup">
+        INSERT INTO cms_popup (
+            title, channel, target_path, content_type, body_html, image_url, link_url, open_in_new_window, hide_for_day,
+            dismiss_policy, dismiss_days,
+            expose_from, expose_to, priority, active, created_by, updated_by
+        ) VALUES (
+            #{body.title}, #{body.channel}, #{body.targetPath}, #{body.contentType}, #{body.bodyHtml}, #{body.imageUrl}, #{body.linkUrl},
+            COALESCE(#{body.openInNewWindow}, true), COALESCE(#{body.hideForDay}, true), #{body.dismissPolicy}, #{body.dismissDays},
+            #{body.exposeFrom}, #{body.exposeTo},
+            COALESCE(#{body.priority}, 0), COALESCE(#{body.active}, true), #{userId}, #{userId}
+        )
+    </insert>
+    <update id="updatePopup">
+        UPDATE cms_popup
+        SET title = #{body.title},
+            channel = #{body.channel},
+            target_path = #{body.targetPath},
+            content_type = #{body.contentType},
+            body_html = #{body.bodyHtml},
+            image_url = #{body.imageUrl},
+            link_url = #{body.linkUrl},
+            open_in_new_window = COALESCE(#{body.openInNewWindow}, true),
+            hide_for_day = COALESCE(#{body.hideForDay}, true),
+            dismiss_policy = #{body.dismissPolicy},
+            dismiss_days = #{body.dismissDays},
+            expose_from = #{body.exposeFrom},
+            expose_to = #{body.exposeTo},
+            priority = COALESCE(#{body.priority}, 0),
+            active = COALESCE(#{body.active}, true),
+            updated_at = NOW(),
+            updated_by = #{userId}
+        WHERE id = #{id}
+    </update>
+    <delete id="deletePopup">
+        DELETE FROM cms_popup WHERE id = #{id}
+    </delete>
+</mapper>

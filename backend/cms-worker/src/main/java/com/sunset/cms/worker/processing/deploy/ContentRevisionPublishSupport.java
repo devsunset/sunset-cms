@@ -1,6 +1,6 @@
 package com.sunset.cms.worker.processing.deploy;
 
-import com.sunset.cms.common.dto.row.ContentRevisionRow;
+import com.sunset.cms.common.dto.response.ContentRevisionInternalResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.ContentSlug;
@@ -38,7 +38,7 @@ public class ContentRevisionPublishSupport {
     }
 
     /** 만료 시각이 이미 지난 리비전은 발행할 수 없다. */
-    public void assertNotExpired(ContentRevisionRow revision) {
+    public void assertNotExpired(ContentRevisionInternalResponse revision) {
         if (revision.expiresAt() != null
                 && !revision.expiresAt().isAfter(java.time.LocalDateTime.now(java.time.ZoneOffset.UTC))) {
             throw new BusinessException(ErrorCode.INVALID_INPUT,
@@ -48,7 +48,7 @@ public class ContentRevisionPublishSupport {
 
     /** 리비전을 마스터에 반영하고 발행 후처리 이벤트를 적재한 뒤 슬러그 캐시를 비운다. */
     public void applyRevisionMergeToMaster(
-            ContentRevisionRow revision,
+            ContentRevisionInternalResponse revision,
             String actorUserId,
             String serviceStatus,
             String deployEventType) {

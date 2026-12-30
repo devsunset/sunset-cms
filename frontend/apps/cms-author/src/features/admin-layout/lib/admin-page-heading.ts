@@ -1,4 +1,4 @@
-import type { RbacMenuItemDto } from '@/features/system/rbac/types';
+import type { RbacMenuItemResponse } from '@/features/system/rbac/types';
 
 /**
  * 본문 상단 제목·설명은 기본적으로 `getAdminPageHeading` → 세션 메뉴(DB `cms_menu`)가 우선이다.
@@ -157,8 +157,8 @@ const STATIC_HEADINGS_STANDARD = STATIC_HEADINGS_FULL.filter(
 /** 현재 경로에 가장 잘 맞는 메뉴(긴 href 우선). matchMode EXACT 이면 href 일치만. */
 export function findMenuForPath(
   pathname: string,
-  menus: readonly RbacMenuItemDto[],
-): RbacMenuItemDto | null {
+  menus: readonly RbacMenuItemResponse[],
+): RbacMenuItemResponse | null {
   const sorted = [...menus].sort((a, b) => b.href.length - a.href.length);
   for (const m of sorted) {
     const href = m.href.trim();
@@ -198,7 +198,7 @@ function findStaticHeading(
 /** 사이드바 상단 제목·설명(메뉴 DB 또는 정적 폴백). */
 export function getAdminPageHeading(
   pathname: string,
-  sessionMenus: readonly RbacMenuItemDto[] | null | undefined,
+  sessionMenus: readonly RbacMenuItemResponse[] | null | undefined,
   fallbackIsSuperAdmin: boolean,
 ): { label: string; description: string } | null {
   if (pathname === '/admin/content/contents/pending') {

@@ -7,8 +7,8 @@ import com.sunset.cms.author.site.author.dto.response.AuthorResponse;
 import com.sunset.cms.author.site.author.dto.response.AuthorMappedPostResponse;
 
 import com.sunset.cms.author.site.author.dto.request.AuthorUpsertRequest;
-import com.sunset.cms.author.site.author.dto.row.AuthorMappedPostRow;
-import com.sunset.cms.author.site.author.dto.row.AuthorRow;
+import com.sunset.cms.author.site.author.dto.response.AuthorMappedPostInternalResponse;
+import com.sunset.cms.author.site.author.dto.response.AuthorInternalResponse;
 import com.sunset.cms.author.site.author.mapper.AuthorMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -36,7 +36,7 @@ public class AuthorService {
             Boolean active,
             String sortBy,
             String sortDir) {
-        List<AuthorRow> rows = authorMapper.selectAuthors(
+        List<AuthorInternalResponse> rows = authorMapper.selectAuthors(
                 CommonUtil.blankToNull(displayName),
                 CommonUtil.blankToNull(organization),
                 CommonUtil.blankToNull(positionName),
@@ -50,7 +50,7 @@ public class AuthorService {
 
     @Transactional(readOnly = true)
     public AuthorResponse get(long id) {
-        AuthorRow row = authorMapper.selectAuthor(id);
+        AuthorInternalResponse row = authorMapper.selectAuthor(id);
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }

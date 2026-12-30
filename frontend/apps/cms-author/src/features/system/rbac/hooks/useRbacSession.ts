@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 
-import type { RbacAction, RbacSessionDto } from '@/features/system/rbac/types';
+import type { RbacAction, RbacSessionResponse } from '@/features/system/rbac/types';
 
 import { apiFetchJson } from '@sunset/api-common';
 import { useQuery } from '@tanstack/react-query';
@@ -11,14 +11,14 @@ import { useQuery } from '@tanstack/react-query';
 export const RBAC_SESSION_QUERY_KEY = ['rbac-session'] as const;
 
 export function useRbacSession(): Readonly<{
-  session: RbacSessionDto | null;
+  session: RbacSessionResponse | null;
   loading: boolean;
   error: boolean;
 }> {
   const q = useQuery({
     queryKey: RBAC_SESSION_QUERY_KEY,
     queryFn: async () => {
-      const body = await apiFetchJson<RbacSessionDto>('/api/admin/system/rbac/session', { credentials: 'same-origin' });
+      const body = await apiFetchJson<RbacSessionResponse>('/api/admin/system/rbac/session', { credentials: 'same-origin' });
       if (body.success && body.data) {
         return body.data;
       }
@@ -40,7 +40,7 @@ export function useRbacSession(): Readonly<{
  * `superAdmin`이면 백엔드와 동일하게 전 권한 허용으로 간주한다.
  */
 export function canPermission(
-  session: RbacSessionDto | null,
+  session: RbacSessionResponse | null,
   resource: string,
   action: RbacAction,
 ): boolean {
@@ -49,14 +49,14 @@ export function canPermission(
 
 /** 내부 유틸: 액션이 런타임 문자열인 경우(드문 케이스) */
 export function canPermissionUnsafe(
-  session: RbacSessionDto | null,
+  session: RbacSessionResponse | null,
   resource: string,
   action: string,
 ): boolean {
   return canPermissionKey(session, `${resource}:${action}`);
 }
 
-function canPermissionKey(session: RbacSessionDto | null, key: string): boolean {
+function canPermissionKey(session: RbacSessionResponse | null, key: string): boolean {
   if (session?.superAdmin) return true;
   if (!session?.permissionKeys) return false;
   return session.permissionKeys.includes(key);
@@ -64,7 +64,7 @@ function canPermissionKey(session: RbacSessionDto | null, key: string): boolean 
 
 /** `canPermission`을 세션과 함께 쓰기 위한 훅 */
 export function useCan(): Readonly<{
-  session: RbacSessionDto | null;
+  session: RbacSessionResponse | null;
   loading: boolean;
   error: boolean;
   can: (resource: string, action: RbacAction) => boolean;

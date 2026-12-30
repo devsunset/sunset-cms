@@ -9,14 +9,14 @@ import {
   purgeContentFromTrash,
   restoreContentFromTrash,
 } from '@/features/content/content/services/content';
-import type { ContentResponse } from '@/features/content/types/content';
+import type { ContentResponse } from '@/features/content/types/types/content';
 import {
   PaginationNumberBar,
   SystemGridToolbar,
 } from '@/shared/components/ListPaging';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconTrash } from '@/shared/components/ui-icons';
+import { IconTrash } from '@/shared/components/UiIcons';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
 import { runWithGlobalLoading } from '@/shared/lib/global-loading-store';
 import { useTransitionGlobalLoading } from '@/shared/lib/use-transition-global-loading';

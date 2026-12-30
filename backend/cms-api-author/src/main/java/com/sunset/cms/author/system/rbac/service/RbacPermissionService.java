@@ -3,8 +3,8 @@ package com.sunset.cms.author.system.rbac.service;
 import com.sunset.cms.author.system.rbac.dto.response.CmsMenuResponse;
 
 import com.sunset.cms.author.system.rbac.dto.response.RbacSessionResponse;
-import com.sunset.cms.author.system.rbac.dto.row.CmsMenuRow;
-import com.sunset.cms.author.system.rbac.dto.params.RolePermissionBulkItemParams;
+import com.sunset.cms.author.system.rbac.dto.response.CmsMenuInternalResponse;
+import com.sunset.cms.author.system.rbac.dto.request.RolePermissionBulkItemInternalRequest;
 import com.sunset.cms.author.system.rbac.dto.response.RbacMenuItemResponse;
 import com.sunset.cms.author.system.rbac.mapper.RbacMapper;
 import com.sunset.cms.common.exception.BusinessException;
@@ -161,14 +161,14 @@ public class RbacPermissionService {
             evictCacheForRole(roleId);
             return;
         }
-        List<RolePermissionBulkItemParams> items = keys.stream()
+        List<RolePermissionBulkItemInternalRequest> items = keys.stream()
                 .filter(key -> key != null && !key.isBlank())
                 .map(key -> {
                     int colon = key.indexOf(':');
                     if (colon <= 0 || colon >= key.length() - 1) {
                         return null;
                     }
-                    return new RolePermissionBulkItemParams(key.substring(0, colon), key.substring(colon + 1));
+                    return new RolePermissionBulkItemInternalRequest(key.substring(0, colon), key.substring(colon + 1));
                 })
                 .filter(Objects::nonNull)
                 .toList();
@@ -218,19 +218,19 @@ public class RbacPermissionService {
      * 권한만 있고 메뉴가 안 보이면 화면 진입이 막히는 반쪽 상태가 된다.
      */
     private List<RbacMenuItemResponse> listMenusForSession(String roleId, Set<String> groupKeys) {
-        Map<Long, CmsMenuRow> byId = new LinkedHashMap<>();
-        List<CmsMenuRow> roleRows = rbacMapper.selectMenusForRoleAccessible(roleId);
+        Map<Long, CmsMenuInternalResponse> byId = new LinkedHashMap<>();
+        List<CmsMenuInternalResponse> roleRows = rbacMapper.selectMenusForRoleAccessible(roleId);
         if (roleRows != null) {
-            for (CmsMenuRow row : roleRows) {
+            for (CmsMenuInternalResponse row : roleRows) {
                 if (row.enabled()) {
                     byId.put(row.id(), row);
                 }
             }
         }
         if (!groupKeys.isEmpty()) {
-            List<CmsMenuRow> allRows = rbacMapper.selectAllMenusForAdmin();
+            List<CmsMenuInternalResponse> allRows = rbacMapper.selectAllMenusForAdmin();
             if (allRows != null) {
-                for (CmsMenuRow row : allRows) {
+                for (CmsMenuInternalResponse row : allRows) {
                     if (row.enabled() && row.sidebarVisible()
                             && groupKeys.contains(row.resourceCode() + ":" + row.requiredAction())) {
                         byId.putIfAbsent(row.id(), row);
@@ -238,19 +238,19 @@ public class RbacPermissionService {
                 }
             }
         }
-        List<CmsMenuRow> merged = new ArrayList<>(byId.values());
-        merged.sort(Comparator.comparingInt(CmsMenuRow::groupSortOrder)
-                .thenComparingInt(CmsMenuRow::sortOrder)
-                .thenComparing(CmsMenuRow::id));
+        List<CmsMenuInternalResponse> merged = new ArrayList<>(byId.values());
+        merged.sort(Comparator.comparingInt(CmsMenuInternalResponse::groupSortOrder)
+                .thenComparingInt(CmsMenuInternalResponse::sortOrder)
+                .thenComparing(CmsMenuInternalResponse::id));
         return toMenuItems(merged);
     }
 
-    private List<RbacMenuItemResponse> toMenuItems(List<CmsMenuRow> rows) {
+    private List<RbacMenuItemResponse> toMenuItems(List<CmsMenuInternalResponse> rows) {
         if (rows == null || rows.isEmpty()) {
             return List.of();
         }
         List<RbacMenuItemResponse> out = new ArrayList<>();
-        for (CmsMenuRow row : rows) {
+        for (CmsMenuInternalResponse row : rows) {
             if (!row.enabled()) {
                 continue;
             }

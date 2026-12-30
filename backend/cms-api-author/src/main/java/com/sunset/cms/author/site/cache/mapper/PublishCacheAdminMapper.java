@@ -1,7 +1,7 @@
 package com.sunset.cms.author.site.cache.mapper;
 
 import com.sunset.cms.author.site.cache.dto.request.PublishCacheFlushHistoryCreateRequest;
-import com.sunset.cms.author.site.cache.dto.row.PublishCacheFlushHistoryRow;
+import com.sunset.cms.author.site.cache.dto.response.PublishCacheFlushHistoryInternalResponse;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -17,6 +17,6 @@ public interface PublishCacheAdminMapper {
 
     void insertFlushHistory(PublishCacheFlushHistoryCreateRequest request);
 
-    List<PublishCacheFlushHistoryRow> selectRecentFlushHistories(@Param("limit") int limit);
+    List<PublishCacheFlushHistoryInternalResponse> selectRecentFlushHistories(@Param("limit") int limit);
 }
 

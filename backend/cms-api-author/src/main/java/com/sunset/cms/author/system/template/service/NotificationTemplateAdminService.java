@@ -2,7 +2,7 @@ package com.sunset.cms.author.system.template.service;
 
 import com.sunset.cms.author.system.template.dto.response.NotificationTemplateResponse;
 
-import com.sunset.cms.author.system.template.dto.row.NotificationTemplateRow;
+import com.sunset.cms.author.system.template.dto.response.NotificationTemplateInternalResponse;
 import com.sunset.cms.author.system.template.dto.request.NotificationTemplateUpsertRequest;
 import com.sunset.cms.author.notification.mapper.NotificationMapper;
 import com.sunset.cms.common.exception.BusinessException;
@@ -30,7 +30,7 @@ public class NotificationTemplateAdminService {
 
     @Transactional(readOnly = true)
     public List<NotificationTemplateResponse> list() {
-        List<NotificationTemplateRow> rows = notificationMapper.selectTemplates();
+        List<NotificationTemplateInternalResponse> rows = notificationMapper.selectTemplates();
         long total = rows != null ? rows.size() : 0;
         if (rows == null) {
             return NotificationTemplateResponse.fromList(List.of());
@@ -46,7 +46,7 @@ public class NotificationTemplateAdminService {
         if (code == null || !code.matches(TEMPLATE_CODE_PATTERN)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
-        NotificationTemplateRow t = notificationMapper.selectTemplateByCode(code);
+        NotificationTemplateInternalResponse t = notificationMapper.selectTemplateByCode(code);
         if (t == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -60,11 +60,11 @@ public class NotificationTemplateAdminService {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
         UserPrincipal principal = requirePrincipal(authentication);
-        NotificationTemplateRow existing = notificationMapper.selectTemplateByCode(code);
+        NotificationTemplateInternalResponse existing = notificationMapper.selectTemplateByCode(code);
         if (existing != null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "이미 존재하는 템플릿 코드입니다. 삭제 후 다시 생성하세요.");
         }
-        NotificationTemplateRow t = new NotificationTemplateRow(
+        NotificationTemplateInternalResponse t = new NotificationTemplateInternalResponse(
                 null,
                 code,
                 body.templateName().trim(),
@@ -88,11 +88,11 @@ public class NotificationTemplateAdminService {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
         UserPrincipal principal = requirePrincipal(authentication);
-        NotificationTemplateRow existing = notificationMapper.selectTemplateByCode(code);
+        NotificationTemplateInternalResponse existing = notificationMapper.selectTemplateByCode(code);
         if (existing == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
-        NotificationTemplateRow t = new NotificationTemplateRow(
+        NotificationTemplateInternalResponse t = new NotificationTemplateInternalResponse(
                 null,
                 code,
                 body.templateName().trim(),
@@ -123,8 +123,8 @@ public class NotificationTemplateAdminService {
         return true;
     }
 
-    private static NotificationTemplateRow toRow(NotificationTemplateRow t) {
-        return new NotificationTemplateRow(
+    private static NotificationTemplateInternalResponse toRow(NotificationTemplateInternalResponse t) {
+        return new NotificationTemplateInternalResponse(
                 t.id(),
                 t.templateCode(),
                 t.templateName(),
@@ -139,7 +139,7 @@ public class NotificationTemplateAdminService {
                 t.listNo());
     }
 
-    private static NotificationTemplateRow toRow(NotificationTemplateRow t, long total, int index) {
+    private static NotificationTemplateInternalResponse toRow(NotificationTemplateInternalResponse t, long total, int index) {
         if (t == null) {
             return null;
         }

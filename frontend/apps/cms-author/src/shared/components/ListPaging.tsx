@@ -2,7 +2,7 @@
 
 import { type ReactNode, useState } from 'react';
 
-import { RequiredMarker } from '@/shared/components/field-label';
+import { RequiredMarker } from '@/shared/components/FieldLabel';
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -10,7 +10,7 @@ import {
   IconChevronsRight,
   IconRotateCcw,
   IconSearch,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import {
   computeDisplayRange,
   computePageIndices,

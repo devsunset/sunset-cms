@@ -14,7 +14,7 @@ import { ContentPathPickerModal } from '@/shared/components/admin-pickers/Conten
 import { AdminScrollableModalCard } from '@/shared/components/AdminScrollableModalCard';
 import { SelectField, TextField } from '@/shared/components/FilterControls';
 import { ModalShell } from '@/shared/components/ModalShell';
-import { IconGrid, IconRotateCcw, IconSave, IconSearch, IconTrash } from '@/shared/components/ui-icons';
+import { IconGrid, IconRotateCcw, IconSave, IconSearch, IconTrash } from '@/shared/components/UiIcons';
 import { ADMIN_FORM_CONTROL_HEIGHT_CLASS } from '@/shared/lib/admin-form-control-height';
 
 import { LexicalBodyEditor } from '@sunset/cms-blocks';

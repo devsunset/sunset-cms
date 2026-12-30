@@ -1,6 +1,5 @@
 package com.sunset.cms.author.stat.content.dto.response;
 
-import com.sunset.cms.author.stat.content.dto.row.AdminContentTypeStatsRow;
 
 import java.util.List;
 /**
@@ -16,12 +15,12 @@ public record AdminContentTypeStatsResponse(
         Long publishedCount,
         Long pendingCount) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static AdminContentTypeStatsResponse from(AdminContentTypeStatsRow row) {
+    public static AdminContentTypeStatsResponse from(AdminContentTypeStatsInternalResponse row) {
         return row == null ? null : new AdminContentTypeStatsResponse(row.templateLabel(), row.createdCount(), row.publishedCount(), row.pendingCount());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<AdminContentTypeStatsResponse> fromList(List<AdminContentTypeStatsRow> rows) {
+    public static List<AdminContentTypeStatsResponse> fromList(List<AdminContentTypeStatsInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(AdminContentTypeStatsResponse::from).toList();
     }
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { ClearableBlockTextInput } from '../../shared/ClearableFields';
-import { FieldErrorText, RequiredMark } from '../../shared/required';
+import { FieldErrorText, RequiredMark } from '../../shared/Required';
 import type { BlockEditorProps, HeadingBlockData } from '../../types';
 
 import { cn,Select } from '@sunset/ui';

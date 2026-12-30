@@ -13,7 +13,7 @@
  */
 import { type ReactNode } from 'react';
 
-import { IconCheck, IconChevronUp, IconRotateCcw, IconX } from '@/shared/components/ui-icons';
+import { IconCheck, IconChevronUp, IconRotateCcw, IconX } from '@/shared/components/UiIcons';
 import { codeLabel } from '@/shared/lib/status-labels';
 
 

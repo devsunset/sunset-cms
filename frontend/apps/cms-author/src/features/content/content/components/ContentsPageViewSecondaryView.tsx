@@ -3,8 +3,8 @@
 
 import { DeployWizardModal } from '@/features/content/deploy/components/DeployWizardModal';
 
-import { SiteNodeDeleteModal } from './site-node-delete-modal';
-import { SiteNodeFormModal } from './site-node-form-modal';
+import { SiteNodeDeleteModal } from './SiteNodeDeleteModal';
+import { SiteNodeFormModal } from './SiteNodeFormModal';
 import { useContentsPageViewModel } from './useContentsPageViewModel';
 
 type ContentsPageViewSecondaryViewProps = Readonly<{ model: ReturnType<typeof useContentsPageViewModel> }>;

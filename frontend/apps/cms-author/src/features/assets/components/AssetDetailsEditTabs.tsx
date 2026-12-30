@@ -9,7 +9,7 @@
  */
 import { type Dispatch, type SetStateAction, useMemo } from 'react';
 
-import { parseTagsInput, schemaEnumOptionLabel } from '@/features/assets/lib/assetMetadataUi';
+import { parseTagsInput, schemaEnumOptionLabel } from '@/features/assets/lib/asset-metadata-ui';
 import { type AssetResponse, type AssetUpdateRequest } from '@/features/assets/types/asset';
 
 import { EditableSchemaField, formatOtherCustomPreValue,ReadonlyResolvedFieldsGrid, SchemaFieldForReadonly } from './AssetDetailsSchemaFields';

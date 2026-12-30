@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
  * {@link AuditLog} 레코드를 DB에 INSERT 합니다. <b>요청 스레드를 막지 않기 위해</b>
  * {@link org.springframework.scheduling.annotation.Async} 메서드로 실행합니다.
  * <p>INSERT 실패 시에도 본 비즈니스 요청은 성공시키기 위해 예외를 삼키고 경고 로그만 남깁니다(감사는 best-effort).</p>
- * <p>실행 스레드는 {@link com.sunset.cms.infra.config.AsyncConfig}에서 설정한 가상 스레드 실행기를 사용합니다.</p>
+ * <p>실행 스레드는 {@link com.sunset.cms.infra.config.AsyncConfiguration}에서 설정한 가상 스레드 실행기를 사용합니다.</p>
  */
 @Component
 @ConditionalOnProperty(name = "cms.audit.enabled", havingValue = "true", matchIfMissing = false)

@@ -1,6 +1,6 @@
 import { parseBindingParams } from '../../../lib/binding-params';
 import { NodeContentsList } from '../../default/components/NodeContentsList';
-import type { DefaultNodeContentsProps } from '../../default/types/default.types';
+import type { DefaultNodeContentsProps } from '../../default/types/default-types';
 import {
   FeatureGrid,
   PageHero,

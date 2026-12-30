@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.content.taxonomy.mapper.ContentTaxonomyMapper">
+
+    <resultMap id="contentTaxonomyMapRow" type="com.sunset.cms.author.content.taxonomy.dto.response.ContentTaxonomyMapInternalResponse">
+        <constructor>
+            <arg column="content_id" javaType="java.lang.Long"/>
+            <arg column="taxonomy_id" javaType="java.lang.Long"/>
+            <arg column="group_id" javaType="java.lang.Long"/>
+            <arg column="group_code" javaType="java.lang.String"/>
+            <arg column="group_name" javaType="java.lang.String"/>
+            <arg column="taxonomy_code" javaType="java.lang.String"/>
+            <arg column="taxonomy_name" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectMappingsByContentId" resultMap="contentTaxonomyMapRow">
+        SELECT
+            m.content_id,
+            m.taxonomy_id,
+            n.group_id,
+            g.code AS group_code,
+            g.name AS group_name,
+            n.code AS taxonomy_code,
+            n.name AS taxonomy_name
+        FROM cms_content_taxonomy_map m
+                 JOIN cms_taxonomy_node n ON n.id = m.taxonomy_id
+                 JOIN cms_taxonomy_group g ON g.id = n.group_id
+        WHERE m.content_id = #{contentId}
+        ORDER BY n.group_id ASC, n.sort_order ASC, m.taxonomy_id ASC
+    </select>
+
+    <delete id="deleteMappingsByContentId">
+        DELETE FROM cms_content_taxonomy_map
+        WHERE content_id = #{contentId}
+    </delete>
+
+    <insert id="insertMappings">
+        INSERT INTO cms_content_taxonomy_map (content_id, taxonomy_id, created_at)
+        VALUES
+        <foreach collection="taxonomyIds" item="tid" separator=",">
+            (#{contentId}, #{tid}, NOW())
+        </foreach>
+        ON CONFLICT (content_id, taxonomy_id) DO NOTHING
+    </insert>
+</mapper>
+

@@ -1,6 +1,6 @@
 package com.sunset.cms.author.asset.service;
 
-import com.sunset.cms.author.asset.dto.params.AssetRenditionUpdateParams;
+import com.sunset.cms.author.asset.dto.request.AssetRenditionUpdateInternalRequest;
 import com.sunset.cms.author.asset.dto.response.AssetResponse;
 import com.sunset.cms.author.asset.mapper.AssetMapper;
 import com.sunset.cms.author.asset.mapper.RepositoryMapper;
@@ -14,6 +14,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
+import com.sunset.cms.author.asset.service.support.AssetRenditionRequestedEvent;
+import com.sunset.cms.author.asset.service.support.AssetSupport;
 
 /**
  * 렌디션 처리 콜백 반영과 재처리 요청.
@@ -65,7 +67,7 @@ public class AssetRenditionCallbackService {
 
         String lastModifiedBy = existing.lastModifiedBy();
         AssetResponse updated = AssetResponse.from(assetMapper.updateRenditionsAndReturn(
-                new AssetRenditionUpdateParams(assetId, technical, nextState, lastModifiedBy)));
+                new AssetRenditionUpdateInternalRequest(assetId, technical, nextState, lastModifiedBy)));
         if (updated == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "렌디션 상태 반영에 실패했습니다.");
         }
@@ -107,7 +109,7 @@ public class AssetRenditionCallbackService {
         Map<String, Object> technical = AssetSupport.copyMapOrEmpty(existing.technicalMetadata());
         String lastModifiedBy = existing.lastModifiedBy();
         AssetResponse updated = AssetResponse.from(assetMapper.updateRenditionsAndReturn(
-                new AssetRenditionUpdateParams(id, technical, AssetSupport.STATE_PROCESSING, lastModifiedBy)));
+                new AssetRenditionUpdateInternalRequest(id, technical, AssetSupport.STATE_PROCESSING, lastModifiedBy)));
         if (updated == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "재처리 상태 변경에 실패했습니다.");
         }

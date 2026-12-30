@@ -3,7 +3,7 @@
 /**
  * MIME 기준 동적 메타데이터 폼 스키마. 상세 패널에서 필드 구성이 달라질 때 사용.
  */
-import { assetsKeys } from '@/features/assets/queryKeys';
+import { assetsKeys } from '@/features/assets/lib/query-keys';
 import { resolveAssetMetadataSchema } from '@/features/assets/services/assets';
 
 import { useQuery } from '@tanstack/react-query';

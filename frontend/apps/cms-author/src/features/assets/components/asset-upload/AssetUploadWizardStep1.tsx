@@ -8,8 +8,8 @@
  * `GROUP_SELECTION_ALL`은 목록 페이지와 동일하게 “전체 저장소” 의미.
  */
 
-import { acceptAttributeValue } from '@/features/assets/constants/asset-upload-policy';
-import { IconChevronRight, IconPlus } from '@/shared/components/ui-icons';
+import { acceptAttributeValue } from '@/features/assets/lib/constants/asset-upload-policy';
+import { IconChevronRight, IconPlus } from '@/shared/components/UiIcons';
 
 import { UploadStepPreview } from './AssetUploadStepPreview';
 import { useAssetUploadWizardActions } from './useAssetUploadWizardActions';

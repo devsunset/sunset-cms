@@ -1,6 +1,5 @@
 package com.sunset.cms.author.stat.content.dto.response;
 
-import com.sunset.cms.author.stat.content.dto.row.AdminContentTaxonomyHierarchyRow;
 
 import java.util.List;
 /**
@@ -19,12 +18,12 @@ public record AdminContentTaxonomyHierarchyResponse(
         Double publishRate,
         Double pendingRate) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static AdminContentTaxonomyHierarchyResponse from(AdminContentTaxonomyHierarchyRow row) {
+    public static AdminContentTaxonomyHierarchyResponse from(AdminContentTaxonomyHierarchyInternalResponse row) {
         return row == null ? null : new AdminContentTaxonomyHierarchyResponse(row.groupName(), row.taxonomyPath(), row.createdCount(), row.publishedCount(), row.pendingCount(), row.publishRate(), row.pendingRate());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<AdminContentTaxonomyHierarchyResponse> fromList(List<AdminContentTaxonomyHierarchyRow> rows) {
+    public static List<AdminContentTaxonomyHierarchyResponse> fromList(List<AdminContentTaxonomyHierarchyInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(AdminContentTaxonomyHierarchyResponse::from).toList();
     }
 }

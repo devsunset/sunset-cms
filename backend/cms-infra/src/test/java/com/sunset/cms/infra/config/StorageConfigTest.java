@@ -14,8 +14,8 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
  */
 class StorageConfigTest {
 
-    private StorageConfig config(String endpoint, String publicEndpoint) {
-        StorageConfig config = new StorageConfig();
+    private StorageConfiguration config(String endpoint, String publicEndpoint) {
+        StorageConfiguration config = new StorageConfiguration();
         ReflectionTestUtils.setField(config, "endpoint", endpoint);
         ReflectionTestUtils.setField(config, "publicEndpoint", publicEndpoint);
         ReflectionTestUtils.setField(config, "accessKey", "test-access-key");
@@ -24,7 +24,7 @@ class StorageConfigTest {
         return config;
     }
 
-    private String presignedPutUrl(StorageConfig config) {
+    private String presignedPutUrl(StorageConfiguration config) {
         try (S3Presigner presigner = config.s3Presigner()) {
             return presigner
                     .presignPutObject(

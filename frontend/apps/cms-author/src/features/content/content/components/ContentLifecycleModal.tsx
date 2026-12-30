@@ -26,10 +26,10 @@ import { MetadataJsonDiff } from '@/features/content/diff/components/MetadataJso
 import type {
   ContentResponse,
   ContentRevisionResponse,
-} from '@/features/content/types/content';
+} from '@/features/content/types/types/content';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconX } from '@/shared/components/ui-icons';
+import { IconX } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { runWithGlobalLoading } from '@/shared/lib/global-loading-store';
 import { useTransitionGlobalLoading } from '@/shared/lib/use-transition-global-loading';

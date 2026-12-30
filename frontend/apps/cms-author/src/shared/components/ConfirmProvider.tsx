@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
 
 import { ModalShell } from '@/shared/components/ModalShell';
-import { IconCheck, IconX } from '@/shared/components/ui-icons';
+import { IconCheck, IconX } from '@/shared/components/UiIcons';
 import { setAlertRequester, setConfirmRequester } from '@/shared/lib/confirm-action';
 
 import { Button } from '@sunset/ui';

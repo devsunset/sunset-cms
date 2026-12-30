@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { RbacMatrixActionDto, RbacMatrixRoleDto } from '@/features/system/rbac/types';
+import type { RbacMatrixActionResponse, RbacMatrixRoleResponse } from '@/features/system/rbac/types';
 import { ModalShell } from '@/shared/components/ModalShell';
-import { IconSave, IconX } from '@/shared/components/ui-icons';
+import { IconSave, IconX } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { Button } from '@sunset/ui';
@@ -56,11 +56,11 @@ type MenuActionsMatrixModalProps = Readonly<{
   open: boolean;
   menuId: number | null;
   menuLabel: string;
-  roles: readonly RbacMatrixRoleDto[];
+  roles: readonly RbacMatrixRoleResponse[];
   /** 역할별 메뉴 접근 허용 — false 이면 세부 액션 비활성 */
   accessByRoleId: ReadonlyMap<string, boolean>;
   /** 현재 메뉴에 대한 역할별 액션 */
-  actionsForMenu: readonly RbacMatrixActionDto[];
+  actionsForMenu: readonly RbacMatrixActionResponse[];
   onClose: () => void;
   onSaveRow: (payload: {
     roleId: string;

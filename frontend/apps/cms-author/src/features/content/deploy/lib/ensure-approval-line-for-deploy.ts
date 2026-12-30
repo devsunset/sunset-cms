@@ -1,4 +1,4 @@
-import type { ApprovalLineMeDto } from '@/features/content/deploy/types';
+import type { ApprovalLineMeResponse } from '@/features/content/deploy/types';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { apiFetchJson } from '@sunset/api-common';
@@ -16,7 +16,7 @@ type RouterPush = Readonly<{ push: (href: string) => void }>;
  * @returns 결재라인이 있으면 true, 없으면 false
  */
 export async function ensureApprovalLineForDeploy(router: RouterPush): Promise<boolean> {
-  const res = await apiFetchJson<ApprovalLineMeDto>('/api/admin/content/approval-lines/me');
+  const res = await apiFetchJson<ApprovalLineMeResponse>('/api/admin/content/approval-lines/me');
   if (!res.success) {
     throw new Error(res.message ?? '결재 라인을 불러오지 못했습니다.');
   }

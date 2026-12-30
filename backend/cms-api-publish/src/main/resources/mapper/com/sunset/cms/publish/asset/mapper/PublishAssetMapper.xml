@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.publish.asset.mapper.PublishAssetMapper">
+
+    <!--
+      Publish serves the last APPROVED binary for a stable URL segment (32hex storageUuid / spec "filekey"):
+      - If cms_asset.approval_status = APPROVED, use cms_asset.file_key and master mime/original_name.
+      - Else use the latest APPROVED cms_asset_version row (version_no DESC, id DESC) for that asset.
+      - If no approved snapshot exists, fileKey is NULL and the service returns 404.
+    -->
+    <select id="selectByStorageUuid" resultType="com.sunset.cms.publish.asset.dto.response.PublishAssetStorageInternalResponse">
+        WITH base AS (
+            SELECT id,
+                   file_key,
+                   mime_type,
+                   approval_status,
+                   original_name
+            FROM cms_asset
+            WHERE deleted = FALSE
+              AND file_key LIKE '%/' || #{storageUuid} || '/%'
+            ORDER BY updated_at DESC, id DESC
+            LIMIT 1
+        ),
+        approved_version AS (
+            SELECT v.file_key,
+                   v.mime_type,
+                   v.original_name
+            FROM cms_asset_version v
+            INNER JOIN base b ON v.asset_id = b.id
+            WHERE v.approval_status = 'APPROVED'
+            ORDER BY v.version_no DESC, v.id DESC
+            LIMIT 1
+        )
+        SELECT COALESCE(
+                       CASE
+                           WHEN b.approval_status = 'APPROVED' THEN b.file_key
+                       END,
+                       av.file_key
+               )       AS fileKey,
+               COALESCE(
+                       CASE
+                           WHEN b.approval_status = 'APPROVED' THEN b.mime_type
+                       END,
+                       av.mime_type
+               )       AS mimeType,
+               CASE
+                   WHEN COALESCE(
+                           CASE WHEN b.approval_status = 'APPROVED' THEN b.file_key END,
+                           av.file_key
+                        ) IS NOT NULL
+                       THEN 'APPROVED'
+                   ELSE NULL
+               END     AS approvalStatus,
+               COALESCE(
+                       CASE
+                           WHEN b.approval_status = 'APPROVED' THEN b.original_name
+                       END,
+                       av.original_name
+               )       AS originalName
+        FROM base b
+                 LEFT JOIN approved_version av ON TRUE
+    </select>
+</mapper>

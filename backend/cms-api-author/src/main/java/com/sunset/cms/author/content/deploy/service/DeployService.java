@@ -13,14 +13,14 @@ import com.sunset.cms.author.content.deploy.dto.response.DeployCheckItemResponse
 import com.sunset.cms.author.content.deploy.dto.response.DeployCheckResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployCreateResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployDetailResponse;
-import com.sunset.cms.author.content.deploy.dto.params.DeployQueueListParams;
+import com.sunset.cms.author.content.deploy.dto.request.DeployQueueListInternalRequest;
 import com.sunset.cms.author.content.deploy.dto.response.DeployQueueSummaryResponse;
-import com.sunset.cms.author.content.deploy.dto.row.DeployContentTitleSlugRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployStatusRow;
+import com.sunset.cms.author.content.deploy.dto.response.DeployContentTitleSlugInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployStatusInternalResponse;
 import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
 import com.sunset.cms.author.geo.service.GeoPublishReadinessService;
 import com.sunset.cms.author.geo.service.GeoPublishReadinessService.GeoCheckResult;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
@@ -37,6 +37,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.sunset.cms.author.content.deploy.service.support.DeploySupport;
 
 @Service
 @RequiredArgsConstructor
@@ -106,10 +107,10 @@ public class DeployService {
         }
         long requestId = requestNum.longValue();
 
-        List<DeployContentTitleSlugRow> titleSlugRows =
+        List<DeployContentTitleSlugInternalResponse> titleSlugRows =
                 Objects.requireNonNullElse(deployMapper.selectContentTitleSlugByIds(ids), List.of());
-        Map<Long, DeployContentTitleSlugRow> titleSlugByContentId = titleSlugRows.stream()
-                .collect(Collectors.toMap(DeployContentTitleSlugRow::contentId, Function.identity(), (a, b) -> a));
+        Map<Long, DeployContentTitleSlugInternalResponse> titleSlugByContentId = titleSlugRows.stream()
+                .collect(Collectors.toMap(DeployContentTitleSlugInternalResponse::contentId, Function.identity(), (a, b) -> a));
 
         insertDeployRequestItemsWithSnapshots(requestId, requestType, ids, titleSlugByContentId);
         insertDeployCheckResults(requestId, ids, checksByContentId);
@@ -173,14 +174,14 @@ public class DeployService {
             long requestId,
             String requestType,
             List<Long> ids,
-            Map<Long, DeployContentTitleSlugRow> titleSlugByContentId) {
+            Map<Long, DeployContentTitleSlugInternalResponse> titleSlugByContentId) {
         // 발행·예약 발행 신청은 신청 시점 작업 리비전을 고정한다. 승인 후 실행 시점의
         // 활성 리비전을 발행하면 승인받지 않은 수정본이 나갈 수 있다.
         boolean pinRevision = "DEPLOY".equals(requestType)
                 || DeploySupport.REQUEST_TYPE_SCHEDULE_DEPLOY.equals(requestType);
         for (Long contentId : ids) {
             Map<String, Object> snapshot = new LinkedHashMap<>();
-            DeployContentTitleSlugRow ts = titleSlugByContentId.get(contentId);
+            DeployContentTitleSlugInternalResponse ts = titleSlugByContentId.get(contentId);
             if (ts != null) {
                 String snapTitle = CommonUtil.blankToNull(ts.title());
                 if (snapTitle != null) {
@@ -261,17 +262,17 @@ public class DeployService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<DeployListResponse> listMyRequested(String actorUserId, int page, int size, String status) {
+    public SearchResultResponse<DeployListResponse> listMyRequested(String actorUserId, int page, int size, String status) {
         return queueQueryService.listMyRequested(actorUserId, page, size, status);
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<DeployListResponse> searchQueue(DeployQueueListParams raw) {
+    public SearchResultResponse<DeployListResponse> searchQueue(DeployQueueListInternalRequest raw) {
         return queueQueryService.searchQueue(raw);
     }
 
     @Transactional(readOnly = true)
-    public DeployQueueSummaryResponse summarizeQueue(DeployQueueListParams query) {
+    public DeployQueueSummaryResponse summarizeQueue(DeployQueueListInternalRequest query) {
         return queueQueryService.summarizeQueue(query);
     }
 
@@ -288,7 +289,7 @@ public class DeployService {
         if (comment == null || comment.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "요청 취소 사유를 입력해 주세요.");
         }
-        DeployStatusRow locked = deployMapper.selectStatusForUpdate(deployRequestId);
+        DeployStatusInternalResponse locked = deployMapper.selectStatusForUpdate(deployRequestId);
         if (locked == null || locked.id() <= 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "발행 신청을 찾을 수 없습니다.");
         }

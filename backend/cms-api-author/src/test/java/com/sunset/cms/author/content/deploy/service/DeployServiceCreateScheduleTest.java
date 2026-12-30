@@ -17,7 +17,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.sunset.cms.author.content.approval.dto.row.ApprovalLineStageApproverFlatRow;
+import com.sunset.cms.author.content.approval.dto.response.ApprovalLineStageApproverFlatInternalResponse;
 import com.sunset.cms.author.content.approval.mapper.ApprovalLineMapper;
 import com.sunset.cms.author.content.deploy.dto.request.DeployCreateRequest;
 import com.sunset.cms.author.content.deploy.dto.response.DeployCreateResponse;
@@ -25,7 +25,7 @@ import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
 import com.sunset.cms.author.notification.dto.request.NotificationSendRequest;
 import com.sunset.cms.author.geo.service.GeoPublishReadinessService;
 import com.sunset.cms.author.geo.service.GeoPublishReadinessService.GeoCheckResult;
-import com.sunset.cms.author.notification.service.NotificationFacade;
+import com.sunset.cms.author.notification.service.support.NotificationFacade;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import java.time.OffsetDateTime;
@@ -86,9 +86,9 @@ class DeployServiceCreateScheduleTest {
     private void stubCreateSuccess(long existingContentCount) {
         when(deployMapper.countContentIds(anyList())).thenReturn(existingContentCount);
         when(approvalLineMapper.selectUserDefaultLineFlat(ACTOR)).thenReturn(List.of(
-                new ApprovalLineStageApproverFlatRow(50L, 501L, 1, "ANY", "approver1", "approver1", "결재자1", 0),
-                new ApprovalLineStageApproverFlatRow(50L, 502L, 2, "ALL", "approver2", "approver2", "결재자2", 0),
-                new ApprovalLineStageApproverFlatRow(50L, 502L, 2, "ALL", "approver3", "approver3", "결재자3", 1)));
+                new ApprovalLineStageApproverFlatInternalResponse(50L, 501L, 1, "ANY", "approver1", "approver1", "결재자1", 0),
+                new ApprovalLineStageApproverFlatInternalResponse(50L, 502L, 2, "ALL", "approver2", "approver2", "결재자2", 0),
+                new ApprovalLineStageApproverFlatInternalResponse(50L, 502L, 2, "ALL", "approver3", "approver3", "결재자3", 1)));
         doAnswer(invocation -> {
             Map<String, Object> holder = invocation.getArgument(6);
             holder.put("id", NEW_REQUEST_ID);
@@ -213,7 +213,7 @@ class DeployServiceCreateScheduleTest {
         // 신청을 만들지 않고, 신청 시점에 해결 방법을 안내한다.
         when(deployMapper.countContentIds(anyList())).thenReturn(1L);
         when(approvalLineMapper.selectUserDefaultLineFlat(ACTOR)).thenReturn(List.of(
-                new ApprovalLineStageApproverFlatRow(50L, 501L, 1, "ANY", ACTOR, ACTOR, "작성자", 0)));
+                new ApprovalLineStageApproverFlatInternalResponse(50L, 501L, 1, "ANY", ACTOR, ACTOR, "작성자", 0)));
 
         assertThatThrownBy(() -> deployService.create(ACTOR, "작성자",
                 new DeployCreateRequest("DEPLOY", "NORMAL", null, null, List.of(1L))))
@@ -232,8 +232,8 @@ class DeployServiceCreateScheduleTest {
         // ALL 단계에 본인이 포함되면 본인 승인 없이는 단계를 완료할 수 없다.
         when(deployMapper.countContentIds(anyList())).thenReturn(1L);
         when(approvalLineMapper.selectUserDefaultLineFlat(ACTOR)).thenReturn(List.of(
-                new ApprovalLineStageApproverFlatRow(50L, 501L, 1, "ALL", ACTOR, ACTOR, "작성자", 0),
-                new ApprovalLineStageApproverFlatRow(50L, 501L, 1, "ALL", "approver1", "approver1", "결재자1", 1)));
+                new ApprovalLineStageApproverFlatInternalResponse(50L, 501L, 1, "ALL", ACTOR, ACTOR, "작성자", 0),
+                new ApprovalLineStageApproverFlatInternalResponse(50L, 501L, 1, "ALL", "approver1", "approver1", "결재자1", 1)));
 
         assertThatThrownBy(() -> deployService.create(ACTOR, "작성자",
                 new DeployCreateRequest("DEPLOY", "NORMAL", null, null, List.of(1L))))
@@ -248,7 +248,7 @@ class DeployServiceCreateScheduleTest {
     void createWithSelfOnlyLineIsAllowedWhenSelfApprovalPreventionOff() {
         stubCreateSuccess(1L);
         when(approvalLineMapper.selectUserDefaultLineFlat(ACTOR)).thenReturn(List.of(
-                new ApprovalLineStageApproverFlatRow(50L, 501L, 1, "ANY", ACTOR, ACTOR, "작성자", 0)));
+                new ApprovalLineStageApproverFlatInternalResponse(50L, 501L, 1, "ANY", ACTOR, ACTOR, "작성자", 0)));
 
         DeployCreateResponse response = newDeployService(false).create(ACTOR, "작성자",
                 new DeployCreateRequest("DEPLOY", "NORMAL", null, null, List.of(1L)));

@@ -1,10 +1,10 @@
 package com.sunset.cms.author.content.deploy.service;
 
-import com.sunset.cms.author.content.deploy.dto.row.DeployDetailHeaderRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployDetailItemRow;
+import com.sunset.cms.author.content.deploy.dto.response.DeployDetailHeaderInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployDetailItemInternalResponse;
 import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
 import com.sunset.cms.author.notification.dto.request.NotificationSendRequest;
-import com.sunset.cms.author.notification.service.NotificationFacade;
+import com.sunset.cms.author.notification.service.support.NotificationFacade;
 import com.sunset.cms.common.util.CommonUtil;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,6 +13,7 @@ import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
+import com.sunset.cms.author.content.deploy.service.support.DeploySupport;
 
 /**
  * 배포 요청 제출·승인·반려·취소 알림 발송.
@@ -26,11 +27,11 @@ public class DeployNotificationService {
 
     public void sendDeployNextStageNotification(
             String actorUserId, String actorUsername, long deployRequestId, int nextStageNo) {
-        DeployDetailHeaderRow h = deployMapper.selectDeployDetailHeader(deployRequestId);
+        DeployDetailHeaderInternalResponse h = deployMapper.selectDeployDetailHeader(deployRequestId);
         if (h == null) {
             return;
         }
-        List<DeployDetailItemRow> itemRows =
+        List<DeployDetailItemInternalResponse> itemRows =
                 Objects.requireNonNullElse(deployMapper.selectDeployDetailItems(deployRequestId), List.of());
         int contentCount = Math.max(1, itemRows.size());
         List<String> receivers =
@@ -66,7 +67,7 @@ public class DeployNotificationService {
     public void sendDeployFullyApprovedNotification(
             String actorUserId, String actorUsername, long deployRequestId, String requestedByUserId) {
         String title = DeploySupport.deployRequestNotificationTitle(deployRequestId);
-        DeployDetailHeaderRow h = deployMapper.selectDeployDetailHeader(deployRequestId);
+        DeployDetailHeaderInternalResponse h = deployMapper.selectDeployDetailHeader(deployRequestId);
         Map<String, String> params = new LinkedHashMap<>();
         params.put(DeploySupport.TEMPLATE_PARAM_SENDER, Objects.requireNonNullElse(actorUsername, actorUserId));
         params.put(DeploySupport.KEY_TITLE, title);
@@ -96,7 +97,7 @@ public class DeployNotificationService {
             String requestedByUserId,
             String reason) {
         String title = DeploySupport.deployRequestNotificationTitle(deployRequestId);
-        DeployDetailHeaderRow h = deployMapper.selectDeployDetailHeader(deployRequestId);
+        DeployDetailHeaderInternalResponse h = deployMapper.selectDeployDetailHeader(deployRequestId);
         Map<String, String> params = new LinkedHashMap<>();
         params.put(DeploySupport.TEMPLATE_PARAM_SENDER, Objects.requireNonNullElse(actorUsername, actorUserId));
         params.put(DeploySupport.KEY_TITLE, title);
@@ -121,7 +122,7 @@ public class DeployNotificationService {
     }
 
     private String deployRequestContentTitlesSummary(long deployRequestId) {
-        List<DeployDetailItemRow> items =
+        List<DeployDetailItemInternalResponse> items =
                 Objects.requireNonNullElse(deployMapper.selectDeployDetailItems(deployRequestId), List.of());
         if (items.isEmpty()) {
             return "-";
@@ -155,7 +156,7 @@ public class DeployNotificationService {
             String priority,
             int contentCount,
             List<DeploySupport.ResolvedStage> stages) {
-        DeployDetailHeaderRow h = deployMapper.selectDeployDetailHeader(requestId);
+        DeployDetailHeaderInternalResponse h = deployMapper.selectDeployDetailHeader(requestId);
         Map<String, String> baseParams = Map.of(
                 DeploySupport.TEMPLATE_PARAM_SENDER, Objects.requireNonNullElse(actorUsername, actorUserId),
                 "requestTypeLabel", DeploySupport.requestTypeLabelForNotification(requestType),
@@ -204,7 +205,7 @@ public class DeployNotificationService {
             long requestId,
             List<String> currentStageApproverIds,
             String cancelReason) {
-        DeployDetailHeaderRow h = deployMapper.selectDeployDetailHeader(requestId);
+        DeployDetailHeaderInternalResponse h = deployMapper.selectDeployDetailHeader(requestId);
         Map<String, String> params = new LinkedHashMap<>();
         params.put(DeploySupport.TEMPLATE_PARAM_SENDER, Objects.requireNonNullElse(actorUsername, actorUserId));
         params.put(DeploySupport.KEY_TITLE, DeploySupport.deployRequestNotificationTitle(requestId));

@@ -16,9 +16,9 @@ public interface AuditLogMapper {
 
     void insert(AuditLog log);
 
-    List<AuditLog> selectList(AuditLogParams query);
+    List<AuditLog> selectList(AuditLogInternalRequest query);
 
-    long countByFilter(AuditLogParams query);
+    long countByFilter(AuditLogInternalRequest query);
 
     AuditLog selectById(@Param("id") Long id);
 }

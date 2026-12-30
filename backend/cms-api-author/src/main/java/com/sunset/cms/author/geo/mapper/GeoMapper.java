@@ -1,14 +1,14 @@
 package com.sunset.cms.author.geo.mapper;
 
-import com.sunset.cms.author.geo.dto.row.AiGenerationRow;
-import com.sunset.cms.author.geo.dto.row.CitationDayStatRow;
-import com.sunset.cms.author.geo.dto.row.CitationEngineStatRow;
-import com.sunset.cms.author.geo.dto.row.CitationQueryRow;
-import com.sunset.cms.author.geo.dto.row.CitationRecordRow;
-import com.sunset.cms.author.geo.dto.row.GeoContentRow;
-import com.sunset.cms.author.geo.dto.row.ScoreHistoryRow;
-import com.sunset.cms.author.geo.dto.row.ScoreSummaryRow;
-import com.sunset.cms.author.geo.dto.row.SeoGeoConfigRow;
+import com.sunset.cms.author.geo.dto.response.AiGenerationInternalResponse;
+import com.sunset.cms.author.geo.dto.response.CitationDayStatInternalResponse;
+import com.sunset.cms.author.geo.dto.response.CitationEngineStatInternalResponse;
+import com.sunset.cms.author.geo.dto.response.CitationQueryInternalResponse;
+import com.sunset.cms.author.geo.dto.response.CitationRecordInternalResponse;
+import com.sunset.cms.author.geo.dto.response.GeoContentInternalResponse;
+import com.sunset.cms.author.geo.dto.response.ScoreHistoryInternalResponse;
+import com.sunset.cms.author.geo.dto.response.ScoreSummaryInternalResponse;
+import com.sunset.cms.author.geo.dto.response.SeoGeoConfigInternalResponse;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -21,11 +21,11 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface GeoMapper {
 
-    GeoContentRow selectContentSnapshot(@Param("contentId") long contentId);
+    GeoContentInternalResponse selectContentSnapshot(@Param("contentId") long contentId);
 
     long countContent(@Param("contentId") long contentId);
 
-    SeoGeoConfigRow selectSeoGeoConfig(@Param("siteKey") String siteKey);
+    SeoGeoConfigInternalResponse selectSeoGeoConfig(@Param("siteKey") String siteKey);
 
     // --- 점수 이력 ---
     void insertScoreHistory(
@@ -38,15 +38,15 @@ public interface GeoMapper {
             @Param("evaluatedAt") OffsetDateTime evaluatedAt,
             @Param("idHolder") Map<String, Object> idHolder);
 
-    List<ScoreHistoryRow> selectScoreHistory(
+    List<ScoreHistoryInternalResponse> selectScoreHistory(
             @Param("contentId") long contentId, @Param("limit") int limit);
 
-    List<ScoreSummaryRow> selectLatestScores(@Param("limit") int limit);
+    List<ScoreSummaryInternalResponse> selectLatestScores(@Param("limit") int limit);
 
     // --- 인용 질의 세트 ---
-    List<CitationQueryRow> selectCitationQueries();
+    List<CitationQueryInternalResponse> selectCitationQueries();
 
-    CitationQueryRow selectCitationQuery(@Param("id") long id);
+    CitationQueryInternalResponse selectCitationQuery(@Param("id") long id);
 
     void insertCitationQuery(
             @Param("engine") String engine,
@@ -67,7 +67,7 @@ public interface GeoMapper {
     int deleteCitationQuery(@Param("id") long id);
 
     // --- 인용 기록 ---
-    List<CitationRecordRow> selectCitationRecords(
+    List<CitationRecordInternalResponse> selectCitationRecords(
             @Param("engine") String engine,
             @Param("from") OffsetDateTime from,
             @Param("to") OffsetDateTime to,
@@ -86,13 +86,13 @@ public interface GeoMapper {
             @Param("actor") String actor,
             @Param("idHolder") Map<String, Object> idHolder);
 
-    CitationRecordRow selectCitationRecord(@Param("id") long id);
+    CitationRecordInternalResponse selectCitationRecord(@Param("id") long id);
 
     int deleteCitationRecord(@Param("id") long id);
 
-    List<CitationEngineStatRow> selectCitationStatsByEngine(@Param("from") OffsetDateTime from);
+    List<CitationEngineStatInternalResponse> selectCitationStatsByEngine(@Param("from") OffsetDateTime from);
 
-    List<CitationDayStatRow> selectCitationStatsByDay(@Param("from") OffsetDateTime from);
+    List<CitationDayStatInternalResponse> selectCitationStatsByDay(@Param("from") OffsetDateTime from);
 
     // --- AI 생성 이력 ---
     void insertAiGeneration(
@@ -109,9 +109,9 @@ public interface GeoMapper {
             @Param("errorCode") String errorCode,
             @Param("idHolder") Map<String, Object> idHolder);
 
-    AiGenerationRow selectAiGeneration(@Param("id") long id);
+    AiGenerationInternalResponse selectAiGeneration(@Param("id") long id);
 
-    List<AiGenerationRow> selectAiGenerations(
+    List<AiGenerationInternalResponse> selectAiGenerations(
             @Param("contentId") Long contentId, @Param("limit") int limit);
 
     int updateAiGenerationDecision(

@@ -6,13 +6,13 @@ import com.sunset.cms.author.notification.dto.response.NotificationResponse;
 
 import com.sunset.cms.author.notification.dto.response.NotificationInboxResponse;
 
-import com.sunset.cms.author.notification.dto.row.NotificationRow;
-import com.sunset.cms.author.notification.dto.params.NotificationParams;
-import com.sunset.cms.author.notification.dto.params.NotificationInboxListParams;
-import com.sunset.cms.author.notification.dto.row.NotificationInboxRow;
-import com.sunset.cms.author.notification.dto.row.NotificationRecipientStatusRow;
+import com.sunset.cms.author.notification.dto.response.NotificationInternalResponse;
+import com.sunset.cms.author.notification.dto.request.NotificationInternalRequest;
+import com.sunset.cms.author.notification.dto.request.NotificationInboxListInternalRequest;
+import com.sunset.cms.author.notification.dto.response.NotificationInboxInternalResponse;
+import com.sunset.cms.author.notification.dto.response.NotificationRecipientStatusInternalResponse;
 import com.sunset.cms.author.notification.mapper.NotificationMapper;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
@@ -43,20 +43,20 @@ public class NotificationQueryService {
     private final NotificationMapper notificationMapper;
 
     @Transactional(readOnly = true)
-    public SearchResult<NotificationInboxResponse> listInbox(NotificationInboxListParams raw, UserPrincipal principal) {
+    public SearchResultResponse<NotificationInboxResponse> listInbox(NotificationInboxListInternalRequest raw, UserPrincipal principal) {
         if (principal == null || principal.userId() == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
-        NotificationInboxListParams q = raw != null
+        NotificationInboxListInternalRequest q = raw != null
                 ? raw
-                : new NotificationInboxListParams(null, null, null, null, null, null, null, null, 0, 20);
+                : new NotificationInboxListInternalRequest(null, null, null, null, null, null, null, null, 0, 20);
         int page = CommonUtil.normalizePage(q.page());
         int size = CommonUtil.normalizePageSize(q.size(), MAX_SIZE, 20);
         int offset = page * size;
 
         String boxNorm = normalizeBox(q.box());
         boolean sentBox = BOX_SENT.equals(boxNorm);
-        NotificationParams p = new NotificationParams(
+        NotificationInternalRequest p = new NotificationInternalRequest(
                 sentBox ? null : principal.userId(),
                 sentBox ? principal.userId() : null,
                 sentBox ? null : q.unreadOnly(),
@@ -69,7 +69,7 @@ public class NotificationQueryService {
                 offset,
                 size);
 
-        List<NotificationInboxRow> items;
+        List<NotificationInboxInternalResponse> items;
         final long total;
         if (sentBox) {
             items = notificationMapper.selectSentBoxList(p);
@@ -78,8 +78,8 @@ public class NotificationQueryService {
             items = notificationMapper.selectInboxList(p);
             total = notificationMapper.countInbox(p);
         }
-        items = CommonUtil.withDescendingListNo(items, total, offset, NotificationInboxRow::withListNo);
-        return SearchResult.of(total, page, size, NotificationInboxResponse.fromList(items == null ? List.of() : items));
+        items = CommonUtil.withDescendingListNo(items, total, offset, NotificationInboxInternalResponse::withListNo);
+        return SearchResultResponse.of(total, page, size, NotificationInboxResponse.fromList(items == null ? List.of() : items));
     }
 
     @Transactional(readOnly = true)
@@ -90,7 +90,7 @@ public class NotificationQueryService {
         if (id <= 0) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
-        NotificationInboxRow row = notificationMapper.selectInboxById(id, principal.userId());
+        NotificationInboxInternalResponse row = notificationMapper.selectInboxById(id, principal.userId());
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -114,7 +114,7 @@ public class NotificationQueryService {
         if (principal == null || principal.userId() == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
-        NotificationParams q = new NotificationParams(
+        NotificationInternalRequest q = new NotificationInternalRequest(
                 principal.userId(),
                 null,
                 null,
@@ -138,7 +138,7 @@ public class NotificationQueryService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<NotificationResponse> listSent(
+    public SearchResultResponse<NotificationResponse> listSent(
             String type,
             OffsetDateTime from,
             OffsetDateTime to,
@@ -152,7 +152,7 @@ public class NotificationQueryService {
         int s = CommonUtil.normalizePageSize(size, MAX_SIZE, 20);
         int offset = p * s;
 
-        NotificationParams q = new NotificationParams(
+        NotificationInternalRequest q = new NotificationInternalRequest(
                 null,
                 principal.userId(),
                 null,
@@ -164,9 +164,9 @@ public class NotificationQueryService {
                 to,
                 offset,
                 s);
-        List<NotificationRow> items = notificationMapper.selectSentList(q);
+        List<NotificationInternalResponse> items = notificationMapper.selectSentList(q);
         long total = notificationMapper.countSent(q);
-        return SearchResult.of(total, p, s, NotificationResponse.fromList(items == null ? List.of() : items));
+        return SearchResultResponse.of(total, p, s, NotificationResponse.fromList(items == null ? List.of() : items));
     }
 
     @Transactional(readOnly = true)

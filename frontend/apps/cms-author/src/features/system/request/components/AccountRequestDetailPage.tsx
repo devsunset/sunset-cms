@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import type { AccountRequestDetail } from '@/features/system/request/types';
 import type { AdminDepartmentOption, AdminGroupOption, AdminUserRoleOption } from '@/features/system/user/types';
-import { FieldLabel, FormFieldLabel } from '@/shared/components/field-label';
+import { FieldLabel, FormFieldLabel } from '@/shared/components/FieldLabel';
 import { DatetimeLocalField, FILTER_CONTROL_CLASS } from '@/shared/components/FilterControls';
 import { ReadonlyStat } from '@/shared/components/ReadonlyStat';
 import { useToast } from '@/shared/components/toast/ToastProvider';

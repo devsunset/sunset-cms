@@ -7,8 +7,8 @@ import {
   workflowStatusBadgeClassName,
   workflowStatusLabel,
 } from '@/features/content/content/lib/content-status';
-import type { ContentResponse } from '@/features/content/types/content';
-import { IconEye, IconSave, IconX } from '@/shared/components/ui-icons';
+import type { ContentResponse } from '@/features/content/types/types/content';
+import { IconEye, IconSave, IconX } from '@/shared/components/UiIcons';
 
 import { Button } from '@sunset/ui';
 

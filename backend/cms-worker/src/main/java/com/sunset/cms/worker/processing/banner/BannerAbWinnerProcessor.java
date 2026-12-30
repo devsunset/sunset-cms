@@ -1,6 +1,6 @@
 package com.sunset.cms.worker.processing.banner;
 
-import com.sunset.cms.worker.processing.banner.dto.row.BannerAbVariantStatsRow;
+import com.sunset.cms.worker.processing.banner.dto.response.BannerAbVariantStatsInternalResponse;
 import com.sunset.cms.worker.processing.banner.mapper.BannerAbWinnerMapper;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,22 +52,22 @@ public class BannerAbWinnerProcessor {
             return 0;
         }
         long threshold = resolveMinImpressions(minImpressions);
-        List<BannerAbVariantStatsRow> rows = bannerAbWinnerMapper.selectActiveAbVariantStats();
+        List<BannerAbVariantStatsInternalResponse> rows = bannerAbWinnerMapper.selectActiveAbVariantStats();
         if (rows == null || rows.isEmpty()) {
             return 0;
         }
-        Map<String, List<BannerAbVariantStatsRow>> groups = new LinkedHashMap<>();
-        for (BannerAbVariantStatsRow row : rows) {
+        Map<String, List<BannerAbVariantStatsInternalResponse>> groups = new LinkedHashMap<>();
+        for (BannerAbVariantStatsInternalResponse row : rows) {
             // 언어·타게팅이 다르면 별도 실험이다. 성과를 합산하거나 승자를 강제하지 않는다.
             groups.computeIfAbsent(segmentKey(row), key -> new java.util.ArrayList<>()).add(row);
         }
         int applied = 0;
-        for (List<BannerAbVariantStatsRow> group : groups.values()) {
+        for (List<BannerAbVariantStatsInternalResponse> group : groups.values()) {
             Optional<Long> winner = decideWinner(group, threshold);
             if (winner.isEmpty()) {
                 continue;
             }
-            BannerAbVariantStatsRow first = group.get(0);
+            BannerAbVariantStatsInternalResponse first = group.get(0);
             int updated = bannerAbWinnerMapper.applyAbWinner(
                     first.placementCode(), first.abGroup(),
                     first.localeLang(), first.targetingText(), winner.get());
@@ -84,7 +84,7 @@ public class BannerAbWinnerProcessor {
      * 그룹 승자를 판정한다. 적용 불가 사유(변형 1개 이하, 이미 적용됨, 수동 100/0 고정,
      * 최소 노출 미달, CTR 동률)면 빈 값을 반환한다.
      */
-    static Optional<Long> decideWinner(List<BannerAbVariantStatsRow> group, long minImpressions) {
+    static Optional<Long> decideWinner(List<BannerAbVariantStatsInternalResponse> group, long minImpressions) {
         if (group == null || group.size() < 2) {
             return Optional.empty();
         }
@@ -95,9 +95,9 @@ public class BannerAbWinnerProcessor {
             return Optional.empty();
         }
         long threshold = resolveMinImpressions(minImpressions);
-        BannerAbVariantStatsRow best = null;
+        BannerAbVariantStatsInternalResponse best = null;
         boolean tied = false;
-        for (BannerAbVariantStatsRow row : group) {
+        for (BannerAbVariantStatsInternalResponse row : group) {
             long impressions = impressions(row);
             if (impressions < threshold) {
                 return Optional.empty();
@@ -120,14 +120,14 @@ public class BannerAbWinnerProcessor {
         return tied || best == null ? Optional.empty() : Optional.of(best.bannerId());
     }
 
-    static String segmentKey(BannerAbVariantStatsRow row) {
+    static String segmentKey(BannerAbVariantStatsInternalResponse row) {
         return row.placementCode() + "\n" + row.abGroup() + "\n"
                 + (row.localeLang() == null ? "" : row.localeLang()) + "\n"
                 + (row.targetingText() == null ? "" : row.targetingText());
     }
 
     /** 정확히 한 변형만 가중치 100이고 나머지가 0이면 수동 고정으로 본다. */
-    static boolean isManuallyFixed(List<BannerAbVariantStatsRow> group) {
+    static boolean isManuallyFixed(List<BannerAbVariantStatsInternalResponse> group) {
         long hundreds = group.stream().filter(row -> weight(row) == 100).count();
         long zeros = group.stream().filter(row -> weight(row) == 0).count();
         return hundreds == 1 && zeros == group.size() - 1;
@@ -137,15 +137,15 @@ public class BannerAbWinnerProcessor {
         return configured < 1 ? DEFAULT_MIN_IMPRESSIONS : configured;
     }
 
-    private static int weight(BannerAbVariantStatsRow row) {
+    private static int weight(BannerAbVariantStatsInternalResponse row) {
         return row.abWeight() == null ? 50 : row.abWeight();
     }
 
-    private static long impressions(BannerAbVariantStatsRow row) {
+    private static long impressions(BannerAbVariantStatsInternalResponse row) {
         return row.impressions() == null ? 0L : row.impressions();
     }
 
-    private static long clicks(BannerAbVariantStatsRow row) {
+    private static long clicks(BannerAbVariantStatsInternalResponse row) {
         return row.clicks() == null ? 0L : row.clicks();
     }
 }

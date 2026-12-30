@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { TextField } from '@/shared/components/FilterControls';
 import { PaginationNumberBar } from '@/shared/components/ListPaging';
-import { IconCopy, IconRotateCcw } from '@/shared/components/ui-icons';
+import { IconCopy, IconRotateCcw } from '@/shared/components/UiIcons';
 import { useClientPagination } from '@/shared/hooks/useClientPagination';
 
 import {
@@ -34,7 +34,7 @@ import {
   LoadingState,
   NoticeBanner,
   SectionCard,
-} from './geo-ui';
+} from './GeoUi';
 
 import { cn } from '@sunset/ui';
 

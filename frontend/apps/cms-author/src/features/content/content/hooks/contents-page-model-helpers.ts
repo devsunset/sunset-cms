@@ -1,8 +1,8 @@
 
 import { normalizeBindingParams, validateBindingParams } from '@/features/content/content/lib/binding-params-form';
-import { buildSiteNodePublicPathDisplay, normalizeDisplayPath, TARGET_NAME_LABEL_BY_NODE_ROLE } from '@/features/content/content/model/contents-page-shared';
-import type { ContentResponse } from '@/features/content/types/content';
-import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/site-node';
+import { buildSiteNodePublicPathDisplay, normalizeDisplayPath, TARGET_NAME_LABEL_BY_NODE_ROLE } from '@/features/content/content/lib/model/ContentsPageShared';
+import type { ContentResponse } from '@/features/content/types/types/content';
+import type { SiteNode, SiteNodeUpsertRequest } from '@/features/content/types/types/site-node';
 import { useToast } from '@/shared/components/toast/ToastProvider';
 import { confirmAction } from '@/shared/lib/confirm-action';
 

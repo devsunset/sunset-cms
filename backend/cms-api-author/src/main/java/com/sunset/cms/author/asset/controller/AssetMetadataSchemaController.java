@@ -28,7 +28,7 @@ import com.sunset.cms.author.asset.dto.response.AssetMetadataFieldResponse;
 import com.sunset.cms.author.asset.dto.response.AssetMetadataSchemaAdminResponse;
 import com.sunset.cms.author.asset.service.AssetService;
 import com.sunset.cms.common.dto.response.ApiResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

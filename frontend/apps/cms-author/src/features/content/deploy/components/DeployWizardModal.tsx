@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { APPROVAL_LINE_REQUIRED_CONFIRM } from '@/features/content/deploy/lib/ensure-approval-line-for-deploy';
 import { checkDeploy, createDeploy } from '@/features/content/deploy/services/deploy';
 import type {
-  ApprovalLineMeDto,
+  ApprovalLineMeResponse,
   DeployCheckResponse,
   DeployFlowType,
   DeployPriority,
@@ -14,7 +14,7 @@ import type {
 import { DatetimeLocalField } from '@/shared/components/FilterControls';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconCheck, IconSearch, IconX } from '@/shared/components/ui-icons';
+import { IconCheck, IconSearch, IconX } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { apiFetchJson } from '@sunset/api-common';
@@ -238,7 +238,7 @@ function Step1View(
 function Step2View( // NOSONAR - wizard step UI branches by mode/schedule state
   props: Readonly<{
     mode: WizardMode;
-    approvalLine: ApprovalLineMeDto | null;
+    approvalLine: ApprovalLineMeResponse | null;
     priority: DeployPriority;
     setPriority: (v: DeployPriority) => void;
     scheduleMode: 'NOW' | 'SCHEDULE';
@@ -433,7 +433,7 @@ export function DeployWizardModal({ open, onClose, onSubmitted, mode, contentIds
   const [scheduleAt, setScheduleAt] = useState<string>(''); // yyyy-mm-ddThh:mm
   const [message, setMessage] = useState('');
 
-  const [approvalLine, setApprovalLine] = useState<ApprovalLineMeDto | null>(null);
+  const [approvalLine, setApprovalLine] = useState<ApprovalLineMeResponse | null>(null);
   const submittedOnceRef = useRef(false);
 
   const requestType: DeployFlowType = useMemo(() => {
@@ -465,7 +465,7 @@ export function DeployWizardModal({ open, onClose, onSubmitted, mode, contentIds
   };
 
   const loadApprovalLine = async () => {
-    const res = await apiFetchJson<ApprovalLineMeDto>('/api/admin/content/approval-lines/me');
+    const res = await apiFetchJson<ApprovalLineMeResponse>('/api/admin/content/approval-lines/me');
     if (!res.success) throw new Error(res.message ?? '결재 라인을 불러오지 못했습니다.');
     const line = res.data ?? { approvalLineId: null, scopeType: 'USER_DEFAULT', stages: [] };
     setApprovalLine(line);

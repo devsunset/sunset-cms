@@ -1,7 +1,7 @@
 package com.sunset.cms.worker.processing.citation;
 
 import com.sunset.cms.worker.processing.citation.mapper.GeoCitationWorkerMapper;
-import com.sunset.cms.worker.processing.citation.mapper.GeoCitationWorkerMapper.ActiveQueryRow;
+import com.sunset.cms.worker.processing.citation.dto.response.ActiveQueryInternalResponse;
 import com.sunset.cms.worker.processing.citation.provider.GeoCitationCheckProvider;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +29,7 @@ public class GeoCitationProcessor {
     }
 
     public Summary processActiveQueries() {
-        List<ActiveQueryRow> queries = mapper.selectActiveQueries();
+        List<ActiveQueryInternalResponse> queries = mapper.selectActiveQueries();
         if (queries == null || queries.isEmpty()) {
             log.info("[GEO-CITATION] active queries=0, nothing to check");
             return new Summary(0, 0, 0, 0);
@@ -37,7 +37,7 @@ public class GeoCitationProcessor {
         int recorded = 0;
         int skipped = 0;
         int failed = 0;
-        for (ActiveQueryRow query : queries) {
+        for (ActiveQueryInternalResponse query : queries) {
             if (!provider.isConfigured(query.engine()) || !provider.supportsAutoCheck(query.engine())) {
                 skipped++;
                 continue;

@@ -1,15 +1,15 @@
 package com.sunset.cms.author.content.deploy.service;
 
-import com.sunset.cms.author.content.deploy.dto.params.DeployQueueBaseFilterParams;
-import com.sunset.cms.author.content.deploy.dto.params.DeployQueueListPagingParams;
-import com.sunset.cms.author.content.deploy.dto.params.DeployQueueListParams;
-import com.sunset.cms.author.content.deploy.dto.params.DeployQueueScopedFilterParams;
+import com.sunset.cms.author.content.deploy.dto.request.DeployQueueBaseFilterInternalRequest;
+import com.sunset.cms.author.content.deploy.dto.request.DeployQueueListPagingInternalRequest;
+import com.sunset.cms.author.content.deploy.dto.request.DeployQueueListInternalRequest;
+import com.sunset.cms.author.content.deploy.dto.request.DeployQueueScopedFilterInternalRequest;
 import com.sunset.cms.author.content.deploy.dto.response.DeployListResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployQueueSummaryResponse;
-import com.sunset.cms.author.content.deploy.dto.row.DeployListRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployStatusCountRow;
+import com.sunset.cms.author.content.deploy.dto.response.DeployListInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployStatusCountInternalResponse;
 import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.util.CommonUtil;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,25 +35,25 @@ public class DeployQueueQueryService {
     private final DeployMapper deployMapper;
 
     @Transactional(readOnly = true)
-    public SearchResult<DeployListResponse> listMyRequested(String actorUserId, int page, int size, String status) {
+    public SearchResultResponse<DeployListResponse> listMyRequested(String actorUserId, int page, int size, String status) {
         int p = CommonUtil.normalizePage(page);
         int s = CommonUtil.normalizePageSize(size, MAX_LIST_PAGE_SIZE, 20);
         int offset = p * s;
-        List<DeployListRow> items = Objects.requireNonNullElse(
+        List<DeployListInternalResponse> items = Objects.requireNonNullElse(
                 deployMapper.selectRequestedList(actorUserId, CommonUtil.blankToNull(status), offset, s),
                 List.of());
         long total = deployMapper.countRequestedList(actorUserId, CommonUtil.blankToNull(status));
-        return SearchResult.of(total, p, s, DeployListResponse.fromList(items));
+        return SearchResultResponse.of(total, p, s, DeployListResponse.fromList(items));
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<DeployListResponse> searchQueue(DeployQueueListParams raw) {
+    public SearchResultResponse<DeployListResponse> searchQueue(DeployQueueListInternalRequest raw) {
         if (raw == null) {
-            return SearchResult.of(0L, 0, 20, DeployListResponse.fromList(List.of()));
+            return SearchResultResponse.of(0L, 0, 20, DeployListResponse.fromList(List.of()));
         }
         int page = CommonUtil.normalizePage(raw.page());
         int size = CommonUtil.normalizePageSize(raw.size(), MAX_LIST_PAGE_SIZE, 20);
-        DeployQueueListParams query = new DeployQueueListParams(
+        DeployQueueListInternalRequest query = new DeployQueueListInternalRequest(
                 page,
                 size,
                 raw.status(),
@@ -69,39 +69,39 @@ public class DeployQueueQueryService {
                 raw.currentApproverUserId(),
                 raw.sortBy(),
                 raw.sortDir());
-        List<DeployListRow> items = listQueue(query);
+        List<DeployListInternalResponse> items = listQueue(query);
         long total = countQueue(query);
-        return SearchResult.of(total, page, size, DeployListResponse.fromList(items));
+        return SearchResultResponse.of(total, page, size, DeployListResponse.fromList(items));
     }
 
-    private List<DeployListRow> listQueue(DeployQueueListParams query) {
+    private List<DeployListInternalResponse> listQueue(DeployQueueListInternalRequest query) {
         int p = CommonUtil.normalizePage(query.page());
         int s = CommonUtil.normalizePageSize(query.size(), MAX_LIST_PAGE_SIZE, 20);
         int offset = p * s;
         String sb = normalizeQueueSortBy(query.sortBy());
         boolean desc = normalizeQueueSortDesc(query.sortDir());
-        DeployQueueScopedFilterParams q = new DeployQueueScopedFilterParams(
+        DeployQueueScopedFilterInternalRequest q = new DeployQueueScopedFilterInternalRequest(
                 buildQueueBaseFilter(query),
                 normalizeFilter(query.status()));
-        DeployQueueListPagingParams paging = new DeployQueueListPagingParams(sb, desc, offset, s);
+        DeployQueueListPagingInternalRequest paging = new DeployQueueListPagingInternalRequest(sb, desc, offset, s);
         return Objects.requireNonNullElse(deployMapper.selectQueueList(q, paging), List.of());
     }
 
-    private long countQueue(DeployQueueListParams query) {
-        DeployQueueScopedFilterParams q = new DeployQueueScopedFilterParams(
+    private long countQueue(DeployQueueListInternalRequest query) {
+        DeployQueueScopedFilterInternalRequest q = new DeployQueueScopedFilterInternalRequest(
                 buildQueueBaseFilter(query),
                 normalizeFilter(query.status()));
         return deployMapper.countQueueList(q);
     }
 
     @Transactional(readOnly = true)
-    public DeployQueueSummaryResponse summarizeQueue(DeployQueueListParams query) {
-        DeployQueueScopedFilterParams q = new DeployQueueScopedFilterParams(buildQueueBaseFilter(query), null);
-        List<DeployStatusCountRow> rows =
+    public DeployQueueSummaryResponse summarizeQueue(DeployQueueListInternalRequest query) {
+        DeployQueueScopedFilterInternalRequest q = new DeployQueueScopedFilterInternalRequest(buildQueueBaseFilter(query), null);
+        List<DeployStatusCountInternalResponse> rows =
                 Objects.requireNonNullElse(deployMapper.selectQueueStatusCounts(q), List.of());
         Map<String, Long> countByStatus = new LinkedHashMap<>();
         long total = 0L;
-        for (DeployStatusCountRow row : rows) {
+        for (DeployStatusCountInternalResponse row : rows) {
             if (row.status() != null && !row.status().isBlank()) {
                 countByStatus.put(row.status(), row.cnt());
                 total += row.cnt();
@@ -125,8 +125,8 @@ public class DeployQueueQueryService {
         return t.isEmpty() ? null : t;
     }
 
-    private static DeployQueueBaseFilterParams buildQueueBaseFilter(DeployQueueListParams query) {
-        return new DeployQueueBaseFilterParams(
+    private static DeployQueueBaseFilterInternalRequest buildQueueBaseFilter(DeployQueueListInternalRequest query) {
+        return new DeployQueueBaseFilterInternalRequest(
                 normalizeFilter(query.requestType()),
                 normalizeFilter(query.priority()),
                 query.requestedFrom(),

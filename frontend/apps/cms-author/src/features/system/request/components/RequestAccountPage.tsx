@@ -16,7 +16,7 @@ import type {
   AdminGroupOption,
   AdminUserRoleOption,
 } from '@/features/system/user/types';
-import { FieldLabel } from '@/shared/components/field-label';
+import { FieldLabel } from '@/shared/components/FieldLabel';
 import {
   DatetimeLocalField,
   FILTER_CONTROL_CLASS,

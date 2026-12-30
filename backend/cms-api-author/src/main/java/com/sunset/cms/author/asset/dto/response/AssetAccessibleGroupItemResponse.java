@@ -1,6 +1,5 @@
 package com.sunset.cms.author.asset.dto.response;
 
-import com.sunset.cms.author.asset.dto.row.AssetAccessibleGroupItemRow;
 
 import java.util.List;
 
@@ -12,12 +11,12 @@ import java.util.List;
  */
 public record AssetAccessibleGroupItemResponse(String code, String name) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static AssetAccessibleGroupItemResponse from(AssetAccessibleGroupItemRow row) {
+    public static AssetAccessibleGroupItemResponse from(AssetAccessibleGroupItemInternalResponse row) {
         return row == null ? null : new AssetAccessibleGroupItemResponse(row.code(), row.name());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<AssetAccessibleGroupItemResponse> fromList(List<AssetAccessibleGroupItemRow> rows) {
+    public static List<AssetAccessibleGroupItemResponse> fromList(List<AssetAccessibleGroupItemInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(AssetAccessibleGroupItemResponse::from).toList();
     }
 }

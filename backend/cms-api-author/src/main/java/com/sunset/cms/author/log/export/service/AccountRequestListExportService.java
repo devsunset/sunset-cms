@@ -1,13 +1,13 @@
 package com.sunset.cms.author.log.export.service;
 
-import com.sunset.cms.author.system.request.dto.params.AccountRequestListFilterParams;
+import com.sunset.cms.author.system.request.dto.request.AccountRequestListFilterInternalRequest;
 import com.sunset.cms.author.system.request.dto.response.AccountRequestListItemResponse;
 import com.sunset.cms.author.system.request.mapper.AccountRequestMapper;
 import com.sunset.cms.author.log.export.config.CmsExportProperties;
 import com.sunset.cms.author.log.export.dto.request.AccountRequestListExportRequest;
-import com.sunset.cms.author.log.export.model.ExportDownloadMode;
-import com.sunset.cms.author.log.export.model.ExportFileFormat;
-import com.sunset.cms.author.log.export.model.ExportType;
+import com.sunset.cms.author.log.export.type.ExportDownloadMode;
+import com.sunset.cms.author.log.export.type.ExportFileFormat;
+import com.sunset.cms.author.log.export.type.ExportType;
 import com.sunset.cms.author.log.export.support.ExportDownloadLogRecorder;
 import com.sunset.cms.author.log.export.support.ExportPageModeSupport;
 import com.sunset.cms.author.log.export.util.AccountRequestListSheetWriter;
@@ -101,7 +101,7 @@ public class AccountRequestListExportService {
             List<AccountRequestListItemResponse> rows, long rowCount, Integer pageIndex, Integer pageSize) {}
 
     private AccountRequestExportRows loadRows(AccountRequestListExportRequest body) {
-        AccountRequestListFilterParams f = new AccountRequestListFilterParams(
+        AccountRequestListFilterInternalRequest f = new AccountRequestListFilterInternalRequest(
                 CommonUtil.blankToNull(body.status()),
                 CommonUtil.blankToNull(body.requestedUserid()),
                 CommonUtil.blankToNull(body.username()),

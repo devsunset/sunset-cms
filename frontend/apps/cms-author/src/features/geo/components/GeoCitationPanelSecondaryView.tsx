@@ -3,11 +3,11 @@
 
 import { DatetimeLocalField, TextField } from '@/shared/components/FilterControls';
 import { PaginationNumberBar } from '@/shared/components/ListPaging';
-import { IconDownload, IconPlus, IconTrash } from '@/shared/components/ui-icons';
+import { IconDownload, IconPlus, IconTrash } from '@/shared/components/UiIcons';
 
 import { engineLabel, formatDateTime } from '../lib/geo-logic';
 import { ENGINE_FILTER_OPTIONS,ENGINE_OPTIONS } from './geo-citation-panel-helpers';
-import { AsyncBlock, GeoButton, GeoDropdown, GeoToggle, NoticeBanner, SectionCard } from './geo-ui';
+import { AsyncBlock, GeoButton, GeoDropdown, GeoToggle, NoticeBanner, SectionCard } from './GeoUi';
 import { useGeoCitationPanelModel } from './useGeoCitationPanelModel';
 
 import { cn } from '@sunset/ui';

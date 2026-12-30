@@ -3,12 +3,12 @@
 /**
  * 휴지통 목록 조회 + 단건/일괄 복구·영구 삭제. 성공 시 일반 목록·폴더·Facet 등 연관 캐시 무효화.
  */
-import { assetsKeys } from '@/features/assets/queryKeys';
+import { assetsKeys } from '@/features/assets/lib/query-keys';
 import { bulkPurgeAssets, bulkRestoreAssets, getTrashAssetsList, purgeAsset, restoreAsset } from '@/features/assets/services/assets';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-type TrashListParams = {
+type TrashListRequest = {
   page: number;
   size: number;
   groupCode?: string;
@@ -23,7 +23,7 @@ type TrashListParams = {
   sortDir?: 'ASC' | 'DESC';
 };
 
-export function useAssetTrash(params: TrashListParams, enabled = true) {
+export function useAssetTrash(params: TrashListRequest, enabled = true) {
   return useQuery({
     queryKey: assetsKeys.trash(params),
     queryFn: () => getTrashAssetsList(params),

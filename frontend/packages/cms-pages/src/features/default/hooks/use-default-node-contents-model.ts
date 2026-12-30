@@ -1,4 +1,4 @@
-import type { DefaultNodeContentsProps } from '../types/default.types';
+import type { DefaultNodeContentsProps } from '../types/default-types';
 
 export function useDefaultNodeContentsModel(props: DefaultNodeContentsProps) {
   return {

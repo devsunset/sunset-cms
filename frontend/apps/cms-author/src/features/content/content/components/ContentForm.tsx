@@ -14,12 +14,12 @@ import { useFieldArray, useForm } from 'react-hook-form';
 
 import { ContentFormPropertiesModalBody } from '@/features/content/content/components/ContentFormPropertiesModalBody';
 import { useSiteNodeTree } from '@/features/content/content/hooks/useSiteNode';
-import { isValidSlugSegment } from '@/features/content/content/model/contents-page-shared';
+import { isValidSlugSegment } from '@/features/content/content/lib/model/ContentsPageShared';
 import { getDefaultMetadataFormValues } from '@/features/content/content/services/content-form';
-import { type ContentFormValues, contentSchema } from '@/features/content/types/content';
+import { type ContentFormValues, contentSchema } from '@/features/content/types/types/content';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconEye, IconPlus, IconSave, IconTrash, IconX } from '@/shared/components/ui-icons';
+import { IconEye, IconPlus, IconSave, IconTrash, IconX } from '@/shared/components/UiIcons';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { AnyContentBlock as ContentBlock } from '@sunset/cms-blocks';

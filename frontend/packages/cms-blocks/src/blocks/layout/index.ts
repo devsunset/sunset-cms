@@ -1,5 +1,5 @@
 import type { BlockDefinition, LayoutRowData } from '../../types';
-import { parseLayoutRowDataForDefinition } from './parseLayoutData';
+import { parseLayoutRowDataForDefinition } from './parse-layout-data';
 
 const DEFAULT_LAYOUT_ROW: LayoutRowData = {
   ratio: '1:1',

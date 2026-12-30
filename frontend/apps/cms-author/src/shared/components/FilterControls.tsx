@@ -1,7 +1,7 @@
 'use client';
 
-import { RequiredMarker } from '@/shared/components/field-label';
-import { IconX } from '@/shared/components/ui-icons';
+import { RequiredMarker } from '@/shared/components/FieldLabel';
+import { IconX } from '@/shared/components/UiIcons';
 
 import { cn,Select } from '@sunset/ui';
 

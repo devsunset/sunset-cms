@@ -10,7 +10,7 @@ import {
   useDeleteAdminGroup,
   usePatchAdminGroup,
 } from '@/features/system/groups/hooks/useAdminGroups';
-import type { GroupRow } from '@/features/system/groups/types';
+import type { GroupResponse } from '@/features/system/groups/types';
 import {
   canPermission,
   useRbacSession,
@@ -37,7 +37,7 @@ import {
   IconSave,
   IconTrash,
   IconX,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import { alertAction, confirmAction } from '@/shared/lib/confirm-action';
 import {
   clampPageSize,
@@ -100,11 +100,11 @@ export function GroupsPage() {
   const [applied, setApplied] = useState<GroupFilters>(EMPTY_FILTERS);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<GroupRow | null>(null);
+  const [editing, setEditing] = useState<GroupResponse | null>(null);
   const [form, setForm] = useState<GroupForm>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
-  const [membersGroup, setMembersGroup] = useState<GroupRow | null>(null);
-  const [permissionsGroup, setPermissionsGroup] = useState<GroupRow | null>(
+  const [membersGroup, setMembersGroup] = useState<GroupResponse | null>(null);
+  const [permissionsGroup, setPermissionsGroup] = useState<GroupResponse | null>(
     null,
   );
 
@@ -163,7 +163,7 @@ export function GroupsPage() {
     setFormError(null);
     setFormOpen(true);
   };
-  const openEdit = (row: GroupRow) => {
+  const openEdit = (row: GroupResponse) => {
     setEditing(row);
     setForm({
       code: row.code,
@@ -249,7 +249,7 @@ export function GroupsPage() {
     }
   };
 
-  const removeGroup = async (row: GroupRow) => {
+  const removeGroup = async (row: GroupResponse) => {
     const blockers: string[] = [];
     if (row.memberCount > 0) blockers.push(`소속 사용자 ${row.memberCount}명`);
     if (row.assetCount > 0)
@@ -280,7 +280,7 @@ export function GroupsPage() {
     }
   };
 
-  const columns = useMemo<SystemColumnDef<GroupRow>[]>(
+  const columns = useMemo<SystemColumnDef<GroupResponse>[]>(
     () => [
       {
         id: 'no',

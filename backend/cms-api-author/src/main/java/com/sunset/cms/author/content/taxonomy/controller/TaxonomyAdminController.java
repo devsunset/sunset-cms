@@ -14,7 +14,7 @@ import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomySearchRespons
 import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyTreeNodeResponse;
 import com.sunset.cms.author.content.taxonomy.service.TaxonomyService;
 import com.sunset.cms.common.dto.response.ApiResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -169,7 +169,7 @@ public class TaxonomyAdminController {
     @Operation(summary = "분류 기준 콘텐츠 목록(하위 포함 옵션)")
     @GetMapping("/{groupId}/{taxonomyId}/contents")
     @PreAuthorize("@perm.has('TAXONOMY','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<TaxonomyContentResponse>>> contentsByTaxonomy(
+    public ResponseEntity<ApiResponse<SearchResultResponse<TaxonomyContentResponse>>> contentsByTaxonomy(
             @PathVariable long groupId,
             @PathVariable long taxonomyId,
             @RequestParam(defaultValue = "true") boolean includeDescendants,

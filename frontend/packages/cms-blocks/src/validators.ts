@@ -1,4 +1,4 @@
-import { newBlockId } from './content/newBlockId';
+import { newBlockId } from './content/new-block-id';
 import { isRecord } from './shared/guards';
 import { isStudioBlockType, parseSerializedBlock } from './registry';
 import type { StudioBlock } from './types';

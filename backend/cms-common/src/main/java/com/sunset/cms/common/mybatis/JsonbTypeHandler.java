@@ -17,7 +17,7 @@ import java.util.Map;
 
 /**
  * PostgreSQL {@code JSONB} 컬럼 ↔ Java {@code Map<String, Object>} 매핑용 {@link org.apache.ibatis.type.TypeHandler}.
- * <p><b>등록 방식:</b> {@link com.sunset.cms.infra.config.MyBatisConfig}에서 타입 핸들러로 명시 등록하고,
+ * <p><b>등록 방식:</b> {@link com.sunset.cms.infra.config.MyBatisConfiguration}에서 타입 핸들러로 명시 등록하고,
  * 매퍼 XML에서는 {@code jdbcType=OTHER} 등과 함께 사용하는 패턴이 일반적입니다.</p>
  * <p><b>NULL/빈 JSON:</b> 컬럼이 NULL이면 빈 맵 등으로 매핑하는 로직은 {@link #parseJson}에 있습니다.</p>
  */

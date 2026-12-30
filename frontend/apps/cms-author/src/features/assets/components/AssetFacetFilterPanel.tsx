@@ -6,9 +6,9 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 
-import { ASSETS_LIST_COPYWRITING } from '@/features/assets/constants/assets-list-copywriting';
+import { ASSETS_LIST_COPYWRITING } from '@/features/assets/lib/constants/assets-list-copywriting';
 import type { AssetFacets } from '@/features/assets/services/assets';
-import { IconFilter, IconRotateCcw } from '@/shared/components/ui-icons';
+import { IconFilter, IconRotateCcw } from '@/shared/components/UiIcons';
 
 import { Button, cn } from '@sunset/ui';
 

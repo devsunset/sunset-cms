@@ -10,7 +10,7 @@ import com.sunset.cms.author.content.deploy.dto.request.DeployCheckRequest;
 import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
 import com.sunset.cms.author.content.deploy.service.DeployService;
 import com.sunset.cms.author.geo.service.GeoPublishReadinessService.GeoCheckResult;
-import com.sunset.cms.author.notification.service.NotificationFacade;
+import com.sunset.cms.author.notification.service.support.NotificationFacade;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

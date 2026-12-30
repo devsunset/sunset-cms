@@ -11,8 +11,8 @@ import type {
   ContentRevisionDiffResponse,
   ContentRevisionResponse,
   ContentUpdateRequest,
-} from '@/features/content/types/content';
-import type { SearchResult } from '@/shared/types/search-result';
+} from '@/features/content/types/types/content';
+import type { SearchResultResponse } from '@/shared/types/search-result-response';
 
 import { apiFetchJson } from '@sunset/api-common';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -151,7 +151,7 @@ export function useContentListWithNodeFilter(
       fk[5],
     ],
     queryFn: () =>
-      apiFetchJson<SearchResult<ContentResponse>>(
+      apiFetchJson<SearchResultResponse<ContentResponse>>(
         `/api/admin/content/contents?${qp.toString()}`,
       ),
     staleTime: 0,
@@ -189,7 +189,7 @@ export function usePendingApprovalList(
       options?.sortDir ?? '',
     ],
     queryFn: () =>
-      apiFetchJson<SearchResult<ContentResponse>>(
+      apiFetchJson<SearchResultResponse<ContentResponse>>(
         `/api/admin/content/contents/workflow/pending?${qp.toString()}`,
       ),
     staleTime: 0,
@@ -249,7 +249,7 @@ export function useContentTrash(page = 0, size = 20, q = '') {
   return useQuery({
     queryKey: ['author-contents-trash', page, size, keyword],
     queryFn: () =>
-      apiFetchJson<SearchResult<ContentResponse>>(
+      apiFetchJson<SearchResultResponse<ContentResponse>>(
         `/api/admin/content/contents/trash?${qp.toString()}`,
       ),
     staleTime: 0,
@@ -269,7 +269,7 @@ export function useContentRevisions(
   return useQuery({
     queryKey: ['author-content-revisions', id, page, size],
     queryFn: () =>
-      apiFetchJson<SearchResult<ContentRevisionResponse>>(
+      apiFetchJson<SearchResultResponse<ContentRevisionResponse>>(
         `/api/admin/content/contents/${id}/revisions?${qp.toString()}`,
       ),
     enabled: id > 0 && (options?.enabled ?? true),

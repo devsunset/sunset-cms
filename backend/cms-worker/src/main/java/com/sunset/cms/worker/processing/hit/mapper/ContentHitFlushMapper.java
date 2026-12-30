@@ -1,6 +1,6 @@
 package com.sunset.cms.worker.processing.hit.mapper;
 
-import com.sunset.cms.worker.processing.hit.dto.row.ContentHitFlushedRow;
+import com.sunset.cms.worker.processing.hit.dto.response.ContentHitFlushedInternalResponse;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 /**
@@ -14,7 +14,7 @@ import org.apache.ibatis.annotations.Param;
 public interface ContentHitFlushMapper {
 
     /** 벌크 insert + 일(day) summary upsert를 한 번에 수행한다. */
-    int insertBatchAndUpsert(@Param("rows") java.util.List<ContentHitFlushedRow> rows);
+    int insertBatchAndUpsert(@Param("rows") java.util.List<ContentHitFlushedInternalResponse> rows);
 
     /** PostgreSQL 현재 DB 세션 중 lock wait 수를 조회한다. */
     Long selectDbLockWaitCount();

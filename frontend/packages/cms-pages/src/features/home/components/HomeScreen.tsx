@@ -7,7 +7,7 @@ import { buildPublishedContentListHref } from '../../../lib/published-content-hr
 import type { ScreenProps } from '../../../types';
 import { StatBand } from '../../shared/components/CodedSections';
 import { useHomeScreenModel } from '../hooks/use-home-screen-model';
-import type { HomeContentItem } from '../types/home.types';
+import type { HomeContentItem } from '../types/home-types';
 
 /** 공개 화면 날짜: YYYY.MM.DD (초·ISO 원문 노출 금지). */
 function formatHomeDate(input: string | null | undefined): string {

@@ -14,7 +14,7 @@ import co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunset.cms.common.dto.response.ContentResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import jakarta.annotation.PostConstruct;
@@ -275,17 +275,17 @@ public class ElasticsearchIndexService {
         }
     }
 
-    public SearchResult<Map<String, Object>> searchContent(String query, int page, int size) {
+    public SearchResultResponse<Map<String, Object>> searchContent(String query, int page, int size) {
         String normalized = query != null ? query.trim() : "";
         if (normalized.isEmpty()) {
-            return SearchResult.of(0L, page, size, List.of());
+            return SearchResultResponse.of(0L, page, size, List.of());
         }
         if (normalized.length() > MAX_QUERY_LENGTH) {
             normalized = normalized.substring(0, MAX_QUERY_LENGTH);
         }
         int searchOffset = page * size;
         if (searchOffset > MAX_FROM) {
-            return SearchResult.of(0L, page, size, List.of());
+            return SearchResultResponse.of(0L, page, size, List.of());
         }
         final String searchQuery = normalized;
         try {
@@ -313,7 +313,7 @@ public class ElasticsearchIndexService {
                     .toList();
             co.elastic.clients.elasticsearch.core.search.TotalHits totalHits = response.hits().total();
             long total = totalHits != null ? totalHits.value() : 0L;
-            return SearchResult.of(total, page, size, items);
+            return SearchResultResponse.of(total, page, size, items);
         } catch (IOException e) {
             throw new BusinessException(
                     ErrorCode.SEARCH_FAILED,

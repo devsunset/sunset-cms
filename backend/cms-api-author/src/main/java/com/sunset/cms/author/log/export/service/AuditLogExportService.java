@@ -2,9 +2,9 @@ package com.sunset.cms.author.log.export.service;
 
 import com.sunset.cms.author.log.export.config.CmsExportProperties;
 import com.sunset.cms.author.log.export.dto.request.AuditExportRequest;
-import com.sunset.cms.author.log.export.model.ExportDownloadMode;
-import com.sunset.cms.author.log.export.model.ExportFileFormat;
-import com.sunset.cms.author.log.export.model.ExportType;
+import com.sunset.cms.author.log.export.type.ExportDownloadMode;
+import com.sunset.cms.author.log.export.type.ExportFileFormat;
+import com.sunset.cms.author.log.export.type.ExportType;
 import com.sunset.cms.author.log.export.support.ExportDownloadLogRecorder;
 import com.sunset.cms.author.log.export.support.ExportPageModeSupport;
 import com.sunset.cms.author.log.export.util.AuditLogSheetWriter;
@@ -13,7 +13,7 @@ import com.sunset.cms.common.util.AuthUtil;
 import com.sunset.cms.common.util.CommonUtil;
 import com.sunset.cms.infra.audit.AuditLog;
 import com.sunset.cms.infra.audit.AuditLogMapper;
-import com.sunset.cms.infra.audit.AuditLogParams;
+import com.sunset.cms.infra.audit.AuditLogInternalRequest;
 import com.sunset.cms.infra.security.UserPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -51,7 +51,7 @@ public class AuditLogExportService {
         validatePageMode(body);
         UserPrincipal principal = requirePrincipal(authentication);
 
-        AuditLogParams query = buildQuery(body);
+        AuditLogInternalRequest query = buildQuery(body);
         long totalMatching = auditLogMapper.countByFilter(query);
         AuditExportRows bundle = loadAuditRows(body, query, totalMatching);
 
@@ -105,7 +105,7 @@ public class AuditLogExportService {
             List<AuditLog> rows, long rowCount, Integer pageIndex, Integer pageSize) {}
 
     private AuditExportRows loadAuditRows(
-            AuditExportRequest body, AuditLogParams query, long totalMatching) {
+            AuditExportRequest body, AuditLogInternalRequest query, long totalMatching) {
         if (body.mode() == ExportDownloadMode.FILTERED_ALL) {
             ExportPageModeSupport.requireWithinMaxRows(totalMatching, exportProperties.getMaxRows());
             query.setOffset(0);
@@ -133,8 +133,8 @@ public class AuditLogExportService {
         return AuthUtil.requirePrincipal(authentication, UserPrincipal.class);
     }
 
-    private static AuditLogParams buildQuery(AuditExportRequest req) {
-        AuditLogParams q = new AuditLogParams();
+    private static AuditLogInternalRequest buildQuery(AuditExportRequest req) {
+        AuditLogInternalRequest q = new AuditLogInternalRequest();
         q.setId(req.id());
         q.setUserId(CommonUtil.blankToNull(req.userId()));
         q.setAccessType(CommonUtil.parseAllowedUpperOrNull(req.accessType(), ALLOWED_ACCESS_TYPES));

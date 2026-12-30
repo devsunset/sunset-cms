@@ -1,6 +1,6 @@
 package com.sunset.cms.author.asset.mapper;
 
-import com.sunset.cms.author.asset.dto.row.AssetAccessibleGroupItemRow;
+import com.sunset.cms.author.asset.dto.response.AssetAccessibleGroupItemInternalResponse;
 
 import com.sunset.cms.author.asset.dto.response.AssetAccessibleGroupItemResponse;
 import java.util.List;
@@ -23,10 +23,10 @@ public interface RepositoryMapper {
     String selectFirstEnabledRepositoryCode();
 
     /** 활성화된 전체 그룹 code·name(정렬). SUPER_ADMIN 저장소 라벨용. */
-    List<AssetAccessibleGroupItemRow> selectAllEnabledRepositoriesOrdered();
+    List<AssetAccessibleGroupItemInternalResponse> selectAllEnabledRepositoriesOrdered();
 
     /** 사용자별 활성 그룹 code·name(정렬). 저장소 라벨용. */
-    List<AssetAccessibleGroupItemRow> selectEnabledRepositoriesByUserId(@Param("userId") String userId);
+    List<AssetAccessibleGroupItemInternalResponse> selectEnabledRepositoriesByUserId(@Param("userId") String userId);
 
     /**
      * 기본 활성 그룹 코드(멤버십 is_default → 첫 멤버십 → 레거시 group_id).

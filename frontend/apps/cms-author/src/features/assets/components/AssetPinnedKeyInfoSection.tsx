@@ -10,9 +10,9 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import type { AssetCategoryItem } from '@/features/assets/categories/types';
-import { formatBytes } from '@/features/assets/constants/asset-upload-policy';
+import { formatBytes } from '@/features/assets/lib/constants/asset-upload-policy';
 import { type AssetResponse } from '@/features/assets/types/asset';
-import { IconChevronDown, IconChevronUp } from '@/shared/components/ui-icons';
+import { IconChevronDown, IconChevronUp } from '@/shared/components/UiIcons';
 
 import { approvalStatusDisplay } from './AssetComplianceWorkflow';
 import { processingStateDisplay } from './AssetDetailPanelChrome';

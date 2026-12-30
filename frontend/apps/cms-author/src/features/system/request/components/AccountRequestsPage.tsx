@@ -2,18 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
+import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/lib/context/SystemAdminHeaderActionsContext';
 import {
   canPermission,
   useRbacSession,
 } from '@/features/system/rbac/hooks/useRbacSession';
+import { buildAccountRequestColumns } from '@/features/system/request/components/table/AccountRequestsColumns';
 import { useAccountRequests } from '@/features/system/request/hooks/useAccountRequests';
 import { buildAccountRequestExportBody } from '@/features/system/request/services/account-request-export';
-import { buildAccountRequestColumns } from '@/features/system/request/table/account-requests-columns';
 import {
   ACCOUNT_REQUEST_STATUS_OPTIONS,
   type AccountRequestFilterState,
-  type AccountRequestRow,
+  type AccountRequestResponse,
   EMPTY_ACCOUNT_REQUEST_FILTERS,
 } from '@/features/system/request/types';
 import { ExportReasonDialog } from '@/shared/components/ExportReasonDialog';
@@ -33,7 +33,7 @@ import { useToast } from '@/shared/components/toast/ToastProvider';
 import {
   IconDownload,
   IconDownloadArchive,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
 import {
   exportReasonDialogTitle,
@@ -103,7 +103,7 @@ export function AccountRequestsPage() {
     return () => setActions(null);
   }, [canExportExcel, setActions]);
 
-  const getRowId = useCallback((row: AccountRequestRow) => String(row.id), []);
+  const getRowId = useCallback((row: AccountRequestResponse) => String(row.id), []);
 
   const columns = useMemo(
     () => buildAccountRequestColumns({ canOpenDetail: canRead }),
@@ -119,7 +119,7 @@ export function AccountRequestsPage() {
   useToastQueryError(error, { title: '계정 신청 목록을 불러오지 못했습니다' });
   const listData = data?.success ? data.data : null;
   const rows = useMemo(
-    (): readonly AccountRequestRow[] => listData?.items ?? [],
+    (): readonly AccountRequestResponse[] => listData?.items ?? [],
     [listData],
   );
   const total = listData?.total ?? 0;

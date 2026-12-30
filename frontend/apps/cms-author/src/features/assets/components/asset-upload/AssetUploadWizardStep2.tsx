@@ -8,8 +8,8 @@
  * `GROUP_SELECTION_ALL`은 목록 페이지와 동일하게 “전체 저장소” 의미.
  */
 
-import { schemaEnumOptionLabel } from '@/features/assets/lib/assetMetadataUi';
-import { IconChevronLeft, IconChevronRight, IconPlus } from '@/shared/components/ui-icons';
+import { schemaEnumOptionLabel } from '@/features/assets/lib/asset-metadata-ui';
+import { IconChevronLeft, IconChevronRight, IconPlus } from '@/shared/components/UiIcons';
 
 import { useAssetUploadWizardActions } from './useAssetUploadWizardActions';
 import { useAssetUploadWizardState } from './useAssetUploadWizardState';

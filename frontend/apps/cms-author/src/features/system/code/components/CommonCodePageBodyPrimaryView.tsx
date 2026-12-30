@@ -1,11 +1,11 @@
 'use client';
 
 
-import { GROUP_KEY_MAX_LEN } from '@/features/system/code/commonCodePageConstants';
-import { FormFieldLabel } from '@/shared/components/field-label';
+import { GROUP_KEY_MAX_LEN } from '@/features/system/code/lib/common-code-page-constants';
+import { FormFieldLabel } from '@/shared/components/FieldLabel';
 import { PageSizeSearchRow } from '@/shared/components/ListPaging';
 import { ModalShell } from '@/shared/components/ModalShell';
-import { IconChevronLeft, IconChevronsLeft, IconPlus, IconSave } from '@/shared/components/ui-icons';
+import { IconChevronLeft, IconChevronsLeft, IconPlus, IconSave } from '@/shared/components/UiIcons';
 
 import { GroupsSection } from './CommonCodeGroupsSection';
 import { ItemsSection } from './CommonCodeItemsSection';

@@ -1,6 +1,6 @@
 package com.sunset.cms.author.stat.content.mapper;
 
-import com.sunset.cms.author.stat.content.dto.row.ContentHitDailyStatRow;
+import com.sunset.cms.author.stat.content.dto.response.ContentHitDailyStatInternalResponse;
 
 import com.sunset.cms.author.stat.content.dto.response.ContentHitDailyStatResponse;
 import java.time.Instant;
@@ -23,7 +23,7 @@ public interface ContentHitStatsMapper {
             @Param("startInclusive") Instant startInclusive,
             @Param("endExclusive") Instant endExclusive);
 
-    List<ContentHitDailyStatRow> selectDaySummaryBetween(
+    List<ContentHitDailyStatInternalResponse> selectDaySummaryBetween(
             @Param("contentId") long contentId,
             @Param("from") LocalDate from,
             @Param("to") LocalDate to);

@@ -20,12 +20,12 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
-import com.sunset.cms.common.config.RedisCacheConfig;
+import com.sunset.cms.common.config.RedisCacheConfiguration;
 import com.sunset.cms.common.dto.response.ContentResponse;
-import com.sunset.cms.common.dto.row.ContentRow;
-import com.sunset.cms.worker.processing.deploy.dto.row.ApprovedDeployRow;
-import com.sunset.cms.worker.processing.deploy.dto.row.ContentDeployRow;
-import com.sunset.cms.common.dto.row.ContentRevisionRow;
+import com.sunset.cms.common.dto.response.ContentInternalResponse;
+import com.sunset.cms.worker.processing.deploy.dto.response.ApprovedDeployInternalResponse;
+import com.sunset.cms.worker.processing.deploy.dto.response.ContentDeployInternalResponse;
+import com.sunset.cms.common.dto.response.ContentRevisionInternalResponse;
 import com.sunset.cms.worker.processing.deploy.mapper.ContentDeployMapper;
 import com.sunset.cms.worker.processing.deploy.service.ContentElasticsearchIndexService;
 import com.sunset.cms.worker.processing.seo.SeoArtifactProcessor;
@@ -116,19 +116,19 @@ class ContentDeployProcessorTest {
         when(stringRedisTemplate.keys(anyString())).thenReturn(Set.of());
     }
 
-    private static ContentRow content(long id, String slug, String serviceStatus) {
-        return new ContentRow(id, "제목", slug, Map.of(), "PUBLISHED", serviceStatus,
+    private static ContentInternalResponse content(long id, String slug, String serviceStatus) {
+        return new ContentInternalResponse(id, "제목", slug, Map.of(), "PUBLISHED", serviceStatus,
                 "MERGED", "author1", null, 3L, 1, null, null, null, null, null, null, null,
                 null, null, null);
     }
 
-    private static ContentRevisionRow revision(long id, long contentId, String slug, String workflowStatus) {
-        return new ContentRevisionRow(id, contentId, "제목", slug, Map.of(), 3L,
+    private static ContentRevisionInternalResponse revision(long id, long contentId, String slug, String workflowStatus) {
+        return new ContentRevisionInternalResponse(id, contentId, "제목", slug, Map.of(), 3L,
                 workflowStatus, 1, null, null, null, null);
     }
 
-    private static ContentDeployRow event(long id, long contentId, String eventType, Map<String, Object> payload) {
-        return new ContentDeployRow(id, "CONTENT", contentId, eventType, payload, false);
+    private static ContentDeployInternalResponse event(long id, long contentId, String eventType, Map<String, Object> payload) {
+        return new ContentDeployInternalResponse(id, "CONTENT", contentId, eventType, payload, false);
     }
 
     // ------------------------------------------------------------------
@@ -180,7 +180,7 @@ class ContentDeployProcessorTest {
         when(contentDeployMapper.selectRevisionByIdForUpdate(9L))
                 .thenReturn(revision(9L, 5L, "hello-world", "SCHEDULED"));
         when(contentDeployMapper.selectById(5L)).thenReturn(content(5L, "hello-world", "PUBLISHED"));
-        when(cacheManager.getCache(RedisCacheConfig.CACHE_CONTENT)).thenReturn(cache);
+        when(cacheManager.getCache(RedisCacheConfiguration.CACHE_CONTENT)).thenReturn(cache);
 
         processor.mergeAndPublishOneScheduledRevision(9L);
 
@@ -231,7 +231,7 @@ class ContentDeployProcessorTest {
 
     @Test
     void approvedDeployRequestPublishesActiveRevisionAndMarksDone() {
-        ApprovedDeployRow request = new ApprovedDeployRow(10L, "DEPLOY", "author1", null);
+        ApprovedDeployInternalResponse request = new ApprovedDeployInternalResponse(10L, "DEPLOY", "author1", null);
         when(contentDeployMapper.selectDeployRequestItemContentIds(10L)).thenReturn(List.of(5L));
         when(contentDeployMapper.selectActiveRevisionIdByContentId(5L)).thenReturn(9L);
         when(contentDeployMapper.selectRevisionByIdForUpdate(9L))
@@ -253,7 +253,7 @@ class ContentDeployProcessorTest {
     @Test
     void approvedDeployRequestWithoutActiveRevisionFailsInsteadOfDone() {
         // 수정 고정: 활성 리비전이 없으면 발행되지 않은 것이므로 DONE이 아니라 실패(예외→롤백→FAILED)여야 한다.
-        ApprovedDeployRow request = new ApprovedDeployRow(10L, "SCHEDULE_DEPLOY", "author1", null);
+        ApprovedDeployInternalResponse request = new ApprovedDeployInternalResponse(10L, "SCHEDULE_DEPLOY", "author1", null);
         when(contentDeployMapper.selectDeployRequestItemContentIds(10L)).thenReturn(List.of(5L));
         when(contentDeployMapper.selectActiveRevisionIdByContentId(5L)).thenReturn(null);
 
@@ -268,7 +268,7 @@ class ContentDeployProcessorTest {
 
     @Test
     void approvedDeployRequestWithNoItemsFailsInsteadOfDone() {
-        ApprovedDeployRow request = new ApprovedDeployRow(10L, "DEPLOY", "author1", null);
+        ApprovedDeployInternalResponse request = new ApprovedDeployInternalResponse(10L, "DEPLOY", "author1", null);
         when(contentDeployMapper.selectDeployRequestItemContentIds(10L)).thenReturn(List.of());
 
         assertThatThrownBy(() -> processor.processOneApprovedDeployRequest(request))
@@ -279,7 +279,7 @@ class ContentDeployProcessorTest {
 
     @Test
     void approvedDeployRequestPartiallyUnpublishableFailsWholeRequest() {
-        ApprovedDeployRow request = new ApprovedDeployRow(10L, "DEPLOY", "author1", null);
+        ApprovedDeployInternalResponse request = new ApprovedDeployInternalResponse(10L, "DEPLOY", "author1", null);
         when(contentDeployMapper.selectDeployRequestItemContentIds(10L)).thenReturn(List.of(5L, 6L));
         when(contentDeployMapper.selectActiveRevisionIdByContentId(5L)).thenReturn(9L);
         when(contentDeployMapper.selectRevisionByIdForUpdate(9L))
@@ -295,7 +295,7 @@ class ContentDeployProcessorTest {
 
     @Test
     void approvedCancelRequestArchivesContentAndMarksDone() {
-        ApprovedDeployRow request = new ApprovedDeployRow(10L, "CANCEL", "author1", null);
+        ApprovedDeployInternalResponse request = new ApprovedDeployInternalResponse(10L, "CANCEL", "author1", null);
         when(contentDeployMapper.selectDeployRequestItemContentIds(10L)).thenReturn(List.of(5L));
 
         processor.processOneApprovedDeployRequest(request);
@@ -307,7 +307,7 @@ class ContentDeployProcessorTest {
 
     @Test
     void unknownDeployRequestTypeMarksFailed() {
-        ApprovedDeployRow request = new ApprovedDeployRow(10L, "SOMETHING_ELSE", "author1", null);
+        ApprovedDeployInternalResponse request = new ApprovedDeployInternalResponse(10L, "SOMETHING_ELSE", "author1", null);
         when(contentDeployMapper.selectDeployRequestItemContentIds(10L)).thenReturn(List.of(5L));
 
         processor.processOneApprovedDeployRequest(request);
@@ -318,8 +318,8 @@ class ContentDeployProcessorTest {
 
     @Test
     void approvedChunkFailureMarksRequestFailedAndContinues() {
-        ApprovedDeployRow failing = new ApprovedDeployRow(10L, "DEPLOY", "author1", null);
-        ApprovedDeployRow next = new ApprovedDeployRow(11L, "DEPLOY", "author1", null);
+        ApprovedDeployInternalResponse failing = new ApprovedDeployInternalResponse(10L, "DEPLOY", "author1", null);
+        ApprovedDeployInternalResponse next = new ApprovedDeployInternalResponse(11L, "DEPLOY", "author1", null);
         when(contentDeployMapper.selectDueApprovedDeployRequestsForUpdate(anyInt()))
                 .thenReturn(List.of(failing, next));
         doThrow(new RuntimeException("boom")).when(self).processOneApprovedDeployRequest(failing);
@@ -344,10 +344,10 @@ class ContentDeployProcessorTest {
     @Test
     void publishedEventEvictsPublicCacheIndexesAndMarksProcessed() {
         stubRedisAvailable();
-        ContentDeployRow row = event(1L, 5L, "CONTENT_PUBLISHED",
+        ContentDeployInternalResponse row = event(1L, 5L, "CONTENT_PUBLISHED",
                 Map.of("contentId", 5L, "slug", "hello-world"));
         when(contentDeployMapper.selectUnprocessedForUpdate(50)).thenReturn(List.of(row));
-        ContentRow published = content(5L, "hello-world", "PUBLISHED");
+        ContentInternalResponse published = content(5L, "hello-world", "PUBLISHED");
         when(contentDeployMapper.selectById(5L)).thenReturn(published);
         when(elasticsearchIndexService.buildContentDocument(ContentResponse.from(published))).thenReturn(Map.of("title", "제목"));
 
@@ -364,10 +364,10 @@ class ContentDeployProcessorTest {
     @Test
     void publishedEventEsFailureLeavesRowUnprocessedForRetry() {
         stubRedisAvailable();
-        ContentDeployRow row = event(1L, 5L, "CONTENT_PUBLISHED",
+        ContentDeployInternalResponse row = event(1L, 5L, "CONTENT_PUBLISHED",
                 Map.of("contentId", 5L, "slug", "hello-world"));
         when(contentDeployMapper.selectUnprocessedForUpdate(50)).thenReturn(List.of(row));
-        ContentRow published = content(5L, "hello-world", "PUBLISHED");
+        ContentInternalResponse published = content(5L, "hello-world", "PUBLISHED");
         when(contentDeployMapper.selectById(5L)).thenReturn(published);
         when(elasticsearchIndexService.buildContentDocument(ContentResponse.from(published))).thenReturn(Map.of());
         doThrow(new RuntimeException("es down")).when(elasticsearchIndexService)
@@ -383,10 +383,10 @@ class ContentDeployProcessorTest {
     @Test
     void deletedEventDeletesFromEsEvictsSlugCacheAndMarksProcessed() {
         stubRedisAvailable();
-        ContentDeployRow row = event(2L, 7L, "CONTENT_DELETED",
+        ContentDeployInternalResponse row = event(2L, 7L, "CONTENT_DELETED",
                 Map.of("contentId", 7L, "slug", "gone-post"));
         when(contentDeployMapper.selectUnprocessedForUpdate(50)).thenReturn(List.of(row));
-        when(cacheManager.getCache(RedisCacheConfig.CACHE_CONTENT)).thenReturn(cache);
+        when(cacheManager.getCache(RedisCacheConfiguration.CACHE_CONTENT)).thenReturn(cache);
 
         processor.consumeDeployQueueChunkTransactional(50);
 
@@ -399,10 +399,10 @@ class ContentDeployProcessorTest {
     void archivedEventDeletesFromEsInsteadOfReindexing() {
         // 수정 고정: 발행 취소(ARCHIVED)는 재색인이 아니라 검색 색인에서 제거해야 한다.
         stubRedisAvailable();
-        ContentDeployRow row = event(3L, 5L, "CONTENT_ARCHIVED",
+        ContentDeployInternalResponse row = event(3L, 5L, "CONTENT_ARCHIVED",
                 Map.of("contentId", 5L, "slug", "hello-world"));
         when(contentDeployMapper.selectUnprocessedForUpdate(50)).thenReturn(List.of(row));
-        when(cacheManager.getCache(RedisCacheConfig.CACHE_CONTENT)).thenReturn(cache);
+        when(cacheManager.getCache(RedisCacheConfiguration.CACHE_CONTENT)).thenReturn(cache);
 
         processor.consumeDeployQueueChunkTransactional(50);
 
@@ -415,7 +415,7 @@ class ContentDeployProcessorTest {
     void publishedEventForArchivedContentDeletesStaleEsDoc() {
         // 발행 이벤트 처리 시점에 이미 취소된 콘텐츠는 색인하지 않고 남은 문서를 제거한다.
         stubRedisAvailable();
-        ContentDeployRow row = event(6L, 5L, "CONTENT_PUBLISHED",
+        ContentDeployInternalResponse row = event(6L, 5L, "CONTENT_PUBLISHED",
                 Map.of("contentId", 5L, "slug", "hello-world"));
         when(contentDeployMapper.selectUnprocessedForUpdate(50)).thenReturn(List.of(row));
         when(contentDeployMapper.selectById(5L)).thenReturn(content(5L, "hello-world", "ARCHIVED"));
@@ -430,7 +430,7 @@ class ContentDeployProcessorTest {
     @Test
     void unknownEventTypeIsDiscardedWithMetricRecorded() {
         // 수정 고정: 알 수 없는 이벤트는 조용히 버리지 않고 지표에 남긴 뒤 폐기한다(경고 로그 동반).
-        ContentDeployRow row = event(4L, 5L, "SOME_FUTURE_EVENT", Map.of("contentId", 5L));
+        ContentDeployInternalResponse row = event(4L, 5L, "SOME_FUTURE_EVENT", Map.of("contentId", 5L));
         when(contentDeployMapper.selectUnprocessedForUpdate(50)).thenReturn(List.of(row));
 
         processor.consumeDeployQueueChunkTransactional(50);
@@ -445,7 +445,7 @@ class ContentDeployProcessorTest {
     @Test
     void publishedEventForMissingContentIsMarkedProcessed() {
         stubRedisAvailable();
-        ContentDeployRow row = event(5L, 999L, "CONTENT_PUBLISHED",
+        ContentDeployInternalResponse row = event(5L, 999L, "CONTENT_PUBLISHED",
                 Map.of("contentId", 999L, "slug", "missing-post"));
         when(contentDeployMapper.selectUnprocessedForUpdate(50)).thenReturn(List.of(row));
         when(contentDeployMapper.selectById(999L)).thenReturn(null);

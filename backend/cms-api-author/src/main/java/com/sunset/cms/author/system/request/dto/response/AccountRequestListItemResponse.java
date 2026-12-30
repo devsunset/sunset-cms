@@ -1,6 +1,5 @@
 package com.sunset.cms.author.system.request.dto.response;
 
-import com.sunset.cms.author.system.request.dto.row.AccountRequestListItemRow;
 
 import java.util.List;
 
@@ -25,12 +24,12 @@ public record AccountRequestListItemResponse(
         OffsetDateTime processedAt,
         String processedByUserid) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static AccountRequestListItemResponse from(AccountRequestListItemRow row) {
+    public static AccountRequestListItemResponse from(AccountRequestListItemInternalResponse row) {
         return row == null ? null : new AccountRequestListItemResponse(row.id(), row.status(), row.statusDisplayLabel(), row.requestedUserid(), row.username(), row.email(), row.phone(), row.reason(), row.createdAt(), row.processedAt(), row.processedByUserid());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<AccountRequestListItemResponse> fromList(List<AccountRequestListItemRow> rows) {
+    public static List<AccountRequestListItemResponse> fromList(List<AccountRequestListItemInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(AccountRequestListItemResponse::from).toList();
     }
 

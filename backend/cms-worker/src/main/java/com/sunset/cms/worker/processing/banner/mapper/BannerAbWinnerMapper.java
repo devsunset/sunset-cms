@@ -1,6 +1,6 @@
 package com.sunset.cms.worker.processing.banner.mapper;
 
-import com.sunset.cms.worker.processing.banner.dto.row.BannerAbVariantStatsRow;
+import com.sunset.cms.worker.processing.banner.dto.response.BannerAbVariantStatsInternalResponse;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -12,7 +12,7 @@ import org.apache.ibatis.annotations.Param;
 public interface BannerAbWinnerMapper {
 
     /** 활성 A/B 배너 전체의 변형별 노출·클릭 집계. */
-    List<BannerAbVariantStatsRow> selectActiveAbVariantStats();
+    List<BannerAbVariantStatsInternalResponse> selectActiveAbVariantStats();
 
     /**
      * 세그먼트(placement+ab_group+언어+타게팅) 전 변형의 가중치를 승자 100·나머지 0으로

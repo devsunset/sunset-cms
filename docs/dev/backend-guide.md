@@ -92,13 +92,13 @@ com.sunset.cms.author.<메뉴>[/<하위메뉴>]
 ├── service/           # 비즈니스 로직·트랜잭션 경계
 ├── mapper/            # MyBatis 매퍼 인터페이스
 └── dto/
-    ├── request/       # HTTP 요청 (검증 어노테이션은 여기에만)
-    ├── response/      # HTTP 응답 (Row 중첩 노출 금지)
-    ├── row/           # 매퍼 조회 행 (API 응답 노출 금지)
-    └── params/        # 내부 전달 파라미터
+    ├── request/       # HTTP 요청(*Request) + 매퍼 입력(*InternalRequest)
+    └── response/      # HTTP 응답(*Response) + 매퍼 조회 결과(*InternalResponse, API 노출 금지)
 ```
 
-공통 코드는 `cms-common`의 `com.sunset.cms.common.*`, 웹·보안 인프라는 `cms-infra`의 `com.sunset.cms.infra.*`, worker는 별도 데몬으로 `com.sunset.cms.worker.*`를 쓴다. 옛 복수형 패키지 트리(`assets`, `logs` 등)와 `dto/query`, `dto/entity`는 제거됐다.
+dto는 `request`/`response` 두 폴더만 두고, 비어도 `.gitkeep`으로 유지한다. `controller/`는 `*Controller`, `service/`는 `*Service`(지원 클래스는 `service/support/`), `mapper/`는 `*Mapper`만 둔다. 설정 클래스는 `*Configuration`으로 통일한다. 매퍼 XML은 인터페이스 패키지를 미러링한 `resources/mapper/.../mapper/XxxMapper.xml`에 둔다.
+
+공통 코드는 `cms-common`의 `com.sunset.cms.common.*`, 웹·보안 인프라는 `cms-infra`의 `com.sunset.cms.infra.*`, worker는 별도 데몬으로 `com.sunset.cms.worker.*`를 쓴다. 옛 복수형 패키지 트리(`assets`, `logs` 등)와 `dto/row`, `dto/params`, `dto/query`, `dto/entity`는 제거됐다.
 
 ### 3.2 네이밍 규칙
 
@@ -109,13 +109,13 @@ com.sunset.cms.author.<메뉴>[/<하위메뉴>]
 | 매퍼 | `*Mapper` | `ContentMapper` |
 | 요청 DTO | `*Request` | `ContentCreateRequest` |
 | 응답 DTO | `*Response` | `ContentResponse` |
-| 설정 | `*Config` | `SecurityConfig` |
+| 설정 | `*Configuration` | `SecurityConfiguration` |
 | 필터 | `*Filter` | `XssParameterFilter` |
 | 유틸리티 | `*Util` | `AuthUtil` |
 
 ### 3.3 DTO와 주입
 
-DTO는 record로 선언하고, Row→Response 변환은 `Response.from(Row)`로 통일한다. 주입은 `private final` 필드 + `@RequiredArgsConstructor`만 쓴다.
+DTO는 record로 선언하고, InternalResponse→Response 변환은 `Response.from(InternalResponse)`로 통일한다. 주입은 `private final` 필드 + `@RequiredArgsConstructor`만 쓴다.
 
 ```java
 public record ContentCreateRequest(
@@ -146,7 +146,7 @@ public class ApiResponse<T> {
 **페이지네이션 응답:**
 
 ```java
-public class SearchResult<T> {
+public class SearchResultResponse<T> {
     private long total;
     private int page;    // 0-indexed
     private int size;
@@ -168,12 +168,12 @@ public class ContentController {
     // 목록 조회 (페이지네이션)
     @GetMapping
     @PreAuthorize("@perm.has('CONTENT', 'READ')")
-    public ResponseEntity<ApiResponse<SearchResult<ContentResponse>>> list(
+    public ResponseEntity<ApiResponse<SearchResultResponse<ContentResponse>>> list(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String keyword) {
 
-        SearchResult<ContentResponse> result = contentService.search(page, size, keyword);
+        SearchResultResponse<ContentResponse> result = contentService.search(page, size, keyword);
         return ResponseEntity.ok(ApiResponse.success(result));
     }
 
@@ -255,10 +255,10 @@ public class ContentService {
 
     // 읽기 전용 트랜잭션
     @Transactional(readOnly = true)
-    public SearchResult<ContentResponse> search(int page, int size, String keyword) {
+    public SearchResultResponse<ContentResponse> search(int page, int size, String keyword) {
         List<ContentResponse> items = contentMapper.search(keyword, page * size, size);
         long total = contentMapper.countByKeyword(keyword);
-        return new SearchResult<>(total, page, size, items);
+        return new SearchResultResponse<>(total, page, size, items);
     }
 
     // 쓰기 트랜잭션 + 캐시 갱신
@@ -360,9 +360,9 @@ public interface ContentMapper {
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<mapper namespace="com.sunset.cms.mapper.ContentMapper">
+<mapper namespace="com.sunset.cms.author.content.content.mapper.ContentMapper">
 
-    <select id="search" resultType="com.sunset.cms.dto.response.ContentResponse">
+    <select id="search" resultType="com.sunset.cms.common.dto.response.ContentInternalResponse">
         SELECT id, title, slug, status, created_at, updated_at
         FROM cms_content
         <where>
@@ -377,7 +377,7 @@ public interface ContentMapper {
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO cms_content (title, slug, metadata, author_id, created_at)
-        VALUES (#{title}, #{slug}, #{metadata, typeHandler=com.sunset.cms.typehandler.JsonbTypeHandler},
+        VALUES (#{title}, #{slug}, #{metadata, typeHandler=com.sunset.cms.infra.mybatis.JsonbTypeHandler},
                 #{authorId}, NOW())
     </insert>
 </mapper>
@@ -400,7 +400,7 @@ public interface ContentMapper {
 ```java
 @Configuration
 @EnableMethodSecurity
-public class SecurityConfig {
+public class SecurityConfiguration {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -620,7 +620,7 @@ src/main/resources/
 
 - **URL:** Author `http://localhost:8081/swagger-ui/index.html`, Publish `http://localhost:8082/swagger-ui/index.html`
 - **활성화:** `cms.security.swagger-enabled: true`
-- **설정:** `OpenApiConfig` 클래스에서 SpringDoc OpenAPI 3.0 설정
+- **설정:** `OpenApiConfiguration` 클래스에서 SpringDoc OpenAPI 3.0 설정
 - **운영 환경에서는 비활성화 권장**
 
 ---

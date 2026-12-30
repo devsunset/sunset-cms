@@ -2,7 +2,7 @@
 export type AuditLogScopeParam = 'WORK' | 'ACCESS' | 'ALL';
 
 /** Author API 감사 로그 행 (Jackson camelCase) */
-export interface AuditLogRow {
+export interface AuditLogResponse {
   /** 목록 조회 시 API가 SQL(ROW_NUMBER 등)으로 내려주는 표시 번호 */
   listNo?: number | null;
   id: number;
@@ -85,7 +85,7 @@ export const EMPTY_AUDIT_FILTERS: AuditLogFilterState = {
 };
 
 /** 다운로드 이력 API 행 */
-export interface ExportDownloadLogRow {
+export interface ExportDownloadLogResponse {
   id: number;
   exportType: string;
   downloadMode: string;

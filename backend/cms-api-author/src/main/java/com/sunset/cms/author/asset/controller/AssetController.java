@@ -28,7 +28,7 @@ import com.sunset.cms.author.asset.dto.response.AssetMetadataFieldResponse;
 import com.sunset.cms.author.asset.dto.response.AssetMetadataSchemaAdminResponse;
 import com.sunset.cms.author.asset.service.AssetService;
 import com.sunset.cms.common.dto.response.ApiResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -115,7 +115,7 @@ public class AssetController {
     @Operation(summary = "자산 목록 조회", description = "페이징·필터를 지원한다.")
     @PreAuthorize("@perm.has('ASSET_LIST','READ')")
     @GetMapping
-    public ResponseEntity<ApiResponse<SearchResult<AssetResponse>>> list(
+    public ResponseEntity<ApiResponse<SearchResultResponse<AssetResponse>>> list(
             @ModelAttribute AssetListFilterRequest filter, Authentication authentication) {
         AssetListFilterRequest effective = filter.withClampedPaging(MAX_PAGE_SIZE);
         return ResponseEntity.ok(ApiResponse.ok(assetService.findAssets(effective, authentication)));
@@ -303,7 +303,7 @@ public class AssetController {
     @Operation(summary = "삭제 자산 목록 조회", description = "삭제된 자산 목록을 페이징·필터로 조회한다.")
     @PreAuthorize("@perm.has('ASSET_TRASH','READ')")
     @GetMapping("/trash")
-    public ResponseEntity<ApiResponse<SearchResult<AssetResponse>>> trashList(
+    public ResponseEntity<ApiResponse<SearchResultResponse<AssetResponse>>> trashList(
             @ModelAttribute AssetListFilterRequest filter, Authentication authentication) {
         AssetListFilterRequest effective = filter.withClampedPaging(MAX_PAGE_SIZE);
         return ResponseEntity.ok(ApiResponse.ok(assetService.findTrashAssets(effective, authentication)));

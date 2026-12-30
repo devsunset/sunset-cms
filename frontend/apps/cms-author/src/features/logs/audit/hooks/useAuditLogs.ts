@@ -2,13 +2,13 @@
 
 import type {
   AuditLogFilterState,
-  AuditLogRow,
+  AuditLogResponse,
   AuditLogScopeParam,
   ExportDownloadLogFilterState,
-  ExportDownloadLogRow,
+  ExportDownloadLogResponse,
 } from '@/features/logs/audit/types';
 import { toIsoQueryParam } from '@/shared/lib/date-time';
-import type { SearchResult } from '@/shared/types/search-result';
+import type { SearchResultResponse } from '@/shared/types/search-result-response';
 
 import { apiFetchJson } from '@sunset/api-common';
 import { useQuery } from '@tanstack/react-query';
@@ -99,7 +99,7 @@ export function useAuditLogs(
       sort?.sortBy ?? '',
       sort?.sortDir ?? '',
     ],
-    queryFn: () => apiFetchJson<SearchResult<AuditLogRow>>(`/api/admin/logs/audit-logs?${qs}`),
+    queryFn: () => apiFetchJson<SearchResultResponse<AuditLogResponse>>(`/api/admin/logs/audit-logs?${qs}`),
     staleTime: 0,
   });
 }
@@ -160,7 +160,7 @@ export function useExportDownloadLogs(
   const qs = buildExportDownloadLogQueryString(page, size, filters, sort);
   return useQuery({
     queryKey: ['export-download-logs', searchSeq, page, size, qs, sort?.sortBy ?? '', sort?.sortDir ?? ''],
-    queryFn: () => apiFetchJson<SearchResult<ExportDownloadLogRow>>(`/api/admin/logs/export-download-logs?${qs}`),
+    queryFn: () => apiFetchJson<SearchResultResponse<ExportDownloadLogResponse>>(`/api/admin/logs/export-download-logs?${qs}`),
     staleTime: 0,
   });
 }

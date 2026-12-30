@@ -1,6 +1,6 @@
 package com.sunset.cms.author.content.content.mapper;
 
-import com.sunset.cms.author.content.content.dto.row.SiteNodeRow;
+import com.sunset.cms.author.content.content.dto.response.SiteNodeInternalResponse;
 import com.sunset.cms.author.content.content.dto.request.SiteNodeWriteRequest;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -16,17 +16,17 @@ import java.util.List;
 @Mapper
 public interface SiteNodeMapper {
 
-    SiteNodeRow selectById(@Param("id") Long id);
+    SiteNodeInternalResponse selectById(@Param("id") Long id);
 
-    SiteNodeRow selectByPath(@Param("path") String path);
+    SiteNodeInternalResponse selectByPath(@Param("path") String path);
 
     long countByPathExcludingId(@Param("path") String path, @Param("excludeId") Long excludeId);
 
-    List<SiteNodeRow> selectAllOrdered();
+    List<SiteNodeInternalResponse> selectAllOrdered();
 
-    SiteNodeRow insertAndReturn(@Param("req") SiteNodeWriteRequest req);
+    SiteNodeInternalResponse insertAndReturn(@Param("req") SiteNodeWriteRequest req);
 
-    SiteNodeRow updateAndReturn(@Param("req") SiteNodeWriteRequest req);
+    SiteNodeInternalResponse updateAndReturn(@Param("req") SiteNodeWriteRequest req);
 
     int updatePathPrefix(@Param("oldPrefix") String oldPrefix, @Param("newPrefix") String newPrefix);
 

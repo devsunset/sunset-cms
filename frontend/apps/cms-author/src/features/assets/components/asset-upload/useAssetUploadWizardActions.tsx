@@ -9,7 +9,7 @@
  */
 import { useEffect, useMemo } from 'react';
 
-import { parseTagsInput } from '@/features/assets/lib/assetMetadataUi';
+import { parseTagsInput } from '@/features/assets/lib/asset-metadata-ui';
 import { type AssetMetadataField, createAsset, resolveAssetMetadataSchema } from '@/features/assets/services/assets';
 import { ASSET_CUSTOM_METADATA_KEYS, type AssetCreateRequest } from '@/features/assets/types/asset';
 import { confirmAction } from '@/shared/lib/confirm-action';

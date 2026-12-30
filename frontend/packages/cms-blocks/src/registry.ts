@@ -1,4 +1,4 @@
-import { setParseStudioBlockChild } from './blocks/layout/parseLayoutData';
+import { setParseStudioBlockChild } from './blocks/layout/parse-layout-data';
 import { BLOCK_MANIFESTS, getBlockManifest } from './generated/manifests';
 import { isRecord } from './shared/guards';
 import type { AnyStudioBlock, BlockManifest, StudioDefinition } from './manifest';

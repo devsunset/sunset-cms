@@ -4,7 +4,7 @@ import com.sunset.cms.author.site.tag.dto.response.TagResponse;
 
 import com.sunset.cms.author.site.tag.dto.request.TagMergeRequest;
 import com.sunset.cms.author.site.tag.dto.request.TagUpsertRequest;
-import com.sunset.cms.author.site.tag.dto.row.TagRow;
+import com.sunset.cms.author.site.tag.dto.response.TagInternalResponse;
 import com.sunset.cms.author.site.tag.mapper.TagMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -24,13 +24,13 @@ public class TagService {
     @Transactional(readOnly = true)
     public List<TagResponse> list(String keyword, String displayLabel, Boolean active, Boolean excluded,
             String sortBy, String sortDir) {
-        List<TagRow> rows = tagMapper.selectTags(keyword, displayLabel, active, excluded, sortBy, sortDir);
+        List<TagInternalResponse> rows = tagMapper.selectTags(keyword, displayLabel, active, excluded, sortBy, sortDir);
         return TagResponse.fromList(rows != null ? rows : List.of());
     }
 
     @Transactional(readOnly = true)
     public TagResponse get(long id) {
-        TagRow row = tagMapper.selectTag(id);
+        TagInternalResponse row = tagMapper.selectTag(id);
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -51,7 +51,7 @@ public class TagService {
     public boolean update(long id, TagUpsertRequest body, Authentication authentication) {
         String normalizedKeyword = normalize(body.keyword());
         String displayLabel = resolveDisplayLabel(body.displayLabel(), body.keyword());
-        TagRow duplicate = tagMapper.selectTagByNormalizedKeyword(normalizedKeyword);
+        TagInternalResponse duplicate = tagMapper.selectTagByNormalizedKeyword(normalizedKeyword);
         if (duplicate != null && duplicate.id() != id) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "동일한 태그가 이미 존재합니다.");
         }
@@ -74,8 +74,8 @@ public class TagService {
         if (body.sourceTagId().equals(body.targetTagId())) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "동일 태그로 병합할 수 없습니다.");
         }
-        TagRow source = tagMapper.selectTag(body.sourceTagId());
-        TagRow target = tagMapper.selectTag(body.targetTagId());
+        TagInternalResponse source = tagMapper.selectTag(body.sourceTagId());
+        TagInternalResponse target = tagMapper.selectTag(body.targetTagId());
         if (source == null || target == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }

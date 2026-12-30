@@ -11,15 +11,15 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.sunset.cms.author.system.group.dto.params.TenantGroupInsertParams;
+import com.sunset.cms.author.system.group.dto.request.TenantGroupInsertInternalRequest;
 import com.sunset.cms.author.system.group.dto.request.TenantGroupCreateRequest;
 import com.sunset.cms.author.system.group.dto.request.TenantGroupMemberAddRequest;
 import com.sunset.cms.author.system.group.dto.request.TenantGroupPatchRequest;
 import com.sunset.cms.author.system.group.dto.request.TenantGroupPermissionsRequest;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupPermissionCatalogRow;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupPermissionCatalogInternalResponse;
 import com.sunset.cms.author.system.group.dto.response.TenantGroupResponse;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupRow;
-import com.sunset.cms.author.system.group.dto.row.UserGroupMembershipRow;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupInternalResponse;
+import com.sunset.cms.author.system.group.dto.response.UserGroupMembershipInternalResponse;
 import com.sunset.cms.author.system.group.mapper.TenantGroupMapper;
 import com.sunset.cms.author.system.rbac.service.RbacPermissionService;
 import com.sunset.cms.common.exception.BusinessException;
@@ -41,8 +41,8 @@ class TenantGroupServiceTest {
     private static final UserPrincipal EDITOR =
             new UserPrincipal("editor", "편집자", "ROLE_EDITOR", "EDITOR", false);
 
-    private static TenantGroupRow row(long memberCount, long assetCount) {
-        return new TenantGroupRow(
+    private static TenantGroupInternalResponse row(long memberCount, long assetCount) {
+        return new TenantGroupInternalResponse(
                 7L, "SALES", "영업", "영업 그룹", true, 3,
                 memberCount, 0L, assetCount, 0L, 0L,
                 OffsetDateTime.now(), OffsetDateTime.now());
@@ -61,9 +61,9 @@ class TenantGroupServiceTest {
                 new TenantGroupCreateRequest(" sales ", "영업", "영업 그룹", null, null));
 
         assertThat(created.code()).isEqualTo("SALES");
-        ArgumentCaptor<TenantGroupInsertParams> captor = ArgumentCaptor.forClass(TenantGroupInsertParams.class);
+        ArgumentCaptor<TenantGroupInsertInternalRequest> captor = ArgumentCaptor.forClass(TenantGroupInsertInternalRequest.class);
         verify(mapper, times(2)).insertItem(captor.capture());
-        assertThat(captor.getAllValues()).extracting(TenantGroupInsertParams::codeGroupId)
+        assertThat(captor.getAllValues()).extracting(TenantGroupInsertInternalRequest::codeGroupId)
                 .containsExactly(1L, 2L);
         assertThat(captor.getAllValues()).allSatisfy(p -> {
             assertThat(p.code()).isEqualTo("SALES");
@@ -144,10 +144,10 @@ class TenantGroupServiceTest {
                 .thenReturn(List.of("newbie", "oldie"));
         // newbie: 소속 없음 → 이 그룹이 기본 그룹. oldie: 이미 소속 → 건너뜀.
         when(mapper.selectUserMemberships("newbie"))
-                .thenReturn(List.of()).thenReturn(List.of(new UserGroupMembershipRow(7L, false, 3)));
+                .thenReturn(List.of()).thenReturn(List.of(new UserGroupMembershipInternalResponse(7L, false, 3)));
         when(mapper.selectUserLegacyGroupId("newbie")).thenReturn(null);
         when(mapper.selectUserMemberships("oldie"))
-                .thenReturn(List.of(new UserGroupMembershipRow(7L, true, 3)));
+                .thenReturn(List.of(new UserGroupMembershipInternalResponse(7L, true, 3)));
         when(mapper.selectUserLegacyGroupId("oldie")).thenReturn(7L);
 
         var result = service.addMembers(
@@ -163,7 +163,7 @@ class TenantGroupServiceTest {
 
     @Test
     void addMembersRejectsDisabledGroupMissingUserAndDuplicates() {
-        TenantGroupRow disabled = new TenantGroupRow(
+        TenantGroupInternalResponse disabled = new TenantGroupInternalResponse(
                 7L, "SALES", "영업", null, false, 3, 0L, 0L, 0L, 0L, 0L,
                 OffsetDateTime.now(), OffsetDateTime.now());
         when(mapper.selectGroupById(7L)).thenReturn(disabled);
@@ -205,9 +205,9 @@ class TenantGroupServiceTest {
         when(mapper.selectExistingUserIds(List.of("u1"))).thenReturn(List.of("u1"));
         // 제거 전: 7(기본)+9 소속. 제거 후 재산정에서는 9만 남는다.
         when(mapper.selectUserMemberships("u1"))
-                .thenReturn(List.of(new UserGroupMembershipRow(7L, true, 3),
-                        new UserGroupMembershipRow(9L, false, 4)))
-                .thenReturn(List.of(new UserGroupMembershipRow(9L, false, 4)));
+                .thenReturn(List.of(new UserGroupMembershipInternalResponse(7L, true, 3),
+                        new UserGroupMembershipInternalResponse(9L, false, 4)))
+                .thenReturn(List.of(new UserGroupMembershipInternalResponse(9L, false, 4)));
         when(mapper.selectUserLegacyGroupId("u1")).thenReturn(7L, (Long) null);
 
         var result = service.removeMember(7L, "u1", EDITOR);
@@ -236,8 +236,8 @@ class TenantGroupServiceTest {
     void replacePermissionsValidatesCatalogAndAutoAddsRead() {
         when(mapper.selectGroupById(7L)).thenReturn(row(0, 0));
         when(mapper.selectPermissionCatalog()).thenReturn(List.of(
-                new TenantGroupPermissionCatalogRow("CONTENT", "콘텐츠", "콘텐츠 관리", true),
-                new TenantGroupPermissionCatalogRow("DASHBOARD", "대시보드", "대시보드", false)));
+                new TenantGroupPermissionCatalogInternalResponse("CONTENT", "콘텐츠", "콘텐츠 관리", true),
+                new TenantGroupPermissionCatalogInternalResponse("DASHBOARD", "대시보드", "대시보드", false)));
         when(mapper.selectGroupPermissions(7L)).thenReturn(List.of());
 
         service.replacePermissions(7L, new TenantGroupPermissionsRequest(List.of(

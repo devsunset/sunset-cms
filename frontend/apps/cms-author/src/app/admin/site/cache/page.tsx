@@ -7,7 +7,7 @@ import {
   PermissionSessionLoading,
 } from '@/features/system/rbac/components/PermissionGate';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
-import { IconTrash } from '@/shared/components/ui-icons';
+import { IconTrash } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { EmptyState, ErrorState, formatDateTimeDisplay, LoadingState } from '@sunset/ui';
@@ -32,7 +32,7 @@ type CacheStatusResponse = Readonly<{
   redisEnabled: boolean;
 }>;
 
-type FlushHistoryRow = Readonly<{
+type FlushHistoryResponse = Readonly<{
   id: number;
   scope: string;
   reason: string;
@@ -67,7 +67,7 @@ export default function PublishCachePage() {
   /** 상태 조회 자체가 실패한 경우. Redis 비활성(정상 응답)과 구분한다. */
   const [statusError, setStatusError] = useState<string | null>(null);
   const [historyLoading, setHistoryLoading] = useState(true);
-  const [historyRows, setHistoryRows] = useState<readonly FlushHistoryRow[]>([]);
+  const [historyRows, setHistoryRows] = useState<readonly FlushHistoryResponse[]>([]);
   const [historyError, setHistoryError] = useState<string | null>(null);
 
   const showMessage = useCallback((text: string | null, isError = false) => {
@@ -98,7 +98,7 @@ export default function PublishCachePage() {
     setHistoryLoading(true);
     try {
       const res = await fetch(`/api/admin/site/cache/publish/history?limit=${HISTORY_LIMIT}`, { cache: 'no-store' });
-      const body = (await res.json().catch(() => null)) as ApiResponse<FlushHistoryRow[]> | null;
+      const body = (await res.json().catch(() => null)) as ApiResponse<FlushHistoryResponse[]> | null;
       if (!res.ok || body == null || !body.success) {
         // 실패를 빈 이력으로 위장하지 않는다. 기존 행이 있으면 그대로 두고 오류만 알린다.
         setHistoryError(body?.message ?? '실행 이력을 불러오지 못했습니다.');
@@ -327,7 +327,7 @@ export default function PublishCachePage() {
   );
 }
 
-function buildResultLabel(row: FlushHistoryRow): string {
+function buildResultLabel(row: FlushHistoryResponse): string {
   if (row.success) {
     return '성공';
   }

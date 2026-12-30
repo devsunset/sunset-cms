@@ -4,11 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 
-import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
+import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/lib/context/SystemAdminHeaderActionsContext';
 import {
   canPermission,
   useRbacSession,
 } from '@/features/system/rbac/hooks/useRbacSession';
+import { buildUsersAdminColumns } from '@/features/system/user/components/table/UsersAdminColumns';
 import {
   useAdminDepartmentOptions,
   useDeleteAdminUser,
@@ -19,9 +20,8 @@ import {
   USER_ACCOUNT_STATUS_OPTIONS,
   USER_ROLE_NAME_OPTIONS,
 } from '@/features/system/user/services/users';
-import { buildUsersAdminColumns } from '@/features/system/user/table/users-admin-columns';
 import {
-  type AdminUserRow,
+  type AdminUserResponse,
   EMPTY_USER_FILTERS,
   type UserAdminFilterState,
 } from '@/features/system/user/types';
@@ -43,7 +43,7 @@ import {
   IconDownload,
   IconDownloadArchive,
   IconPlus,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import {
@@ -82,7 +82,7 @@ export function UsersPage() {
   const deleteUserMutation = useDeleteAdminUser();
   const setActions = useSystemAdminHeaderSetActions();
 
-  const getRowId = useCallback((row: AdminUserRow) => row.userId, []);
+  const getRowId = useCallback((row: AdminUserResponse) => row.userId, []);
 
   useEffect(() => {
     if (!canExport) {
@@ -153,7 +153,7 @@ export function UsersPage() {
   const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) || 1 : 1;
 
   const onDeleteUser = useCallback(
-    (row: AdminUserRow) => {
+    (row: AdminUserResponse) => {
       void (async () => {
         const ok = await confirmAction(
           `사용자를 삭제(탈퇴 처리)하시겠습니까?\n대상: ${row.userId}\n작성 이력은 보존되고 로그인은 차단됩니다.`,

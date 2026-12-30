@@ -8,19 +8,19 @@ import {
   useDeployQueueList,
   useDeployQueueSummary,
 } from '@/features/content/deploy/hooks/useDeployQueue';
-import { buildDeployQueueColumns } from '@/features/content/deploy/lib/deploy-queue-columns';
 import {
   createDefaultDeployQueueFilters,
   createEmptyDeployQueueFilters,
 } from '@/features/content/deploy/lib/deploy-queue-default-filters';
 import { DEFAULT_DEPLOY_QUEUE_SORT } from '@/features/content/deploy/lib/deploy-queue-sort';
+import { buildDeployQueueColumns } from '@/features/content/deploy/lib/DeployQueueColumns';
 import {
   DEPLOY_QUEUE_PRIORITY_OPTIONS,
   DEPLOY_QUEUE_REQUEST_TYPE_OPTIONS,
   DEPLOY_QUEUE_STAGE_NO_OPTIONS,
   DEPLOY_QUEUE_STATUS_OPTIONS,
   type DeployQueueFilterState,
-  type DeployQueueRow,
+  type DeployQueueResponse,
 } from '@/features/content/deploy/types';
 import {
   canPermission,
@@ -42,7 +42,7 @@ import {
   IconPencil,
   IconRotateCcw,
   IconSearch,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
 import {
   clampPageSize,
@@ -126,13 +126,13 @@ export function ContentDeployApprovalPage() {
     summaryRes?.success && summaryRes.data != null ? summaryRes.data : null;
   const listData = listRes?.success ? listRes.data : null;
   const rows = useMemo(
-    (): readonly DeployQueueRow[] => listData?.items ?? [],
+    (): readonly DeployQueueResponse[] => listData?.items ?? [],
     [listData],
   );
   const total = listData?.total ?? 0;
   const totalPages = pageSize > 0 ? Math.ceil(total / pageSize) || 1 : 1;
 
-  const getRowId = useCallback((row: DeployQueueRow) => String(row.id), []);
+  const getRowId = useCallback((row: DeployQueueResponse) => String(row.id), []);
   const columns = useMemo(
     () =>
       buildDeployQueueColumns({

@@ -13,14 +13,14 @@ import {
 import { StudioCanvas } from '@/features/content/studio/components/canvas/StudioCanvas';
 import { BlockEditorModal } from '@/features/content/studio/components/inspector/BlockEditorModal';
 import { BlockPalette } from '@/features/content/studio/components/palette/BlockPalette';
-import { STUDIO_CANVAS_DROP_ZONE_ID } from '@/features/content/studio/model/studio-blocks';
+import { STUDIO_CANVAS_DROP_ZONE_ID } from '@/features/content/studio/lib/model/studio-blocks';
 import {
   useStudioBlocksHistoryCanRedo,
   useStudioBlocksHistoryCanUndo,
   useStudioBlocksHistoryStore,
-} from '@/features/content/studio/stores/studioBlocksHistoryStore';
+} from '@/features/content/studio/lib/stores/studio-blocks-history-store';
 import { ContentTemplateLoadModal } from '@/features/content/types/components/ContentTemplateLoadModal';
-import { IconChevronRight } from '@/shared/components/ui-icons';
+import { IconChevronRight } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import {

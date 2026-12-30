@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
+import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/lib/context/SystemAdminHeaderActionsContext';
+import { buildAuditLogColumns } from '@/features/logs/audit/components/table/AuditLogsColumns';
 import { useAuditLogs } from '@/features/logs/audit/hooks/useAuditLogs';
 import {
   AUDIT_ACCESS_TYPE_OPTIONS,
@@ -13,10 +14,9 @@ import {
   AUDIT_SUCCESS_OPTIONS,
   buildAuditExportBody,
 } from '@/features/logs/audit/services/audit-logs';
-import { buildAuditLogColumns } from '@/features/logs/audit/table/audit-logs-columns';
 import {
   type AuditLogFilterState,
-  type AuditLogRow,
+  type AuditLogResponse,
   type AuditLogScopeParam,
   EMPTY_AUDIT_FILTERS,
 } from '@/features/logs/audit/types';
@@ -43,7 +43,7 @@ import {
   IconDownload,
   IconDownloadArchive,
   IconX,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
 import {
   exportReasonDialogTitle,
@@ -267,7 +267,7 @@ export function AuditLogsPage({
   const canExport = canPermission(session, 'AUDIT_LOG', 'EXPORT_EXCEL');
   const setActions = useSystemAdminHeaderSetActions();
 
-  const getRowId = useCallback((row: AuditLogRow) => String(row.id), []);
+  const getRowId = useCallback((row: AuditLogResponse) => String(row.id), []);
 
   const openStackTraceModal = useCallback((logId: number, body: string) => {
     setStackTraceModal({ logId, body });
@@ -283,7 +283,7 @@ export function AuditLogsPage({
           responseText: '불러오는 중…',
         });
         try {
-          const r = await apiFetchJson<AuditLogRow>(
+          const r = await apiFetchJson<AuditLogResponse>(
             `/api/admin/logs/audit-logs/${logId}`,
           );
           if (!r.success || r.data == null) {

@@ -4,7 +4,7 @@
  * 일괄 삭제·태그 추가/제거. 성공 시 목록·폴더 집계·휴지통·Facet 캐시를 `invalidateQueries`로 갱신한다.
  * `queryKey` 접두어(`author-assets` 등)는 이 feature 전역과 맞출 것.
  */
-import { assetsKeys } from '@/features/assets/queryKeys';
+import { assetsKeys } from '@/features/assets/lib/query-keys';
 import {
   bulkAddAssetTags,
   bulkDeleteAssets,

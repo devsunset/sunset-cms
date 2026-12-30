@@ -3,7 +3,7 @@ package com.sunset.cms.author.asset.category.service;
 import com.sunset.cms.author.asset.category.dto.response.AssetCategoryResponse;
 
 import com.sunset.cms.author.asset.category.dto.request.AssetCategoryUpsertRequest;
-import com.sunset.cms.author.asset.category.dto.row.AssetCategoryRow;
+import com.sunset.cms.author.asset.category.dto.response.AssetCategoryInternalResponse;
 import com.sunset.cms.author.asset.category.mapper.AssetCategoryMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -24,7 +24,7 @@ public class AssetCategoryService {
 
     @Transactional(readOnly = true)
     public List<AssetCategoryResponse> list(String q, Boolean active, String sortBy, String sortDir) {
-        List<AssetCategoryRow> rows = assetCategoryMapper.selectCategories(
+        List<AssetCategoryInternalResponse> rows = assetCategoryMapper.selectCategories(
                 CommonUtil.blankToNull(q),
                 active,
                 CommonUtil.blankToNull(sortBy),
@@ -34,7 +34,7 @@ public class AssetCategoryService {
 
     @Transactional(readOnly = true)
     public AssetCategoryResponse get(long id) {
-        AssetCategoryRow row = assetCategoryMapper.selectCategory(id);
+        AssetCategoryInternalResponse row = assetCategoryMapper.selectCategory(id);
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -53,7 +53,7 @@ public class AssetCategoryService {
     @Transactional
     public boolean update(long id, AssetCategoryUpsertRequest body, Authentication authentication) {
         String code = normalizeCode(body.code());
-        AssetCategoryRow duplicate = assetCategoryMapper.selectCategoryByCode(code);
+        AssetCategoryInternalResponse duplicate = assetCategoryMapper.selectCategoryByCode(code);
         if (duplicate != null && duplicate.id() != id) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "동일한 분류 코드가 이미 존재합니다.");
         }

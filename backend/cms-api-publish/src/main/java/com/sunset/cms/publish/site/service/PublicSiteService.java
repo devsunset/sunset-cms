@@ -3,9 +3,9 @@ package com.sunset.cms.publish.site.service;
 import com.sunset.cms.publish.site.dto.request.BannerEventRequest;
 import com.sunset.cms.publish.site.dto.response.PublicBannerResponse;
 import com.sunset.cms.publish.site.dto.response.PublicPopupResponse;
-import com.sunset.cms.publish.site.dto.row.PublicAssetFileKeyRow;
-import com.sunset.cms.publish.site.dto.row.PublicBannerRow;
-import com.sunset.cms.publish.site.dto.row.PublicPopupRow;
+import com.sunset.cms.publish.site.dto.response.PublicAssetFileKeyInternalResponse;
+import com.sunset.cms.publish.site.dto.response.PublicBannerInternalResponse;
+import com.sunset.cms.publish.site.dto.response.PublicPopupInternalResponse;
 import com.sunset.cms.publish.site.mapper.PublicSiteMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -54,10 +54,10 @@ public class PublicSiteService {
      */
     @Transactional(readOnly = true)
     public List<PublicBannerResponse> findActiveBanners(String placement, String locale) {
-        List<PublicBannerRow> rows = publicSiteMapper.selectActiveBanners(
+        List<PublicBannerInternalResponse> rows = publicSiteMapper.selectActiveBanners(
                 normalizePlacement(placement), normalizeLocale(locale), OffsetDateTime.now(clock));
         Map<String, String> legacyPublishUrls =
-                resolveLegacyPublishUrls(rows.stream().map(PublicBannerRow::imageUrl).toList());
+                resolveLegacyPublishUrls(rows.stream().map(PublicBannerInternalResponse::imageUrl).toList());
         return rows.stream().map(row -> toBannerResponse(row, legacyPublishUrls)).toList();
     }
 
@@ -100,10 +100,10 @@ public class PublicSiteService {
 
     @Transactional(readOnly = true)
     public List<PublicPopupResponse> findActivePopups(String channel, String path) {
-        List<PublicPopupRow> rows = publicSiteMapper.selectActivePopups(
+        List<PublicPopupInternalResponse> rows = publicSiteMapper.selectActivePopups(
                 normalizeChannel(channel), normalizePath(path), OffsetDateTime.now(clock));
         Map<String, String> legacyPublishUrls =
-                resolveLegacyPublishUrls(rows.stream().map(PublicPopupRow::imageUrl).toList());
+                resolveLegacyPublishUrls(rows.stream().map(PublicPopupInternalResponse::imageUrl).toList());
         return rows.stream().map(row -> toPopupResponse(row, legacyPublishUrls)).toList();
     }
 
@@ -144,7 +144,7 @@ public class PublicSiteService {
     }
 
     private static PublicBannerResponse toBannerResponse(
-            PublicBannerRow row, Map<String, String> legacyPublishUrls) {
+            PublicBannerInternalResponse row, Map<String, String> legacyPublishUrls) {
         return new PublicBannerResponse(
                 row.id(),
                 row.title(),
@@ -162,7 +162,7 @@ public class PublicSiteService {
     }
 
     private static PublicPopupResponse toPopupResponse(
-            PublicPopupRow row, Map<String, String> legacyPublishUrls) {
+            PublicPopupInternalResponse row, Map<String, String> legacyPublishUrls) {
         String dismissPolicy =
                 row.dismissPolicy() != null && DISMISS_POLICIES.contains(row.dismissPolicy())
                         ? row.dismissPolicy()
@@ -214,7 +214,7 @@ public class PublicSiteService {
         Set<Long> assetIds = new LinkedHashSet<>();
         legacyByStoredUrl.values().forEach(parsed -> assetIds.add(parsed.assetId()));
         Map<Long, String> fileKeyByAssetId = new HashMap<>();
-        for (PublicAssetFileKeyRow row : publicSiteMapper.selectAssetFileKeys(assetIds)) {
+        for (PublicAssetFileKeyInternalResponse row : publicSiteMapper.selectAssetFileKeys(assetIds)) {
             if (row.id() != null && row.fileKey() != null) {
                 fileKeyByAssetId.put(row.id(), row.fileKey());
             }

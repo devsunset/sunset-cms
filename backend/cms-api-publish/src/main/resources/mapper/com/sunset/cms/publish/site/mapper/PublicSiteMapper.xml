@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.publish.site.mapper.PublicSiteMapper">
+    <resultMap id="publicBannerRowResult" type="com.sunset.cms.publish.site.dto.response.PublicBannerInternalResponse">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="placement_code" javaType="java.lang.String"/>
+            <arg column="image_url" javaType="java.lang.String"/>
+            <arg column="body_html" javaType="java.lang.String"/>
+            <arg column="link_url" javaType="java.lang.String"/>
+            <arg column="target_window" javaType="java.lang.String"/>
+            <arg column="sort_order" javaType="java.lang.Integer"/>
+            <arg column="expose_from" javaType="java.time.OffsetDateTime"/>
+            <arg column="expose_to" javaType="java.time.OffsetDateTime"/>
+            <arg column="locale" javaType="java.lang.String"/>
+            <arg column="targeting" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="ab_group" javaType="java.lang.String"/>
+            <arg column="ab_variant" javaType="java.lang.String"/>
+            <arg column="ab_weight" javaType="java.lang.Integer"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectActiveBanners" resultMap="publicBannerRowResult">
+        SELECT id, title, placement_code, image_url, body_html, link_url, target_window,
+               sort_order, expose_from, expose_to, locale, targeting, ab_group, ab_variant, ab_weight
+        FROM cms_banner
+        WHERE active = true
+          AND (expose_from IS NULL OR expose_from &lt;= #{now})
+          AND (expose_to IS NULL OR expose_to &gt;= #{now})
+        <if test="placement != null">
+          AND placement_code = #{placement}
+        </if>
+        <if test="locale != null">
+          AND (locale IS NULL OR split_part(locale, '-', 1) = #{locale})
+        </if>
+        ORDER BY placement_code ASC, sort_order ASC, id ASC
+        LIMIT 50
+    </select>
+
+    <!-- 레거시 Author 프록시 경로(/api/admin/assets/{id}/original) 이미지의 공개 경로 변환용 -->
+    <select id="selectAssetFileKeys"
+            resultType="com.sunset.cms.publish.site.dto.response.PublicAssetFileKeyInternalResponse">
+        SELECT id, file_key AS fileKey
+        FROM cms_asset
+        WHERE deleted = FALSE
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <!--
+      이벤트 위조·성과 조작 방지:
+      - 활성 + 노출 기간 안 + 언어 일치 배너만 기록한다.
+      - 같은 방문자의 같은 배너·같은 이벤트는 하루 1건만 센다(반복 전송으로 CTR 조작 방지).
+        visitor_key가 없으면 중복 제거를 할 수 없어 기록하지 않는다.
+    -->
+    <insert id="insertBannerEvent">
+        INSERT INTO cms_banner_event (banner_id, event_type, ab_group, ab_variant, locale, device, visitor_key)
+        SELECT b.id, #{eventType}, b.ab_group, b.ab_variant, #{locale}, #{device}, #{visitorKey}
+        FROM cms_banner b
+        WHERE b.id = #{bannerId}
+          AND b.active = true
+          AND (b.expose_from IS NULL OR b.expose_from &lt;= NOW())
+          AND (b.expose_to IS NULL OR b.expose_to &gt;= NOW())
+          AND (b.locale IS NULL OR #{locale} IS NULL
+               OR split_part(b.locale, '-', 1) = #{locale})
+          AND #{visitorKey} IS NOT NULL
+          AND NOT EXISTS (
+              SELECT 1 FROM cms_banner_event e
+              WHERE e.banner_id = b.id
+                AND e.event_type = #{eventType}
+                AND e.visitor_key = #{visitorKey}
+                AND e.created_at &gt;= date_trunc('day', NOW())
+          )
+    </insert>
+    <select id="selectActivePopups" resultType="com.sunset.cms.publish.site.dto.response.PublicPopupInternalResponse">
+        SELECT id, title, channel, target_path AS targetPath, content_type AS contentType,
+               body_html AS bodyHtml, image_url AS imageUrl, link_url AS linkUrl,
+               open_in_new_window AS openInNewWindow, hide_for_day AS hideForDay,
+               dismiss_policy AS dismissPolicy, dismiss_days AS dismissDays,
+               expose_from AS exposeFrom, expose_to AS exposeTo, priority
+        FROM cms_popup
+        WHERE active = true
+          AND (expose_from IS NULL OR expose_from &lt;= #{now})
+          AND (expose_to IS NULL OR expose_to &gt;= #{now})
+          AND channel IN ('ALL', #{channel})
+          AND (target_path IS NULL OR target_path = '' OR starts_with(#{path}, target_path))
+        ORDER BY priority ASC, id ASC
+        LIMIT 10
+    </select>
+</mapper>

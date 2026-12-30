@@ -6,8 +6,8 @@ import com.sunset.cms.author.geo.dto.response.JsonLdResponse;
 import com.sunset.cms.author.geo.dto.response.GeoScoreItemResponse;
 import com.sunset.cms.author.geo.dto.response.ScoreResponse;
 import com.sunset.cms.author.geo.dto.response.GeoScoreSummaryResponse;
-import com.sunset.cms.author.geo.dto.row.ScoreHistoryRow;
-import com.sunset.cms.author.geo.dto.row.SeoGeoConfigRow;
+import com.sunset.cms.author.geo.dto.response.ScoreHistoryInternalResponse;
+import com.sunset.cms.author.geo.dto.response.SeoGeoConfigInternalResponse;
 import com.sunset.cms.author.geo.mapper.GeoMapper;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -17,6 +17,9 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.sunset.cms.author.geo.service.support.GeoContentSnapshot;
+import com.sunset.cms.author.geo.service.support.GeoJsonLdBuilder;
+import com.sunset.cms.author.geo.service.support.GeoScoreEvaluator;
 
 /**
  * 콘텐츠별 JSON-LD 미리보기와 GEO 점수 조회/평가/이력 서비스.
@@ -89,7 +92,7 @@ public class GeoContentService {
     }
 
     private GeoJsonLdBuilder.Result buildJsonLd(GeoContentSnapshot snapshot) {
-        SeoGeoConfigRow configRow = geoMapper.selectSeoGeoConfig(DEFAULT_SITE_KEY);
+        SeoGeoConfigInternalResponse configRow = geoMapper.selectSeoGeoConfig(DEFAULT_SITE_KEY);
         Map<String, Object> config = configRow == null || configRow.configJson() == null
                 ? Map.of() : configRow.configJson();
         String siteBaseUrl = str(config.get("siteBaseUrl"));
@@ -111,7 +114,7 @@ public class GeoContentService {
         return m;
     }
 
-    private static ScoreResponse toScoreResponse(ScoreHistoryRow row) {
+    private static ScoreResponse toScoreResponse(ScoreHistoryInternalResponse row) {
         List<GeoScoreItemResponse> items = new ArrayList<>();
         Object rawItems = row.items() == null ? null : row.items().get("items");
         if (rawItems instanceof List<?> list) {

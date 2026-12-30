@@ -1,17 +1,17 @@
 package com.sunset.cms.author.asset.service;
 
-import com.sunset.cms.author.asset.dto.params.AssetBinaryUpdateParams;
-import com.sunset.cms.author.asset.dto.params.AssetFromVersionUpdateParams;
-import com.sunset.cms.author.asset.dto.params.AssetVersionInsertParams;
+import com.sunset.cms.author.asset.dto.request.AssetBinaryUpdateInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetFromVersionUpdateInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetVersionInsertInternalRequest;
 import com.sunset.cms.author.asset.dto.request.AssetVersionCompleteRequest;
 import com.sunset.cms.author.asset.dto.response.AssetResponse;
 import com.sunset.cms.author.asset.dto.response.AssetVersionDetailResponse;
 import com.sunset.cms.author.asset.dto.response.AssetVersionItemResponse;
 import com.sunset.cms.author.asset.dto.response.AssetVersionUploadUrlResponse;
-import com.sunset.cms.author.asset.dto.row.AssetVersionRow;
+import com.sunset.cms.author.asset.dto.response.AssetVersionInternalResponse;
 import com.sunset.cms.author.asset.mapper.AssetMapper;
 import com.sunset.cms.author.asset.policy.AssetUploadPolicy;
-import com.sunset.cms.author.asset.service.storage.AuthorStorageUrlIssuer;
+import com.sunset.cms.author.asset.service.support.storage.AuthorStorageUrlIssuer;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.infra.security.UserPrincipal;
@@ -25,6 +25,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
+import com.sunset.cms.author.asset.service.support.AssetRenditionRequestedEvent;
+import com.sunset.cms.author.asset.service.support.AssetSupport;
 
 /**
  * 자산 버전 이력 조회·업로드·현재 버전 전환.
@@ -78,7 +80,7 @@ public class AssetVersionService {
         if (!isSuperAdmin && !assetAccessService.userMayAccessAssetGroup(principal.userId(), existing.groupCode())) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED, "접근 권한이 없습니다.");
         }
-        AssetVersionRow v = assetMapper.selectAssetVersionByNo(assetId, versionNo);
+        AssetVersionInternalResponse v = assetMapper.selectAssetVersionByNo(assetId, versionNo);
         if (v == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "버전을 찾을 수 없습니다.");
         }
@@ -203,7 +205,7 @@ public class AssetVersionService {
         String processingState = wantUploadWebpDerivative ? AssetSupport.STATE_PROCESSING : AssetSupport.STATE_PROCESSED;
 
         java.time.LocalDateTime now = java.time.LocalDateTime.now(ZoneOffset.UTC);
-        AssetVersionRow inserted = assetMapper.insertAssetVersionAndReturn(new AssetVersionInsertParams(
+        AssetVersionInternalResponse inserted = assetMapper.insertAssetVersionAndReturn(new AssetVersionInsertInternalRequest(
                 assetId,
                 versionNo,
                 safeKey,
@@ -232,7 +234,7 @@ public class AssetVersionService {
             assetThumbnailService.ensureThumbnailObjects(assetId, safeKey, safeKey, normalizedVersionMime, principal.userId(), processingState, wantUploadWebpDerivative);
 
             AssetResponse updated = AssetResponse.from(assetMapper.updateBinaryAndReturn(
-                    new AssetBinaryUpdateParams(
+                    new AssetBinaryUpdateInternalRequest(
                             assetId,
                             safeKey,
                             existing.originalName(),
@@ -279,7 +281,7 @@ public class AssetVersionService {
         if (Boolean.TRUE.equals(existing.deleted())) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "삭제된 자산입니다.");
         }
-        AssetVersionRow target = assetMapper.selectAssetVersionByNo(assetId, versionNo);
+        AssetVersionInternalResponse target = assetMapper.selectAssetVersionByNo(assetId, versionNo);
         if (target == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "버전을 찾을 수 없습니다.");
         }
@@ -289,7 +291,7 @@ public class AssetVersionService {
         int next = Math.max(1, max + 1);
         String c = (comment == null || comment.isBlank()) ? ("rollback to v" + versionNo) : comment.trim();
 
-        AssetVersionRow inserted = assetMapper.insertAssetVersionAndReturn(new AssetVersionInsertParams(
+        AssetVersionInternalResponse inserted = assetMapper.insertAssetVersionAndReturn(new AssetVersionInsertInternalRequest(
                 assetId,
                 next,
                 target.fileKey(),
@@ -318,7 +320,7 @@ public class AssetVersionService {
         assetThumbnailService.ensureThumbnailObjects(assetId, targetKey, targetKey, target.mimeType(), principal.userId(), target.processingState(), false);
 
         AssetResponse updated = AssetResponse.from(assetMapper.updateFromVersionAndReturn(
-                new AssetFromVersionUpdateParams(
+                new AssetFromVersionUpdateInternalRequest(
                         assetId,
                         targetKey,
                         existing.originalName(),
@@ -347,7 +349,7 @@ public class AssetVersionService {
         return toVersionDetail(inserted);
     }
 
-    private static AssetVersionDetailResponse toVersionDetail(AssetVersionRow v) {
+    private static AssetVersionDetailResponse toVersionDetail(AssetVersionInternalResponse v) {
         return new AssetVersionDetailResponse(
                 v.versionNo() == null ? 0 : v.versionNo(),
                 v.fileKey(),

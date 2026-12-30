@@ -5,15 +5,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FolderSearch, Image as ImageIcon, Monitor, Smartphone, Trash2 } from 'lucide-react';
 
-import { studioAuthorOriginalUrl } from '../../shared/authorAssetUrls';
+import { studioAuthorOriginalUrl } from '../../shared/author-asset-urls';
 import { ClearableBlockTextarea, ClearableBlockTextInput } from '../../shared/ClearableFields';
-import { FieldErrorText, RequiredMark } from '../../shared/required';
+import { FieldErrorText, RequiredMark } from '../../shared/Required';
 import { useStudioImageAssetPicker } from '../../StudioImageAssetPickerContext';
 import type { BlockEditorProps, ImageBlockData } from '../../types';
 
 import { Button, cn } from '@sunset/ui';
 
-type AssetApiRow = Readonly<{
+type AssetApiResponse = Readonly<{
   id: number;
   mimeType: string;
   fileKey: string;
@@ -39,10 +39,10 @@ function isImageMime(mime: string): boolean {
 }
 
 /** 동일 자산 ID에 대한 메타 GET 중복 방지(웹·모바일 열 동시, React Strict Mode 이중 effect 등). */
-const assetRowSuccessCache = new Map<number, AssetApiRow>();
-const assetRowInflight = new Map<number, Promise<{ ok: true; row: AssetApiRow } | { ok: false; status: number }>>();
+const assetRowSuccessCache = new Map<number, AssetApiResponse>();
+const assetRowInflight = new Map<number, Promise<{ ok: true; row: AssetApiResponse } | { ok: false; status: number }>>();
 
-async function fetchAssetRow(id: number): Promise<{ ok: true; row: AssetApiRow } | { ok: false; status: number }> {
+async function fetchAssetRow(id: number): Promise<{ ok: true; row: AssetApiResponse } | { ok: false; status: number }> {
   const cached = assetRowSuccessCache.get(id);
   if (cached != null) {
     return { ok: true, row: cached };
@@ -51,7 +51,7 @@ async function fetchAssetRow(id: number): Promise<{ ok: true; row: AssetApiRow }
   if (running != null) {
     return running;
   }
-  const p = (async (): Promise<{ ok: true; row: AssetApiRow } | { ok: false; status: number }> => {
+  const p = (async (): Promise<{ ok: true; row: AssetApiResponse } | { ok: false; status: number }> => {
     const res = await fetch(`/api/admin/assets/${id}`, { credentials: 'same-origin' });
     let parsed: unknown;
     try {
@@ -77,7 +77,7 @@ async function fetchAssetRow(id: number): Promise<{ ok: true; row: AssetApiRow }
     if (typeof rid !== 'number' || typeof mimeType !== 'string' || typeof fileKey !== 'string') {
       return { ok: false, status: 500 };
     }
-    const row: AssetApiRow = {
+    const row: AssetApiResponse = {
       id: rid,
       mimeType,
       fileKey,
@@ -370,7 +370,7 @@ export function ImageBlockEditor({ data, onChange }: BlockEditorProps<ImageBlock
   dataRef.current = data;
 
   const applyWebRow = useCallback(
-    (result: { ok: true; row: AssetApiRow } | { ok: false; status: number }, currentId: number, idChanged: boolean) => {
+    (result: { ok: true; row: AssetApiResponse } | { ok: false; status: number }, currentId: number, idChanged: boolean) => {
       if (!result.ok) {
         setWebLoading(false);
         setWebError(result.status === 404 ? '자산을 찾을 수 없습니다.' : '자산을 불러오지 못했습니다.');
@@ -400,7 +400,7 @@ export function ImageBlockEditor({ data, onChange }: BlockEditorProps<ImageBlock
   );
 
   const applyMobileRow = useCallback(
-    (result: { ok: true; row: AssetApiRow } | { ok: false; status: number }, currentId: number, idChanged: boolean) => {
+    (result: { ok: true; row: AssetApiResponse } | { ok: false; status: number }, currentId: number, idChanged: boolean) => {
       if (!result.ok) {
         setMobileLoading(false);
         setMobileError(result.status === 404 ? '자산을 찾을 수 없습니다.' : '자산을 불러오지 못했습니다.');

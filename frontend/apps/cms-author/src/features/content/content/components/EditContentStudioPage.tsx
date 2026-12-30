@@ -6,10 +6,10 @@ import { ContentLifecycleModal } from '@/features/content/content/components/Con
 import { clearContentLocalDraft } from '@/features/content/content/lib/content-local-draft';
 import { DeployWizardModal } from '@/features/content/deploy/components/DeployWizardModal';
 import { ContentStudioWorkspace } from '@/features/content/studio/components/ContentStudioWorkspace';
-import type { ContentResponse } from '@/features/content/types/content';
-import { IconTrash } from '@/shared/components/ui-icons';
+import type { ContentResponse } from '@/features/content/types/types/content';
+import { IconTrash } from '@/shared/components/UiIcons';
 
-import { buildEditContentStudioSubmitActions } from './edit-content-studio-submit-actions';
+import { buildEditContentStudioSubmitActions } from './EditContentStudioSubmitActions';
 import { useEditContentStudioActions } from './useEditContentStudioActions';
 import { type EditContentStudioPageProps,useEditContentStudioState } from './useEditContentStudioState';
 

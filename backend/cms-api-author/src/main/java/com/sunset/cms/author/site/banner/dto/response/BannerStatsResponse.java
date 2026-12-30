@@ -1,6 +1,5 @@
 package com.sunset.cms.author.site.banner.dto.response;
 
-import com.sunset.cms.author.site.banner.dto.row.BannerStatsRow;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -28,12 +27,12 @@ public record BannerStatsResponse(
         boolean abAutoWinnerEnabled,
         long abMinImpressions) {
 
-    public static BannerStatsResponse from(BannerStatsRow row) {
+    public static BannerStatsResponse from(BannerStatsInternalResponse row) {
         return from(row, "NOT_AB", true, 1000L);
     }
 
     public static BannerStatsResponse from(
-            BannerStatsRow row, String abStatus, boolean abAutoWinnerEnabled, long abMinImpressions) {
+            BannerStatsInternalResponse row, String abStatus, boolean abAutoWinnerEnabled, long abMinImpressions) {
         long impressions = row.impressions() == null ? 0 : row.impressions();
         long clicks = row.clicks() == null ? 0 : row.clicks();
         double ctr = impressions == 0 ? 0 : Math.round(clicks * 10000.0 / impressions) / 100.0;
@@ -43,7 +42,7 @@ public record BannerStatsResponse(
                 abAutoWinnerEnabled, abMinImpressions);
     }
 
-    public static List<BannerStatsResponse> fromList(List<BannerStatsRow> rows) {
+    public static List<BannerStatsResponse> fromList(List<BannerStatsInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(BannerStatsResponse::from).toList();
     }
 }

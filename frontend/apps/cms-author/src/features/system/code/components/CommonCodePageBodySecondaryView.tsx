@@ -1,14 +1,14 @@
 'use client';
 
-import { CODE_VALUE_MAX_LEN } from '@/features/system/code/commonCodePageConstants';
-import { FormFieldLabel } from '@/shared/components/field-label';
+import { CODE_VALUE_MAX_LEN } from '@/features/system/code/lib/common-code-page-constants';
+import { FormFieldLabel } from '@/shared/components/FieldLabel';
 import { ModalShell } from '@/shared/components/ModalShell';
 import {
   IconPlus,
   IconSave,
   IconTrash,
   IconX,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 
 import { useCommonCodePageBodyModel } from './useCommonCodePageBodyModel';
 

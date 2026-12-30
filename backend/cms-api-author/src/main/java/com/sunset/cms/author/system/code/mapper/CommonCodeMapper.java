@@ -1,11 +1,11 @@
 package com.sunset.cms.author.system.code.mapper;
 
-import com.sunset.cms.author.system.code.dto.row.CommonCodeGroupRow;
-import com.sunset.cms.author.system.code.dto.row.CommonCodeItemRow;
-import com.sunset.cms.author.system.code.dto.row.CommonCodeTreeRow;
-import com.sunset.cms.author.system.code.dto.params.CommonCodeGroupPatchParams;
-import com.sunset.cms.author.system.code.dto.params.CommonCodeItemCreateParams;
-import com.sunset.cms.author.system.code.dto.params.CommonCodeItemPatchParams;
+import com.sunset.cms.author.system.code.dto.response.CommonCodeGroupInternalResponse;
+import com.sunset.cms.author.system.code.dto.response.CommonCodeItemInternalResponse;
+import com.sunset.cms.author.system.code.dto.response.CommonCodeTreeInternalResponse;
+import com.sunset.cms.author.system.code.dto.request.CommonCodeGroupPatchInternalRequest;
+import com.sunset.cms.author.system.code.dto.request.CommonCodeItemCreateInternalRequest;
+import com.sunset.cms.author.system.code.dto.request.CommonCodeItemPatchInternalRequest;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -24,18 +24,18 @@ public interface CommonCodeMapper {
             @Param("searchText") String searchText,
             @Param("includeSystemOnly") boolean includeSystemOnly);
 
-    List<CommonCodeGroupRow> selectGroupsPaged(
+    List<CommonCodeGroupInternalResponse> selectGroupsPaged(
             @Param("enabled") Boolean enabled,
             @Param("searchText") String searchText,
             @Param("includeSystemOnly") boolean includeSystemOnly,
             @Param("offset") int offset,
             @Param("limit") int limit);
 
-    CommonCodeGroupRow selectGroupById(
+    CommonCodeGroupInternalResponse selectGroupById(
             @Param("id") long id,
             @Param("includeSystemOnly") boolean includeSystemOnly);
 
-    CommonCodeGroupRow selectGroupByKey(
+    CommonCodeGroupInternalResponse selectGroupByKey(
             @Param("groupKey") String groupKey,
             @Param("includeSystemOnly") boolean includeSystemOnly);
 
@@ -55,7 +55,7 @@ public interface CommonCodeMapper {
             @Param("enabled") boolean enabled,
             @Param("sortOrder") int sortOrder);
 
-    int updateGroupPatch(@Param("p") CommonCodeGroupPatchParams p);
+    int updateGroupPatch(@Param("p") CommonCodeGroupPatchInternalRequest p);
 
     int updateGroupSortOrder(@Param("id") long id, @Param("sortOrder") int sortOrder);
 
@@ -66,24 +66,24 @@ public interface CommonCodeMapper {
      */
     int selectNextItemSortOrder(@Param("groupId") long groupId, @Param("parentId") Long parentId);
 
-    CommonCodeItemRow selectItemById(
+    CommonCodeItemInternalResponse selectItemById(
             @Param("id") long id,
             @Param("includeSystemOnly") boolean includeSystemOnly);
 
-    CommonCodeItemRow selectItemByGroupAndCode(
+    CommonCodeItemInternalResponse selectItemByGroupAndCode(
             @Param("groupId") long groupId,
             @Param("code") String code,
             @Param("includeSystemOnly") boolean includeSystemOnly);
 
-    List<CommonCodeItemRow> selectItemsByParent(
+    List<CommonCodeItemInternalResponse> selectItemsByParent(
             @Param("groupId") long groupId,
             @Param("parentId") Long parentId,
             @Param("enabled") Boolean enabled,
             @Param("includeSystemOnly") boolean includeSystemOnly);
 
-    int insertItem(@Param("p") CommonCodeItemCreateParams p);
+    int insertItem(@Param("p") CommonCodeItemCreateInternalRequest p);
 
-    int updateItemPatch(@Param("p") CommonCodeItemPatchParams p);
+    int updateItemPatch(@Param("p") CommonCodeItemPatchInternalRequest p);
 
     int updateItemSortOrder(@Param("id") long id, @Param("sortOrder") int sortOrder);
 
@@ -104,7 +104,7 @@ public interface CommonCodeMapper {
 
     int deleteGroup(@Param("id") long id);
 
-    List<CommonCodeTreeRow> selectTreeByGroup(
+    List<CommonCodeTreeInternalResponse> selectTreeByGroup(
             @Param("groupId") long groupId,
             @Param("includeSystemOnly") boolean includeSystemOnly);
 }

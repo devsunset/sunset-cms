@@ -10,13 +10,13 @@ import {
   useRemoveAdminGroupMember,
   useSetAdminGroupMemberDefault,
 } from '@/features/system/groups/hooks/useAdminGroups';
-import type { GroupMemberRow, GroupRow } from '@/features/system/groups/types';
+import type { GroupMemberResponse, GroupResponse } from '@/features/system/groups/types';
 import { AdminScrollableModalCard } from '@/shared/components/AdminScrollableModalCard';
 import { TextField } from '@/shared/components/FilterControls';
 import { PaginationNumberBar } from '@/shared/components/ListPaging';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconPlus, IconX } from '@/shared/components/ui-icons';
+import { IconPlus, IconX } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { codeLabel } from '@/shared/lib/status-labels';
 
@@ -37,7 +37,7 @@ export function GroupMembersModal({
   canManagePrivileged,
   onClose,
 }: Readonly<{
-  group: GroupRow | null;
+  group: GroupResponse | null;
   canReadUsers: boolean;
   /** GROUP_COMPANY UPDATE 보유 여부 */
   canUpdate: boolean;
@@ -146,7 +146,7 @@ export function GroupMembersModal({
     }
   };
 
-  const submitRemove = async (member: GroupMemberRow) => {
+  const submitRemove = async (member: GroupMemberResponse) => {
     if (group == null) return;
     const ok = await confirmAction(
       `${member.username ?? member.userId}(${member.userId})님을 ${group.name} 그룹에서 제거하시겠습니까?\n` +
@@ -174,7 +174,7 @@ export function GroupMembersModal({
     }
   };
 
-  const submitSetDefault = async (member: GroupMemberRow) => {
+  const submitSetDefault = async (member: GroupMemberResponse) => {
     if (group == null) return;
     try {
       await setDefault.mutateAsync({ id: group.id, userId: member.userId });

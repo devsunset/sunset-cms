@@ -1,6 +1,6 @@
 package com.sunset.cms.publish.asset.mapper;
 
-import com.sunset.cms.publish.asset.dto.row.PublishAssetStorageRow;
+import com.sunset.cms.publish.asset.dto.response.PublishAssetStorageInternalResponse;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 /**
@@ -13,5 +13,5 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface PublishAssetMapper {
 
-    PublishAssetStorageRow selectByStorageUuid(@Param("storageUuid") String storageUuid);
+    PublishAssetStorageInternalResponse selectByStorageUuid(@Param("storageUuid") String storageUuid);
 }

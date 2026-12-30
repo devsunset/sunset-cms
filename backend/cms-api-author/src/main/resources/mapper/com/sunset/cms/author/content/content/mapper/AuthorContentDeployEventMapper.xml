@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.content.content.mapper.AuthorContentDeployEventMapper">
+
+    <insert id="insert">
+        INSERT INTO cms_content_deploy_event (aggregate_type, aggregate_id, event_type, payload)
+        VALUES (
+            #{aggregateType},
+            #{aggregateId},
+            #{eventType},
+            #{payload, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler}
+        )
+    </insert>
+
+</mapper>

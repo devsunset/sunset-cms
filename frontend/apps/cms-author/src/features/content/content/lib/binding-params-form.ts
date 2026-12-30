@@ -8,7 +8,7 @@ import { safeBindingHref } from '@sunset/cms-pages';
  * 폼이 다루지 않는 키(미지 키·다른 템플릿 키)는 그대로 보존한다.
  */
 
-export type BindingParams = Record<string, unknown>;
+export type BindingValues = Record<string, unknown>;
 
 export type BindingTemplateKind =
   'home' | 'landing' | 'sectionHub' | 'list' | 'unknown';
@@ -139,26 +139,26 @@ export const FEATURES_MAX = 12;
 export const STATS_MAX = 6;
 export const QUICK_LINKS_MAX = 12;
 
-function isRecord(value: unknown): value is BindingParams {
+function isRecord(value: unknown): value is BindingValues {
   return value != null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function rawValue(params: BindingParams, key: string): unknown {
+function rawValue(params: BindingValues, key: string): unknown {
   return new Map(Object.entries(params)).get(key);
 }
 
-function rawString(params: BindingParams, key: string): string {
+function rawString(params: BindingValues, key: string): string {
   const value = rawValue(params, key);
   return typeof value === 'string' ? value : '';
 }
 
 /** 동적 키 기록은 Map 경유로 한다(객체 주입 경고 회피·키 보존). */
-function toEntryMap(params: BindingParams): Map<string, unknown> {
+function toEntryMap(params: BindingValues): Map<string, unknown> {
   return new Map(Object.entries(params));
 }
 
-function fromEntryMap(map: Map<string, unknown>): BindingParams {
-  return Object.fromEntries(map) as BindingParams;
+function fromEntryMap(map: Map<string, unknown>): BindingValues {
+  return Object.fromEntries(map) as BindingValues;
 }
 
 /**
@@ -166,10 +166,10 @@ function fromEntryMap(map: Map<string, unknown>): BindingParams {
  * 평면 키가 우선하고, 없으면 `hero` 하위 객체, 히어로 이미지는 `imageUrl`도 본다.
  */
 export function readBindingString(
-  params: BindingParams | null | undefined,
+  params: BindingValues | null | undefined,
   key: string,
 ): string {
-  const root: BindingParams = isRecord(params) ? params : {};
+  const root: BindingValues = isRecord(params) ? params : {};
   const flat = rawString(root, key);
   if (flat.length > 0) return flat;
   if (key === 'heroImageUrl') {
@@ -191,10 +191,10 @@ export function readBindingString(
  * 지운 값이 다시 나타나지 않게 한다. 그 외 키는 보존한다.
  */
 export function patchBindingString(
-  params: BindingParams | null | undefined,
+  params: BindingValues | null | undefined,
   key: string,
   value: string,
-): BindingParams {
+): BindingValues {
   const next = toEntryMap(isRecord(params) ? params : {});
   const hero = next.get('hero');
   if (isRecord(hero)) {
@@ -217,10 +217,10 @@ export function patchBindingString(
 }
 
 export function patchBindingValue(
-  params: BindingParams | null | undefined,
+  params: BindingValues | null | undefined,
   key: string,
   value: unknown,
-): BindingParams {
+): BindingValues {
   const next = toEntryMap(isRecord(params) ? params : {});
   if (value === undefined) {
     next.delete(key);
@@ -232,24 +232,24 @@ export function patchBindingValue(
 
 /** 배열 항목을 편집용 레코드로 읽는다(미지 키 보존, 비레코드는 제외). */
 export function readBindingItems(
-  params: BindingParams | null | undefined,
+  params: BindingValues | null | undefined,
   key: string,
-): BindingParams[] {
-  const root: BindingParams = isRecord(params) ? params : {};
+): BindingValues[] {
+  const root: BindingValues = isRecord(params) ? params : {};
   const value = rawValue(root, key);
   if (!Array.isArray(value)) return [];
   return value.filter(isRecord).map((item) => ({ ...item }));
 }
 
-export function readItemString(item: BindingParams, key: string): string {
+export function readItemString(item: BindingValues, key: string): string {
   return rawString(item, key);
 }
 
 export function patchItemString(
-  item: BindingParams,
+  item: BindingValues,
   key: string,
   value: string,
-): BindingParams {
+): BindingValues {
   const next = toEntryMap(item);
   if (value.length > 0) {
     next.set(key, value);
@@ -261,9 +261,9 @@ export function patchItemString(
 
 /** 홈 섹션 표시 순서. 미설정이면 전체 기본 순서, 미지 키는 제외한다. */
 export function readHomeSections(
-  params: BindingParams | null | undefined,
+  params: BindingValues | null | undefined,
 ): HomeSectionKey[] {
-  const root: BindingParams = isRecord(params) ? params : {};
+  const root: BindingValues = isRecord(params) ? params : {};
   const value = rawValue(root, 'sections');
   if (!Array.isArray(value)) return [...HOME_SECTION_KEYS] as HomeSectionKey[];
   const known = value.filter(
@@ -277,9 +277,9 @@ export function readHomeSections(
 }
 
 export function isHomeSectionsDefault(
-  params: BindingParams | null | undefined,
+  params: BindingValues | null | undefined,
 ): boolean {
-  const root: BindingParams = isRecord(params) ? params : {};
+  const root: BindingValues = isRecord(params) ? params : {};
   return !Array.isArray(rawValue(root, 'sections'));
 }
 
@@ -295,13 +295,13 @@ function isSafeHref(value: string): boolean {
  * 현재 템플릿이 쓰지 않는 키는 검증하지 않는다(다른 템플릿 전환 시 보존).
  */
 export function validateBindingParams(
-  params: BindingParams | null | undefined,
+  params: BindingValues | null | undefined,
   bindingRef: string | null | undefined,
 ): string[] {
   const kind = bindingTemplateKind(bindingRef);
   if (kind === 'unknown') return [];
   const sections = bindingFormSections(kind);
-  const root: BindingParams = isRecord(params) ? params : {};
+  const root: BindingValues = isRecord(params) ? params : {};
   const errors: string[] = [];
 
   if (sections.hero) {
@@ -390,7 +390,7 @@ export function validateBindingParams(
   return errors;
 }
 
-function trimItem(item: BindingParams): BindingParams {
+function trimItem(item: BindingValues): BindingValues {
   const next = new Map<string, unknown>();
   for (const [key, value] of Object.entries(item)) {
     if (typeof value === 'string') {
@@ -406,7 +406,7 @@ function trimItem(item: BindingParams): BindingParams {
 function normalizeItems(
   params: Map<string, unknown>,
   key: string,
-  keep: (item: BindingParams) => boolean,
+  keep: (item: BindingValues) => boolean,
   max: number,
 ): void {
   const value = params.get(key);
@@ -424,8 +424,8 @@ function normalizeItems(
  * 미지 키와 다른 템플릿 키는 보존한다. 결과가 비면 null(미설정)로 저장한다.
  */
 export function normalizeBindingParams(
-  params: BindingParams | null | undefined,
-): BindingParams | null {
+  params: BindingValues | null | undefined,
+): BindingValues | null {
   if (!isRecord(params)) return null;
   const next = toEntryMap(params);
 
@@ -487,7 +487,7 @@ export function normalizeBindingParams(
 /** 고급(JSON) 모드 입력 파싱. 객체가 아니면 오류 메시지를 돌려준다. */
 export function parseBindingParamsJson(
   text: string,
-): { ok: true; params: BindingParams | null } | { ok: false; error: string } {
+): { ok: true; params: BindingValues | null } | { ok: false; error: string } {
   const trimmed = text.trim();
   if (trimmed.length === 0) return { ok: true, params: null };
   let parsed: unknown;

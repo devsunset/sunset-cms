@@ -8,6 +8,7 @@ import com.sunset.cms.infra.security.UserPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.sunset.cms.author.auth.service.support.CompliantTemporaryPasswordGenerator;
 
 /**
  * 사용자 관리 권한(USER_ADMIN·UPDATE) 보유자가 임시 비밀번호를 재발급하고,

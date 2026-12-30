@@ -1,6 +1,5 @@
 package com.sunset.cms.author.system.request.dto.response;
 
-import com.sunset.cms.author.system.request.dto.row.PublicTenantGroupOptionRow;
 
 import java.util.List;
 
@@ -15,12 +14,12 @@ public record PublicTenantGroupOptionResponse(
         String code,
         String name) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static PublicTenantGroupOptionResponse from(PublicTenantGroupOptionRow row) {
+    public static PublicTenantGroupOptionResponse from(PublicTenantGroupOptionInternalResponse row) {
         return row == null ? null : new PublicTenantGroupOptionResponse(row.id(), row.code(), row.name());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<PublicTenantGroupOptionResponse> fromList(List<PublicTenantGroupOptionRow> rows) {
+    public static List<PublicTenantGroupOptionResponse> fromList(List<PublicTenantGroupOptionInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(PublicTenantGroupOptionResponse::from).toList();
     }
 

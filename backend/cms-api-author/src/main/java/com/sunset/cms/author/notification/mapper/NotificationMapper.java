@@ -1,10 +1,10 @@
 package com.sunset.cms.author.notification.mapper;
 
-import com.sunset.cms.author.notification.dto.row.NotificationRow;
-import com.sunset.cms.author.system.template.dto.row.NotificationTemplateRow;
-import com.sunset.cms.author.notification.dto.params.NotificationParams;
-import com.sunset.cms.author.notification.dto.row.NotificationInboxRow;
-import com.sunset.cms.author.notification.dto.row.NotificationRecipientStatusRow;
+import com.sunset.cms.author.notification.dto.response.NotificationInternalResponse;
+import com.sunset.cms.author.system.template.dto.response.NotificationTemplateInternalResponse;
+import com.sunset.cms.author.notification.dto.request.NotificationInternalRequest;
+import com.sunset.cms.author.notification.dto.response.NotificationInboxInternalResponse;
+import com.sunset.cms.author.notification.dto.response.NotificationRecipientStatusInternalResponse;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -19,35 +19,35 @@ import java.util.List;
 @Mapper
 public interface NotificationMapper {
 
-    NotificationTemplateRow selectTemplateByCode(@Param("templateCode") String templateCode);
+    NotificationTemplateInternalResponse selectTemplateByCode(@Param("templateCode") String templateCode);
 
-    List<NotificationTemplateRow> selectTemplates();
+    List<NotificationTemplateInternalResponse> selectTemplates();
 
-    void upsertTemplate(NotificationTemplateRow t);
+    void upsertTemplate(NotificationTemplateInternalResponse t);
 
     int softDeleteTemplateByCode(
             @Param("templateCode") String templateCode,
             @Param("deletedBy") String deletedBy,
             @Param("updatedBy") String updatedBy);
 
-    Long insertNotificationAndReturnId(NotificationRow n);
+    Long insertNotificationAndReturnId(NotificationInternalResponse n);
 
     void insertRecipients(
             @Param("notificationId") long notificationId,
             @Param("receiverUserIds") List<String> receiverUserIds);
 
     /** 커밋 후 메일 등 외부 연동용 스냅샷 조회 */
-    NotificationRow selectNotificationById(@Param("id") long id);
+    NotificationInternalResponse selectNotificationById(@Param("id") long id);
 
-    List<NotificationInboxRow> selectInboxList(NotificationParams query);
+    List<NotificationInboxInternalResponse> selectInboxList(NotificationInternalRequest query);
 
-    long countInbox(NotificationParams query);
+    long countInbox(NotificationInternalRequest query);
 
-    List<NotificationInboxRow> selectSentBoxList(NotificationParams query);
+    List<NotificationInboxInternalResponse> selectSentBoxList(NotificationInternalRequest query);
 
-    long countSentBox(NotificationParams query);
+    long countSentBox(NotificationInternalRequest query);
 
-    NotificationInboxRow selectInboxById(
+    NotificationInboxInternalResponse selectInboxById(
             @Param("notificationId") long notificationId,
             @Param("receiverUserId") String receiverUserId);
 
@@ -55,15 +55,15 @@ public interface NotificationMapper {
             @Param("notificationId") long notificationId,
             @Param("receiverUserId") String receiverUserId);
 
-    int markAllRead(NotificationParams query);
+    int markAllRead(NotificationInternalRequest query);
 
     long countUnread(@Param("receiverUserId") String receiverUserId);
 
-    List<NotificationRow> selectSentList(NotificationParams query);
+    List<NotificationInternalResponse> selectSentList(NotificationInternalRequest query);
 
-    long countSent(NotificationParams query);
+    long countSent(NotificationInternalRequest query);
 
-    List<NotificationRecipientStatusRow> selectRecipientsStatusForSender(
+    List<NotificationRecipientStatusInternalResponse> selectRecipientsStatusForSender(
             @Param("notificationId") long notificationId,
             @Param("senderUserId") String senderUserId);
 

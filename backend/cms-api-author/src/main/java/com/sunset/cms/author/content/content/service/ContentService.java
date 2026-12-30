@@ -6,7 +6,7 @@ import com.sunset.cms.author.content.content.dto.response.ContentDiffResponse;
 
 import com.sunset.cms.author.content.content.dto.request.ContentCreateRequest;
 import com.sunset.cms.author.content.content.dto.request.ContentListRequest;
-import com.sunset.cms.common.dto.row.ContentRevisionRow;
+import com.sunset.cms.common.dto.response.ContentRevisionInternalResponse;
 import com.sunset.cms.author.content.content.dto.request.ContentRevisionWriteRequest;
 import com.sunset.cms.author.content.content.dto.request.RevisionSnapshotUpdateRequest;
 import com.sunset.cms.author.content.content.dto.request.RevisionWorkflowUpdateRequest;
@@ -15,11 +15,11 @@ import com.sunset.cms.author.content.content.mapper.ContentMapper;
 import com.sunset.cms.author.content.type.mapper.ContentTypesMapper;
 import com.sunset.cms.author.content.content.mapper.AuthorContentDeployEventMapper;
 import com.sunset.cms.common.dto.response.ContentResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.ContentSlug;
-import com.sunset.cms.common.config.RedisCacheConfig;
+import com.sunset.cms.common.config.RedisCacheConfiguration;
 import com.sunset.cms.infra.approval.SelfApprovalGuard;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.CacheManager;
@@ -33,6 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import com.sunset.cms.author.content.content.service.support.ContentSlugCacheSupport;
+import com.sunset.cms.author.content.content.service.support.ContentSupport;
 
 @Service
 @Slf4j
@@ -81,7 +83,7 @@ public class ContentService {
     }
 
     @Transactional
-    @CachePut(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#result.id")
+    @CachePut(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#result.id")
     public ContentResponse create(ContentCreateRequest request, String authorId) {
         // 생성 시점에도 slug 규칙/중복을 강제해 동일 부모 경로(site_node_id) 내 충돌을 사전 차단한다.
         String slug = slugCacheSupport.resolveAndValidateSlugForCreate(request.slug(), request.siteNodeId());
@@ -108,7 +110,7 @@ public class ContentService {
         }
         // master 콘텐츠와 별도로 revision 스냅샷을 즉시 생성해 이력/결재 워크플로 기반을 만든다.
         Map<String, Object> initialRevisionMeta = slugCacheSupport.revisionMetadataWithContentType(createMetadata, resolvedContentTypeId);
-        ContentRevisionRow initial = contentMapper.insertRevisionAndReturn(new ContentRevisionWriteRequest(
+        ContentRevisionInternalResponse initial = contentMapper.insertRevisionAndReturn(new ContentRevisionWriteRequest(
                 createdId,
                 request.title(),
                 slug,
@@ -207,7 +209,7 @@ public class ContentService {
     private static Long resolveContentTypeIdForUpdate(
             ContentUpdateRequest request,
             ContentResponse existing,
-            ContentRevisionRow active,
+            ContentRevisionInternalResponse active,
             Map<String, Object> nextMetadata) {
         if (request.contentTypeId() != null) {
             return request.contentTypeId();
@@ -273,21 +275,21 @@ public class ContentService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<ContentResponse> findAll(ContentListRequest req) {
+    public SearchResultResponse<ContentResponse> findAll(ContentListRequest req) {
         return queryService.findAll(req);
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<ContentResponse> findPendingApprovals(
+    public SearchResultResponse<ContentResponse> findPendingApprovals(
             int page, int size, String q, String sortBy, String sortDir) {
         return queryService.findPendingApprovals(page, size, q, sortBy, sortDir);
     }
 
     @Transactional
-    @CachePut(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
+    @CachePut(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse update(Long id, ContentUpdateRequest request, String actorUserId) {
         ContentResponse existing = self.findById(id);
-        ContentRevisionRow active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
+        ContentRevisionInternalResponse active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
         assertRevisionEditable(id, active, request);
 
         // 부분 수정 정책: null 필드는 기존 스냅샷 값을 유지한다.
@@ -351,10 +353,10 @@ public class ContentService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
+    @CacheEvict(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse publish(Long id, String actorUserId) {
         ContentResponse existing = self.findById(id);
-        ContentRevisionRow active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
+        ContentRevisionInternalResponse active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
         ContentSupport.assertSlugPresent(active.slug());
         // 작성자·수정자·상신자 본인의 직접 발행 우회를 막는다(상신 여부와 무관).
         contentWorkflowService.assertNotSelfPublish(id, active, actorUserId);
@@ -371,7 +373,7 @@ public class ContentService {
      * (승인 발행·반려·취소 등)은 전이 자체가 목적이라 허용하되, 자기 승인 가드가
      * 행위자를 별도로 검사한다.</p>
      */
-    private void assertRevisionEditable(Long contentId, ContentRevisionRow active,
+    private void assertRevisionEditable(Long contentId, ContentRevisionInternalResponse active,
                                         ContentUpdateRequest request) {
         if (request.status() != null) {
             return;
@@ -391,20 +393,20 @@ public class ContentService {
     }
 
     @Transactional
-    @CachePut(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
+    @CachePut(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse schedule(Long id, LocalDateTime scheduledPublishAt, String actorUserId) {
         ContentResponse existing = self.findById(id);
-        ContentRevisionRow active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
+        ContentRevisionInternalResponse active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
         contentWorkflowService.scheduleRevision(id, active.id(), scheduledPublishAt, actorUserId);
         return self.findById(id);
     }
 
     /** 예약 발행 취소. 작업본은 편집 가능 상태로 돌아간다. */
     @Transactional
-    @CachePut(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
+    @CachePut(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse cancelSchedule(Long id, String actorUserId) {
         ContentResponse existing = self.findById(id);
-        ContentRevisionRow active = contentMapper.selectActiveRevisionByContentId(id);
+        ContentRevisionInternalResponse active = contentMapper.selectActiveRevisionByContentId(id);
         if (active == null) {
             throw new BusinessException(ErrorCode.CONTENT_WORKFLOW_TRANSITION_INVALID, "예약 발행 상태가 아닙니다.");
         }
@@ -413,18 +415,18 @@ public class ContentService {
     }
 
     @Transactional
-    @CachePut(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
+    @CachePut(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse submitForApproval(Long id, String actorUserId) {
         ContentResponse existing = self.findById(id);
-        ContentRevisionRow active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
+        ContentRevisionInternalResponse active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
         contentWorkflowService.submitRevision(id, active.id(), actorUserId);
         return self.findById(id);
     }
 
     @Transactional
-    @CachePut(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
+    @CachePut(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse rejectPending(Long id, String actorUserId, String comment) {
-        ContentRevisionRow pending = contentMapper.selectLatestPendingRevision(id);
+        ContentRevisionInternalResponse pending = contentMapper.selectLatestPendingRevision(id);
         if (pending == null) {
             throw new BusinessException(ErrorCode.CONTENT_APPROVAL_PENDING_NOT_FOUND);
         }
@@ -434,9 +436,9 @@ public class ContentService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
+    @CacheEvict(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse approvePending(Long id, String actorUserId) {
-        ContentRevisionRow pending = contentMapper.selectLatestPendingRevision(id);
+        ContentRevisionInternalResponse pending = contentMapper.selectLatestPendingRevision(id);
         if (pending == null) {
             throw new BusinessException(ErrorCode.CONTENT_APPROVAL_PENDING_NOT_FOUND);
         }
@@ -456,16 +458,16 @@ public class ContentService {
     public ContentDiffResponse getDiff(Long id) {
         // Diff의 LIVE는 cms_content(마스터) 스냅샷이어야 하므로 리비전 coalesce(findById) 대신 마스터 전용 조회를 사용한다.
         ContentResponse live = ContentResponse.from(contentMapper.selectLiveById(id));
-        ContentRevisionRow active = contentMapper.selectActiveRevisionByContentId(id);
+        ContentRevisionInternalResponse active = contentMapper.selectActiveRevisionByContentId(id);
         return new ContentDiffResponse(id, live, ContentRevisionResponse.from(active));
     }
 
     @Transactional
-    @CacheEvict(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
+    @CacheEvict(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse archive(Long id, String actorUserId) {
         ContentResponse existing = self.findById(id);
         contentMapper.updateMasterServiceStatus(id, ContentSupport.SERVICE_ARCHIVED);
-        ContentRevisionRow active = contentMapper.selectActiveRevisionByContentId(id);
+        ContentRevisionInternalResponse active = contentMapper.selectActiveRevisionByContentId(id);
         if (active != null && !ContentSupport.WORKFLOW_MERGED.equals(active.workflowStatus())) {
             contentMapper.updateRevisionWorkflow(new RevisionWorkflowUpdateRequest(active.id(), ContentSupport.WORKFLOW_CANCELLED, null, actorUserId));
             contentMapper.insertApprovalLog(id, active.id(), "CANCEL", active.workflowStatus(), ContentSupport.WORKFLOW_CANCELLED, "ARCHIVE", actorUserId);

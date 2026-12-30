@@ -7,7 +7,7 @@ import {
   canPermission,
   useRbacSession,
 } from '@/features/system/rbac/hooks/useRbacSession';
-import type { AdminUserRow } from '@/features/system/user/types';
+import type { AdminUserResponse } from '@/features/system/user/types';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { useToast } from '@/shared/components/toast/ToastProvider';
@@ -17,7 +17,7 @@ import {
   IconSearch,
   IconTrash,
   IconX,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { apiFetchJson } from '@sunset/api-common';
@@ -33,7 +33,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 type ApprovalRule = 'ALL' | 'ANY';
 
-type ApprovalLineMeDto = Readonly<{
+type ApprovalLineMeResponse = Readonly<{
   approvalLineId: number | null;
   scopeType: string;
   stages: ReadonlyArray<{
@@ -54,7 +54,7 @@ type ApprovalLineStageDraft = {
 
 type PickedUser = Readonly<{ userId: string; username: string }>;
 
-type SearchResult<T> = Readonly<{
+type SearchResultResponse<T> = Readonly<{
   total: number;
   page: number;
   size: number;
@@ -67,7 +67,7 @@ function normalizeRule(v: string): ApprovalRule {
 }
 
 function buildInitialStages(
-  dto: ApprovalLineMeDto | null,
+  dto: ApprovalLineMeResponse | null,
 ): ApprovalLineStageDraft[] {
   if (dto == null || dto.stages.length === 0) {
     return [{ stageNo: 1, rule: 'ALL', approvers: [] }];
@@ -137,7 +137,7 @@ function UserPickActionCell({
   disabled,
   onPick,
 }: Readonly<{
-  user: AdminUserRow;
+  user: AdminUserResponse;
   disabled: boolean;
   onPick: (u: PickedUser) => void;
 }>) {
@@ -190,7 +190,7 @@ function buildUserPickColumns(
       meta: { align: 'center' as const },
       enableSorting: false,
       cell: (ctx: any) => {
-        const row = ctx.row.original as AdminUserRow;
+        const row = ctx.row.original as AdminUserResponse;
         const disabled = existingUserIds.has(row.userId);
         return (
           <UserPickActionCell user={row} disabled={disabled} onPick={onPick} />
@@ -250,7 +250,7 @@ function UserPickModal({
   const { push: toast } = useToast();
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(false);
-  const [rows, setRows] = useState<readonly AdminUserRow[]>([]);
+  const [rows, setRows] = useState<readonly AdminUserResponse[]>([]);
   const [error, setError] = useState<string | null>(null);
   const columns = useMemo(
     () => buildUserPickColumns(existingUserIds, onPick),
@@ -274,7 +274,7 @@ function UserPickModal({
       const tryFetch = async (key: 'userId' | 'username') => {
         const sp2 = new URLSearchParams(sp);
         sp2.set(key, t);
-        return await apiFetchJson<SearchResult<AdminUserRow>>(
+        return await apiFetchJson<SearchResultResponse<AdminUserResponse>>(
           `/api/admin/system/users?${sp2.toString()}`,
         );
       };
@@ -391,13 +391,13 @@ function InboxApproversPage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['approval-line', 'me'],
     queryFn: async () => {
-      const res = await apiFetchJson<ApprovalLineMeDto>(
+      const res = await apiFetchJson<ApprovalLineMeResponse>(
         '/api/admin/content/approval-lines/me',
       );
       if (!res.success) {
         throw new Error(res.message ?? '결재 라인을 불러오지 못했습니다.');
       }
-      const body: ApprovalLineMeDto = res.data ?? {
+      const body: ApprovalLineMeResponse = res.data ?? {
         approvalLineId: null,
         scopeType: 'USER_DEFAULT',
         stages: [],
@@ -430,7 +430,7 @@ function InboxApproversPage() {
           approverUserIds: s.approvers.map((a) => a.userId),
         })),
       };
-      const res = await apiFetchJson<ApprovalLineMeDto>(
+      const res = await apiFetchJson<ApprovalLineMeResponse>(
         '/api/admin/content/approval-lines/me',
         {
           method: 'PUT',

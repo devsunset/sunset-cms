@@ -1,6 +1,5 @@
 package com.sunset.cms.author.content.type.dto.response;
 
-import com.sunset.cms.author.content.type.dto.row.ContentTypesSummaryRow;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,12 +21,12 @@ public record ContentTypesSummaryResponse(
         List<String> blockTypes,
         Long blockCount) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static ContentTypesSummaryResponse from(ContentTypesSummaryRow row) {
+    public static ContentTypesSummaryResponse from(ContentTypesSummaryInternalResponse row) {
         return row == null ? null : new ContentTypesSummaryResponse(row.id(), row.code(), row.name(), row.description(), row.status(), row.updatedAt(), row.linkedContentCount(), row.blockTypes(), row.blockCount());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<ContentTypesSummaryResponse> fromList(List<ContentTypesSummaryRow> rows) {
+    public static List<ContentTypesSummaryResponse> fromList(List<ContentTypesSummaryInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(ContentTypesSummaryResponse::from).toList();
     }
 }

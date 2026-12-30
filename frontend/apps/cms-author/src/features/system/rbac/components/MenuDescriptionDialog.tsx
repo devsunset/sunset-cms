@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconSave, IconX } from '@/shared/components/ui-icons';
+import { IconSave, IconX } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { apiFetchJson } from '@sunset/api-common';

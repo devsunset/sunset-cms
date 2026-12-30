@@ -1,5 +1,5 @@
 /** 그룹(테넌트) 관리 행 — 백엔드 `TenantGroupRow`와 동일 계약. */
-export type GroupRow = Readonly<{
+export type GroupResponse = Readonly<{
   id: number;
   /** 그룹 코드(대문자 영문·언더스코어, 등록 후 변경 불가) */
   code: string;
@@ -22,7 +22,7 @@ export type GroupRow = Readonly<{
 }>;
 
 /** 그룹 소속 사용자 행 — 백엔드 `TenantGroupMemberRow`와 동일 계약. */
-export type GroupMemberRow = Readonly<{
+export type GroupMemberResponse = Readonly<{
   userId: string;
   username: string | null;
   email: string | null;
@@ -48,7 +48,7 @@ export type GroupPatchRequest = Readonly<{
 }>;
 
 /** 그룹 추가 후보(미소속 사용자) 행 — 백엔드 `TenantGroupCandidateRow`와 동일 계약. */
-export type GroupCandidateRow = Readonly<{
+export type GroupCandidateResponse = Readonly<{
   userId: string;
   username: string | null;
   email: string | null;

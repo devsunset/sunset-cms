@@ -2,16 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { MAX_DRAG_TOTAL } from '@/features/system/code/commonCodePageConstants';
-import {
-  createGroupFlow,
-  createItemFlow,
-  editGroupFlow,
-  editItemFlow,
-  fireAndForget,
-  handleGroupDragEnd,
-  handleItemDragEnd,
-} from '@/features/system/code/commonCodePageFlows';
 import {
   useCommonCodeGroups,
   useCommonCodeItems,
@@ -24,10 +14,20 @@ import {
   useReorderCommonCodeGroups,
   useReorderCommonCodeItems,
 } from '@/features/system/code/hooks/useCommonCodeAdmin';
+import { MAX_DRAG_TOTAL } from '@/features/system/code/lib/common-code-page-constants';
+import {
+  createGroupFlow,
+  createItemFlow,
+  editGroupFlow,
+  editItemFlow,
+  fireAndForget,
+  handleGroupDragEnd,
+  handleItemDragEnd,
+} from '@/features/system/code/lib/common-code-page-flows';
 import type {
-  CommonCodeGroupRow,
+  CommonCodeGroupResponse,
   CommonCodeItemPathSegment,
-  CommonCodeItemRow,
+  CommonCodeItemResponse,
 } from '@/features/system/code/types';
 import {
   emptyCommonCodeGroupDraft,
@@ -130,7 +130,7 @@ export function useCommonCodePage() {
     setItemPath((prev) => (prev.length === 0 ? prev : prev.slice(0, -1)));
   }, []);
 
-  const navigateToItemChildren = useCallback((item: CommonCodeItemRow) => {
+  const navigateToItemChildren = useCallback((item: CommonCodeItemResponse) => {
     setItemPath((prev) => [
       ...prev,
       { id: item.id, code: item.code, name: item.name },
@@ -142,7 +142,7 @@ export function useCommonCodePage() {
 
   const groupListUnfiltered = groupSearch.trim() === '';
 
-  const [sortGroups, setSortGroups] = useState<CommonCodeGroupRow[]>([]);
+  const [sortGroups, setSortGroups] = useState<CommonCodeGroupResponse[]>([]);
   // 드래그 정렬은 COMMON_CODE:UPDATE 보유자면 가능하다(최고 관리자 전용 아님).
   const dragGroupsEnabled =
     canUpdate &&
@@ -204,7 +204,7 @@ export function useCommonCodePage() {
     push,
   ]);
 
-  const [sortItems, setSortItems] = useState<CommonCodeItemRow[]>([]);
+  const [sortItems, setSortItems] = useState<CommonCodeItemResponse[]>([]);
   const dragItemsEnabled =
     canUpdate && items.length > 0 && items.length <= MAX_DRAG_TOTAL;
   useEffect(() => {
@@ -314,7 +314,7 @@ export function useCommonCodePage() {
     setGroupEditDraft(emptyCommonCodeGroupDraft());
   }, []);
 
-  const openEditGroupModal = useCallback((g: CommonCodeGroupRow) => {
+  const openEditGroupModal = useCallback((g: CommonCodeGroupResponse) => {
     setEditGroupId(g.id);
     setGroupEditDraft({
       groupKey: g.groupKey,
@@ -338,7 +338,7 @@ export function useCommonCodePage() {
     setItemEditDraft(emptyCommonCodeItemDraft());
   }, []);
 
-  const openEditItemModal = useCallback((i: CommonCodeItemRow) => {
+  const openEditItemModal = useCallback((i: CommonCodeItemResponse) => {
     setEditItemId(i.id);
     setItemEditDraft({
       code: i.code,

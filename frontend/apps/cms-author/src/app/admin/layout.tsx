@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 
 import { auth } from '@/auth';
 import { AdminRouteShell } from '@/features/admin-layout/components/AdminRouteShell';
-import { fetchRbacSessionByAuthorCookie } from '@/features/system/rbac/server/fetch-rbac-session';
+import { fetchRbacSessionByAuthorCookie } from '@/features/system/rbac/services/server/fetch-rbac-session';
 import { getAuthorSessionCookie } from '@/shared/server/author-session-cookie';
 
 type AdminRootLayoutProps = Readonly<{

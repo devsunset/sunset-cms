@@ -18,7 +18,7 @@ import com.sunset.cms.author.site.tag.controller.TagController;
 import com.sunset.cms.author.stat.asset.controller.AssetStatsController;
 import com.sunset.cms.author.stat.content.controller.ContentHitStatsController;
 import com.sunset.cms.author.stat.content.controller.ContentStatsController;
-import com.sunset.cms.author.stat.contentusage.controller.ContentUsageStatsController;
+import com.sunset.cms.author.stat.content.usage.controller.ContentUsageStatsController;
 import com.sunset.cms.author.system.code.controller.CommonCodeController;
 import com.sunset.cms.author.system.rbac.controller.RbacAdminController;
 import com.sunset.cms.author.system.template.controller.NotificationTemplateAdminController;

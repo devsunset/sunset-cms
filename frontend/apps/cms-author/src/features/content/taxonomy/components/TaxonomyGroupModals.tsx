@@ -2,9 +2,9 @@
 
 import { type Dispatch, type SetStateAction } from 'react';
 
-import { FormFieldLabel } from '@/shared/components/field-label';
+import { FormFieldLabel } from '@/shared/components/FieldLabel';
 import { ModalShell } from '@/shared/components/ModalShell';
-import { IconEye, IconPlus, IconSave, IconTrash, IconX } from '@/shared/components/ui-icons';
+import { IconEye, IconPlus, IconSave, IconTrash, IconX } from '@/shared/components/UiIcons';
 
 import type { TaxonomyGroup } from '../types';
 import { applyNormalizedInputWhenNotComposing, normalizeTaxonomyGroupCodeInput } from './taxonomy-page-helpers';

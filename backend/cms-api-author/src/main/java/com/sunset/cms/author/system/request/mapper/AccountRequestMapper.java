@@ -1,13 +1,13 @@
 package com.sunset.cms.author.system.request.mapper;
 
-import com.sunset.cms.author.system.request.dto.row.PublicTenantGroupOptionRow;
+import com.sunset.cms.author.system.request.dto.response.PublicTenantGroupOptionInternalResponse;
 
-import com.sunset.cms.author.system.request.dto.row.AccountRequestDetailRow;
+import com.sunset.cms.author.system.request.dto.response.AccountRequestDetailInternalResponse;
 
-import com.sunset.cms.author.system.request.dto.row.AccountRequestListItemRow;
+import com.sunset.cms.author.system.request.dto.response.AccountRequestListItemInternalResponse;
 
-import com.sunset.cms.author.system.request.dto.params.AccountRequestInsertParams;
-import com.sunset.cms.author.system.request.dto.params.AccountRequestListFilterParams;
+import com.sunset.cms.author.system.request.dto.request.AccountRequestInsertInternalRequest;
+import com.sunset.cms.author.system.request.dto.request.AccountRequestListFilterInternalRequest;
 import com.sunset.cms.author.system.request.dto.response.AccountRequestDetailResponse;
 import com.sunset.cms.author.system.request.dto.response.AccountRequestListItemResponse;
 import com.sunset.cms.author.system.request.dto.response.PublicTenantGroupOptionResponse;
@@ -24,7 +24,7 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface AccountRequestMapper {
 
-    Long insertAndReturnId(AccountRequestInsertParams params);
+    Long insertAndReturnId(AccountRequestInsertInternalRequest params);
 
     int countPendingByRequestedUserid(@Param("requestedUserid") String requestedUserid);
 
@@ -32,16 +32,16 @@ public interface AccountRequestMapper {
 
     List<String> selectAccountRequestNotifierUserIds();
 
-    long countList(@Param("f") AccountRequestListFilterParams filters);
+    long countList(@Param("f") AccountRequestListFilterInternalRequest filters);
 
-    List<AccountRequestListItemRow> selectList(
-            @Param("f") AccountRequestListFilterParams filters,
+    List<AccountRequestListItemInternalResponse> selectList(
+            @Param("f") AccountRequestListFilterInternalRequest filters,
             @Param("offset") int offset,
             @Param("limit") int limit);
 
-    AccountRequestDetailRow selectDetailById(@Param("id") long id);
+    AccountRequestDetailInternalResponse selectDetailById(@Param("id") long id);
 
-    List<PublicTenantGroupOptionRow> selectEnabledTenantGroupItems();
+    List<PublicTenantGroupOptionInternalResponse> selectEnabledTenantGroupItems();
 
     int updateApproved(
             @Param("id") long id,

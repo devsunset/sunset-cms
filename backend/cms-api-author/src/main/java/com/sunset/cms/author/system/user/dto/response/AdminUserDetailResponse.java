@@ -1,6 +1,5 @@
 package com.sunset.cms.author.system.user.dto.response;
 
-import com.sunset.cms.author.system.user.dto.row.AdminUserDetailRow;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -36,12 +35,12 @@ public record AdminUserDetailResponse(
                 createdAt, updatedAt, newGroups);
     }
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static AdminUserDetailResponse from(AdminUserDetailRow row) {
+    public static AdminUserDetailResponse from(AdminUserDetailInternalResponse row) {
         return row == null ? null : new AdminUserDetailResponse(row.userId(), row.email(), row.accountStatus(), row.roleId(), row.roleName(), row.username(), row.departmentId(), row.departmentCode(), row.departmentName(), row.phone(), row.lastLoginAt(), row.validFrom(), row.validUntil(), row.createdAt(), row.updatedAt(), AdminUserGroupMembershipResponse.fromList(row.groups()));
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<AdminUserDetailResponse> fromList(List<AdminUserDetailRow> rows) {
+    public static List<AdminUserDetailResponse> fromList(List<AdminUserDetailInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(AdminUserDetailResponse::from).toList();
     }
 

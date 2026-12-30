@@ -2,7 +2,7 @@ package com.sunset.cms.author.site.popup.mapper;
 
 import com.sunset.cms.author.site.popup.dto.request.PopupUpsertRequest;
 import com.sunset.cms.author.site.popup.dto.request.PopupListRequest;
-import com.sunset.cms.author.site.popup.dto.row.PopupRow;
+import com.sunset.cms.author.site.popup.dto.response.PopupInternalResponse;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -15,9 +15,9 @@ import org.apache.ibatis.annotations.Param;
 
 @Mapper
 public interface PopupMapper {
-    List<PopupRow> selectPopups(@Param("filter") PopupListRequest filter);
+    List<PopupInternalResponse> selectPopups(@Param("filter") PopupListRequest filter);
 
-    PopupRow selectPopup(@Param("id") long id);
+    PopupInternalResponse selectPopup(@Param("id") long id);
 
     int insertPopup(@Param("body") PopupUpsertRequest body, @Param("userId") String userId);
 

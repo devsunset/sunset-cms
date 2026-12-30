@@ -1,13 +1,13 @@
 package com.sunset.cms.author.log.audit.service;
 
-import com.sunset.cms.author.log.audit.dto.params.AuditLogListParams;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.author.log.audit.dto.request.AuditLogListInternalRequest;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
 import com.sunset.cms.infra.audit.AuditLog;
 import com.sunset.cms.infra.audit.AuditLogMapper;
-import com.sunset.cms.infra.audit.AuditLogParams;
+import com.sunset.cms.infra.audit.AuditLogInternalRequest;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -45,15 +45,15 @@ public class AuditLogService {
      * 웹 쿼리스트링을 그대로 받아 목록 조회(컨트롤러는 DTO 조립 없이 서비스만 호출).
      */
     @Transactional(readOnly = true)
-    public SearchResult<AuditLog> list(AuditLogListParams raw) {
+    public SearchResultResponse<AuditLog> list(AuditLogListInternalRequest raw) {
         if (raw == null) {
-            return SearchResult.of(0L, 0, 20, List.of());
+            return SearchResultResponse.of(0L, 0, 20, List.of());
         }
         int page = CommonUtil.normalizePage(raw.page());
         int size = CommonUtil.normalizePageSize(raw.size(), MAX_SIZE, 20);
         int offset = page * size;
 
-        AuditLogParams q = new AuditLogParams();
+        AuditLogInternalRequest q = new AuditLogInternalRequest();
         q.setId(raw.id());
         q.setUserId(CommonUtil.blankToNull(raw.userId()));
         q.setAccessType(CommonUtil.parseAllowedUpperOrNull(raw.accessType(), ALLOWED_ACCESS_TYPES));
@@ -85,6 +85,6 @@ public class AuditLogService {
         long total = auditLogMapper.countByFilter(q);
         CommonUtil.applyDescendingListNoBoxed(items, total, offset, AuditLog::setListNo);
 
-        return SearchResult.of(total, page, size, items == null ? List.of() : items);
+        return SearchResultResponse.of(total, page, size, items == null ? List.of() : items);
     }
 }

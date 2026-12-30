@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 
-import { CONTENT_PAGE_SIZE_OPTIONS } from '@/features/content/content/model/contents-page-shared';
+import { CONTENT_PAGE_SIZE_OPTIONS } from '@/features/content/content/lib/model/ContentsPageShared';
 import {
   DatetimeLocalField,
   FILTER_CONTROL_CLASS,
@@ -23,7 +23,7 @@ import {
   IconSearch,
   IconTrash,
   IconX,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 
 import { SelectedNodeSummary } from './ContentsPageControls';
 import { SiteMapTreePanel } from './SiteMapTreePanel';

@@ -9,7 +9,7 @@
  */
 
 import { type AssetResponse } from '@/features/assets/types/asset';
-import { IconRotateCcw } from '@/shared/components/ui-icons';
+import { IconRotateCcw } from '@/shared/components/UiIcons';
 
 import { Button } from '@sunset/ui';
 

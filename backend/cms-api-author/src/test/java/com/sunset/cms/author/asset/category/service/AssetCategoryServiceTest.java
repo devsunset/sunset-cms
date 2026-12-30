@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.sunset.cms.author.asset.category.dto.request.AssetCategoryUpsertRequest;
-import com.sunset.cms.author.asset.category.dto.row.AssetCategoryRow;
+import com.sunset.cms.author.asset.category.dto.response.AssetCategoryInternalResponse;
 import com.sunset.cms.author.asset.category.mapper.AssetCategoryMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.infra.security.UserPrincipal;
@@ -32,8 +32,8 @@ class AssetCategoryServiceTest {
         return new UsernamePasswordAuthenticationToken(principal, null, List.of());
     }
 
-    private static AssetCategoryRow row(long id, long assetCount) {
-        return new AssetCategoryRow(
+    private static AssetCategoryInternalResponse row(long id, long assetCount) {
+        return new AssetCategoryInternalResponse(
                 id, "PRODUCT_IMAGE", "제품 이미지", null, 0, true, assetCount, OffsetDateTime.now());
     }
 

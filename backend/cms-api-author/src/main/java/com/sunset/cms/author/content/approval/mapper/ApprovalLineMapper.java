@@ -1,6 +1,6 @@
 package com.sunset.cms.author.content.approval.mapper;
 
-import com.sunset.cms.author.content.approval.dto.row.ApprovalLineStageApproverFlatRow;
+import com.sunset.cms.author.content.approval.dto.response.ApprovalLineStageApproverFlatInternalResponse;
 import java.util.List;
 import java.util.Map;
 import org.apache.ibatis.annotations.Mapper;
@@ -42,5 +42,5 @@ public interface ApprovalLineMapper {
 
     long countUsersByIds(@Param("ids") List<String> ids);
 
-    List<ApprovalLineStageApproverFlatRow> selectUserDefaultLineFlat(@Param("ownerUserId") String ownerUserId);
+    List<ApprovalLineStageApproverFlatInternalResponse> selectUserDefaultLineFlat(@Param("ownerUserId") String ownerUserId);
 }

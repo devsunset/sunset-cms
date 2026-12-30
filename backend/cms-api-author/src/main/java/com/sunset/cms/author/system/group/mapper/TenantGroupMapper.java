@@ -1,13 +1,13 @@
 package com.sunset.cms.author.system.group.mapper;
 
-import com.sunset.cms.author.system.group.dto.params.TenantGroupInsertParams;
-import com.sunset.cms.author.system.group.dto.params.TenantGroupPatchParams;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupCandidateRow;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupMemberRow;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupPermissionCatalogRow;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupPermissionRow;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupRow;
-import com.sunset.cms.author.system.group.dto.row.UserGroupMembershipRow;
+import com.sunset.cms.author.system.group.dto.request.TenantGroupInsertInternalRequest;
+import com.sunset.cms.author.system.group.dto.request.TenantGroupPatchInternalRequest;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupCandidateInternalResponse;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupMemberInternalResponse;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupPermissionCatalogInternalResponse;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupPermissionInternalResponse;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupInternalResponse;
+import com.sunset.cms.author.system.group.dto.response.UserGroupMembershipInternalResponse;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -26,7 +26,7 @@ public interface TenantGroupMapper {
             @Param("enabled") Boolean enabled,
             @Param("searchText") String searchText);
 
-    List<TenantGroupRow> selectGroupsPaged(
+    List<TenantGroupInternalResponse> selectGroupsPaged(
             @Param("enabled") Boolean enabled,
             @Param("searchText") String searchText,
             @Param("sortBy") String sortBy,
@@ -35,7 +35,7 @@ public interface TenantGroupMapper {
             @Param("limit") int limit);
 
     /** TENANT_GROUP 루트 항목만 그룹으로 취급한다. 그 외 id는 null. */
-    TenantGroupRow selectGroupById(@Param("id") long id);
+    TenantGroupInternalResponse selectGroupById(@Param("id") long id);
 
     Long selectCodeGroupIdByKey(@Param("groupKey") String groupKey);
 
@@ -46,9 +46,9 @@ public interface TenantGroupMapper {
 
     int selectNextSortOrder(@Param("groupKey") String groupKey);
 
-    int insertItem(@Param("p") TenantGroupInsertParams p);
+    int insertItem(@Param("p") TenantGroupInsertInternalRequest p);
 
-    int updateItemPatch(@Param("p") TenantGroupPatchParams p);
+    int updateItemPatch(@Param("p") TenantGroupPatchInternalRequest p);
 
     int updateItemSortOrder(@Param("id") long id, @Param("sortOrder") int sortOrder);
 
@@ -64,7 +64,7 @@ public interface TenantGroupMapper {
             @Param("id") long id,
             @Param("searchText") String searchText);
 
-    List<TenantGroupMemberRow> selectMembersPaged(
+    List<TenantGroupMemberInternalResponse> selectMembersPaged(
             @Param("id") long id,
             @Param("searchText") String searchText,
             @Param("offset") int offset,
@@ -75,7 +75,7 @@ public interface TenantGroupMapper {
             @Param("id") long id,
             @Param("searchText") String searchText);
 
-    List<TenantGroupCandidateRow> selectCandidatesPaged(
+    List<TenantGroupCandidateInternalResponse> selectCandidatesPaged(
             @Param("id") long id,
             @Param("searchText") String searchText,
             @Param("offset") int offset,
@@ -85,7 +85,7 @@ public interface TenantGroupMapper {
     List<String> selectExistingUserIds(@Param("userIds") List<String> userIds);
 
     /** 사용자의 전체 그룹 멤버십(그룹 정렬 순). 기본 그룹 재산정용. */
-    List<UserGroupMembershipRow> selectUserMemberships(@Param("userId") String userId);
+    List<UserGroupMembershipInternalResponse> selectUserMemberships(@Param("userId") String userId);
 
     /** 레거시 기본 그룹(cms_user.group_id). 없으면 null. */
     Long selectUserLegacyGroupId(@Param("userId") String userId);
@@ -113,7 +113,7 @@ public interface TenantGroupMapper {
 
     long countGroupPermissions(@Param("id") long id);
 
-    List<TenantGroupPermissionRow> selectGroupPermissions(@Param("id") long id);
+    List<TenantGroupPermissionInternalResponse> selectGroupPermissions(@Param("id") long id);
 
     int deleteGroupPermissions(@Param("id") long id);
 
@@ -123,5 +123,5 @@ public interface TenantGroupMapper {
             @Param("action") String action);
 
     /** 부여 가능한 리소스 카탈로그(메뉴 ∪ 역할 권한 리소스). */
-    List<TenantGroupPermissionCatalogRow> selectPermissionCatalog();
+    List<TenantGroupPermissionCatalogInternalResponse> selectPermissionCatalog();
 }

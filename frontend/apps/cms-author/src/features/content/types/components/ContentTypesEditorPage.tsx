@@ -14,7 +14,7 @@ import {
 import type { ContentTypesDetail } from '@/features/content/types/types';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { type ToastInput, useToast } from '@/shared/components/toast/ToastProvider';
-import { IconChevronDown, IconChevronUp, IconSave } from '@/shared/components/ui-icons';
+import { IconChevronDown, IconChevronUp, IconSave } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { runWithGlobalLoading } from '@/shared/lib/global-loading-store';
 import { useTransitionGlobalLoading } from '@/shared/lib/use-transition-global-loading';

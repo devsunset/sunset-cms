@@ -1,6 +1,6 @@
 package com.sunset.cms.author.asset.service;
 
-import com.sunset.cms.author.asset.dto.params.AssetRenditionUpdateParams;
+import com.sunset.cms.author.asset.dto.request.AssetRenditionUpdateInternalRequest;
 import com.sunset.cms.author.asset.dto.response.AssetResponse;
 import com.sunset.cms.author.asset.mapper.AssetMapper;
 import com.sunset.cms.author.asset.rendition.RenditionWebpEncoder;
@@ -24,6 +24,7 @@ import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
+import com.sunset.cms.author.asset.service.support.AssetSupport;
 
 /**
  * 자산 썸네일 파생 오브젝트 생성.
@@ -76,7 +77,7 @@ public class AssetThumbnailService {
         derivs.add(buildThumbnailDerivativeMap(stableThumbKey, preferWebpThumb ? "webp" : "jpg"));
         technical.put(AssetSupport.TECH_DERIVATIVES, derivs);
         AssetResponse updated = AssetResponse.from(assetMapper.updateRenditionsAndReturn(
-                new AssetRenditionUpdateParams(assetId, technical, processingState, lastModifiedBy)));
+                new AssetRenditionUpdateInternalRequest(assetId, technical, processingState, lastModifiedBy)));
         if (updated == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "썸네일 메타데이터 반영에 실패했습니다.");
         }

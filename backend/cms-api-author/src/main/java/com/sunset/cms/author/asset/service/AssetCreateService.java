@@ -1,7 +1,7 @@
 package com.sunset.cms.author.asset.service;
 
-import com.sunset.cms.author.asset.dto.params.AssetInsertParams;
-import com.sunset.cms.author.asset.dto.params.AssetVersionInsertParams;
+import com.sunset.cms.author.asset.dto.request.AssetInsertInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetVersionInsertInternalRequest;
 import com.sunset.cms.author.asset.dto.request.AssetCreateRequest;
 import com.sunset.cms.author.asset.dto.response.AssetResponse;
 import com.sunset.cms.author.asset.mapper.AssetMapper;
@@ -25,6 +25,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
+import com.sunset.cms.author.asset.service.support.AssetRenditionRequestedEvent;
+import com.sunset.cms.author.asset.service.support.AssetSupport;
 
 /**
  * 자산 마스터 등록과 생성 시 커스텀 메타데이터 정규화.
@@ -181,7 +183,7 @@ public class AssetCreateService {
     private AssetResponse insertNewAssetMaster(
             AssetCreateRequest request, UserPrincipal principal, NewAssetInsertContext ctx) {
         return AssetResponse.from(assetMapper.insertAndReturn(
-                new AssetInsertParams(
+                new AssetInsertInternalRequest(
                         ctx.resolvedGroupCode(),
                         null,
                         ctx.sanitizedFileKey(),
@@ -216,7 +218,7 @@ public class AssetCreateService {
 
     private void insertInitialAssetVersionSnapshot(AssetResponse created, UserPrincipal principal) {
         assetMapper.insertAssetVersionAndReturn(
-                new AssetVersionInsertParams(
+                new AssetVersionInsertInternalRequest(
                         created.id(),
                         1,
                         created.fileKey(),

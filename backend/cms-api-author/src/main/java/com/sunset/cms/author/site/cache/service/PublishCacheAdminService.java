@@ -6,7 +6,7 @@ import com.sunset.cms.author.site.cache.dto.request.PublishCacheFlushRequest;
 import com.sunset.cms.author.site.cache.dto.request.PublishCacheFlushHistoryCreateRequest;
 import com.sunset.cms.author.site.cache.dto.response.PublishCacheFlushResponse;
 import com.sunset.cms.author.site.cache.dto.response.PublishCacheStatusResponse;
-import com.sunset.cms.author.site.cache.dto.row.PublishCacheFlushHistoryRow;
+import com.sunset.cms.author.site.cache.dto.response.PublishCacheFlushHistoryInternalResponse;
 import com.sunset.cms.author.site.cache.mapper.PublishCacheAdminMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -111,7 +111,7 @@ public class PublishCacheAdminService {
         if (rawLimit != null && rawLimit > 0) {
             limit = Math.min(rawLimit, MAX_HISTORY_LIMIT);
         }
-        List<PublishCacheFlushHistoryRow> rows = publishCacheAdminMapper.selectRecentFlushHistories(limit);
+        List<PublishCacheFlushHistoryInternalResponse> rows = publishCacheAdminMapper.selectRecentFlushHistories(limit);
         return PublishCacheFlushHistoryResponse.fromList(rows != null ? rows : List.of());
     }
 

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
 import { useAuthorLogout } from '@/features/auth/hooks/useAuthorLogout';
-import { IconChevronDown } from '@/shared/components/ui-icons';
+import { IconChevronDown } from '@/shared/components/UiIcons';
 
 import { cn } from '@sunset/ui';
 

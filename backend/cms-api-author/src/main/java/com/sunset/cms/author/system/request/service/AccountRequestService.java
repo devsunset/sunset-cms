@@ -3,9 +3,9 @@ package com.sunset.cms.author.system.request.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sunset.cms.author.system.request.dto.params.AccountRequestInsertParams;
-import com.sunset.cms.author.system.request.dto.params.AccountRequestListFilterParams;
-import com.sunset.cms.author.system.request.dto.params.AccountRequestListParams;
+import com.sunset.cms.author.system.request.dto.request.AccountRequestInsertInternalRequest;
+import com.sunset.cms.author.system.request.dto.request.AccountRequestListFilterInternalRequest;
+import com.sunset.cms.author.system.request.dto.request.AccountRequestListInternalRequest;
 import com.sunset.cms.author.system.request.dto.request.AccountRequestApproveRequest;
 import com.sunset.cms.author.system.request.dto.request.AccountRequestRejectRequest;
 import com.sunset.cms.author.system.request.dto.request.PublicAccountRequestCreateRequest;
@@ -15,14 +15,14 @@ import com.sunset.cms.author.system.request.dto.response.PublicAccountRequestCre
 import com.sunset.cms.author.system.request.dto.response.PublicTenantGroupOptionResponse;
 import com.sunset.cms.author.system.request.mapper.AccountRequestMapper;
 import com.sunset.cms.author.notification.dto.request.NotificationSendRequest;
-import com.sunset.cms.author.notification.service.NotificationFacade;
+import com.sunset.cms.author.notification.service.support.NotificationFacade;
 import com.sunset.cms.author.system.user.dto.request.AdminUserCreateRequest;
 import com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminUserDetailResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionResponse;
 import com.sunset.cms.author.system.user.mapper.CmsUserAdminMapper;
 import com.sunset.cms.author.system.user.service.AdminUserService;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
@@ -110,7 +110,7 @@ public class AccountRequestService {
 
         adminUserService.validateTenantGroupSelection(req.groupIds(), req.defaultGroupId());
 
-        AccountRequestInsertParams p = buildInsertParams(req, requestedUserid, emailNorm, roleId, departmentId,
+        AccountRequestInsertInternalRequest p = buildInsertParams(req, requestedUserid, emailNorm, roleId, departmentId,
                 validFrom, validUntil);
 
         Long requestId;
@@ -195,7 +195,7 @@ public class AccountRequestService {
         }
     }
 
-    private AccountRequestInsertParams buildInsertParams(
+    private AccountRequestInsertInternalRequest buildInsertParams(
             PublicAccountRequestCreateRequest req,
             String requestedUserid,
             String emailNorm,
@@ -207,7 +207,7 @@ public class AccountRequestService {
         if (reasonRaw != null && containsDisallowedControlChars(reasonRaw)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "신청 사유에 사용할 수 없는 문자가 포함되어 있습니다.");
         }
-        return new AccountRequestInsertParams(
+        return new AccountRequestInsertInternalRequest(
                 null,
                 STATUS_PENDING,
                 requestedUserid,
@@ -222,7 +222,7 @@ public class AccountRequestService {
                 toMembershipJson(req.groupIds(), req.defaultGroupId()));
     }
 
-    private void notifySubmitSuccess(String requestedUserid, String emailNorm, AccountRequestInsertParams p, long requestId) {
+    private void notifySubmitSuccess(String requestedUserid, String emailNorm, AccountRequestInsertInternalRequest p, long requestId) {
         List<String> receivers = accountRequestMapper.selectAccountRequestNotifierUserIds();
         if (receivers.isEmpty()) {
             log.warn("account request submitted but no notifier users (SUPER_ADMIN or USER_ADMIN READ): requestId={}",
@@ -286,7 +286,7 @@ public class AccountRequestService {
     private record GroupMembership(List<Long> groupIds, Long defaultGroupId) {
     }
 
-    public SearchResult<AccountRequestListItemResponse> list(AccountRequestListParams query) {
+    public SearchResultResponse<AccountRequestListItemResponse> list(AccountRequestListInternalRequest query) {
         if (query == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "조회 조건이 필요합니다.");
         }
@@ -296,7 +296,7 @@ public class AccountRequestService {
         if (query.size() <= 0 || query.size() > MAX_LIST_PAGE_SIZE) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "size는 1~" + MAX_LIST_PAGE_SIZE + " 범위여야 합니다.");
         }
-        AccountRequestListFilterParams f = new AccountRequestListFilterParams(
+        AccountRequestListFilterInternalRequest f = new AccountRequestListFilterInternalRequest(
                 CommonUtil.blankToNull(query.status()),
                 CommonUtil.blankToNull(query.requestedUseridContains()),
                 CommonUtil.blankToNull(query.usernameContains()),
@@ -307,7 +307,7 @@ public class AccountRequestService {
         long total = accountRequestMapper.countList(f);
         int offset = query.page() * query.size();
         List<AccountRequestListItemResponse> items = AccountRequestListItemResponse.fromList(accountRequestMapper.selectList(f, offset, query.size()));
-        return SearchResult.of(total, query.page(), query.size(), items);
+        return SearchResultResponse.of(total, query.page(), query.size(), items);
     }
 
     public AccountRequestDetailResponse getById(long id) {

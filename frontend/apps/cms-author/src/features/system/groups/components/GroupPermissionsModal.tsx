@@ -9,13 +9,13 @@ import {
 import type {
   GroupPermissionAction,
   GroupPermissionItem,
-  GroupRow,
+  GroupResponse,
 } from '@/features/system/groups/types';
 import { AdminScrollableModalCard } from '@/shared/components/AdminScrollableModalCard';
 import { TextField } from '@/shared/components/FilterControls';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconSave, IconX } from '@/shared/components/ui-icons';
+import { IconSave, IconX } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { Button } from '@sunset/ui';
@@ -54,7 +54,7 @@ export function GroupPermissionsModal({
   canEdit,
   onClose,
 }: Readonly<{
-  group: GroupRow | null;
+  group: GroupResponse | null;
   /** GROUP_COMPANY UPDATE + RBAC_ADMIN UPDATE 동시 보유 여부 */
   canEdit: boolean;
   onClose: () => void;

@@ -15,10 +15,10 @@ import { type MouseEvent, type ReactNode } from 'react';
 
 import { type AssetListSortBy, type AssetListSortDir, type AssetListViewMode } from '@/features/assets/components/AssetListDisplayOptions';
 import { AssetSingleSelectionOverlay } from '@/features/assets/components/AssetSingleSelectionOverlay';
-import { formatBytes } from '@/features/assets/constants/asset-upload-policy';
-import { ASSETS_LIST_COPYWRITING } from '@/features/assets/constants/assets-list-copywriting';
+import { formatBytes } from '@/features/assets/lib/constants/asset-upload-policy';
+import { ASSETS_LIST_COPYWRITING } from '@/features/assets/lib/constants/assets-list-copywriting';
 import { type AssetResponse } from '@/features/assets/types/asset';
-import { IconPlus, IconRotateCcw } from '@/shared/components/ui-icons';
+import { IconPlus, IconRotateCcw } from '@/shared/components/UiIcons';
 import { codeLabel } from '@/shared/lib/status-labels';
 
 import { AssetCard } from './AssetCard';

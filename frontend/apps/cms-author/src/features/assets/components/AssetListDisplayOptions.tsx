@@ -3,8 +3,8 @@
 /**
  * **보기(그리드/리스트)** 토글 — 정렬은 리스트 헤더 클릭·API 기본값으로 처리.
  */
-import { ASSETS_LIST_COPYWRITING } from '@/features/assets/constants/assets-list-copywriting';
-import { IconGrid, IconList } from '@/shared/components/ui-icons';
+import { ASSETS_LIST_COPYWRITING } from '@/features/assets/lib/constants/assets-list-copywriting';
+import { IconGrid, IconList } from '@/shared/components/UiIcons';
 
 import { cn } from '@sunset/ui';
 

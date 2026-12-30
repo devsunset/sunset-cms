@@ -3,20 +3,20 @@ package com.sunset.cms.author.system.user.service;
 import com.sunset.cms.author.system.user.dto.request.AdminUserCreateRequest;
 import com.sunset.cms.author.system.user.dto.response.AdminUserDetailResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminUserGroupMembershipResponse;
-import com.sunset.cms.author.system.user.dto.params.AdminUserInsertParams;
+import com.sunset.cms.author.system.user.dto.request.AdminUserInsertInternalRequest;
 import com.sunset.cms.author.system.user.dto.request.AdminUserPatchRequest;
 import com.sunset.cms.author.system.user.dto.response.AdminUserRoleOptionResponse;
 import com.sunset.cms.author.system.user.dto.response.AdminDepartmentOptionResponse;
-import com.sunset.cms.author.system.user.dto.params.AdminUserUpdateParams;
-import com.sunset.cms.author.system.user.dto.params.CmsUserParams;
-import com.sunset.cms.author.system.user.dto.params.AdminUserListParams;
+import com.sunset.cms.author.system.user.dto.request.AdminUserUpdateInternalRequest;
+import com.sunset.cms.author.system.user.dto.request.CmsUserInternalRequest;
+import com.sunset.cms.author.system.user.dto.request.AdminUserListInternalRequest;
 import com.sunset.cms.author.system.user.dto.response.AdminUserListItemResponse;
 import com.sunset.cms.author.auth.mapper.AuthMapper;
 import com.sunset.cms.author.auth.port.PasswordResetNotificationPort;
 import com.sunset.cms.author.auth.service.AuthService;
 import com.sunset.cms.author.system.rbac.service.RbacPermissionService;
 import com.sunset.cms.author.system.user.mapper.CmsUserAdminMapper;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
@@ -29,6 +29,7 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.sunset.cms.author.system.user.service.support.AdminUserCreateSupport;
 
 /**
  * 사용자 상세 조회·수정. 사용자 관리 권한(USER_ADMIN·UPDATE) 보유자는 전 필드,
@@ -71,11 +72,11 @@ public class AdminUserService {
         return AdminDepartmentOptionResponse.fromList(cmsUserAdminMapper.selectEnabledDepartments());
     }
 
-    public SearchResult<AdminUserListItemResponse> search(AdminUserListParams raw) {
-        AdminUserListParams q =
+    public SearchResultResponse<AdminUserListItemResponse> search(AdminUserListInternalRequest raw) {
+        AdminUserListInternalRequest q =
                 raw != null
                         ? raw
-                        : new AdminUserListParams(
+                        : new AdminUserListInternalRequest(
                                 null,
                                 null,
                                 null,
@@ -98,7 +99,7 @@ public class AdminUserService {
         int size = CommonUtil.normalizePageSize(q.size(), 100, 20);
         int offset = page * size;
 
-        CmsUserParams params = new CmsUserParams(
+        CmsUserInternalRequest params = new CmsUserInternalRequest(
                 CommonUtil.blankToNull(q.userIdExact()),
                 CommonUtil.blankToNull(q.userId()),
                 CommonUtil.blankToNull(q.email()),
@@ -121,7 +122,7 @@ public class AdminUserService {
         long total = cmsUserAdminMapper.countByFilter(params);
         items = CommonUtil.withDescendingListNo(items, total, offset, AdminUserListItemResponse::withListNo);
 
-        return SearchResult.of(total, page, size, items == null ? List.of() : items);
+        return SearchResultResponse.of(total, page, size, items == null ? List.of() : items);
     }
 
     @Transactional
@@ -138,7 +139,7 @@ public class AdminUserService {
 
         AdminUserCreateSupport.CreatePasswordPlan plan = createSupport.resolveCreatePassword(req, userId, emailNorm);
 
-        AdminUserInsertParams p = createSupport.buildAdminUserInsertParams(req, editor, userId, emailNorm, plan);
+        AdminUserInsertInternalRequest p = createSupport.buildAdminUserInsertParams(req, editor, userId, emailNorm, plan);
         int n = cmsUserAdminMapper.insertUser(p);
         if (n == 0) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "사용자 등록에 실패했습니다.");
@@ -170,7 +171,7 @@ public class AdminUserService {
         boolean canManageUsers = superAdmin || hasUserAdminUpdate(editor);
         boolean becameActive = becameActiveByPatch(canManageUsers, req, existing);
 
-        AdminUserUpdateParams p = buildPatchParams(targetUserId, req, editor, existing, canManageUsers);
+        AdminUserUpdateInternalRequest p = buildPatchParams(targetUserId, req, editor, existing, canManageUsers);
         applyPatchUpdateIfNeeded(p);
 
         String resultUserId = resolveUserIdAfterUpdate(targetUserId, p);
@@ -222,7 +223,7 @@ public class AdminUserService {
                 && !Objects.equals(ACCOUNT_STATUS_ACTIVE, existing.accountStatus());
     }
 
-    private AdminUserUpdateParams buildPatchParams(
+    private AdminUserUpdateInternalRequest buildPatchParams(
             String targetUserId,
             AdminUserPatchRequest req,
             UserPrincipal editor,
@@ -292,13 +293,13 @@ public class AdminUserService {
         if (Boolean.TRUE.equals(departmentIdTouched)) {
             createSupport.validateEnabledDepartment(departmentId);
         }
-        return new AdminUserUpdateParams(
+        return new AdminUserUpdateInternalRequest(
                 targetUserId, editor.userId(), userId, emailTouched, email, accountStatus, roleId,
                 usernameTouched, username, departmentIdTouched, departmentId, phoneTouched, phone,
                 validFrom, validUntil);
     }
 
-    private void applyPatchUpdateIfNeeded(AdminUserUpdateParams p) {
+    private void applyPatchUpdateIfNeeded(AdminUserUpdateInternalRequest p) {
         if (!hasAnyUpdate(p)) {
             return;
         }
@@ -308,7 +309,7 @@ public class AdminUserService {
         }
     }
 
-    private static String resolveUserIdAfterUpdate(String targetUserId, AdminUserUpdateParams p) {
+    private static String resolveUserIdAfterUpdate(String targetUserId, AdminUserUpdateInternalRequest p) {
         return p != null && p.userId() != null ? p.userId() : targetUserId;
     }
 
@@ -323,7 +324,7 @@ public class AdminUserService {
         return s;
     }
 
-    private static boolean hasAnyUpdate(AdminUserUpdateParams p) {
+    private static boolean hasAnyUpdate(AdminUserUpdateInternalRequest p) {
         return p.userId() != null
                 || Boolean.TRUE.equals(p.emailTouched())
                 || p.accountStatus() != null

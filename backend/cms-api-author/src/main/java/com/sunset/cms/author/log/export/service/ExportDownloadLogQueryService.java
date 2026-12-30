@@ -1,10 +1,10 @@
 package com.sunset.cms.author.log.export.service;
 
-import com.sunset.cms.author.log.export.dto.params.ExportDownloadLogParams;
-import com.sunset.cms.author.log.export.dto.params.ExportDownloadLogListParams;
+import com.sunset.cms.author.log.export.dto.request.ExportDownloadLogInternalRequest;
+import com.sunset.cms.author.log.export.dto.request.ExportDownloadLogListInternalRequest;
 import com.sunset.cms.author.log.export.dto.response.ExportDownloadLogItemResponse;
 import com.sunset.cms.author.log.export.mapper.ExportDownloadLogMapper;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.util.CommonUtil;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -20,11 +20,11 @@ public class ExportDownloadLogQueryService {
     private final ExportDownloadLogMapper exportDownloadLogMapper;
 
     @Transactional(readOnly = true)
-    public SearchResult<ExportDownloadLogItemResponse> list(ExportDownloadLogListParams raw) {
-        ExportDownloadLogListParams q =
+    public SearchResultResponse<ExportDownloadLogItemResponse> list(ExportDownloadLogListInternalRequest raw) {
+        ExportDownloadLogListInternalRequest q =
                 raw != null
                         ? raw
-                        : new ExportDownloadLogListParams(
+                        : new ExportDownloadLogListInternalRequest(
                                 null,
                                 null,
                                 null,
@@ -48,7 +48,7 @@ public class ExportDownloadLogQueryService {
         int size = CommonUtil.normalizePageSize(q.size(), MAX_SIZE, 20);
         int offset = page * size;
 
-        ExportDownloadLogParams p = new ExportDownloadLogParams(
+        ExportDownloadLogInternalRequest p = new ExportDownloadLogInternalRequest(
                 q.id(),
                 CommonUtil.blankToNull(q.exportType()),
                 q.success(),
@@ -70,7 +70,7 @@ public class ExportDownloadLogQueryService {
                 size);
         List<ExportDownloadLogItemResponse> items = ExportDownloadLogItemResponse.fromList(exportDownloadLogMapper.selectList(p));
         long total = exportDownloadLogMapper.countByFilter(p);
-        return SearchResult.of(total, page, size, items == null ? List.of() : items);
+        return SearchResultResponse.of(total, page, size, items == null ? List.of() : items);
     }
 }
 

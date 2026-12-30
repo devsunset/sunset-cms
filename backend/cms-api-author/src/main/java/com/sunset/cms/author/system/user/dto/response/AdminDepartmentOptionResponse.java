@@ -1,6 +1,5 @@
 package com.sunset.cms.author.system.user.dto.response;
 
-import com.sunset.cms.author.system.user.dto.row.AdminDepartmentOptionRow;
 
 import java.util.List;
 
@@ -12,12 +11,12 @@ import java.util.List;
  */
 public record AdminDepartmentOptionResponse(Long id, String code, String name) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static AdminDepartmentOptionResponse from(AdminDepartmentOptionRow row) {
+    public static AdminDepartmentOptionResponse from(AdminDepartmentOptionInternalResponse row) {
         return row == null ? null : new AdminDepartmentOptionResponse(row.id(), row.code(), row.name());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<AdminDepartmentOptionResponse> fromList(List<AdminDepartmentOptionRow> rows) {
+    public static List<AdminDepartmentOptionResponse> fromList(List<AdminDepartmentOptionInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(AdminDepartmentOptionResponse::from).toList();
     }
 }

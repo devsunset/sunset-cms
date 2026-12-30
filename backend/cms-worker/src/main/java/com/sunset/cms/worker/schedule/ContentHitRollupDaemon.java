@@ -1,7 +1,7 @@
 package com.sunset.cms.worker.schedule;
 
 import com.sunset.cms.worker.config.WorkerQuartzInfrastructureConfiguration;
-import com.sunset.cms.worker.processing.hitrollup.ContentHitRollupProcessor;
+import com.sunset.cms.worker.processing.hit.rollup.ContentHitRollupProcessor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.DisallowConcurrentExecution;

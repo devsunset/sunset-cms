@@ -2,15 +2,15 @@ package com.sunset.cms.author.log.export.service;
 
 import com.sunset.cms.author.log.export.config.CmsExportProperties;
 import com.sunset.cms.author.log.export.dto.request.UserListExportRequest;
-import com.sunset.cms.author.log.export.model.ExportDownloadMode;
-import com.sunset.cms.author.log.export.model.ExportFileFormat;
-import com.sunset.cms.author.log.export.model.ExportType;
+import com.sunset.cms.author.log.export.type.ExportDownloadMode;
+import com.sunset.cms.author.log.export.type.ExportFileFormat;
+import com.sunset.cms.author.log.export.type.ExportType;
 import com.sunset.cms.author.log.export.support.ExportDownloadLogRecorder;
 import com.sunset.cms.author.log.export.support.ExportPageModeSupport;
 import com.sunset.cms.author.log.export.util.ExportResponseWriter;
 import com.sunset.cms.author.log.export.util.UserListSheetWriter;
 import com.sunset.cms.author.system.user.dto.response.AdminUserListItemResponse;
-import com.sunset.cms.author.system.user.dto.params.CmsUserParams;
+import com.sunset.cms.author.system.user.dto.request.CmsUserInternalRequest;
 import com.sunset.cms.author.system.user.mapper.CmsUserAdminMapper;
 import com.sunset.cms.common.util.AuthUtil;
 import com.sunset.cms.common.util.CommonUtil;
@@ -45,7 +45,7 @@ public class UserListExportService {
         validatePageMode(body);
         UserPrincipal principal = requirePrincipal(authentication);
 
-        CmsUserParams query = buildQuery(body);
+        CmsUserInternalRequest query = buildQuery(body);
         long totalMatching = cmsUserAdminMapper.countByFilter(query);
         UserExportRows bundle = loadUserRows(body, query, totalMatching);
 
@@ -98,7 +98,7 @@ public class UserListExportService {
             List<AdminUserListItemResponse> rows, long rowCount, Integer pageIndex, Integer pageSize) {}
 
     private UserExportRows loadUserRows(
-            UserListExportRequest body, CmsUserParams query, long totalMatching) {
+            UserListExportRequest body, CmsUserInternalRequest query, long totalMatching) {
         if (body.mode() == ExportDownloadMode.FILTERED_ALL) {
             ExportPageModeSupport.requireWithinMaxRows(totalMatching, exportProperties.getMaxRows());
             int limit = ExportPageModeSupport.limitForFilteredAll(totalMatching);
@@ -123,8 +123,8 @@ public class UserListExportService {
         return AuthUtil.requirePrincipal(authentication, UserPrincipal.class);
     }
 
-    private static CmsUserParams buildQuery(UserListExportRequest req) {
-        CmsUserParams q = new CmsUserParams(
+    private static CmsUserInternalRequest buildQuery(UserListExportRequest req) {
+        CmsUserInternalRequest q = new CmsUserInternalRequest(
                 CommonUtil.blankToNull(req.userIdExact()),
                 CommonUtil.blankToNull(req.userId()),
                 CommonUtil.blankToNull(req.email()),

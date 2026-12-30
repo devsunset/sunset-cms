@@ -10,7 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.sunset.cms.common.dto.row.ContentRow;
+import com.sunset.cms.common.dto.response.ContentInternalResponse;
 import com.sunset.cms.worker.processing.deploy.mapper.ContentDeployMapper;
 import java.lang.reflect.Field;
 import java.util.List;
@@ -45,7 +45,7 @@ class ContentLifecycleProcessorTest {
     @Test
     void expiredPublishedContentArchivedWithEvent() {
         when(mapper.selectExpiredPublishedContentIds(50)).thenReturn(List.of(5L));
-        when(mapper.selectById(5L)).thenReturn(new ContentRow(5L, "제목", "hello", Map.of(),
+        when(mapper.selectById(5L)).thenReturn(new ContentInternalResponse(5L, "제목", "hello", Map.of(),
                 "PUBLISHED", "PUBLISHED", "MERGED", "author1", null, 3L, 1,
                 null, null, null, null, null, null, null, null, null, null));
         when(mapper.updateArchiveExpiredContent(5L)).thenReturn(1);

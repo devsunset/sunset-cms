@@ -1,6 +1,5 @@
 package com.sunset.cms.author.asset.dto.response;
 
-import com.sunset.cms.author.asset.dto.row.AssetRow;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -46,12 +45,12 @@ public record AssetResponse(
         String categoryName
 ) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static AssetResponse from(AssetRow row) {
+    public static AssetResponse from(AssetInternalResponse row) {
         return row == null ? null : new AssetResponse(row.id(), row.groupCode(), row.deptCode(), row.fileKey(), row.originalName(), row.title(), row.description(), row.mimeType(), row.fileSize(), row.width(), row.height(), row.tags(), row.altText(), row.checksumSha256(), row.technicalMetadata(), row.metadataUpdatedAt(), row.creatorTool(), row.approvalStatus(), row.processingState(), row.lastModifiedBy(), row.customMetadata(), row.uploadedBy(), row.uploadedDate(), row.deleted(), row.deletedAt(), row.deletedBy(), row.createdAt(), row.updatedAt(), row.categoryId(), row.categoryName());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<AssetResponse> fromList(List<AssetRow> rows) {
+    public static List<AssetResponse> fromList(List<AssetInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(AssetResponse::from).toList();
     }
 }

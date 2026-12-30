@@ -1,6 +1,5 @@
 package com.sunset.cms.author.dashboard.dto.response;
 
-import com.sunset.cms.author.dashboard.dto.row.DashboardDailyCountRow;
 
 import java.util.List;
 
@@ -14,12 +13,12 @@ import java.time.LocalDate;
  */
 public record DashboardDailyCountResponse(LocalDate statDate, Long count) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static DashboardDailyCountResponse from(DashboardDailyCountRow row) {
+    public static DashboardDailyCountResponse from(DashboardDailyCountInternalResponse row) {
         return row == null ? null : new DashboardDailyCountResponse(row.statDate(), row.count());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<DashboardDailyCountResponse> fromList(List<DashboardDailyCountRow> rows) {
+    public static List<DashboardDailyCountResponse> fromList(List<DashboardDailyCountInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(DashboardDailyCountResponse::from).toList();
     }
 }

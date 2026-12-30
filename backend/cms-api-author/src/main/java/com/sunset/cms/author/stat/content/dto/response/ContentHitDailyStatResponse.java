@@ -1,6 +1,5 @@
 package com.sunset.cms.author.stat.content.dto.response;
 
-import com.sunset.cms.author.stat.content.dto.row.ContentHitDailyStatRow;
 
 import java.util.List;
 
@@ -14,12 +13,12 @@ import java.time.LocalDate;
  */
 public record ContentHitDailyStatResponse(LocalDate statDate, Long viewCount, String dataSource) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static ContentHitDailyStatResponse from(ContentHitDailyStatRow row) {
+    public static ContentHitDailyStatResponse from(ContentHitDailyStatInternalResponse row) {
         return row == null ? null : new ContentHitDailyStatResponse(row.statDate(), row.viewCount(), row.dataSource());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<ContentHitDailyStatResponse> fromList(List<ContentHitDailyStatRow> rows) {
+    public static List<ContentHitDailyStatResponse> fromList(List<ContentHitDailyStatInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(ContentHitDailyStatResponse::from).toList();
     }
 }

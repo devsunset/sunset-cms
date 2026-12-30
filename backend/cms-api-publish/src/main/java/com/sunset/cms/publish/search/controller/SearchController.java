@@ -1,7 +1,7 @@
 package com.sunset.cms.publish.search.controller;
 
 import com.sunset.cms.common.dto.response.ApiResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.publish.search.service.SearchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,7 +28,7 @@ public class SearchController {
 
     @Operation(summary = "콘텐츠 검색", description = "Elasticsearch 기반 전문 검색. total, page, size 메타 포함. allow-public-content-read=true 시 인증 없이 호출 가능.")
     @GetMapping
-    public ResponseEntity<ApiResponse<SearchResult<SearchHitResponse>>> search(
+    public ResponseEntity<ApiResponse<SearchResultResponse<SearchHitResponse>>> search(
             @RequestParam @NotBlank(message = "검색어(q)는 필수이며 공백만 있을 수 없습니다.") String q,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {

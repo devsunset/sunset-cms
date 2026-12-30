@@ -2,7 +2,7 @@ package com.sunset.cms.publish.content.controller;
 
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.common.dto.response.ContentResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.util.ContentSlug;
 import com.sunset.cms.publish.content.service.PublishService;
 import com.sunset.cms.publish.content.dto.response.ModuleMenuItemResponse;
@@ -43,7 +43,7 @@ public class PublishController {
     @Operation(summary = "발행된 콘텐츠 목록 조회", description = "PUBLISHED 상태만 페이지 단위 조회. total, page, size, items 메타 포함. 인증 없이 호출 가능.")
     @PreAuthorize("isAnonymous() or hasAnyRole('SUPER_ADMIN','EDITOR','REVIEWER','AUTHOR','VIEWER')")
     @GetMapping
-    public ResponseEntity<ApiResponse<SearchResult<ContentResponse>>> getAll(
+    public ResponseEntity<ApiResponse<SearchResultResponse<ContentResponse>>> getAll(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String locale) {
@@ -53,7 +53,7 @@ public class PublishController {
     @Operation(summary = "경로 기준 하위 콘텐츠 조회", description = "지정 경로(path) 기준으로 하위 노드의 발행 콘텐츠를 조회한다.")
     @PreAuthorize("isAnonymous() or hasAnyRole('SUPER_ADMIN','EDITOR','REVIEWER','AUTHOR','VIEWER')")
     @GetMapping("/by-path-prefix")
-    public ResponseEntity<ApiResponse<SearchResult<ContentResponse>>> getByPathPrefix(
+    public ResponseEntity<ApiResponse<SearchResultResponse<ContentResponse>>> getByPathPrefix(
             @RequestParam(defaultValue = "/") String path,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size

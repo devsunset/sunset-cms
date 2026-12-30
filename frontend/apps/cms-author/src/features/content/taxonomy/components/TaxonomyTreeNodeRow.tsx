@@ -1,7 +1,7 @@
 'use client';
 
 
-import { IconChevronDown, IconChevronRight, IconPencil } from '@/shared/components/ui-icons';
+import { IconChevronDown, IconChevronRight, IconPencil } from '@/shared/components/UiIcons';
 
 import { fetchTaxonomyChildren } from '../services/content-taxonomies';
 import type { TaxonomyTreeNode } from '../types';

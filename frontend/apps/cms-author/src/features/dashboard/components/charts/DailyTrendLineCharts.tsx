@@ -9,14 +9,14 @@ import type {
   CartesianSeries,
   ChartSpec,
 } from '@/features/dashboard/lib/chart-spec';
-import type { DashboardDailyCountRow } from '@/features/dashboard/services/dashboard';
+import type { DashboardDailyCountResponse } from '@/features/dashboard/services/dashboard';
 
 import { ChartPane } from './ChartPane';
 
 export function DailyTrendLineCharts(
   props: Readonly<{
-    contentDaily: DashboardDailyCountRow[] | undefined;
-    assetsDaily: DashboardDailyCountRow[] | undefined;
+    contentDaily: DashboardDailyCountResponse[] | undefined;
+    assetsDaily: DashboardDailyCountResponse[] | undefined;
     showContent: boolean;
     showAssets: boolean;
     contentLoading: boolean;

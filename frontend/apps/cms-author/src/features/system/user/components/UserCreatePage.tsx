@@ -7,10 +7,10 @@ import { useRouter } from 'next/navigation';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { useAdminDepartmentOptions, useAdminRoleOptions, useCreateAdminUser, useEnabledGroups } from '@/features/system/user/hooks/useAdminUserDetail';
 import { buildAdminUserCreateBody, USER_ACCOUNT_STATUS_OPTIONS } from '@/features/system/user/services/users';
-import { FormFieldLabel } from '@/shared/components/field-label';
+import { FormFieldLabel } from '@/shared/components/FieldLabel';
 import { DatetimeLocalField, FILTER_CONTROL_CLASS, TextField } from '@/shared/components/FilterControls';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconSave } from '@/shared/components/ui-icons';
+import { IconSave } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { fmtUnknownError } from '@/shared/lib/fmt-unknown-error';
 

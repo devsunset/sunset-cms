@@ -2,8 +2,8 @@ package com.sunset.cms.author.site.banner.mapper;
 
 import com.sunset.cms.author.site.banner.dto.request.BannerUpsertRequest;
 import com.sunset.cms.author.site.banner.dto.request.BannerListRequest;
-import com.sunset.cms.author.site.banner.dto.row.BannerRow;
-import com.sunset.cms.author.site.banner.dto.row.BannerStatsRow;
+import com.sunset.cms.author.site.banner.dto.response.BannerInternalResponse;
+import com.sunset.cms.author.site.banner.dto.response.BannerStatsInternalResponse;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -16,9 +16,9 @@ import org.apache.ibatis.annotations.Param;
 
 @Mapper
 public interface BannerMapper {
-    List<BannerRow> selectBanners(@Param("filter") BannerListRequest filter);
+    List<BannerInternalResponse> selectBanners(@Param("filter") BannerListRequest filter);
 
-    BannerRow selectBanner(@Param("id") long id);
+    BannerInternalResponse selectBanner(@Param("id") long id);
 
     int insertBanner(@Param("body") BannerUpsertRequest body, @Param("userId") String userId);
 
@@ -27,7 +27,7 @@ public interface BannerMapper {
     int deleteBanner(@Param("id") long id);
 
     /** 배너별 노출·클릭 집계. 이벤트가 없는 배너도 0으로 포함한다. */
-    List<BannerStatsRow> selectBannerStats();
+    List<BannerStatsInternalResponse> selectBannerStats();
 
     /**
      * 승자가 적용된 A/B 세그먼트(placement+그룹+언어+타게팅)를 초기화한다.

@@ -21,15 +21,15 @@ import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyGroupUpdateReq
 import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyNodeCreateRequest;
 import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyNodeMoveRequest;
 import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyNodeUpdateRequest;
-import com.sunset.cms.author.content.taxonomy.dto.params.TaxonomyGroupCreateParams;
-import com.sunset.cms.author.content.taxonomy.dto.params.TaxonomyNodeCreateParams;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyGroupRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyContentRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyNodeCodeAvailabilityRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyNodeDeleteCheckRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyNodeRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomySearchRow;
-import com.sunset.cms.author.content.taxonomy.dto.row.TaxonomyTreeNodeRow;
+import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyGroupCreateInternalRequest;
+import com.sunset.cms.author.content.taxonomy.dto.request.TaxonomyNodeCreateInternalRequest;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyGroupInternalResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyContentInternalResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyNodeCodeAvailabilityInternalResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyNodeDeleteCheckInternalResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyNodeInternalResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomySearchInternalResponse;
+import com.sunset.cms.author.content.taxonomy.dto.response.TaxonomyTreeNodeInternalResponse;
 import com.sunset.cms.author.content.taxonomy.mapper.TaxonomyMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -42,7 +42,7 @@ import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 
 @Service
 @RequiredArgsConstructor
@@ -72,9 +72,9 @@ public class TaxonomyService {
         boolean enabled = req.enabled() == null || req.enabled();
         int sortOrder = mapper.selectNextGroupSortOrder();
         Map<String, Object> idHolder = new HashMap<>();
-        mapper.insertGroup(new TaxonomyGroupCreateParams(code, name, description, enabled, sortOrder), idHolder);
+        mapper.insertGroup(new TaxonomyGroupCreateInternalRequest(code, name, description, enabled, sortOrder), idHolder);
         Long id = toId(idHolder.get("id"));
-        TaxonomyGroupRow created = id != null ? mapper.selectGroupById(id) : null;
+        TaxonomyGroupInternalResponse created = id != null ? mapper.selectGroupById(id) : null;
         if (created == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "생성 후 조회에 실패했습니다.");
         }
@@ -83,7 +83,7 @@ public class TaxonomyService {
 
     @Transactional
     public TaxonomyGroupResponse updateGroup(long id, TaxonomyGroupUpdateRequest req) {
-        TaxonomyGroupRow existing = requireGroup(id);
+        TaxonomyGroupInternalResponse existing = requireGroup(id);
         String code = normalizeGroupCode(req.code());
         if (!code.equals(existing.code()) && mapper.countGroupByCode(code) > 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "변경할 code가 이미 존재합니다.");
@@ -121,7 +121,7 @@ public class TaxonomyService {
     @Transactional(readOnly = true)
     public List<TaxonomyTreeNodeResponse> listChildren(long groupId, long parentId, Boolean includeDisabled) {
         requireGroup(groupId);
-        TaxonomyNodeRow parent = requireNode(parentId);
+        TaxonomyNodeInternalResponse parent = requireNode(parentId);
         if (!parent.groupId().equals(groupId)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "parentId가 해당 groupId에 속하지 않습니다.");
         }
@@ -141,7 +141,7 @@ public class TaxonomyService {
         String description = CommonUtil.blankToNull(req.description());
         Long parentId = req.parentId();
         if (parentId != null) {
-            TaxonomyNodeRow parent = requireNode(parentId);
+            TaxonomyNodeInternalResponse parent = requireNode(parentId);
             if (!parent.groupId().equals(groupId)) {
                 throw new BusinessException(ErrorCode.INVALID_INPUT, "parentId가 올바르지 않습니다.");
             }
@@ -149,12 +149,12 @@ public class TaxonomyService {
         boolean enabled = req.enabled() == null || req.enabled();
         int sortOrder = mapper.selectNextNodeSortOrder(groupId, parentId);
         Map<String, Object> idHolder = new HashMap<>();
-        mapper.insertNode(new TaxonomyNodeCreateParams(groupId, code, name, parentId, description, enabled, sortOrder), idHolder);
+        mapper.insertNode(new TaxonomyNodeCreateInternalRequest(groupId, code, name, parentId, description, enabled, sortOrder), idHolder);
         Long createdId = toId(idHolder.get("id"));
         if (createdId == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "생성 결과 ID를 반환받지 못했습니다.");
         }
-        TaxonomyNodeRow created = mapper.selectNodeById(createdId);
+        TaxonomyNodeInternalResponse created = mapper.selectNodeById(createdId);
         if (created == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "생성 후 조회에 실패했습니다.");
         }
@@ -168,7 +168,7 @@ public class TaxonomyService {
 
     @Transactional
     public TaxonomyNodeResponse updateNode(long id, TaxonomyNodeUpdateRequest req) {
-        TaxonomyNodeRow existing = requireNode(id);
+        TaxonomyNodeInternalResponse existing = requireNode(id);
         String code = normalizeNodeCode(req.code());
         if (!code.equals(existing.code()) && mapper.countNodeByGroupAndCode(existing.groupId(), code) > 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "동일 그룹에 이미 존재하는 code입니다.");
@@ -185,7 +185,7 @@ public class TaxonomyService {
     public void moveNode(long groupId, TaxonomyNodeMoveRequest req) {
         requireGroup(groupId);
         Long newParentId = req.parentId();
-        TaxonomyNodeRow node = validateMove(groupId, req, newParentId);
+        TaxonomyNodeInternalResponse node = validateMove(groupId, req, newParentId);
         Long oldParentId = node.parentId();
         int oldSortOrder = node.sortOrder() != null ? node.sortOrder() : 0;
         int sortOrder = requireNonNegativeSortOrder(req.sortOrder());
@@ -194,14 +194,14 @@ public class TaxonomyService {
         updateClosureAfterMove(groupId, node.id(), newParentId);
     }
 
-    private TaxonomyNodeRow validateMove(long groupId, TaxonomyNodeMoveRequest req, Long newParentId) {
-        TaxonomyNodeRow node = requireNode(requireId(req.id(), "id"));
+    private TaxonomyNodeInternalResponse validateMove(long groupId, TaxonomyNodeMoveRequest req, Long newParentId) {
+        TaxonomyNodeInternalResponse node = requireNode(requireId(req.id(), "id"));
         if (!node.groupId().equals(groupId)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "id가 해당 groupId에 속하지 않습니다.");
         }
         if (newParentId == null) return node;
 
-        TaxonomyNodeRow parent = requireNode(newParentId);
+        TaxonomyNodeInternalResponse parent = requireNode(newParentId);
         if (!parent.groupId().equals(groupId)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "parentId가 해당 groupId에 속하지 않습니다.");
         }
@@ -255,7 +255,7 @@ public class TaxonomyService {
     @Transactional
     public void deleteNode(long groupId, long id, boolean hard) {
         requireGroup(groupId);
-        TaxonomyNodeRow node = requireNode(id);
+        TaxonomyNodeInternalResponse node = requireNode(id);
         if (!node.groupId().equals(groupId)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "id가 해당 groupId에 속하지 않습니다.");
         }
@@ -278,7 +278,7 @@ public class TaxonomyService {
     @Transactional(readOnly = true)
     public TaxonomyNodeDeleteCheckResponse checkNodeDelete(long groupId, long id) {
         requireGroup(groupId);
-        TaxonomyNodeRow node = requireNode(id);
+        TaxonomyNodeInternalResponse node = requireNode(id);
         if (!node.groupId().equals(groupId)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "id가 해당 groupId에 속하지 않습니다.");
         }
@@ -289,9 +289,9 @@ public class TaxonomyService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<TaxonomyContentResponse> listContentsByTaxonomy(long groupId, long taxonomyId, boolean includeDescendants, int page, int size) {
+    public SearchResultResponse<TaxonomyContentResponse> listContentsByTaxonomy(long groupId, long taxonomyId, boolean includeDescendants, int page, int size) {
         requireGroup(groupId);
-        TaxonomyNodeRow node = requireNode(taxonomyId);
+        TaxonomyNodeInternalResponse node = requireNode(taxonomyId);
         if (!node.groupId().equals(groupId)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "taxonomyId가 해당 groupId에 속하지 않습니다.");
         }
@@ -299,8 +299,8 @@ public class TaxonomyService {
         int safePage = Math.max(page, 0);
         int offset = safePage * safeSize;
         long total = mapper.countContentsByTaxonomy(groupId, taxonomyId, includeDescendants);
-        List<TaxonomyContentRow> items = mapper.selectContentsByTaxonomyPaged(groupId, taxonomyId, includeDescendants, offset, safeSize);
-        return SearchResult.of(total, safePage, safeSize, TaxonomyContentResponse.fromList(items));
+        List<TaxonomyContentInternalResponse> items = mapper.selectContentsByTaxonomyPaged(groupId, taxonomyId, includeDescendants, offset, safeSize);
+        return SearchResultResponse.of(total, safePage, safeSize, TaxonomyContentResponse.fromList(items));
     }
 
     @Transactional(readOnly = true)
@@ -332,14 +332,14 @@ public class TaxonomyService {
         return null;
     }
 
-    private TaxonomyGroupRow requireGroup(long id) {
-        TaxonomyGroupRow row = mapper.selectGroupById(id);
+    private TaxonomyGroupInternalResponse requireGroup(long id) {
+        TaxonomyGroupInternalResponse row = mapper.selectGroupById(id);
         if (row == null) throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         return row;
     }
 
-    private TaxonomyNodeRow requireNode(long id) {
-        TaxonomyNodeRow row = mapper.selectNodeById(id);
+    private TaxonomyNodeInternalResponse requireNode(long id) {
+        TaxonomyNodeInternalResponse row = mapper.selectNodeById(id);
         if (row == null) throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         return row;
     }

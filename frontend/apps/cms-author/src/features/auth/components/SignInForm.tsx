@@ -10,7 +10,7 @@ import { z } from 'zod';
 
 import { purgeStaleContentLocalDraftsAfterLogin } from '@/features/content/content/lib/content-local-draft';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconPlus } from '@/shared/components/ui-icons';
+import { IconPlus } from '@/shared/components/UiIcons';
 import { normalizeCallbackUrl } from '@/shared/lib/callback-url';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { resetSessionInvalidationDispatchLock } from '@/shared/lib/global-fetch-install';

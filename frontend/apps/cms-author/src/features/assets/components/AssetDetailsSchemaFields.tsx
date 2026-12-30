@@ -8,7 +8,7 @@
  * - `AssetVersionPanelSection`은 버전 탭 본문(같은 feature).
  */
 
-import { usageRightsLabel } from '@/features/assets/lib/assetMetadataUi';
+import { usageRightsLabel } from '@/features/assets/lib/asset-metadata-ui';
 import { type AssetMetadataField, type AssetMetadataSchemaResolve } from '@/features/assets/services/assets';
 
 import { AssetDetailPanelTabKey } from './AssetDetailPanelChrome';

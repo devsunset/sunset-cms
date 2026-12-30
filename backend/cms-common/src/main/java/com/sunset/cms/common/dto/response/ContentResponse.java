@@ -1,6 +1,5 @@
 package com.sunset.cms.common.dto.response;
 
-import com.sunset.cms.common.dto.row.ContentRow;
 
 import java.util.List;
 
@@ -45,12 +44,12 @@ public record ContentResponse(
         String deletedBy
 ) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static ContentResponse from(ContentRow row) {
+    public static ContentResponse from(ContentInternalResponse row) {
         return row == null ? null : new ContentResponse(row.id(), row.title(), row.slug(), row.metadata(), row.status(), row.serviceStatus(), row.workflowStatus(), row.authorId(), row.siteNodeId(), row.contentTypeId(), row.version(), row.publishedAt(), row.createdAt(), row.updatedAt(), row.siteNodePath(), row.siteNodeNamePath(), row.serviceStatusActorUsername(), row.workflowStatusActorUsername(), row.expiresAt(), row.deletedAt(), row.deletedBy());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<ContentResponse> fromList(List<ContentRow> rows) {
+    public static List<ContentResponse> fromList(List<ContentInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(ContentResponse::from).toList();
     }
 }

@@ -2,8 +2,8 @@
 
 import { type ReactNode } from 'react';
 
-import type { RbacMatrixRoleDto, RbacMenuItemDto } from '@/features/system/rbac/types';
-import { IconGrid, IconGripVertical } from '@/shared/components/ui-icons';
+import type { RbacMatrixRoleResponse, RbacMenuItemResponse } from '@/features/system/rbac/types';
+import { IconGrid, IconGripVertical } from '@/shared/components/UiIcons';
 
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -43,12 +43,12 @@ function menuAccessCellContent(
   );
 }
 
-type MenuWithId = RbacMenuItemDto & { id: number };
+type MenuWithId = RbacMenuItemResponse & { id: number };
 
 type RbacMenuMatrixSortableRowProps = Readonly<{
   menu: MenuWithId;
   rowIndex: number;
-  roles: readonly RbacMatrixRoleDto[];
+  roles: readonly RbacMatrixRoleResponse[];
   canUpdate: boolean;
   matrixBusy: boolean;
   accessMap: Map<string, boolean>;

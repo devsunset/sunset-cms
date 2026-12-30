@@ -3,10 +3,10 @@
 import { FORMAT_ELEMENT_COMMAND, FORMAT_TEXT_COMMAND, INDENT_CONTENT_COMMAND, OUTDENT_CONTENT_COMMAND } from 'lexical';
 import { ChevronDown, Code, IndentIncrease, Minus, Outdent, PaintBucket, Quote, Strikethrough, Subscript, Superscript, Table2 } from 'lucide-react';
 
-import { applyBlockType,clearFormatting, ensureRangeSelectionForBlockFormat, normalizeHexForPicker } from './LexicalToolbarFormat';
-import { ALIGN_MENU } from './LexicalToolbarOptions';
+import { applyBlockType,clearFormatting, ensureRangeSelectionForBlockFormat, normalizeHexForPicker } from './lexical-toolbar-format';
+import { ALIGN_MENU } from './lexical-toolbar-options';
+import { readToolbarBlockTypeFromEditor } from './lexical-toolbar-state-sync';
 import { PlaygroundColorPopover, PortalPanel, TablePicker,ToolbarDivider } from './LexicalToolbarPanels';
-import { readToolbarBlockTypeFromEditor } from './LexicalToolbarStateSync';
 import { useLexicalToolbarModel } from './useLexicalToolbarModel';
 
 import { INSERT_HORIZONTAL_RULE_COMMAND } from '@lexical/react/LexicalHorizontalRuleNode';

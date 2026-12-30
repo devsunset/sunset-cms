@@ -6,9 +6,9 @@
  */
 import { useMemo, useState } from 'react';
 
-import { formatBytes } from '@/features/assets/constants/asset-upload-policy';
 import { useAssetVersions } from '@/features/assets/hooks/useAssetVersions';
-import { assetsKeys } from '@/features/assets/queryKeys';
+import { formatBytes } from '@/features/assets/lib/constants/asset-upload-policy';
+import { assetsKeys } from '@/features/assets/lib/query-keys';
 import {
   type AssetVersionItem,
   completeAssetVersionUpload,
@@ -19,7 +19,7 @@ import {
 } from '@/features/assets/services/assets';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconCheck, IconDownload, IconEye, IconPlus } from '@/shared/components/ui-icons';
+import { IconCheck, IconDownload, IconEye, IconPlus } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 import { triggerDownloadFromUrl } from '@/shared/lib/export-download';
 

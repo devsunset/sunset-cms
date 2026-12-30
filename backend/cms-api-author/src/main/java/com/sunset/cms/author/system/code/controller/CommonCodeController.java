@@ -11,7 +11,7 @@ import com.sunset.cms.author.system.code.dto.response.CommonCodeTreeResponse;
 import com.sunset.cms.author.system.code.service.CommonCodeDeleteService;
 import com.sunset.cms.author.system.code.service.CommonCodeService;
 import com.sunset.cms.common.dto.response.ApiResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -47,7 +47,7 @@ public class CommonCodeController {
     @Operation(summary = "공통코드 그룹 목록")
     @GetMapping("/groups")
     @PreAuthorize("@perm.has('COMMON_CODE','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<CommonCodeGroupResponse>>> listGroups(
+    public ResponseEntity<ApiResponse<SearchResultResponse<CommonCodeGroupResponse>>> listGroups(
             @RequestParam(required = false) Boolean enabled,
             @RequestParam(required = false) String searchText,
             @RequestParam(defaultValue = "0") int page,

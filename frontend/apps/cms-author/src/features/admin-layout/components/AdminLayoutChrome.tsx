@@ -2,7 +2,7 @@
 
 
 import { type ShellGroupIconKey } from '@/features/system/rbac/services/rbac';
-import { IconChevronsLeft, IconChevronsRight } from '@/shared/components/ui-icons';
+import { IconChevronsLeft, IconChevronsRight } from '@/shared/components/UiIcons';
 
 
 

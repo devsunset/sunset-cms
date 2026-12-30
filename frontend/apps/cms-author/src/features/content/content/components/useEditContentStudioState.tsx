@@ -11,8 +11,8 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { useSetAdminHeadingOverride } from '@/features/admin-layout/context/AdminHeadingOverrideContext';
-import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
+import { useSetAdminHeadingOverride } from '@/features/admin-layout/lib/context/AdminHeadingOverrideContext';
+import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/lib/context/SystemAdminHeaderActionsContext';
 import { useContent } from '@/features/content/content/hooks/useContents';
 import { hasContentLocalDraftStorageKey } from '@/features/content/content/lib/content-local-draft';
 import { useDeployRequestsByContentIds } from '@/features/content/deploy/hooks/useDeployRequestsByContentIds';
@@ -21,7 +21,7 @@ import { ensureApprovalLineForDeploy } from '@/features/content/deploy/lib/ensur
 import type {
   ContentFormValues,
   ContentResponse,
-} from '@/features/content/types/content';
+} from '@/features/content/types/types/content';
 import {
   canPermission,
   useRbacSession,

@@ -11,8 +11,8 @@ import { DayPicker } from 'react-day-picker';
 import { createPortal } from 'react-dom';
 import { ko } from 'date-fns/locale';
 
-import { RequiredMarker } from '@/shared/components/field-label';
-import { IconX } from '@/shared/components/ui-icons';
+import { RequiredMarker } from '@/shared/components/FieldLabel';
+import { IconX } from '@/shared/components/UiIcons';
 
 import 'react-day-picker/style.css';
 import { cn, formatDateTimeDisplay, Select } from '@sunset/ui';

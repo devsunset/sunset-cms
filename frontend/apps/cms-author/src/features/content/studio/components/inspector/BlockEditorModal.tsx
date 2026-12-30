@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { StudioImageAssetPickerProvider } from '@/features/content/studio/components/inspector/StudioImageAssetPickerProvider';
 import { ModalShell } from '@/shared/components/ModalShell';
-import { IconCheck, IconX } from '@/shared/components/ui-icons';
+import { IconCheck, IconX } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import {

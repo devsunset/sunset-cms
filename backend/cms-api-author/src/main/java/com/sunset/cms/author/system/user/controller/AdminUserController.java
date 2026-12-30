@@ -1,6 +1,6 @@
 package com.sunset.cms.author.system.user.controller;
 
-import com.sunset.cms.author.system.user.dto.params.AdminUserListParams;
+import com.sunset.cms.author.system.user.dto.request.AdminUserListInternalRequest;
 import com.sunset.cms.author.system.user.dto.request.AdminUserCreateRequest;
 import com.sunset.cms.author.system.user.dto.response.AdminUserDetailResponse;
 import com.sunset.cms.author.system.user.dto.request.AdminUserPatchRequest;
@@ -14,7 +14,7 @@ import com.sunset.cms.author.system.user.service.AdminUserDeleteService;
 import com.sunset.cms.author.system.user.service.AdminUserPreferenceService;
 import com.sunset.cms.author.system.user.service.AdminUserService;
 import com.sunset.cms.common.dto.response.ApiResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.infra.security.UserPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -141,7 +141,7 @@ public class AdminUserController {
     @Operation(summary = "사용자 목록", description = "cms_user 기준 페이징·필터 조회 (USER_ADMIN·READ)")
     @GetMapping
     @PreAuthorize("@perm.has('USER_ADMIN','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<AdminUserListItemResponse>>> list(
+    public ResponseEntity<ApiResponse<SearchResultResponse<AdminUserListItemResponse>>> list(
             @RequestParam(required = false) String userIdExact,
             @RequestParam(required = false) String userId,
             @RequestParam(required = false) String email,
@@ -163,7 +163,7 @@ public class AdminUserController {
         return ResponseEntity.ok(
                 ApiResponse.ok(
                         adminUserService.search(
-                                new AdminUserListParams(
+                                new AdminUserListInternalRequest(
                                         userIdExact,
                                         userId,
                                         email,

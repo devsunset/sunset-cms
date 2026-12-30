@@ -5,8 +5,8 @@ import com.sunset.cms.author.site.banner.dto.response.BannerStatsResponse;
 
 import com.sunset.cms.author.site.banner.dto.request.BannerUpsertRequest;
 import com.sunset.cms.author.site.banner.dto.request.BannerListRequest;
-import com.sunset.cms.author.site.banner.dto.row.BannerRow;
-import com.sunset.cms.author.site.banner.dto.row.BannerStatsRow;
+import com.sunset.cms.author.site.banner.dto.response.BannerInternalResponse;
+import com.sunset.cms.author.site.banner.dto.response.BannerStatsInternalResponse;
 import com.sunset.cms.author.site.banner.mapper.BannerMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -50,13 +50,13 @@ public class BannerService {
                 filter.active(),
                 CommonUtil.blankToNull(filter.sortBy()),
                 CommonUtil.blankToNull(filter.sortDir()));
-        List<BannerRow> rows = bannerMapper.selectBanners(normalized);
+        List<BannerInternalResponse> rows = bannerMapper.selectBanners(normalized);
         return BannerResponse.fromList(rows != null ? rows : List.of());
     }
 
     @Transactional(readOnly = true)
     public BannerResponse get(long id) {
-        BannerRow row = bannerMapper.selectBanner(id);
+        BannerInternalResponse row = bannerMapper.selectBanner(id);
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -65,13 +65,13 @@ public class BannerService {
 
     @Transactional(readOnly = true)
     public List<BannerStatsResponse> stats() {
-        List<BannerStatsRow> rows = bannerMapper.selectBannerStats();
+        List<BannerStatsInternalResponse> rows = bannerMapper.selectBannerStats();
         if (rows == null || rows.isEmpty()) {
             return List.of();
         }
         long threshold = abMinImpressions < 1 ? 1000L : abMinImpressions;
-        Map<String, List<BannerStatsRow>> groups = new LinkedHashMap<>();
-        for (BannerStatsRow row : rows) {
+        Map<String, List<BannerStatsInternalResponse>> groups = new LinkedHashMap<>();
+        for (BannerStatsInternalResponse row : rows) {
             if (row.abGroup() != null && Boolean.TRUE.equals(row.active())) {
                 groups.computeIfAbsent(abSegmentKey(row),
                         key -> new java.util.ArrayList<>()).add(row);
@@ -86,7 +86,7 @@ public class BannerService {
     }
 
     /** A/B 세그먼트 키: placement+그룹+언어+타게팅(worker 판정과 동일 기준). */
-    static String abSegmentKey(BannerStatsRow row) {
+    static String abSegmentKey(BannerStatsInternalResponse row) {
         return row.placementCode() + "\n" + row.abGroup() + "\n"
                 + (row.localeLang() == null ? "" : row.localeLang()) + "\n"
                 + (row.targetingText() == null ? "" : row.targetingText());
@@ -96,7 +96,7 @@ public class BannerService {
      * 배너 한 건의 A/B 자동 승자 상태를 판정한다(worker 판정 규칙과 동일 기준).
      * group은 같은 placement+그룹의 활성 변형 목록이다.
      */
-    static String abStatus(BannerStatsRow row, List<BannerStatsRow> group,
+    static String abStatus(BannerStatsInternalResponse row, List<BannerStatsInternalResponse> group,
                            boolean autoWinnerEnabled, long minImpressions) {
         if (row.abGroup() == null) {
             return "NOT_AB";
@@ -128,7 +128,7 @@ public class BannerService {
         long bestClicks = -1;
         long bestImpressions = 1;
         boolean tied = false;
-        for (BannerStatsRow r : group) {
+        for (BannerStatsInternalResponse r : group) {
             long impressions = r.impressions() == null ? 0L : r.impressions();
             long clicks = r.clicks() == null ? 0L : r.clicks();
             if (bestClicks < 0 || clicks * bestImpressions > bestClicks * impressions) {
@@ -156,7 +156,7 @@ public class BannerService {
 
     @Transactional
     public boolean update(long id, BannerUpsertRequest body, Authentication authentication) {
-        BannerRow before = bannerMapper.selectBanner(id);
+        BannerInternalResponse before = bannerMapper.selectBanner(id);
         BannerUpsertRequest normalized = normalize(body);
         if (bannerMapper.updateBanner(id, normalized, requireUserId(authentication)) <= 0) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
@@ -179,7 +179,7 @@ public class BannerService {
 
     @Transactional
     public boolean delete(long id) {
-        BannerRow before = bannerMapper.selectBanner(id);
+        BannerInternalResponse before = bannerMapper.selectBanner(id);
         if (bannerMapper.deleteBanner(id) <= 0) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -204,7 +204,7 @@ public class BannerService {
         }
     }
 
-    private static boolean isMaterialAbChange(BannerRow before, BannerUpsertRequest next) {
+    private static boolean isMaterialAbChange(BannerInternalResponse before, BannerUpsertRequest next) {
         if (before.abGroup() == null && next.abGroup() == null) {
             return false;
         }

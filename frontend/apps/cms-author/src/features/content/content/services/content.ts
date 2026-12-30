@@ -7,7 +7,7 @@ import type {
   ContentCreateRequest,
   ContentResponse,
   ContentUpdateRequest,
-} from '@/features/content/types/content';
+} from '@/features/content/types/types/content';
 import { getAuthorSessionCookie } from '@/shared/server/author-session-cookie';
 
 import type { ApiResponse } from '@sunset/api-common';

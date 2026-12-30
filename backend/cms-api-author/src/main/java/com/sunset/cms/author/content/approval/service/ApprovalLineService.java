@@ -5,7 +5,7 @@ import com.sunset.cms.author.content.approval.dto.request.ApprovalLineStageWrite
 import com.sunset.cms.author.content.approval.dto.response.ApprovalLineMeResponse;
 import com.sunset.cms.author.content.approval.dto.response.ApprovalLineStageApproverResponse;
 import com.sunset.cms.author.content.approval.dto.response.ApprovalLineStageResponse;
-import com.sunset.cms.author.content.approval.dto.row.ApprovalLineStageApproverFlatRow;
+import com.sunset.cms.author.content.approval.dto.response.ApprovalLineStageApproverFlatInternalResponse;
 import com.sunset.cms.author.content.approval.mapper.ApprovalLineMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -54,7 +54,7 @@ public class ApprovalLineService {
     }
 
     private ApprovalLineMeResponse getMyUserDefaultLineInternal(String ownerUserId) {
-        List<ApprovalLineStageApproverFlatRow> flat = approvalLineMapper.selectUserDefaultLineFlat(ownerUserId);
+        List<ApprovalLineStageApproverFlatInternalResponse> flat = approvalLineMapper.selectUserDefaultLineFlat(ownerUserId);
         return buildMeResponseFromFlat(flat);
     }
 
@@ -97,7 +97,7 @@ public class ApprovalLineService {
                 approvalLineMapper.insertStageApprover(stageId, ids.get(i), i);
             }
         }
-        List<ApprovalLineStageApproverFlatRow> flat = approvalLineMapper.selectUserDefaultLineFlat(ownerUserId);
+        List<ApprovalLineStageApproverFlatInternalResponse> flat = approvalLineMapper.selectUserDefaultLineFlat(ownerUserId);
         return buildMeResponseFromFlat(flat);
     }
 
@@ -198,13 +198,13 @@ public class ApprovalLineService {
         }
     }
 
-    private static ApprovalLineMeResponse buildMeResponseFromFlat(List<ApprovalLineStageApproverFlatRow> flat) {
+    private static ApprovalLineMeResponse buildMeResponseFromFlat(List<ApprovalLineStageApproverFlatInternalResponse> flat) {
         if (flat == null || flat.isEmpty()) {
             return ApprovalLineMeResponse.empty();
         }
         Long lineId = flat.get(0).approvalLineId();
         Map<Long, StageAcc> stageMap = new LinkedHashMap<>();
-        for (ApprovalLineStageApproverFlatRow r : flat) {
+        for (ApprovalLineStageApproverFlatInternalResponse r : flat) {
             StageAcc acc = stageMap.computeIfAbsent(r.stageId(), k -> new StageAcc(r.stageNo(), r.rule()));
             if (r.approverUserId() != null && !r.approverUserId().isBlank()) {
                 acc.approvers.add(new ApprovalLineStageApproverResponse(

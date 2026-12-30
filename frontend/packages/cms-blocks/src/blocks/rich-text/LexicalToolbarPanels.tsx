@@ -5,8 +5,8 @@ import { HexColorPicker } from 'react-colorful';
 import { createPortal } from 'react-dom';
 import { CAN_REDO_COMMAND, CAN_UNDO_COMMAND, COMMAND_PRIORITY_LOW, type LexicalEditor, SELECTION_CHANGE_COMMAND } from 'lexical';
 
-import { normalizeHexForPicker } from './LexicalToolbarFormat';
-import { PRESET_COLORS, ToolbarState } from './LexicalToolbarOptions';
+import { normalizeHexForPicker } from './lexical-toolbar-format';
+import { PRESET_COLORS, ToolbarState } from './lexical-toolbar-options';
 
 export function ToolbarDivider() {
   return <span className="mx-1 h-7 w-px shrink-0 bg-slate-200" aria-hidden />;

@@ -1,8 +1,8 @@
 package com.sunset.cms.author.site.author.mapper;
 
 import com.sunset.cms.author.site.author.dto.request.AuthorUpsertRequest;
-import com.sunset.cms.author.site.author.dto.row.AuthorMappedPostRow;
-import com.sunset.cms.author.site.author.dto.row.AuthorRow;
+import com.sunset.cms.author.site.author.dto.response.AuthorMappedPostInternalResponse;
+import com.sunset.cms.author.site.author.dto.response.AuthorInternalResponse;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -15,7 +15,7 @@ import org.apache.ibatis.annotations.Param;
 
 @Mapper
 public interface AuthorMapper {
-    List<AuthorRow> selectAuthors(
+    List<AuthorInternalResponse> selectAuthors(
             @Param("displayName") String displayName,
             @Param("organization") String organization,
             @Param("positionName") String positionName,
@@ -25,7 +25,7 @@ public interface AuthorMapper {
             @Param("sortBy") String sortBy,
             @Param("sortDir") String sortDir);
 
-    AuthorRow selectAuthor(@Param("id") long id);
+    AuthorInternalResponse selectAuthor(@Param("id") long id);
 
     int insertAuthor(@Param("body") AuthorUpsertRequest body, @Param("userId") String userId);
 
@@ -35,5 +35,5 @@ public interface AuthorMapper {
 
     int deleteAuthorMappings(@Param("authorId") long authorId);
 
-    List<AuthorMappedPostRow> selectMappedPosts(@Param("authorId") long authorId);
+    List<AuthorMappedPostInternalResponse> selectMappedPosts(@Param("authorId") long authorId);
 }

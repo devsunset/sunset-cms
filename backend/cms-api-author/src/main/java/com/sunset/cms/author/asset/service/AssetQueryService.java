@@ -1,7 +1,7 @@
 package com.sunset.cms.author.asset.service;
 
-import com.sunset.cms.author.asset.dto.params.AssetListParams;
-import com.sunset.cms.author.asset.dto.params.AssetListMode;
+import com.sunset.cms.author.asset.dto.request.AssetListInternalRequest;
+import com.sunset.cms.author.asset.service.support.AssetListMode;
 import com.sunset.cms.author.asset.dto.request.AssetListFilterRequest;
 import com.sunset.cms.author.asset.dto.response.AssetAccessibleGroupItemResponse;
 import com.sunset.cms.author.asset.dto.response.AssetAccessibleGroupsResponse;
@@ -10,13 +10,13 @@ import com.sunset.cms.author.asset.dto.response.AssetFacetsResponse;
 import com.sunset.cms.author.asset.dto.response.AssetFolderNodeResponse;
 import com.sunset.cms.author.asset.dto.response.AssetResponse;
 import com.sunset.cms.author.asset.dto.response.AssetUploadedDateRangeBucketResponse;
-import com.sunset.cms.author.asset.dto.row.AssetFacetCountRow;
+import com.sunset.cms.author.asset.dto.response.AssetFacetCountInternalResponse;
 import com.sunset.cms.author.asset.mapper.AssetMapper;
 import com.sunset.cms.author.asset.mapper.RepositoryMapper;
-import com.sunset.cms.author.asset.service.support.AssetListParamsFactory;
+import com.sunset.cms.author.asset.service.support.AssetListInternalRequestFactory;
 import com.sunset.cms.author.asset.service.support.AssetTenantContext;
 import com.sunset.cms.author.asset.service.support.AssetTenantResolver;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.util.AuthUtil;
 import com.sunset.cms.infra.security.UserPrincipal;
 import java.time.LocalDate;
@@ -74,23 +74,23 @@ public class AssetQueryService {
 
     /** 활성 자산 목록 페이지(필터·정렬·페이징). */
     @Transactional(readOnly = true)
-    public SearchResult<AssetResponse> findAssets(AssetListFilterRequest filter, Authentication authentication) {
+    public SearchResultResponse<AssetResponse> findAssets(AssetListFilterRequest filter, Authentication authentication) {
         AssetTenantContext tenant = assetTenantResolver.resolveTenant(filter.groupCode(), authentication);
-        AssetListParams listFilter = AssetListParamsFactory.build(tenant, filter, AssetListMode.ACTIVE_LIST);
+        AssetListInternalRequest listFilter = AssetListInternalRequestFactory.build(tenant, filter, AssetListMode.ACTIVE_LIST);
         int page = filter.pageOrDefault();
         int size = filter.sizeOrDefault();
         long total = assetMapper.countAssets(listFilter);
         int offset = page * size;
         List<AssetResponse> items = AssetResponse.fromList(assetMapper.selectAssets(listFilter, offset, size));
-        return SearchResult.of(total, page, size, items);
+        return SearchResultResponse.of(total, page, size, items);
     }
 
     /** 목록 필터와 동일 조건의 facet 집계(승인·파일유형·MIME·업로드일 버킷). */
     @Transactional(readOnly = true)
     public AssetFacetsResponse findAssetFacets(AssetListFilterRequest filter, Authentication authentication) {
         AssetTenantContext tenant = assetTenantResolver.resolveTenant(filter.groupCode(), authentication);
-        AssetListParams filterParams =
-                AssetListParamsFactory.build(tenant, filter, AssetListMode.FACET);
+        AssetListInternalRequest filterParams =
+                AssetListInternalRequestFactory.build(tenant, filter, AssetListMode.FACET);
 
         List<AssetFacetItemResponse> approval =
                 assetMapper.facetApprovalStatus(filterParams).stream()
@@ -111,13 +111,13 @@ public class AssetQueryService {
         return new AssetFacetsResponse(approval, fileTypes, mimeTop, buckets);
     }
 
-    private List<AssetFacetItemResponse> buildMimeTypeTopN(AssetListParams filter, int limit) {
-        List<AssetFacetCountRow> top = assetMapper.facetMimeTypeTopN(filter, limit);
+    private List<AssetFacetItemResponse> buildMimeTypeTopN(AssetListInternalRequest filter, int limit) {
+        List<AssetFacetCountInternalResponse> top = assetMapper.facetMimeTypeTopN(filter, limit);
         long total = assetMapper.countAssets(filter);
         long topSum = top.stream().mapToLong(r -> r.count() == null ? 0L : r.count()).sum();
         long other = Math.max(0, total - topSum);
         List<AssetFacetItemResponse> out = new ArrayList<>();
-        for (AssetFacetCountRow r : top) {
+        for (AssetFacetCountInternalResponse r : top) {
             out.add(new AssetFacetItemResponse(r.value(), r.label(), r.count() == null ? 0L : r.count()));
         }
         if (other > 0) {
@@ -126,7 +126,7 @@ public class AssetQueryService {
         return out;
     }
 
-    private List<AssetUploadedDateRangeBucketResponse> buildUploadedDateBuckets(AssetListParams filter) {
+    private List<AssetUploadedDateRangeBucketResponse> buildUploadedDateBuckets(AssetListInternalRequest filter) {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
         LocalDate toExclusive = today.plusDays(1);
 
@@ -151,15 +151,15 @@ public class AssetQueryService {
 
     /** 휴지통(소프트 삭제) 자산 목록 페이지. */
     @Transactional(readOnly = true)
-    public SearchResult<AssetResponse> findTrashAssets(AssetListFilterRequest filter, Authentication authentication) {
+    public SearchResultResponse<AssetResponse> findTrashAssets(AssetListFilterRequest filter, Authentication authentication) {
         AssetTenantContext tenant = assetTenantResolver.resolveTenant(filter.groupCode(), authentication);
-        AssetListParams listFilter = AssetListParamsFactory.build(tenant, filter, AssetListMode.TRASH_LIST);
+        AssetListInternalRequest listFilter = AssetListInternalRequestFactory.build(tenant, filter, AssetListMode.TRASH_LIST);
         int page = filter.pageOrDefault();
         int size = filter.sizeOrDefault();
         long total = assetMapper.countTrashAssets(listFilter);
         int offset = page * size;
         List<AssetResponse> items = AssetResponse.fromList(assetMapper.selectTrashAssets(listFilter, offset, size));
-        return SearchResult.of(total, page, size, items);
+        return SearchResultResponse.of(total, page, size, items);
     }
 
     private static UserPrincipal requirePrincipal(Authentication authentication) {

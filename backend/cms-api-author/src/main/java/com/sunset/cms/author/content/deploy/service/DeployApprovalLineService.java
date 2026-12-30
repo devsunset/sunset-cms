@@ -1,6 +1,6 @@
 package com.sunset.cms.author.content.deploy.service;
 
-import com.sunset.cms.author.content.approval.dto.row.ApprovalLineStageApproverFlatRow;
+import com.sunset.cms.author.content.approval.dto.response.ApprovalLineStageApproverFlatInternalResponse;
 import com.sunset.cms.author.content.approval.mapper.ApprovalLineMapper;
 import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
 import com.sunset.cms.common.exception.BusinessException;
@@ -15,6 +15,7 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
+import com.sunset.cms.author.content.deploy.service.support.DeploySupport;
 
 /**
  * 배포 요청 입력 검증과 사용자 기본 결재 라인 해석.
@@ -80,13 +81,13 @@ public class DeployApprovalLineService {
     }
 
     public DeploySupport.ResolvedApprovalLine resolveUserDefaultApprovalLine(String ownerUserId) {
-        List<ApprovalLineStageApproverFlatRow> flat = approvalLineMapper.selectUserDefaultLineFlat(ownerUserId);
+        List<ApprovalLineStageApproverFlatInternalResponse> flat = approvalLineMapper.selectUserDefaultLineFlat(ownerUserId);
         if (flat == null || flat.isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "결재 라인이 설정되지 않았습니다.");
         }
         long lineId = flat.get(0).approvalLineId();
         Map<Integer, StageAcc> stageAcc = new LinkedHashMap<>();
-        for (ApprovalLineStageApproverFlatRow r : flat) {
+        for (ApprovalLineStageApproverFlatInternalResponse r : flat) {
             StageAcc acc = stageAcc.computeIfAbsent(r.stageNo(), k -> new StageAcc(r.stageNo(), DeploySupport.normalizeEnum(r.rule())));
             if (r.approverUserId() != null && !r.approverUserId().isBlank()) {
                 acc.approverUserIds.add(r.approverUserId());

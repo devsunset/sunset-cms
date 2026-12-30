@@ -1,5 +1,5 @@
 /** Author API 사용자 상세 (목록 + 역할 식별자) */
-export interface AdminUserDetail extends AdminUserRow {
+export interface AdminUserDetail extends AdminUserResponse {
   roleId: string;
   groups: AdminUserGroupMembership[];
 }
@@ -24,7 +24,7 @@ export type AdminUserRoleOption = Readonly<{
 }>;
 
 /** Author API 사용자 목록 행 */
-export interface AdminUserRow {
+export interface AdminUserResponse {
   /** 목록 조회 시 API가 SQL(ROW_NUMBER 등)으로 내려주는 표시 번호 */
   listNo?: number | null;
   /** 로그인 ID (PK, cms_user.userid) */

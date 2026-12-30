@@ -13,7 +13,7 @@ import com.sunset.cms.author.system.group.dto.response.TenantGroupMemberResponse
 import com.sunset.cms.author.system.group.dto.response.TenantGroupResponse;
 import com.sunset.cms.author.system.group.service.TenantGroupService;
 import com.sunset.cms.common.dto.response.ApiResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.infra.security.UserPrincipal;
@@ -46,7 +46,7 @@ public class TenantGroupController {
     @Operation(summary = "그룹 목록(검색·정렬·페이지네이션, 소속 사용자·자산 수 포함)")
     @GetMapping
     @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<TenantGroupResponse>>> list(
+    public ResponseEntity<ApiResponse<SearchResultResponse<TenantGroupResponse>>> list(
             @RequestParam(required = false) Boolean enabled,
             @RequestParam(required = false) String searchText,
             @RequestParam(required = false) String sortBy,
@@ -100,7 +100,7 @@ public class TenantGroupController {
     @Operation(summary = "그룹 소속 사용자 목록(검색·페이지네이션)")
     @GetMapping("/{id}/members")
     @PreAuthorize("@perm.has('GROUP_COMPANY','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<TenantGroupMemberResponse>>> members(
+    public ResponseEntity<ApiResponse<SearchResultResponse<TenantGroupMemberResponse>>> members(
             @PathVariable long id,
             @RequestParam(required = false) String searchText,
             @RequestParam(defaultValue = "0") int page,
@@ -112,7 +112,7 @@ public class TenantGroupController {
     @Operation(summary = "구성원 추가 후보(미소속 사용자 검색·페이지네이션)")
     @GetMapping("/{id}/member-candidates")
     @PreAuthorize("@perm.has('GROUP_COMPANY','UPDATE')")
-    public ResponseEntity<ApiResponse<SearchResult<TenantGroupCandidateResponse>>> memberCandidates(
+    public ResponseEntity<ApiResponse<SearchResultResponse<TenantGroupCandidateResponse>>> memberCandidates(
             @PathVariable long id,
             @RequestParam(required = false) String searchText,
             @RequestParam(defaultValue = "0") int page,

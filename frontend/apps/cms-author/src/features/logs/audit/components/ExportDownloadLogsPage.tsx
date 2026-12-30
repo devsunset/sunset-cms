@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
+import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/lib/context/SystemAdminHeaderActionsContext';
+import { buildExportDownloadLogColumns } from '@/features/logs/audit/components/table/ExportDownloadLogsColumns';
 import { useExportDownloadLogs } from '@/features/logs/audit/hooks/useAuditLogs';
 import {
   buildExportDownloadLogsBody,
@@ -11,11 +12,10 @@ import {
   EXPORT_SUCCESS_FILTER_OPTIONS,
   EXPORT_TYPE_FILTER_OPTIONS,
 } from '@/features/logs/audit/services/audit-logs';
-import { buildExportDownloadLogColumns } from '@/features/logs/audit/table/export-download-logs-columns';
 import {
   EMPTY_EXPORT_DOWNLOAD_FILTERS,
   type ExportDownloadLogFilterState,
-  type ExportDownloadLogRow,
+  type ExportDownloadLogResponse,
 } from '@/features/logs/audit/types';
 import {
   canPermission,
@@ -37,7 +37,7 @@ import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
 import {
   IconDownload,
   IconDownloadArchive,
-} from '@/shared/components/ui-icons';
+} from '@/shared/components/UiIcons';
 import { useToastQueryError } from '@/shared/hooks/useToastQueryError';
 import {
   exportReasonDialogTitle,
@@ -76,7 +76,7 @@ export function ExportDownloadLogsPage() {
   const setActions = useSystemAdminHeaderSetActions();
 
   const getRowId = useCallback(
-    (row: ExportDownloadLogRow) => String(row.id),
+    (row: ExportDownloadLogResponse) => String(row.id),
     [],
   );
 
@@ -103,7 +103,7 @@ export function ExportDownloadLogsPage() {
   const listData = data?.success ? data.data : null;
   /** `?? []` 매 렌더 새 배열 → TanStack Table 무한 갱신 방지 */
   const rows = useMemo(
-    (): readonly ExportDownloadLogRow[] => listData?.items ?? [],
+    (): readonly ExportDownloadLogResponse[] => listData?.items ?? [],
     [listData],
   );
   const total = listData?.total ?? 0;

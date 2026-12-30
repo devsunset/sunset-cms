@@ -1,7 +1,7 @@
 import { workflowStatusLabel } from '@/features/content/content/lib/content-status';
 import type {
   ContentRevisionResponse,
-} from '@/features/content/types/content';
+} from '@/features/content/types/types/content';
 
 /**
  * 예약 발행·만료·리비전 UI 공용 로직.
@@ -108,7 +108,7 @@ export function findScheduledRevision(
   );
 }
 
-export type RevisionFieldDiffRow = Readonly<{
+export type RevisionFieldDiffResponse = Readonly<{
   label: string;
   from: string;
   to: string;
@@ -133,7 +133,7 @@ function displayDateTime(value: string | null | undefined): string {
 export function diffRevisionFields(
   from: ContentRevisionResponse,
   to: ContentRevisionResponse,
-): RevisionFieldDiffRow[] {
+): RevisionFieldDiffResponse[] {
   const rows: Array<Readonly<{ label: string; from: string; to: string }>> = [
     { label: '제목', from: displayValue(from.title), to: displayValue(to.title) },
     { label: '슬러그', from: displayValue(from.slug), to: displayValue(to.slug) },

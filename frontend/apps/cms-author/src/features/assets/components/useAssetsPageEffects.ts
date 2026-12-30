@@ -15,8 +15,8 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { type AssetDetailPanelTabKey } from '@/features/assets/components/AssetDetailsPanel';
-import { type SearchParamsLike } from '@/features/assets/components/assets-page/assetsPageHelpers';
-import { parseTagsInput } from '@/features/assets/lib/assetMetadataUi';
+import { type SearchParamsLike } from '@/features/assets/components/assets-page/assets-page-helpers';
+import { parseTagsInput } from '@/features/assets/lib/asset-metadata-ui';
 import { getAssetById } from '@/features/assets/services/assets';
 import { type AssetResponse, type AssetUpdateRequest } from '@/features/assets/types/asset';
 import { confirmAction } from '@/shared/lib/confirm-action';

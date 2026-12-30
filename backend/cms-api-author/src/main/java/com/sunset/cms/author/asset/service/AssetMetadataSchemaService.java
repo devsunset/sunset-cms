@@ -1,9 +1,9 @@
 package com.sunset.cms.author.asset.service;
 
-import com.sunset.cms.author.asset.dto.params.AssetMetadataFieldInsertParams;
-import com.sunset.cms.author.asset.dto.params.AssetMetadataFieldUpdateParams;
-import com.sunset.cms.author.asset.dto.params.AssetMetadataSchemaInsertParams;
-import com.sunset.cms.author.asset.dto.params.AssetMetadataSchemaUpdateParams;
+import com.sunset.cms.author.asset.dto.request.AssetMetadataFieldInsertInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetMetadataFieldUpdateInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetMetadataSchemaInsertInternalRequest;
+import com.sunset.cms.author.asset.dto.request.AssetMetadataSchemaUpdateInternalRequest;
 import com.sunset.cms.author.asset.dto.request.AssetMetadataFieldCreateRequest;
 import com.sunset.cms.author.asset.dto.request.AssetMetadataFieldUpdateRequest;
 import com.sunset.cms.author.asset.dto.request.AssetMetadataSchemaCreateRequest;
@@ -11,8 +11,8 @@ import com.sunset.cms.author.asset.dto.request.AssetMetadataSchemaUpdateRequest;
 import com.sunset.cms.author.asset.dto.response.AssetMetadataFieldResponse;
 import com.sunset.cms.author.asset.dto.response.AssetMetadataSchemaAdminResponse;
 import com.sunset.cms.author.asset.dto.response.AssetMetadataSchemaResolveResponse;
-import com.sunset.cms.author.asset.dto.row.AssetMetadataFieldRow;
-import com.sunset.cms.author.asset.dto.row.AssetMetadataSchemaRow;
+import com.sunset.cms.author.asset.dto.response.AssetMetadataFieldInternalResponse;
+import com.sunset.cms.author.asset.dto.response.AssetMetadataSchemaInternalResponse;
 import com.sunset.cms.author.asset.mapper.AssetMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -24,6 +24,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.sunset.cms.author.asset.service.support.AssetMetadataNormalizeSupport;
 
 /**
  * 자산 동적 메타데이터 스키마·필드 정의(관리자) 및 MIME 기반 스키마 해석.
@@ -44,7 +45,7 @@ public class AssetMetadataSchemaService {
         requirePrincipal(authentication);
         String normalizedMime = AssetMetadataNormalizeSupport.normalizeMimeTypeOrNull(mimeType);
 
-        AssetMetadataSchemaRow schema = null;
+        AssetMetadataSchemaInternalResponse schema = null;
         if (normalizedMime != null) {
             schema = assetMapper.selectEnabledMetadataSchemaByMimeExact(normalizedMime);
             if (schema == null) {
@@ -58,8 +59,8 @@ public class AssetMetadataSchemaService {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "활성화된 메타데이터 스키마가 없습니다.");
         }
 
-        List<AssetMetadataFieldRow> fieldRows = assetMapper.selectEnabledMetadataFieldsBySchemaId(schema.id());
-        List<AssetMetadataFieldResponse> fields = (fieldRows != null ? fieldRows : List.<AssetMetadataFieldRow>of())
+        List<AssetMetadataFieldInternalResponse> fieldRows = assetMapper.selectEnabledMetadataFieldsBySchemaId(schema.id());
+        List<AssetMetadataFieldResponse> fields = (fieldRows != null ? fieldRows : List.<AssetMetadataFieldInternalResponse>of())
                 .stream()
                 .map(r -> new AssetMetadataFieldResponse(
                         r.tabKey(),
@@ -88,8 +89,8 @@ public class AssetMetadataSchemaService {
     @Transactional(readOnly = true)
     public List<AssetMetadataSchemaAdminResponse> findAllMetadataSchemas(Authentication authentication) {
         requirePrincipal(authentication);
-        List<AssetMetadataSchemaRow> rows = assetMapper.selectAllMetadataSchemas();
-        List<AssetMetadataSchemaRow> safe = rows != null ? rows : List.of();
+        List<AssetMetadataSchemaInternalResponse> rows = assetMapper.selectAllMetadataSchemas();
+        List<AssetMetadataSchemaInternalResponse> safe = rows != null ? rows : List.of();
         return safe.stream()
                 .map(r -> new AssetMetadataSchemaAdminResponse(
                         r.id(),
@@ -109,11 +110,11 @@ public class AssetMetadataSchemaService {
     @Transactional(readOnly = true)
     public AssetMetadataSchemaAdminResponse findMetadataSchemaById(long id, Authentication authentication) {
         requirePrincipal(authentication);
-        AssetMetadataSchemaRow schema = assetMapper.selectMetadataSchemaById(id);
+        AssetMetadataSchemaInternalResponse schema = assetMapper.selectMetadataSchemaById(id);
         if (schema == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "스키마를 찾을 수 없습니다.");
         }
-        List<AssetMetadataFieldRow> fields = assetMapper.selectMetadataFieldsBySchemaId(schema.id());
+        List<AssetMetadataFieldInternalResponse> fields = assetMapper.selectMetadataFieldsBySchemaId(schema.id());
         return new AssetMetadataSchemaAdminResponse(
                 schema.id(),
                 schema.schemaKey(),
@@ -123,7 +124,7 @@ public class AssetMetadataSchemaService {
                 schema.mimePrefix(),
                 schema.enabled(),
                 schema.version(),
-                (fields != null ? fields : List.<AssetMetadataFieldRow>of()).stream()
+                (fields != null ? fields : List.<AssetMetadataFieldInternalResponse>of()).stream()
                         .map(this::toFieldResponse)
                         .toList()
         );
@@ -146,8 +147,8 @@ public class AssetMetadataSchemaService {
         }
 
         try {
-            AssetMetadataSchemaRow created = assetMapper.insertMetadataSchemaAndReturn(
-                    new AssetMetadataSchemaInsertParams(
+            AssetMetadataSchemaInternalResponse created = assetMapper.insertMetadataSchemaAndReturn(
+                    new AssetMetadataSchemaInsertInternalRequest(
                             schemaKey,
                             title,
                             AssetMetadataNormalizeSupport.normalizeOptionalTextOrNull(request.description()),
@@ -183,7 +184,7 @@ public class AssetMetadataSchemaService {
             AssetMetadataSchemaUpdateRequest request,
             Authentication authentication) {
         UserPrincipal principal = requirePrincipal(authentication);
-        AssetMetadataSchemaRow existing = assetMapper.selectMetadataSchemaById(id);
+        AssetMetadataSchemaInternalResponse existing = assetMapper.selectMetadataSchemaById(id);
         if (existing == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "스키마를 찾을 수 없습니다.");
         }
@@ -200,8 +201,8 @@ public class AssetMetadataSchemaService {
         }
 
         try {
-            AssetMetadataSchemaRow updated = assetMapper.updateMetadataSchemaAndReturn(
-                    new AssetMetadataSchemaUpdateParams(
+            AssetMetadataSchemaInternalResponse updated = assetMapper.updateMetadataSchemaAndReturn(
+                    new AssetMetadataSchemaUpdateInternalRequest(
                             id,
                             title,
                             description,
@@ -215,7 +216,7 @@ public class AssetMetadataSchemaService {
             if (updated == null) {
                 throw new BusinessException(ErrorCode.INTERNAL_ERROR, "스키마 수정에 실패했습니다.");
             }
-            List<AssetMetadataFieldRow> fields = assetMapper.selectMetadataFieldsBySchemaId(id);
+            List<AssetMetadataFieldInternalResponse> fields = assetMapper.selectMetadataFieldsBySchemaId(id);
             return new AssetMetadataSchemaAdminResponse(
                     updated.id(),
                     updated.schemaKey(),
@@ -225,7 +226,7 @@ public class AssetMetadataSchemaService {
                     updated.mimePrefix(),
                     updated.enabled(),
                     updated.version(),
-                    (fields != null ? fields : List.<AssetMetadataFieldRow>of()).stream().map(this::toFieldResponse).toList()
+                    (fields != null ? fields : List.<AssetMetadataFieldInternalResponse>of()).stream().map(this::toFieldResponse).toList()
             );
         } catch (DuplicateKeyException e) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "mime 조건이 중복되었습니다.", e);
@@ -235,7 +236,7 @@ public class AssetMetadataSchemaService {
     /** 스키마와 하위 필드 정의를 삭제합니다. */
     public void deleteMetadataSchema(long id, Authentication authentication) {
         requirePrincipal(authentication);
-        AssetMetadataSchemaRow existing = assetMapper.selectMetadataSchemaById(id);
+        AssetMetadataSchemaInternalResponse existing = assetMapper.selectMetadataSchemaById(id);
         if (existing == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "스키마를 찾을 수 없습니다.");
         }
@@ -260,8 +261,8 @@ public class AssetMetadataSchemaService {
         List<String> enumValues = AssetMetadataNormalizeSupport.normalizeEnumValuesOrEmpty(request.enumValues());
 
         try {
-            AssetMetadataFieldRow created = assetMapper.insertMetadataFieldAndReturn(
-                    new AssetMetadataFieldInsertParams(
+            AssetMetadataFieldInternalResponse created = assetMapper.insertMetadataFieldAndReturn(
+                    new AssetMetadataFieldInsertInternalRequest(
                             schemaId,
                             tabKey,
                             fieldKey,
@@ -295,12 +296,12 @@ public class AssetMetadataSchemaService {
         UserPrincipal principal = requirePrincipal(authentication);
         ensureSchemaExists(schemaId);
 
-        AssetMetadataFieldRow target = findMetadataFieldOrThrow(schemaId, fieldId);
+        AssetMetadataFieldInternalResponse target = findMetadataFieldOrThrow(schemaId, fieldId);
         MergedMetadataFieldUpdate merged = mergeMetadataFieldUpdate(target, request);
 
-        AssetMetadataFieldRow updated =
+        AssetMetadataFieldInternalResponse updated =
                 assetMapper.updateMetadataFieldAndReturn(
-                        new AssetMetadataFieldUpdateParams(
+                        new AssetMetadataFieldUpdateInternalRequest(
                                 fieldId,
                                 schemaId,
                                 merged.tabKey(),
@@ -320,9 +321,9 @@ public class AssetMetadataSchemaService {
         return toFieldResponse(updated);
     }
 
-    private AssetMetadataFieldRow findMetadataFieldOrThrow(long schemaId, long fieldId) {
-        List<AssetMetadataFieldRow> fields = assetMapper.selectMetadataFieldsBySchemaId(schemaId);
-        return (fields != null ? fields : List.<AssetMetadataFieldRow>of()).stream()
+    private AssetMetadataFieldInternalResponse findMetadataFieldOrThrow(long schemaId, long fieldId) {
+        List<AssetMetadataFieldInternalResponse> fields = assetMapper.selectMetadataFieldsBySchemaId(schemaId);
+        return (fields != null ? fields : List.<AssetMetadataFieldInternalResponse>of()).stream()
                 .filter(f -> f.id() == fieldId)
                 .findFirst()
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "필드를 찾을 수 없습니다."));
@@ -341,7 +342,7 @@ public class AssetMetadataSchemaService {
             boolean enabled) {}
 
     private MergedMetadataFieldUpdate mergeMetadataFieldUpdate(
-            AssetMetadataFieldRow target, AssetMetadataFieldUpdateRequest request) {
+            AssetMetadataFieldInternalResponse target, AssetMetadataFieldUpdateRequest request) {
         String tabKey = request.tabKey() != null ? AssetMetadataNormalizeSupport.normalizeTabKey(request.tabKey()) : target.tabKey();
         String label = request.label() != null ? AssetMetadataNormalizeSupport.normalizeNonBlank(request.label(), "label") : target.label();
         String fieldType = request.fieldType() != null ? AssetMetadataNormalizeSupport.normalizeFieldType(request.fieldType()) : target.fieldType();
@@ -370,7 +371,7 @@ public class AssetMetadataSchemaService {
     }
 
     private List<String> resolveMergedEnumValues(
-            AssetMetadataFieldRow target, AssetMetadataFieldUpdateRequest request) {
+            AssetMetadataFieldInternalResponse target, AssetMetadataFieldUpdateRequest request) {
         if (request.enumValues() != null) {
             return AssetMetadataNormalizeSupport.normalizeEnumValuesOrEmpty(request.enumValues());
         }
@@ -388,13 +389,13 @@ public class AssetMetadataSchemaService {
     }
 
     private void ensureSchemaExists(long schemaId) {
-        AssetMetadataSchemaRow schema = assetMapper.selectMetadataSchemaById(schemaId);
+        AssetMetadataSchemaInternalResponse schema = assetMapper.selectMetadataSchemaById(schemaId);
         if (schema == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "스키마를 찾을 수 없습니다.");
         }
     }
 
-    private AssetMetadataFieldResponse toFieldResponse(AssetMetadataFieldRow r) {
+    private AssetMetadataFieldResponse toFieldResponse(AssetMetadataFieldInternalResponse r) {
         return new AssetMetadataFieldResponse(
                 r.tabKey(),
                 r.fieldKey(),

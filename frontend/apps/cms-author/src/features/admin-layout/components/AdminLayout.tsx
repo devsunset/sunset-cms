@@ -7,13 +7,13 @@ import { usePathname, useRouter } from 'next/navigation';
 import { AdminHeaderUserMenu } from '@/features/admin-layout/components/AdminHeaderUserMenu';
 import { AdminRouteHeading } from '@/features/admin-layout/components/AdminRouteHeading';
 import { ThemeToggleButton } from '@/features/admin-layout/components/ThemeToggleButton';
-import { AdminHeadingOverrideProvider } from '@/features/admin-layout/context/AdminHeadingOverrideContext';
-import { SystemAdminHeaderActionsProvider } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
+import { AdminHeadingOverrideProvider } from '@/features/admin-layout/lib/context/AdminHeadingOverrideContext';
+import { SystemAdminHeaderActionsProvider } from '@/features/admin-layout/lib/context/SystemAdminHeaderActionsContext';
 import { useUnreadNotificationCount } from '@/features/notifications/hooks/useNotifications';
 import { useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { groupMenusForShell } from '@/features/system/rbac/services/rbac';
 import { SunsetLogo, SunsetMark } from '@/shared/components/SunsetLogo';
-import { IconChevronDown, IconX } from '@/shared/components/ui-icons';
+import { IconChevronDown, IconX } from '@/shared/components/UiIcons';
 import { applySavedSkin } from '@/shared/lib/skin-preference';
 
 import { GroupNavIcon, NotificationBellButton, SidebarToggleIcon } from './AdminLayoutChrome';

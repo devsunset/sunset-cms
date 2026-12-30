@@ -10,9 +10,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.sunset.cms.publish.site.dto.request.BannerEventRequest;
-import com.sunset.cms.publish.site.dto.row.PublicAssetFileKeyRow;
-import com.sunset.cms.publish.site.dto.row.PublicBannerRow;
-import com.sunset.cms.publish.site.dto.row.PublicPopupRow;
+import com.sunset.cms.publish.site.dto.response.PublicAssetFileKeyInternalResponse;
+import com.sunset.cms.publish.site.dto.response.PublicBannerInternalResponse;
+import com.sunset.cms.publish.site.dto.response.PublicPopupInternalResponse;
 import com.sunset.cms.publish.site.mapper.PublicSiteMapper;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -32,7 +32,7 @@ class PublicSiteServiceTest {
     @Test
     void bannersStripHtmlAndDropUnsafeUrls() {
         when(mapper.selectActiveBanners(eq("COMMON_TOP"), eq(null), any()))
-                .thenReturn(List.of(new PublicBannerRow(
+                .thenReturn(List.of(new PublicBannerInternalResponse(
                         1L,
                         "공지",
                         "COMMON_TOP",
@@ -75,7 +75,7 @@ class PublicSiteServiceTest {
     void popupsNormalizeChannelAndPath() {
         OffsetDateTime exposeTo = OffsetDateTime.parse("2027-01-31T00:00:00+09:00");
         when(mapper.selectActivePopups(eq("MOBILE"), eq("/guide"), any()))
-                .thenReturn(List.of(new PublicPopupRow(
+                .thenReturn(List.of(new PublicPopupInternalResponse(
                         7L,
                         "팝업",
                         "ALL",
@@ -106,7 +106,7 @@ class PublicSiteServiceTest {
     @Test
     void unknownChannelFallsBackToWebAndUnknownPolicyToNone() {
         when(mapper.selectActivePopups(eq("WEB"), eq("/"), any()))
-                .thenReturn(List.of(new PublicPopupRow(
+                .thenReturn(List.of(new PublicPopupInternalResponse(
                         8L, "팝업", "WEB", null, "IMAGE", null, null, null,
                         false, false, "FOREVER", null, null, null, null)));
 
@@ -159,7 +159,7 @@ class PublicSiteServiceTest {
                         bannerRow(2L, "/api/admin/assets/42/renditions/hero%20banner.webp"),
                         bannerRow(3L, "/assets/" + storageUuid + "/already-public.png")));
         when(mapper.selectAssetFileKeys(anyCollection()))
-                .thenReturn(List.of(new PublicAssetFileKeyRow(
+                .thenReturn(List.of(new PublicAssetFileKeyInternalResponse(
                         42L, "ALPHA/2026/12/29/" + storageUuid + "/hero banner.png")));
 
         var result = service.findActiveBanners("HOME_HERO");
@@ -179,7 +179,7 @@ class PublicSiteServiceTest {
                         popupRow(8L, "/api/admin/assets/999/original")));
         when(mapper.selectAssetFileKeys(anyCollection()))
                 .thenReturn(List.of(
-                        new PublicAssetFileKeyRow(7L, "ALPHA/" + storageUuid + "/v1/popup.png")));
+                        new PublicAssetFileKeyInternalResponse(7L, "ALPHA/" + storageUuid + "/v1/popup.png")));
 
         var result = service.findActivePopups("WEB", "/");
 
@@ -198,14 +198,14 @@ class PublicSiteServiceTest {
         verify(mapper, never()).selectAssetFileKeys(anyCollection());
     }
 
-    private static PublicBannerRow bannerRow(long id, String imageUrl) {
-        return new PublicBannerRow(
+    private static PublicBannerInternalResponse bannerRow(long id, String imageUrl) {
+        return new PublicBannerInternalResponse(
                 id, "배너", "HOME_HERO", imageUrl, null, null, "SELF", 0,
                 null, null, null, null, null, null, null);
     }
 
-    private static PublicPopupRow popupRow(long id, String imageUrl) {
-        return new PublicPopupRow(
+    private static PublicPopupInternalResponse popupRow(long id, String imageUrl) {
+        return new PublicPopupInternalResponse(
                 id, "팝업", "WEB", null, "IMAGE", null, imageUrl, null,
                 false, false, "NONE", null, null, null, 0);
     }

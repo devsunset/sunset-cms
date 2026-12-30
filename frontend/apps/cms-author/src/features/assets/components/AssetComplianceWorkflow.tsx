@@ -9,10 +9,10 @@
  */
 import { useState } from 'react';
 
-import { assetsKeys } from '@/features/assets/queryKeys';
+import { assetsKeys } from '@/features/assets/lib/query-keys';
 import { approveAssetWorkflow, type AssetApprovalLogResponse, getAssetWorkflowLogs, rejectAssetWorkflow, submitAssetWorkflow, withdrawAssetWorkflow } from '@/features/assets/services/assets';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconCheck, IconChevronUp, IconRotateCcw, IconX } from '@/shared/components/ui-icons';
+import { IconCheck, IconChevronUp, IconRotateCcw, IconX } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { Button, Select } from '@sunset/ui';

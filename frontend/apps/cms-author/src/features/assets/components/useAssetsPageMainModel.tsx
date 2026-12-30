@@ -12,7 +12,7 @@
  * API·쿼리스트링 의미는 `services/assets.ts`, React Query 키는 `hooks/useAssets.ts` 등과 대응한다.
  */
 
-import { toInclusiveYmdOrUndefined } from '@/features/assets/components/assets-page/assetsPageHelpers';
+import { toInclusiveYmdOrUndefined } from '@/features/assets/components/assets-page/assets-page-helpers';
 
 import { useAssetsPageActions } from './useAssetsPageActions';
 import { useAssetsPageDerivedView } from './useAssetsPageDerivedView';

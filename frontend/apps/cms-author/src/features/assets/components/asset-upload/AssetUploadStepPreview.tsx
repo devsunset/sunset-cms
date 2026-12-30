@@ -10,7 +10,7 @@
 import { type ReactNode } from 'react';
 
 import { DocumentTypeIcon } from '@/features/assets/components/DocumentTypeIcon';
-import { formatBytes } from '@/features/assets/constants/asset-upload-policy';
+import { formatBytes } from '@/features/assets/lib/constants/asset-upload-policy';
 
 import { UploadCandidate } from './asset-upload-files';
 

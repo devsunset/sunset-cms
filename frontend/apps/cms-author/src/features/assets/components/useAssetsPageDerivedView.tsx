@@ -14,7 +14,7 @@
 import { useMemo } from 'react';
 
 import { GROUP_SELECTION_ALL } from '@/features/assets/components/asset-upload/AssetUploadWizard';
-import { buildActiveFilterChips, buildContextPathSegments, EMPTY_ASSET_LIST_SEARCH_FILTERS, toInclusiveYmdOrUndefined } from '@/features/assets/components/assets-page/assetsPageHelpers';
+import { buildActiveFilterChips, buildContextPathSegments, EMPTY_ASSET_LIST_SEARCH_FILTERS, toInclusiveYmdOrUndefined } from '@/features/assets/components/assets-page/assets-page-helpers';
 
 import { computeAssetGridEmptyListKind, computeHasNarrowingFilters, countFacetActiveFilters } from './assets-page-filters';
 import { AssetGridEmptyStateHintView, renderAssetGridSection } from './AssetsPageGrid';

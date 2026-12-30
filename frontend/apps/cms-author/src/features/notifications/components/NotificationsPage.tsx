@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
+import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/lib/context/SystemAdminHeaderActionsContext';
+import { buildNotificationsColumns } from '@/features/notifications/components/table/NotificationsColumns';
 import { useNotificationsList } from '@/features/notifications/hooks/useNotifications';
 import { markNotificationRead } from '@/features/notifications/services/notifications';
 import { buildNotificationsExportBody } from '@/features/notifications/services/notifications-export';
-import { buildNotificationsColumns } from '@/features/notifications/table/notifications-columns';
-import { EMPTY_NOTIFICATION_FILTERS, type NotificationInboxFilterState, type NotificationInboxRow } from '@/features/notifications/types';
+import { EMPTY_NOTIFICATION_FILTERS, type NotificationInboxFilterState, type NotificationInboxResponse } from '@/features/notifications/types';
 import { canPermission, useRbacSession } from '@/features/system/rbac/hooks/useRbacSession';
 import { ExportReasonDialog } from '@/shared/components/ExportReasonDialog';
 import { DatetimeLocalField, TextField as Field } from '@/shared/components/FilterControls';
@@ -17,7 +17,7 @@ import { ModalShell } from '@/shared/components/ModalShell';
 import { SystemDataTable } from '@/shared/components/SystemDataTable';
 import { SystemFilterPanel } from '@/shared/components/SystemFilterPanel';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconDownload, IconDownloadArchive } from '@/shared/components/ui-icons';
+import { IconDownload, IconDownloadArchive } from '@/shared/components/UiIcons';
 import { exportReasonDialogTitle, runExportPost } from '@/shared/lib/export-download';
 import { resolveNotificationHref } from '@/shared/lib/notification-route';
 import { clampPageSize, DEFAULT_PAGE_SIZE, type PageSizeOption } from '@/shared/lib/pagination';
@@ -27,7 +27,7 @@ import { Button, ErrorState, formatDateTimeDisplay,LoadingState, Select } from '
 import { useQueryClient } from '@tanstack/react-query';
 
 type DetailState = Readonly<{
-  row: NotificationInboxRow;
+  row: NotificationInboxResponse;
 }>;
 
 type TemplateOption = Readonly<{
@@ -36,10 +36,10 @@ type TemplateOption = Readonly<{
 }>;
 
 type InboxDetailModalProps = Readonly<{
-  row: NotificationInboxRow;
+  row: NotificationInboxResponse;
   onClose: () => void;
-  onOpenLink: (row: NotificationInboxRow) => void | Promise<void>;
-  onMarkRead: (row: NotificationInboxRow) => void | Promise<void>;
+  onOpenLink: (row: NotificationInboxResponse) => void | Promise<void>;
+  onMarkRead: (row: NotificationInboxResponse) => void | Promise<void>;
 }>;
 
 function InboxDetailModal({ row, onClose, onOpenLink, onMarkRead }: InboxDetailModalProps) {
@@ -239,7 +239,7 @@ export function NotificationsPage() {
   }, [detail, refetch, queryClient, toast]);
 
   const onOpen = useCallback(
-    (row: NotificationInboxRow) => {
+    (row: NotificationInboxResponse) => {
       setDetail({ row });
     },
     [setDetail],
@@ -272,7 +272,7 @@ export function NotificationsPage() {
     setPageSize(clampPageSize(next));
   };
 
-  const openLinkedPage = async (row: NotificationInboxRow) => {
+  const openLinkedPage = async (row: NotificationInboxResponse) => {
     if (row.box === 'RECEIVED' && row.readAt == null) {
       const marked = markedReadIdsRef.current;
       const pending = pendingReadIdsRef.current;

@@ -1,6 +1,6 @@
 package com.sunset.cms.publish.seo.mapper;
 
-import com.sunset.cms.publish.seo.dto.row.SeoArtifactRow;
+import com.sunset.cms.publish.seo.dto.response.SeoArtifactInternalResponse;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -14,19 +14,19 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface SeoArtifactPublishMapper {
 
-    SeoArtifactRow selectBySiteKeyAndType(
+    SeoArtifactInternalResponse selectBySiteKeyAndType(
             @Param("siteKey") String siteKey,
             @Param("artifactType") String artifactType);
 
-    SeoArtifactRow selectBySiteKeyTypeAndKey(
+    SeoArtifactInternalResponse selectBySiteKeyTypeAndKey(
             @Param("siteKey") String siteKey,
             @Param("artifactType") String artifactType,
             @Param("artifactKey") String artifactKey);
 
-    List<SeoArtifactRow> selectBySiteKeyAndTypeAllKeys(
+    List<SeoArtifactInternalResponse> selectBySiteKeyAndTypeAllKeys(
             @Param("siteKey") String siteKey,
             @Param("artifactType") String artifactType);
 
-    List<SeoArtifactRow> selectBySiteKey(@Param("siteKey") String siteKey);
+    List<SeoArtifactInternalResponse> selectBySiteKey(@Param("siteKey") String siteKey);
 }
 

@@ -28,7 +28,7 @@ OAuth 프로바이더, DB 어댑터, 이메일 로그인은 사용하지 않는�
 
 직접 import 파일 11개:
 
-- 서버 설정: `src/auth.ts`, `src/features/auth/config/nextAuth.ts`, `src/shared/server/author-session-cookie.ts` (`next-auth/jwt` decode)
+- 서버 설정: `src/auth.ts`, `src/features/auth/lib/config/nextAuth.ts`, `src/shared/server/author-session-cookie.ts` (`next-auth/jwt` decode)
 - 클라이언트: `src/app/providers.tsx`(SessionProvider), `SignInForm.tsx`(signIn/getSession), `ChangePasswordForm.tsx`·`useAuthorLogout.ts`·`SessionInvalidationListener.tsx`(signOut), `useContentsPageModel.ts`·`UserDetailPage.tsx`·`UnloadLogoutListener.tsx`(useSession)
 - 간접: `auth()`를 쓰는 서버 컴포넌트/라우트, `src/middleware.ts`, `src/app/api/auth/[...nextauth]/route.ts`, BFF 프록시 9종과 콘텐츠 서비스의 `authorSessionCookie` 참조
 

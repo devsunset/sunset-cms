@@ -1,9 +1,9 @@
 package com.sunset.cms.author.notification.controller;
 
 import com.sunset.cms.common.dto.response.ApiResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.author.notification.dto.response.NotificationResponse;
-import com.sunset.cms.author.notification.dto.params.NotificationInboxListParams;
+import com.sunset.cms.author.notification.dto.request.NotificationInboxListInternalRequest;
 import com.sunset.cms.author.notification.dto.response.NotificationInboxResponse;
 import com.sunset.cms.author.notification.dto.response.NotificationRecipientStatusResponse;
 import com.sunset.cms.author.notification.service.NotificationQueryService;
@@ -44,7 +44,7 @@ public class NotificationController {
     @Operation(summary = "인박스 알림 목록")
     @GetMapping
     @PreAuthorize("@perm.has('INBOX','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<NotificationInboxResponse>>> listInbox(
+    public ResponseEntity<ApiResponse<SearchResultResponse<NotificationInboxResponse>>> listInbox(
             @RequestParam(defaultValue = "RECEIVED") String box,
             @RequestParam(required = false) Boolean unreadOnly,
             @RequestParam(required = false) String readStatus,
@@ -60,7 +60,7 @@ public class NotificationController {
         return ResponseEntity.ok(
                 ApiResponse.ok(
                         notificationQueryService.listInbox(
-                                new NotificationInboxListParams(
+                                new NotificationInboxListInternalRequest(
                                         box, unreadOnly, readStatus, type, templateCode, counterpartyName, from, to, page, size),
                                 principal)));
     }
@@ -107,7 +107,7 @@ public class NotificationController {
     @Operation(summary = "내가 보낸 알림 목록")
     @GetMapping("/sent")
     @PreAuthorize("@perm.has('INBOX','READ')")
-    public ResponseEntity<ApiResponse<SearchResult<NotificationResponse>>> listSent(
+    public ResponseEntity<ApiResponse<SearchResultResponse<NotificationResponse>>> listSent(
             @RequestParam(required = false) String type,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime to,

@@ -5,7 +5,7 @@
 ## 0. 공통 원칙
 
 1. **한 가지 일은 한 가지 방식으로만 한다.** 같은 역할의 클래스·메서드·응답 형식을 새로 만들지 않는다. 기존 패턴을 재사용한다.
-2. **이름이 역할을 말한다.** 접미사(`Controller/Service/Mapper/Request/Response/Row/Params`)와 동사(`list/get/create/update/delete`, `select/count/insert/update/delete`)만 보고 계층과 동작을 알 수 있어야 한다.
+2. **이름이 역할을 말한다.** 접미사(`Controller/Service/Mapper/Request/Response/InternalRequest/InternalResponse`)와 동사(`list/get/create/update/delete`, `select/count/insert/update/delete`)만 보고 계층과 동작을 알 수 있어야 한다.
 3. **파일 하나에 공개 타입 하나.** 중첩 레코드 컨테이너(`XxxRows` 같은 모음 클래스)를 만들지 않는다.
 4. **파일 크기 상한 500줄.** 넘으면 역할별로 나눈다(서비스 분리, 지원 클래스 추출). 상한을 넘기는 기존 파일은 개편 대상이며, 새로 만들지 않는다.
 5. **경고 0건.** 프론트·백엔드 소스 경고(컴파일·린트·타입)는 0건을 유지한다. 도구 기본 경고는 대상이 아니다.
@@ -16,8 +16,8 @@
 ```
 Controller ──▶ Service ──▶ Mapper(MyBatis) ──▶ DB
    │              │
- Request       Response        Row / Params
- (입력)        (출력)          (매퍼 전용)
+ Request       Response        InternalRequest / InternalResponse
+ (입력)        (출력)          (매퍼 전용, request/response 체계 안)
 ```
 
 - **3계층 고정**: `controller → service → mapper`. 계층을 건너뛰지 않는다.
@@ -37,15 +37,20 @@ com.sunset.cms.<앱>.<그룹>.<메뉴>/
 ├── service/      XxxService (+ 역할별 분리 서비스)
 ├── mapper/       XxxMapper (인터페이스)  ← XML은 resources/mapper/<같은 경로>/XxxMapper.xml
 └── dto/
-    ├── request/  XxxCreateRequest, XxxUpdateRequest, XxxSearchRequest …
-    ├── response/ XxxResponse, XxxListItemResponse …
-    ├── row/      XxxRow (매퍼 조회 결과)
-    └── params/   XxxInsertParams, XxxUpdateParams, XxxListParams (매퍼 입력)
+    ├── request/  XxxCreateRequest, XxxUpdateRequest … (API 입력)
+    │             XxxInsertInternalRequest, XxxListInternalRequest … (매퍼 입력)
+    └── response/ XxxResponse, XxxListItemResponse … (API 출력)
+                  XxxInternalResponse … (매퍼 조회 결과)
 ```
 
+- **dto는 `request`와 `response` 두 하위 패키지만 둔다.** 어느 메뉴 단위를 열어도 같은 구조여야 하며, 두 폴더는 내용이 비어도 `.gitkeep`으로 유지한다. `row`, `params`, `query`, `entity`, `model`, `vo` 패키지를 만들지 않는다. 매퍼 입력은 `*InternalRequest`로 `dto/request`에, 매퍼 조회 결과는 `*InternalResponse`로 `dto/response`에 흡수한다.
+- **계층 폴더 파일명 규칙**: `controller/`에는 `*Controller.java`만, `service/`에는 `*Service.java`만, `mapper/`에는 `*Mapper.java`만 둔다. 서비스 지원 클래스는 `service/support/`에 둔다. 설정 클래스는 `*Configuration.java`로 통일한다(`*Config` 금지).
+- **매퍼 XML 경로**는 매퍼 인터페이스 패키지를 그대로 미러링한다: `resources/mapper/com/sunset/cms/<앱>/<그룹>/<메뉴>/mapper/XxxMapper.xml`. 파일명은 인터페이스명과 같다.
+
 - 패키지 이름은 **단수형 소문자 한 단어**가 원칙이다(`asset`, `banner`, `popup`, `author`). 붙여쓰기(`approvalline`, `contentdeploy`)와 복수형(`assets`, `logs`)을 만들지 않는다. 두 단어면 패키지를 나눈다(`content.deploy`).
-- `dto` 바로 아래에 클래스를 두지 않는다. 반드시 네 하위 패키지 중 하나에 둔다.
-- `query`, `entity`, `model`, `vo`, `dto` 접미사 패키지·클래스를 만들지 않는다. 조회 조건은 `params`, 조회 결과는 `row`다.
+- `dto` 바로 아래에 클래스를 두지 않는다. 반드시 `request`/`response` 중 하나에 둔다.
+- `query`, `entity`, `model`, `vo`, `dto`, `row`, `params` 접미사 패키지·클래스를 만들지 않는다. 조회 조건·매퍼 입력은 `InternalRequest`, 조회 결과는 `InternalResponse`다.
+- 패키지 이름의 붙여쓰기 금지 예: `apiblock`→`api.block`, `contentusage`→`content.usage`, `hitrollup`→`hit.rollup`. 구현체 패키지는 `impl`이 아니라 `adapter`로 통일한다.
 - 설정·보안·감사 같은 횡단 코드는 메뉴 패키지에 넣지 않고 `cms-common`(공유) / `cms-infra`(API 프로세스 전용)에 둔다.
 
 ## 3. DTO 역할 고정
@@ -54,12 +59,12 @@ com.sunset.cms.<앱>.<그룹>.<메뉴>/
 |---|---|---|---|---|
 | 입력 | `Request` | `dto/request` | HTTP 요청 본문·쿼리 | 검증 어노테이션은 여기에만 |
 | 출력 | `Response` | `dto/response` | HTTP 응답 본문 | JSON 필드명이 곧 API 계약 |
-| 조회 행 | `Row` | `dto/row` | 매퍼 조회 결과 | **응답으로 직접 노출 금지**, 서비스에서 `Response`로 변환 |
-| 매퍼 입력 | `Params` | `dto/params` | 매퍼 insert/update/조회 조건 | 컨트롤러가 만들지 않는다(서비스가 조립) |
+| 매퍼 조회 결과 | `InternalResponse` | `dto/response` | 매퍼 조회 결과 | **API 응답으로 직접 노출 금지**, 서비스에서 `Response`로 변환 |
+| 매퍼 입력 | `InternalRequest` | `dto/request` | 매퍼 insert/update/조회 조건 | 컨트롤러가 만들지 않는다(서비스가 조립) |
 
 - 전부 **`record`** 로 만든다. 가변 클래스 DTO, Lombok `@Data` DTO를 만들지 않는다. (MyBatis 생성자 매핑·Jackson 역직렬화 모두 record로 동작한다.)
-- `Row → Response` 변환은 `Response`의 정적 팩토리 `from(Row)` 하나로 통일한다. 필드가 같아도 변환을 생략하고 Row를 그대로 내보내지 않는다.
-- 매퍼는 `Response`를 반환하지 않는다. 매퍼 반환은 `Row`(또는 스칼라·`Params` 무관)뿐이다.
+- `InternalResponse → Response` 변환은 `Response`의 정적 팩토리 `from(InternalResponse)` 하나로 통일한다. 필드가 같아도 변환을 생략하고 InternalResponse를 그대로 내보내지 않는다.
+- 매퍼는 API `Response`를 반환하지 않는다. 매퍼 반환은 `InternalResponse`(또는 스칼라)뿐이고, 매퍼 입력은 `InternalRequest`다.
 - **`Map<String, Object>` 반환 금지.** 서비스·컨트롤러의 반환 타입에 Map을 쓰지 않는다. 응답 구조는 항상 `Response` 레코드로 고정한다.
   - 예외: JSONB 컬럼의 자유 구조 메타데이터(`metadata`, `configJson`)와 검색 엔진 문서처럼 **스키마가 데이터 자체인 경우**는 필드 타입으로만 허용한다. 이 경우에도 바깥 구조(응답·행)는 레코드로 감싼다.
   - 검증 오류 응답처럼 키가 필드명인 경우도 `ApiResponse`의 오류 상세 규약을 따른다.
@@ -119,6 +124,9 @@ CRUD가 아닌 동작은 동작 그대로 쓴다(`approve`, `reject`, `export`, 
 상세는 [frontend-guide.md](frontend-guide.md)를 따르고, 아래는 전 화면 공통 강제 규칙이다.
 
 - **구조**: 앱(`apps/cms-author`, `apps/cms-publish`)은 화면 조립만 하고, 공유 컴포넌트·로직은 `packages/`에 한 번만 둔다. 같은 컴포넌트를 앱마다 복제하지 않는다.
+- **기능 단위 구조**: 모든 기능 단위(`features/<그룹>/<단위>`)는 `components/`, `hooks/`, `lib/`, `services/`, `types/` 다섯 폴더를 모두 둔다(비어도 `.gitkeep` 유지). 단위 루트에 파일을 두지 않는다(배럴 `index.ts` 제외). 표·모델·스토어·컨텍스트·상수·설정 같은 보조 코드는 다섯 폴더 아래 하위 폴더로 둔다(예: `components/table/`, `lib/model/`, `lib/stores/`, `lib/context/`, `lib/constants/`, `lib/config/`). 타입 파일은 `types/` 아래에 두고, 단위 루트 `types.ts`를 만들지 않는다.
+- **파일명 규칙**: 컴포넌트 TSX는 PascalCase(`AuthorsManagementPage.tsx`), 훅 파일은 `useXxx.ts(x)`, 그 외 TS는 kebab-case(`asset-categories.ts`)로 통일한다. 테스트는 대상 파일명 + `.test`다. Next 고정 파일(`page/layout/loading/error/not-found/template/global-error/route/providers`)과 프레임워크 설정 파일(`next.config.ts`, `tailwind.config.ts`, `vitest.config.ts` 등)만 예외다. 폴더명은 kebab-case로 통일한다(Next 라우트 폴더 `[id]`, `(auth)`, `ai.txt` 등 프레임워크 규약 제외).
+- **타입명 규칙**: API 데이터 타입은 백엔드와 같은 `*Request`/`*Response`로 통일한다. `*Dto`, 데이터 `*Row`, `*Params` 타입명을 만들지 않는다(UI 행 컴포넌트명과 JSON 필드명 `bindingParams`·`routeParams` 같은 API 계약 필드는 예외).
 - **export**: named export로 통일한다. Next 고정 파일(`page/layout/loading/error/not-found/ template/global-error/route`)만 default를 허용하고, 그 경우도 `export { X as default } from '...'` 형태로 실제 컴포넌트는 named로 둔다.
 - **Props**: `type XProps = Readonly<{...}>`로 선언한다. 익명 `Props`·인라인 객체 타입 금지.
 - **파일명**: 컴포넌트 TSX는 PascalCase, 그 외 TS는 kebab-case. 테스트는 대상 파일명 + `.test`.
@@ -136,17 +144,19 @@ CRUD가 아닌 동작은 동작 그대로 쓴다(`approve`, `reject`, `export`, 
 `scripts/check-code-guide.sh`가 아래를 검사하고, 위반 시 CI가 실패한다.
 
 1. 컨트롤러의 매퍼 직접 주입
-2. `Row` 타입의 API 응답 노출(`ApiResponse<...Row...>`)
-3. 매퍼의 `Response` 반환
+2. `InternalResponse` 타입의 API 응답 노출(`ApiResponse<...InternalResponse...>`)
+3. 매퍼의 API `Response` 반환(매퍼 반환은 `InternalResponse`만)
 4. 서비스·컨트롤러의 `Map` 반환(예외 규약 §3 참조)
 5. `var` 선언
-6. `dto/query`, `dto/entity` 패키지와 `Query/Entity/VO/Dto` 접미사 클래스
+6. dto 구조: 모든 dto에 `request`/`response`만 존재하고 둘 다 있으며, `dto/request` 파일은 `*Request.java`, `dto/response` 파일은 `*Response.java`만 허용. `row/params/query/entity/model/vo` 패키지와 `Row/Params/Query/Entity/VO/Dto` 접미사 클래스 금지
 7. 파일당 공개 타입 2개 이상, `XxxRows` 컨테이너
-8. 플레이스홀더 도메인 링크(`sunset.com`, 화면·기본값의 `example.com`)
-9. 500줄 초과 자바 파일(허용 목록 없음. 백엔드 전 파일이 상한을 지킨다)
-10. 프론트 Next 고정 파일 외 default export
-11. 보라 그라데이션·글래스모피즘 표현
-12. 동작 없는 버튼·링크(빈 onClick, `href="#"`)
+8. 계층 파일명: `controller/*Controller.java`, `service/*Service.java`(지원 클래스는 `service/support/`), `mapper/*Mapper.java`, 설정 `*Configuration.java`(`*Config` 금지), 패키지명 소문자 한 단어·붙여쓰기 금지, 매퍼 XML 경로 미러링
+9. 프론트엔드 단위 구조(`components/hooks/lib/services/types` 전부 존재)와 파일명 규칙(컴포넌트 PascalCase, 훅 `useXxx`, 그 외 TS kebab-case, 폴더 kebab-case)
+10. 플레이스홀더 도메인 링크(`sunset.com`, 화면·기본값의 `example.com`)
+11. 500줄 초과 자바 파일(허용 목록 없음. 백엔드 전 파일이 상한을 지킨다)
+12. 프론트 Next 고정 파일 외 default export
+13. 보라 그라데이션·글래스모피즘 표현
+14. 동작 없는 버튼·링크(빈 onClick, `href="#"`)
 
 로컬 확인:
 

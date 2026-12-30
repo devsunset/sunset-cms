@@ -2,7 +2,7 @@
 
 import { type ReactNode } from 'react';
 
-import { IconX } from '@/shared/components/ui-icons';
+import { IconX } from '@/shared/components/UiIcons';
 
 type AdminScrollableModalCardProps = Readonly<{
   title: string;

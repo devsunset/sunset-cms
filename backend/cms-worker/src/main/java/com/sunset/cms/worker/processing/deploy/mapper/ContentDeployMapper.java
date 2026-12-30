@@ -1,12 +1,12 @@
 package com.sunset.cms.worker.processing.deploy.mapper;
 
-import com.sunset.cms.common.dto.row.ContentRow;
+import com.sunset.cms.common.dto.response.ContentInternalResponse;
 
 import com.sunset.cms.common.dto.response.ContentResponse;
-import com.sunset.cms.worker.processing.deploy.dto.row.ApprovedDeployRow;
-import com.sunset.cms.worker.processing.deploy.dto.row.ContentDeployRow;
-import com.sunset.cms.worker.processing.deploy.dto.row.DeployRequestItemRow;
-import com.sunset.cms.common.dto.row.ContentRevisionRow;
+import com.sunset.cms.worker.processing.deploy.dto.response.ApprovedDeployInternalResponse;
+import com.sunset.cms.worker.processing.deploy.dto.response.ContentDeployInternalResponse;
+import com.sunset.cms.worker.processing.deploy.dto.response.DeployRequestItemInternalResponse;
+import com.sunset.cms.common.dto.response.ContentRevisionInternalResponse;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -30,25 +30,25 @@ public interface ContentDeployMapper {
                 @Param("payload") Map<String, Object> payload);
 
     /** 미처리 행 조회(락 없음). */
-    List<ContentDeployRow> selectUnprocessed(@Param("limit") int limit);
+    List<ContentDeployInternalResponse> selectUnprocessed(@Param("limit") int limit);
 
     /** 미처리 행 {@code FOR UPDATE SKIP LOCKED} (워커 간 경쟁 시 스킵). */
-    List<ContentDeployRow> selectUnprocessedForUpdate(@Param("limit") int limit);
+    List<ContentDeployInternalResponse> selectUnprocessedForUpdate(@Param("limit") int limit);
 
     /** 처리 완료 및 {@code processed_at} 갱신. */
     void markProcessed(@Param("id") Long id);
 
     /** 예약 시각 도래한 {@code SCHEDULED} 리비전 목록(오래된 순, 상한 {@code limit}). */
-    List<ContentRevisionRow> selectDueScheduledRevisions(@Param("limit") int limit);
+    List<ContentRevisionInternalResponse> selectDueScheduledRevisions(@Param("limit") int limit);
 
     /** 리비전 행 잠금(예약 발행 한 건 처리용). */
-    ContentRevisionRow selectRevisionByIdForUpdate(@Param("revisionId") Long revisionId);
+    ContentRevisionInternalResponse selectRevisionByIdForUpdate(@Param("revisionId") Long revisionId);
 
     /** 리비전 단건 조회(잠금 없음). */
-    ContentRevisionRow selectRevisionById(@Param("revisionId") Long revisionId);
+    ContentRevisionInternalResponse selectRevisionById(@Param("revisionId") Long revisionId);
 
     /** 콘텐츠 ID 로 발행 스냅샷(색인·검증용). */
-    ContentRow selectById(@Param("id") Long id);
+    ContentInternalResponse selectById(@Param("id") Long id);
 
     /** 리비전 스냅샷을 마스터 컬럼에 반영·버전 증가·{@code published_at} 갱신. 반영 행 수 반환. */
     int updateMasterFromRevision(@Param("id") Long id,
@@ -84,12 +84,12 @@ public interface ContentDeployMapper {
     void updateContentServiceStatus(@Param("id") Long id, @Param("serviceStatus") String serviceStatus);
 
     /** 승인 완료·예약 도래·워커 미처리 {@code cms_deploy_request} 행(락). */
-    List<ApprovedDeployRow> selectDueApprovedDeployRequestsForUpdate(@Param("limit") int limit);
+    List<ApprovedDeployInternalResponse> selectDueApprovedDeployRequestsForUpdate(@Param("limit") int limit);
 
     List<Long> selectDeployRequestItemContentIds(@Param("deployRequestId") long deployRequestId);
 
     /** 신청 시점 고정 리비전을 포함한 요청 항목 목록. */
-    List<DeployRequestItemRow> selectDeployRequestItems(@Param("deployRequestId") long deployRequestId);
+    List<DeployRequestItemInternalResponse> selectDeployRequestItems(@Param("deployRequestId") long deployRequestId);
 
     void markDeployRequestProcessing(@Param("deployRequestId") long deployRequestId);
 

@@ -3,16 +3,16 @@
 import { useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 
-import { useOptionalAdminHeadingOverride } from '@/features/admin-layout/context/AdminHeadingOverrideContext';
-import { useOptionalSystemAdminHeaderActionsSlot } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
 import { getAdminPageHeading } from '@/features/admin-layout/lib/admin-page-heading';
+import { useOptionalAdminHeadingOverride } from '@/features/admin-layout/lib/context/AdminHeadingOverrideContext';
+import { useOptionalSystemAdminHeaderActionsSlot } from '@/features/admin-layout/lib/context/SystemAdminHeaderActionsContext';
 import { isSystemAdminPath } from '@/features/admin-layout/lib/system-admin-routes';
-import type { RbacSessionDto } from '@/features/system/rbac/types';
+import type { RbacSessionResponse } from '@/features/system/rbac/types';
 
 import { cn,PageTitle } from '@sunset/ui';
 
 type AdminRouteHeadingProps = Readonly<{
-  session: RbacSessionDto | null;
+  session: RbacSessionResponse | null;
   loading: boolean;
   error: boolean;
 }>;

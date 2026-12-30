@@ -8,7 +8,7 @@ export type SearchItem = {
   readonly [key: string]: unknown;
 };
 
-export type SearchResult = {
+export type SearchResultResponse = {
   readonly total: number;
   readonly page: number;
   readonly size: number;

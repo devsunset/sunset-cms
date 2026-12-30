@@ -15,7 +15,7 @@ import { type MouseEvent, useEffect, useState } from 'react';
 
 import { AssetSingleSelectionOverlay } from '@/features/assets/components/AssetSingleSelectionOverlay';
 import { DocumentTypeIcon } from '@/features/assets/components/DocumentTypeIcon';
-import { formatBytes } from '@/features/assets/constants/asset-upload-policy';
+import { formatBytes } from '@/features/assets/lib/constants/asset-upload-policy';
 import { type AssetResponse } from '@/features/assets/types/asset';
 
 import { ApprovalStatusBadge } from './AssetsPageBadges';

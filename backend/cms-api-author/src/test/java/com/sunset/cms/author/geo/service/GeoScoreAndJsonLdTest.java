@@ -7,6 +7,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import com.sunset.cms.author.geo.service.support.GeoJsonLdBuilder;
+import com.sunset.cms.author.geo.service.support.GeoScoreEvaluator;
 
 /**
  * GEO 점수 규칙과 JSON-LD 생성 고정 테스트.

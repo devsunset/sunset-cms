@@ -16,7 +16,7 @@ import { useDeleteAsset } from '@/features/assets/hooks/useDeleteAsset';
 import { type AssetResponse } from '@/features/assets/types/asset';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconTrash, IconX } from '@/shared/components/ui-icons';
+import { IconTrash, IconX } from '@/shared/components/UiIcons';
 import { useToastMutationError } from '@/shared/hooks/useToastMutationError';
 
 import { Button } from '@sunset/ui';

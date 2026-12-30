@@ -1,8 +1,8 @@
 package com.sunset.cms.worker.processing.seo.mapper;
 
-import com.sunset.cms.worker.processing.seo.dto.row.PublishedUrlRow;
-import com.sunset.cms.worker.processing.seo.dto.row.RecentContentRow;
-import com.sunset.cms.worker.processing.seo.dto.row.SeoConfigRow;
+import com.sunset.cms.worker.processing.seo.dto.response.PublishedUrlInternalResponse;
+import com.sunset.cms.worker.processing.seo.dto.response.RecentContentInternalResponse;
+import com.sunset.cms.worker.processing.seo.dto.response.SeoConfigInternalResponse;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -20,11 +20,11 @@ public interface SeoArtifactMapper {
 
     void markRefreshEventProcessed(@Param("id") Long id);
 
-    SeoConfigRow selectSeoConfigBySiteKey(@Param("siteKey") String siteKey);
+    SeoConfigInternalResponse selectSeoConfigBySiteKey(@Param("siteKey") String siteKey);
 
-    List<PublishedUrlRow> selectPublishedUrls();
+    List<PublishedUrlInternalResponse> selectPublishedUrls();
 
-    List<RecentContentRow> selectRecentPublishedContents(@Param("limit") int limit);
+    List<RecentContentInternalResponse> selectRecentPublishedContents(@Param("limit") int limit);
 
     void upsertSeoArtifact(
             @Param("siteKey") String siteKey,

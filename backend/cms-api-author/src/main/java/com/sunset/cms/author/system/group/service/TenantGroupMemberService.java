@@ -10,8 +10,8 @@ import com.sunset.cms.author.system.group.dto.response.TenantGroupMemberResponse
 
 import com.sunset.cms.author.system.group.dto.response.TenantGroupResponse;
 
-import com.sunset.cms.author.system.group.dto.params.TenantGroupInsertParams;
-import com.sunset.cms.author.system.group.dto.params.TenantGroupPatchParams;
+import com.sunset.cms.author.system.group.dto.request.TenantGroupInsertInternalRequest;
+import com.sunset.cms.author.system.group.dto.request.TenantGroupPatchInternalRequest;
 import com.sunset.cms.author.system.group.dto.request.TenantGroupCreateRequest;
 import com.sunset.cms.author.system.group.dto.request.TenantGroupMemberAddRequest;
 import com.sunset.cms.author.system.group.dto.request.TenantGroupPatchRequest;
@@ -19,14 +19,14 @@ import com.sunset.cms.author.system.group.dto.request.TenantGroupPermissionsRequ
 import com.sunset.cms.author.system.group.dto.request.TenantGroupReorderRequest;
 import com.sunset.cms.author.system.group.dto.response.TenantGroupMemberChangeResponse;
 import com.sunset.cms.author.system.group.dto.response.TenantGroupPermissionsResponse;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupCandidateRow;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupMemberRow;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupPermissionCatalogRow;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupRow;
-import com.sunset.cms.author.system.group.dto.row.UserGroupMembershipRow;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupCandidateInternalResponse;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupMemberInternalResponse;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupPermissionCatalogInternalResponse;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupInternalResponse;
+import com.sunset.cms.author.system.group.dto.response.UserGroupMembershipInternalResponse;
 import com.sunset.cms.author.system.group.mapper.TenantGroupMapper;
 import com.sunset.cms.author.system.rbac.service.RbacPermissionService;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
@@ -76,28 +76,28 @@ public class TenantGroupMemberService {
     private final RbacPermissionService rbacPermissionService;
 
     @Transactional(readOnly = true)
-    public SearchResult<TenantGroupMemberResponse> members(long id, String searchText, int page, int size) {
+    public SearchResultResponse<TenantGroupMemberResponse> members(long id, String searchText, int page, int size) {
         findOrThrow(id);
         int safeSize = Math.clamp(size, MIN_PAGE_SIZE, MAX_PAGE_SIZE);
         int safePage = Math.max(page, 0);
         String st = escapeLike(CommonUtil.blankToNull(searchText));
         long total = mapper.countMembers(id, st);
-        List<TenantGroupMemberRow> items = mapper.selectMembersPaged(id, st, safePage * safeSize, safeSize);
-        return SearchResult.of(total, safePage, safeSize, TenantGroupMemberResponse.fromList(items));
+        List<TenantGroupMemberInternalResponse> items = mapper.selectMembersPaged(id, st, safePage * safeSize, safeSize);
+        return SearchResultResponse.of(total, safePage, safeSize, TenantGroupMemberResponse.fromList(items));
     }
 
 
     @Transactional(readOnly = true)
-    public SearchResult<TenantGroupCandidateResponse> candidates(
+    public SearchResultResponse<TenantGroupCandidateResponse> candidates(
             long id, String searchText, int page, int size) {
         findOrThrow(id);
         int safeSize = Math.clamp(size, MIN_PAGE_SIZE, MAX_PAGE_SIZE);
         int safePage = Math.max(page, 0);
         String st = escapeLike(CommonUtil.blankToNull(searchText));
         long total = mapper.countCandidates(id, st);
-        List<TenantGroupCandidateRow> items =
+        List<TenantGroupCandidateInternalResponse> items =
                 mapper.selectCandidatesPaged(id, st, safePage * safeSize, safeSize);
-        return SearchResult.of(total, safePage, safeSize, TenantGroupCandidateResponse.fromList(items));
+        return SearchResultResponse.of(total, safePage, safeSize, TenantGroupCandidateResponse.fromList(items));
     }
 
     /**
@@ -109,7 +109,7 @@ public class TenantGroupMemberService {
     @Transactional
     public TenantGroupMemberChangeResponse addMembers(
             long id, TenantGroupMemberAddRequest req, UserPrincipal actor) {
-        TenantGroupRow group = findOrThrow(id);
+        TenantGroupInternalResponse group = findOrThrow(id);
         requirePermissionAdminIfPrivileged(id, actor);
         if (!Boolean.TRUE.equals(group.enabled())) {
             throw new BusinessException(ErrorCode.INVALID_INPUT,
@@ -121,7 +121,7 @@ public class TenantGroupMemberService {
         int added = 0;
         int already = 0;
         for (String userId : userIds) {
-            List<UserGroupMembershipRow> memberships = mapper.selectUserMemberships(userId);
+            List<UserGroupMembershipInternalResponse> memberships = mapper.selectUserMemberships(userId);
             Long legacyGroupId = mapper.selectUserLegacyGroupId(userId);
             boolean member = memberships.stream().anyMatch(m -> m.groupId() == id)
                     || (legacyGroupId != null && legacyGroupId == id);
@@ -160,7 +160,7 @@ public class TenantGroupMemberService {
         requirePermissionAdminIfPrivileged(id, actor);
         String target = normalizeUserId(userId);
         requireExistingUsers(List.of(target));
-        List<UserGroupMembershipRow> memberships = mapper.selectUserMemberships(target);
+        List<UserGroupMembershipInternalResponse> memberships = mapper.selectUserMemberships(target);
         Long legacyGroupId = mapper.selectUserLegacyGroupId(target);
         boolean member = memberships.stream().anyMatch(m -> m.groupId() == id)
                 || (legacyGroupId != null && legacyGroupId == id);
@@ -182,7 +182,7 @@ public class TenantGroupMemberService {
     @Transactional
     public TenantGroupMemberChangeResponse setDefaultMember(
             long id, String userId, UserPrincipal actor) {
-        TenantGroupRow group = findOrThrow(id);
+        TenantGroupInternalResponse group = findOrThrow(id);
         requirePermissionAdminIfPrivileged(id, actor);
         if (!Boolean.TRUE.equals(group.enabled())) {
             throw new BusinessException(ErrorCode.INVALID_INPUT,
@@ -190,7 +190,7 @@ public class TenantGroupMemberService {
         }
         String target = normalizeUserId(userId);
         requireExistingUsers(List.of(target));
-        List<UserGroupMembershipRow> memberships = mapper.selectUserMemberships(target);
+        List<UserGroupMembershipInternalResponse> memberships = mapper.selectUserMemberships(target);
         Long legacyGroupId = mapper.selectUserLegacyGroupId(target);
         boolean member = memberships.stream().anyMatch(m -> m.groupId() == id)
                 || (legacyGroupId != null && legacyGroupId == id);
@@ -207,7 +207,7 @@ public class TenantGroupMemberService {
 
     @Transactional(readOnly = true)
     public TenantGroupPermissionsResponse permissions(long id) {
-        TenantGroupRow group = findOrThrow(id);
+        TenantGroupInternalResponse group = findOrThrow(id);
         return new TenantGroupPermissionsResponse(
                 id,
                 group.code(),
@@ -225,7 +225,7 @@ public class TenantGroupMemberService {
     @Transactional
     public TenantGroupPermissionsResponse replacePermissions(
             long id, TenantGroupPermissionsRequest req) {
-        TenantGroupRow group = findOrThrow(id);
+        TenantGroupInternalResponse group = findOrThrow(id);
         if (req.permissions() == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "permissions는 필수입니다.");
         }
@@ -233,8 +233,8 @@ public class TenantGroupMemberService {
             throw new BusinessException(ErrorCode.INVALID_INPUT,
                     "그룹 권한은 최대 " + MAX_GROUP_PERMISSIONS + "건까지 설정할 수 있습니다.");
         }
-        Map<String, TenantGroupPermissionCatalogRow> catalog = new LinkedHashMap<>();
-        for (TenantGroupPermissionCatalogRow row : mapper.selectPermissionCatalog()) {
+        Map<String, TenantGroupPermissionCatalogInternalResponse> catalog = new LinkedHashMap<>();
+        for (TenantGroupPermissionCatalogInternalResponse row : mapper.selectPermissionCatalog()) {
             catalog.put(row.resourceCode(), row);
         }
         Set<String> keys = new LinkedHashSet<>();
@@ -244,7 +244,7 @@ public class TenantGroupMemberService {
             }
             String resource = item.resourceCode().trim().toUpperCase(Locale.ROOT);
             String action = item.action().trim().toUpperCase(Locale.ROOT);
-            TenantGroupPermissionCatalogRow catalogRow = catalog.get(resource);
+            TenantGroupPermissionCatalogInternalResponse catalogRow = catalog.get(resource);
             if (catalogRow == null) {
                 throw new BusinessException(ErrorCode.INVALID_INPUT,
                         "부여할 수 없는 리소스입니다: " + resource);
@@ -295,7 +295,7 @@ public class TenantGroupMemberService {
      * 레거시 기본 그룹(소속일 때) → 그룹 정렬 순서 첫 소속 → 없음(null).
      */
     private void normalizeDefaultGroup(String userId, Long preferredGroupId) {
-        List<UserGroupMembershipRow> memberships = mapper.selectUserMemberships(userId);
+        List<UserGroupMembershipInternalResponse> memberships = mapper.selectUserMemberships(userId);
         Long legacyGroupId = mapper.selectUserLegacyGroupId(userId);
         Long chosen = null;
         if (preferredGroupId != null
@@ -303,7 +303,7 @@ public class TenantGroupMemberService {
             chosen = preferredGroupId;
         }
         if (chosen == null) {
-            for (UserGroupMembershipRow m : memberships) {
+            for (UserGroupMembershipInternalResponse m : memberships) {
                 if (Boolean.TRUE.equals(m.isDefault())) {
                     chosen = m.groupId();
                     break;
@@ -383,8 +383,8 @@ public class TenantGroupMemberService {
         return userId;
     }
 
-    private TenantGroupRow findOrThrow(long id) {
-        TenantGroupRow row = mapper.selectGroupById(id);
+    private TenantGroupInternalResponse findOrThrow(long id) {
+        TenantGroupInternalResponse row = mapper.selectGroupById(id);
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "그룹을 찾을 수 없습니다.");
         }

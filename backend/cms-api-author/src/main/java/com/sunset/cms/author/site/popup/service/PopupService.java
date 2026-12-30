@@ -4,7 +4,7 @@ import com.sunset.cms.author.site.popup.dto.response.PopupResponse;
 
 import com.sunset.cms.author.site.popup.dto.request.PopupUpsertRequest;
 import com.sunset.cms.author.site.popup.dto.request.PopupListRequest;
-import com.sunset.cms.author.site.popup.dto.row.PopupRow;
+import com.sunset.cms.author.site.popup.dto.response.PopupInternalResponse;
 import com.sunset.cms.author.site.popup.mapper.PopupMapper;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
@@ -38,13 +38,13 @@ public class PopupService {
                 filter.active(),
                 CommonUtil.blankToNull(filter.sortBy()),
                 CommonUtil.blankToNull(filter.sortDir()));
-        List<PopupRow> rows = popupMapper.selectPopups(normalized);
+        List<PopupInternalResponse> rows = popupMapper.selectPopups(normalized);
         return PopupResponse.fromList(rows != null ? rows : List.of());
     }
 
     @Transactional(readOnly = true)
     public PopupResponse get(long id) {
-        PopupRow row = popupMapper.selectPopup(id);
+        PopupInternalResponse row = popupMapper.selectPopup(id);
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }

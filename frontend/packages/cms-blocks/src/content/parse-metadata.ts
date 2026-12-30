@@ -1,7 +1,7 @@
 import { getBlockManifest } from '../generated/manifests';
 import type { AnyContentBlock, ContentParseContext } from '../manifest';
 import { isRecord } from '../shared/guards';
-import { newBlockId } from './newBlockId';
+import { newBlockId } from './new-block-id';
 
 function createParseContext(): ContentParseContext {
   const ctx: ContentParseContext = {

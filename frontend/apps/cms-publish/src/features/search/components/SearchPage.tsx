@@ -9,7 +9,7 @@ import {
   pageStrings,
 } from '../../site/lib/locale';
 import { searchContents } from '../services/search';
-import type { SearchItem, SearchResult } from '../types/search';
+import type { SearchItem, SearchResultResponse } from '../types/search';
 
 import { withPublicPathSuffix } from '@sunset/cms-pages';
 import { Button, Input } from '@sunset/ui';
@@ -51,7 +51,7 @@ export function SearchPage() {
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState('');
   const [page, setPage] = useState(0);
-  const [result, setResult] = useState<SearchResult | null>(null);
+  const [result, setResult] = useState<SearchResultResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);

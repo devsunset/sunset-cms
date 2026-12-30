@@ -1,6 +1,6 @@
 package com.sunset.cms.author.content.taxonomy.mapper;
 
-import com.sunset.cms.author.content.taxonomy.dto.row.ContentTaxonomyMapRow;
+import com.sunset.cms.author.content.taxonomy.dto.response.ContentTaxonomyMapInternalResponse;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -14,7 +14,7 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface ContentTaxonomyMapper {
 
-    List<ContentTaxonomyMapRow> selectMappingsByContentId(@Param("contentId") long contentId);
+    List<ContentTaxonomyMapInternalResponse> selectMappingsByContentId(@Param("contentId") long contentId);
 
     int deleteMappingsByContentId(@Param("contentId") long contentId);
 

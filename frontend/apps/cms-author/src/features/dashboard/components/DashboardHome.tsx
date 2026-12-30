@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { RefreshCw } from 'lucide-react';
 
-import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/context/SystemAdminHeaderActionsContext';
+import { useSystemAdminHeaderSetActions } from '@/features/admin-layout/lib/context/SystemAdminHeaderActionsContext';
 import { AssetFacetCharts } from '@/features/dashboard/components/charts/AssetFacetCharts';
 import { ContentStatusCharts } from '@/features/dashboard/components/charts/ContentStatusCharts';
 import { ContentTaxonomyOverviewCharts } from '@/features/dashboard/components/charts/ContentTaxonomyOverviewCharts';

@@ -34,7 +34,7 @@
   ],
   "include": [
     "vitest.config.ts",
-    "apps/cms-author/src/features/auth/config/nextAuth.ts",
+    "apps/cms-author/src/features/auth/lib/config/next-auth.ts",
     "vitest.setup.ts",
     "playwright.config.ts",
     "tests/**/*.ts",

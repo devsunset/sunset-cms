@@ -1,6 +1,6 @@
 package com.sunset.cms.author.log.export.util;
 
-import com.sunset.cms.author.system.template.dto.row.NotificationTemplateRow;
+import com.sunset.cms.author.system.template.dto.response.NotificationTemplateInternalResponse;
 import com.sunset.cms.common.util.CommonUtil;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -36,7 +36,7 @@ public final class NotificationTemplateSheetWriter {
 
     private NotificationTemplateSheetWriter() {}
 
-    public static void writeXlsx(List<NotificationTemplateRow> rows, OutputStream out) throws IOException {
+    public static void writeXlsx(List<NotificationTemplateInternalResponse> rows, OutputStream out) throws IOException {
         try (SXSSFWorkbook wb = new SXSSFWorkbook(100)) {
             Sheet sheet = wb.createSheet("notification-templates");
             Row header = sheet.createRow(0);
@@ -44,7 +44,7 @@ public final class NotificationTemplateSheetWriter {
                 header.createCell(c).setCellValue(HEADERS[c]);
             }
             int r = 1;
-            for (NotificationTemplateRow t : rows) {
+            for (NotificationTemplateInternalResponse t : rows) {
                 Row row = sheet.createRow(r++);
                 fillRow(row, t);
             }
@@ -52,28 +52,28 @@ public final class NotificationTemplateSheetWriter {
         }
     }
 
-    public static void writeCsv(List<NotificationTemplateRow> rows, OutputStream out) throws IOException {
+    public static void writeCsv(List<NotificationTemplateInternalResponse> rows, OutputStream out) throws IOException {
         out.write(0xEF);
         out.write(0xBB);
         out.write(0xBF);
         try (Writer w = new OutputStreamWriter(out, StandardCharsets.UTF_8)) {
             w.write(String.join(",", CommonUtil.csvEscapeCells(HEADERS)));
             w.write('\n');
-            for (NotificationTemplateRow t : rows) {
+            for (NotificationTemplateInternalResponse t : rows) {
                 w.write(String.join(",", CommonUtil.csvEscapeCells(toCells(t))));
                 w.write('\n');
             }
         }
     }
 
-    private static void fillRow(Row row, NotificationTemplateRow t) {
+    private static void fillRow(Row row, NotificationTemplateInternalResponse t) {
         String[] cells = toCells(t);
         for (int c = 0; c < cells.length; c++) {
             row.createCell(c).setCellValue(cells[c]);
         }
     }
 
-    private static String[] toCells(NotificationTemplateRow t) {
+    private static String[] toCells(NotificationTemplateInternalResponse t) {
         return new String[] {
             CommonUtil.nullToEmpty(t.listNo()),
             CommonUtil.nullToEmpty(t.templateCode()),

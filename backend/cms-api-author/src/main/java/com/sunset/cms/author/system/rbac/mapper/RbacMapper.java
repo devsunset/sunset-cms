@@ -1,10 +1,10 @@
 package com.sunset.cms.author.system.rbac.mapper;
 
-import com.sunset.cms.author.system.rbac.dto.row.CmsMenuRow;
-import com.sunset.cms.author.system.rbac.dto.row.CmsRoleRow;
-import com.sunset.cms.author.system.rbac.dto.row.RoleMenuAccessRow;
-import com.sunset.cms.author.system.rbac.dto.row.RoleMenuActionRow;
-import com.sunset.cms.author.system.rbac.dto.params.RolePermissionBulkItemParams;
+import com.sunset.cms.author.system.rbac.dto.response.CmsMenuInternalResponse;
+import com.sunset.cms.author.system.rbac.dto.response.CmsRoleInternalResponse;
+import com.sunset.cms.author.system.rbac.dto.response.RoleMenuAccessInternalResponse;
+import com.sunset.cms.author.system.rbac.dto.response.RoleMenuActionInternalResponse;
+import com.sunset.cms.author.system.rbac.dto.request.RolePermissionBulkItemInternalRequest;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -23,13 +23,13 @@ public interface RbacMapper {
     /** 사용 중(enabled)인 소속 그룹(멤버십+레거시 기본 그룹)의 추가 권한 키. */
     List<String> selectGroupPermissionKeys(@Param("userId") String userId);
 
-    List<CmsMenuRow> selectEnabledMenusOrdered();
+    List<CmsMenuInternalResponse> selectEnabledMenusOrdered();
 
     /** 사이드바: 역할별 메뉴 접근 허용된 항목만 */
-    List<CmsMenuRow> selectMenusForRoleAccessible(@Param("roleId") String roleId);
+    List<CmsMenuInternalResponse> selectMenusForRoleAccessible(@Param("roleId") String roleId);
 
     /** 관리 화면: 비활성 메뉴 포함 전체 */
-    List<CmsMenuRow> selectAllMenusForAdmin();
+    List<CmsMenuInternalResponse> selectAllMenusForAdmin();
 
     /** 메뉴 화면 설명 수정 */
     int updateMenuDescription(@Param("id") long id, @Param("description") String description);
@@ -47,11 +47,11 @@ public interface RbacMapper {
 
     int updateMenuSortOrder(@Param("id") long id, @Param("sortOrder") int sortOrder);
 
-    List<CmsRoleRow> selectAllRolesOrdered();
+    List<CmsRoleInternalResponse> selectAllRolesOrdered();
 
-    List<RoleMenuAccessRow> selectAllRoleMenuAccess();
+    List<RoleMenuAccessInternalResponse> selectAllRoleMenuAccess();
 
-    List<RoleMenuActionRow> selectAllRoleMenuActions();
+    List<RoleMenuActionInternalResponse> selectAllRoleMenuActions();
 
     Boolean selectRoleMenuAllowed(@Param("roleId") String roleId, @Param("menuId") long menuId);
 
@@ -79,7 +79,7 @@ public interface RbacMapper {
      */
     int insertRolePermissionsBulk(
             @Param("roleId") String roleId,
-            @Param("items") List<RolePermissionBulkItemParams> items);
+            @Param("items") List<RolePermissionBulkItemInternalRequest> items);
 
     List<String> selectAggregatedPermissionKeysFromMenu(@Param("roleId") String roleId);
 }

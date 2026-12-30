@@ -11,15 +11,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.sunset.cms.author.content.approval.mapper.ApprovalLineMapper;
-import com.sunset.cms.author.content.deploy.dto.row.DeployActorApproverRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployDetailHeaderRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployStageApproverStatsRow;
-import com.sunset.cms.author.content.deploy.dto.row.DeployStatusRow;
+import com.sunset.cms.author.content.deploy.dto.response.DeployActorApproverInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployDetailHeaderInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployStageApproverStatsInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployStatusInternalResponse;
 import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
 import com.sunset.cms.author.notification.dto.request.NotificationSendRequest;
 import com.sunset.cms.author.geo.service.GeoPublishReadinessService;
 import com.sunset.cms.author.geo.service.GeoPublishReadinessService.GeoCheckResult;
-import com.sunset.cms.author.notification.service.NotificationFacade;
+import com.sunset.cms.author.notification.service.support.NotificationFacade;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import java.util.List;
@@ -74,18 +74,18 @@ class DeployServiceApprovalTest {
 
     private void stubLockedRequest(String status, int currentStageNo) {
         when(deployMapper.selectStatusForUpdate(REQUEST_ID))
-                .thenReturn(new DeployStatusRow(REQUEST_ID, status, REQUESTER, currentStageNo));
+                .thenReturn(new DeployStatusInternalResponse(REQUEST_ID, status, REQUESTER, currentStageNo));
     }
 
     private void stubCurrentApprover(String rule) {
         when(deployMapper.selectCurrentStageActorApprover(REQUEST_ID, APPROVER))
-                .thenReturn(new DeployActorApproverRow(APPROVER_ROW_ID, STAGE_ID, 1, rule));
+                .thenReturn(new DeployActorApproverInternalResponse(APPROVER_ROW_ID, STAGE_ID, 1, rule));
         when(deployMapper.updateApproverDecision(anyLong(), anyString(), anyString())).thenReturn(1);
     }
 
     private void stubStageStats(int total, int approve, int reject, int none) {
         when(deployMapper.selectStageApproverStats(STAGE_ID))
-                .thenReturn(new DeployStageApproverStatsRow(total, approve, reject, none));
+                .thenReturn(new DeployStageApproverStatsInternalResponse(total, approve, reject, none));
     }
 
     @Test
@@ -115,7 +115,7 @@ class DeployServiceApprovalTest {
         stubCurrentApprover("ALL");
         stubStageStats(2, 2, 0, 0);
         when(deployMapper.selectMaxStageNo(REQUEST_ID)).thenReturn(2);
-        when(deployMapper.selectDeployDetailHeader(REQUEST_ID)).thenReturn(new DeployDetailHeaderRow(
+        when(deployMapper.selectDeployDetailHeader(REQUEST_ID)).thenReturn(new DeployDetailHeaderInternalResponse(
                 REQUEST_ID, "DEPLOY", "NORMAL", "IN_REVIEW", REQUESTER, "요청자", null, null, "메시지", 1, 50L));
         when(deployMapper.selectDeployDetailItems(REQUEST_ID)).thenReturn(List.of());
         when(deployMapper.selectStageApproverUserIds(REQUEST_ID, 2)).thenReturn(List.of("approver2"));
@@ -196,7 +196,7 @@ class DeployServiceApprovalTest {
     void approveAlreadyDecidedApproverRowIsRejected() {
         stubLockedRequest("IN_REVIEW", 1);
         when(deployMapper.selectCurrentStageActorApprover(REQUEST_ID, APPROVER))
-                .thenReturn(new DeployActorApproverRow(APPROVER_ROW_ID, STAGE_ID, 1, "ANY"));
+                .thenReturn(new DeployActorApproverInternalResponse(APPROVER_ROW_ID, STAGE_ID, 1, "ANY"));
         when(deployMapper.updateApproverDecision(anyLong(), anyString(), anyString())).thenReturn(0);
 
         assertThatThrownBy(() -> deployService.approveDeployRequest(APPROVER, "결재자", REQUEST_ID, "승인"))

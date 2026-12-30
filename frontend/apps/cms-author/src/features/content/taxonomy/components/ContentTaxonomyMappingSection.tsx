@@ -8,7 +8,7 @@ import { fetchContentTaxonomyMappings, putContentTaxonomyMappings } from '@/feat
 import type { TaxonomyGroup, TaxonomyTreeNode } from '@/features/content/taxonomy/types';
 import { ModalShell } from '@/shared/components/ModalShell';
 import { useToast } from '@/shared/components/toast/ToastProvider';
-import { IconChevronDown, IconChevronRight, IconSave, IconX } from '@/shared/components/ui-icons';
+import { IconChevronDown, IconChevronRight, IconSave, IconX } from '@/shared/components/UiIcons';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { Button, cn } from '@sunset/ui';

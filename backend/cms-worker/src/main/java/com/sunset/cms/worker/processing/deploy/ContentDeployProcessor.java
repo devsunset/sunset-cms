@@ -1,10 +1,10 @@
 package com.sunset.cms.worker.processing.deploy;
 
 import com.sunset.cms.common.dto.response.ContentResponse;
-import com.sunset.cms.worker.processing.deploy.dto.row.ApprovedDeployRow;
-import com.sunset.cms.worker.processing.deploy.dto.row.ContentDeployRow;
-import com.sunset.cms.worker.processing.deploy.dto.row.DeployRequestItemRow;
-import com.sunset.cms.common.dto.row.ContentRevisionRow;
+import com.sunset.cms.worker.processing.deploy.dto.response.ApprovedDeployInternalResponse;
+import com.sunset.cms.worker.processing.deploy.dto.response.ContentDeployInternalResponse;
+import com.sunset.cms.worker.processing.deploy.dto.response.DeployRequestItemInternalResponse;
+import com.sunset.cms.common.dto.response.ContentRevisionInternalResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.worker.processing.deploy.mapper.ContentDeployMapper;
 import com.sunset.cms.worker.processing.seo.SeoArtifactProcessor;
@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
  *
  * <p><b>트랜잭션</b>: 스프링 Lazy 자기 주입 빈(self)으로
  * {@link #mergeAndPublishOneScheduledRevision(Long)},
- * {@link #processOneApprovedDeployRequest(ApprovedDeployRow)},
+ * {@link #processOneApprovedDeployRequest(ApprovedDeployInternalResponse)},
  * {@link #consumeDeployQueueChunkTransactional(int)} 에만 DB 트랜잭션 경계가 적용된다.
  * {@link #runDeployPollingCycle()} 전체는 한 트랜잭션으로 묶이지 않는다.</p>
  *
@@ -124,9 +124,9 @@ public class ContentDeployProcessor {
      * 건별 예외는 로그만 남기고 다음 행으로 진행한다.
      */
     public void flushDueScheduledRevisions() {
-        List<ContentRevisionRow> due = contentDeployMapper.selectDueScheduledRevisions(maxDueRevisionsPerRun);
-        List<ContentRevisionRow> safeDue = due != null ? due : List.of();
-        for (ContentRevisionRow row : safeDue) {
+        List<ContentRevisionInternalResponse> due = contentDeployMapper.selectDueScheduledRevisions(maxDueRevisionsPerRun);
+        List<ContentRevisionInternalResponse> safeDue = due != null ? due : List.of();
+        for (ContentRevisionInternalResponse row : safeDue) {
             if (row == null || row.id() == null) {
                 continue;
             }
@@ -147,7 +147,7 @@ public class ContentDeployProcessor {
      */
     @Transactional
     public void mergeAndPublishOneScheduledRevision(Long revisionId) {
-        ContentRevisionRow locked = contentDeployMapper.selectRevisionByIdForUpdate(revisionId);
+        ContentRevisionInternalResponse locked = contentDeployMapper.selectRevisionByIdForUpdate(revisionId);
         if (locked == null || !WORKFLOW_SCHEDULED.equals(locked.workflowStatus())) {
             return;
         }
@@ -169,10 +169,10 @@ public class ContentDeployProcessor {
      * 실패 시 해당 요청만 {@code FAILED} 로 표시하고 다음 행으로 진행한다.
      */
     public void consumeApprovedDeployRequestsChunk() {
-        List<ApprovedDeployRow> due =
+        List<ApprovedDeployInternalResponse> due =
                 contentDeployMapper.selectDueApprovedDeployRequestsForUpdate(maxApprovedDeployRequestsPerRun);
-        List<ApprovedDeployRow> safe = due != null ? due : List.of();
-        for (ApprovedDeployRow row : safe) {
+        List<ApprovedDeployInternalResponse> safe = due != null ? due : List.of();
+        for (ApprovedDeployInternalResponse row : safe) {
             if (row == null || row.id() == null || row.id() <= 0) {
                 continue;
             }
@@ -193,7 +193,7 @@ public class ContentDeployProcessor {
      * 결재 승인된 발행 요청 한 건을 처리한다(발행 또는 취소 후 상태 갱신).
      */
     @Transactional
-    protected void processOneApprovedDeployRequest(ApprovedDeployRow req) {
+    protected void processOneApprovedDeployRequest(ApprovedDeployInternalResponse req) {
         contentDeployMapper.markDeployRequestProcessing(req.id());
         List<Long> contentIds =
                 Objects.requireNonNullElse(contentDeployMapper.selectDeployRequestItemContentIds(req.id()), List.of());
@@ -214,12 +214,12 @@ public class ContentDeployProcessor {
     }
 
     /** 신청 시점 고정 리비전을 우선 쓰고, 레거시 항목은 콘텐츠 ID만으로 폴백한다. */
-    private List<DeployRequestItemRow> requestedItems(long deployRequestId, List<Long> contentIds) {
-        List<DeployRequestItemRow> items = contentDeployMapper.selectDeployRequestItems(deployRequestId);
+    private List<DeployRequestItemInternalResponse> requestedItems(long deployRequestId, List<Long> contentIds) {
+        List<DeployRequestItemInternalResponse> items = contentDeployMapper.selectDeployRequestItems(deployRequestId);
         if (items != null && !items.isEmpty()) {
             return items;
         }
-        return contentIds.stream().map(id -> new DeployRequestItemRow(id, null)).toList();
+        return contentIds.stream().map(id -> new DeployRequestItemInternalResponse(id, null)).toList();
     }
 
     /**
@@ -228,13 +228,13 @@ public class ContentDeployProcessor {
      * 일부만 발행하고 DONE으로 끝내면 운영자가 미발행을 성공으로 오인하기 때문이다.
      */
     private void processDeployFromDeployRequest(
-            long deployRequestId, List<DeployRequestItemRow> items, String requestedBy) {
+            long deployRequestId, List<DeployRequestItemInternalResponse> items, String requestedBy) {
         if (items.isEmpty()) {
             throw new IllegalStateException(
                     "Deploy request has no items: requestId=" + deployRequestId);
         }
         List<Long> unpublishable = new ArrayList<>();
-        for (DeployRequestItemRow item : items) {
+        for (DeployRequestItemInternalResponse item : items) {
             Long contentId = item != null ? item.contentId() : null;
             if (contentId == null || contentId <= 0) {
                 unpublishable.add(contentId);
@@ -253,7 +253,7 @@ public class ContentDeployProcessor {
                 unpublishable.add(contentId);
                 continue;
             }
-            ContentRevisionRow rev = contentDeployMapper.selectRevisionByIdForUpdate(revisionId);
+            ContentRevisionInternalResponse rev = contentDeployMapper.selectRevisionByIdForUpdate(revisionId);
             if (rev == null || !contentId.equals(rev.contentId())) {
                 log.warn(
                         "[CONTENT-DEPLOY] deploy from request revision missing/mismatched: requestId={} contentId={} revisionId={}",
@@ -363,12 +363,12 @@ public class ContentDeployProcessor {
         if (maxRowsPerRun <= 0) {
             return;
         }
-        List<ContentDeployRow> rows = contentDeployMapper.selectUnprocessedForUpdate(maxRowsPerRun);
-        List<ContentDeployRow> safeRows = rows != null ? rows : List.of();
+        List<ContentDeployInternalResponse> rows = contentDeployMapper.selectUnprocessedForUpdate(maxRowsPerRun);
+        List<ContentDeployInternalResponse> safeRows = rows != null ? rows : List.of();
         int marked = 0;
         int deferred = 0;
         int skippedId = 0;
-        for (ContentDeployRow row : safeRows) {
+        for (ContentDeployInternalResponse row : safeRows) {
             if (row == null || row.id() == null) {
                 skippedId++;
                 log.warn("[CONTENT-DEPLOY] Skip deploy row without id");
@@ -397,7 +397,7 @@ public class ContentDeployProcessor {
      *
      * @return Elasticsearch 동기화가 필요한 경우 성공 시만 {@code true}(실패 시 큐 행 유지)
      */
-    protected boolean dispatchDeployEventByType(ContentDeployRow row) {
+    protected boolean dispatchDeployEventByType(ContentDeployInternalResponse row) {
         String eventType = row.eventType();
         log.debug("[CONTENT-DEPLOY] Processing: id={}, type={}, subjectType={}, subjectId={}",
                 row.id(), eventType, row.aggregateType(), row.aggregateId());
@@ -435,16 +435,16 @@ public class ContentDeployProcessor {
     /**
      * 모니터링용: 미처리 발행 후처리 이벤트 목록(락 없음).
      */
-    public List<ContentDeployRow> listPendingDeployEventsForMonitoring(int limit) {
-        List<ContentDeployRow> list = contentDeployMapper.selectUnprocessed(limit);
+    public List<ContentDeployInternalResponse> listPendingDeployEventsForMonitoring(int limit) {
+        List<ContentDeployInternalResponse> list = contentDeployMapper.selectUnprocessed(limit);
         return list != null ? list : List.of();
     }
 
     /**
      * 미처리 발행 후처리 이벤트를 {@code FOR UPDATE SKIP LOCKED} 로 조회한다.
      */
-    public List<ContentDeployRow> listPendingDeployEventsLocked(int limit) {
-        List<ContentDeployRow> list = contentDeployMapper.selectUnprocessedForUpdate(limit);
+    public List<ContentDeployInternalResponse> listPendingDeployEventsLocked(int limit) {
+        List<ContentDeployInternalResponse> list = contentDeployMapper.selectUnprocessedForUpdate(limit);
         return list != null ? list : List.of();
     }
 }

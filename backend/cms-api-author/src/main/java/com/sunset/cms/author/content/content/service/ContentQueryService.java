@@ -1,11 +1,11 @@
 package com.sunset.cms.author.content.content.service;
 
-import com.sunset.cms.author.content.content.dto.params.ContentListFilterParams;
+import com.sunset.cms.author.content.content.dto.request.ContentListFilterInternalRequest;
 import com.sunset.cms.author.content.content.dto.request.ContentListRequest;
 import com.sunset.cms.author.content.content.mapper.ContentMapper;
-import com.sunset.cms.common.config.RedisCacheConfig;
+import com.sunset.cms.common.config.RedisCacheConfiguration;
 import com.sunset.cms.common.dto.response.ContentResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
@@ -26,7 +26,7 @@ public class ContentQueryService {
     private final ContentMapper contentMapper;
 
     @Transactional(readOnly = true)
-    @Cacheable(cacheNames = RedisCacheConfig.CACHE_CONTENT, key = "#id")
+    @Cacheable(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse findById(Long id) {
         ContentResponse content = ContentResponse.from(contentMapper.selectById(id));
         if (content == null) {
@@ -99,10 +99,10 @@ public class ContentQueryService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<ContentResponse> findAll(ContentListRequest req) {
+    public SearchResultResponse<ContentResponse> findAll(ContentListRequest req) {
         int page = CommonUtil.normalizePage(req.page());
         int size = CommonUtil.normalizePageSize(req.size(), MAX_PAGE_SIZE, 20);
-        ContentListFilterParams filter = new ContentListFilterParams(
+        ContentListFilterInternalRequest filter = new ContentListFilterInternalRequest(
                 req.id(),
                 req.siteNodeId(),
                 req.includeDescendants(),
@@ -125,11 +125,11 @@ public class ContentQueryService {
                 page * size, size, filter, req.sortBy(), req.sortDir()));
         long total = contentMapper.countAll(filter);
         // 마지막 페이지 너머를 조회해도 전체 건수는 그대로 알려야 페이지네이션이 깨지지 않는다.
-        return SearchResult.of(total, page, size, items != null ? items : List.of());
+        return SearchResultResponse.of(total, page, size, items != null ? items : List.of());
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<ContentResponse> findPendingApprovals(
+    public SearchResultResponse<ContentResponse> findPendingApprovals(
             int page, int size, String q, String sortBy, String sortDir) {
         page = CommonUtil.normalizePage(page);
         size = CommonUtil.normalizePageSize(size, MAX_PAGE_SIZE, 20);
@@ -138,7 +138,7 @@ public class ContentQueryService {
                 page * size, size, keyword, CommonUtil.blankToNull(sortBy), CommonUtil.blankToNull(sortDir)));
         long total = contentMapper.countPendingApprovals(keyword);
         // 검색 결과 전체 건수는 현재 페이지가 비어도 그대로 알려야 페이지네이션이 깨지지 않는다.
-        return SearchResult.of(total, page, size, items != null ? items : List.of());
+        return SearchResultResponse.of(total, page, size, items != null ? items : List.of());
     }
 
 }

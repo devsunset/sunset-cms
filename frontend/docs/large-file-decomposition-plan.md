@@ -55,7 +55,7 @@
 | 590 | `frontend/apps/cms-author/src/features/assets/services/assets.ts` |
 | 588 | `frontend/apps/cms-author/src/features/system/request/components/AccountRequestDetailPage.tsx` |
 | 585 | `frontend/apps/cms-author/src/features/logs/audit/components/AuditLogsPage.tsx` |
-| 577 | `frontend/apps/cms-author/src/features/content/content/model/contents-page-shared.tsx` |
+| 577 | `frontend/apps/cms-author/src/features/content/content/lib/model/contents-page-shared.tsx` |
 | 572 | `frontend/apps/cms-author/src/features/system/groups/components/GroupMembersModal.tsx` |
 | 572 | `frontend/apps/cms-author/src/features/site/popups/components/PopupsManagementPage.tsx` |
 | 562 | `frontend/apps/cms-author/src/features/content/content/services/content.ts` |

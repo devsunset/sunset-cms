@@ -2,7 +2,7 @@ package com.sunset.cms.author.content.content.service;
 
 import com.sunset.cms.author.content.content.dto.response.SiteNodeResponse;
 
-import com.sunset.cms.author.content.content.dto.row.SiteNodeRow;
+import com.sunset.cms.author.content.content.dto.response.SiteNodeInternalResponse;
 import com.sunset.cms.author.content.content.dto.response.SiteNodeDeleteCheckResponse;
 import com.sunset.cms.author.content.content.dto.request.SiteNodeUpsertRequest;
 import com.sunset.cms.author.content.content.dto.request.SiteNodeWriteRequest;
@@ -63,8 +63,8 @@ public class SiteNodeService {
         return SiteNodeResponse.from(requireById(id));
     }
 
-    private SiteNodeRow requireById(Long id) {
-        SiteNodeRow row = siteNodeMapper.selectById(id);
+    private SiteNodeInternalResponse requireById(Long id) {
+        SiteNodeInternalResponse row = siteNodeMapper.selectById(id);
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "사이트 노드를 찾을 수 없습니다.");
         }
@@ -80,7 +80,7 @@ public class SiteNodeService {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "부모 노드를 지정해야 합니다. 루트 노드는 새로 만들 수 없습니다.");
         }
         String slugSegment = normalizeSegment(req.slugSegment());
-        SiteNodeRow parent = requireById(parentId);
+        SiteNodeInternalResponse parent = requireById(parentId);
         String path = buildPath(parent, slugSegment);
         ensurePathUnique(path, null);
         String nodeRole = defaulted(req.nodeRole(), DEFAULT_NODE_ROLE);
@@ -109,12 +109,12 @@ public class SiteNodeService {
 
     @Transactional
     public SiteNodeResponse update(Long id, SiteNodeUpsertRequest req) {
-        SiteNodeRow current = requireById(id);
+        SiteNodeInternalResponse current = requireById(id);
         Long parentId = req.parentId();
         if (parentId != null && parentId.equals(id)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "자기 자신을 부모로 지정할 수 없습니다.");
         }
-        SiteNodeRow parent = parentId != null ? requireById(parentId) : null;
+        SiteNodeInternalResponse parent = parentId != null ? requireById(parentId) : null;
         if (parent != null && !current.path().isEmpty()
                 && (parent.path().equals(current.path()) || parent.path().startsWith(current.path() + "/"))) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "자기 하위 노드를 부모로 지정할 수 없습니다.");
@@ -155,7 +155,7 @@ public class SiteNodeService {
         assertLeafModuleManageAllowed(nodeRole, bindingType);
         validateBinding(nodeRole, bindingType, bindingRef);
         validateStatus(defaulted(req.status(), current.status()));
-        SiteNodeRow updated = siteNodeMapper.updateAndReturn(new SiteNodeWriteRequest(
+        SiteNodeInternalResponse updated = siteNodeMapper.updateAndReturn(new SiteNodeWriteRequest(
                 id,
                 parentId,
                 req.name().trim(),
@@ -182,7 +182,7 @@ public class SiteNodeService {
 
     @Transactional
     public void delete(Long id) {
-        SiteNodeRow row = requireById(id);
+        SiteNodeInternalResponse row = requireById(id);
         // 루트/하위노드 보유/연결콘텐츠 보유 여부를 선검증해 삭제 정책을 강제한다.
         SiteNodeDeleteCheckResponse check = buildDeleteCheck(row);
         if (!check.deletable()) {
@@ -195,11 +195,11 @@ public class SiteNodeService {
 
     @Transactional(readOnly = true)
     public SiteNodeDeleteCheckResponse checkDelete(Long id) {
-        SiteNodeRow row = requireById(id);
+        SiteNodeInternalResponse row = requireById(id);
         return buildDeleteCheck(row);
     }
 
-    private SiteNodeDeleteCheckResponse buildDeleteCheck(SiteNodeRow row) {
+    private SiteNodeDeleteCheckResponse buildDeleteCheck(SiteNodeInternalResponse row) {
         // descendants/linkedContents는 즉시 삭제 가능 여부와 사용자 안내 메시지 근거 데이터로 함께 반환한다.
         long descendantsCount = siteNodeMapper.countDescendantsByPathPrefix(row.path(), row.id());
         long linkedContentsCount = siteNodeMapper.countLinkedContentsByPathPrefix(row.path());
@@ -215,7 +215,7 @@ public class SiteNodeService {
         return new SiteNodeDeleteCheckResponse(row.id(), row.name(), true, null, descendantsCount, linkedContentsCount);
     }
 
-    private static boolean isHomeRoot(SiteNodeRow row) {
+    private static boolean isHomeRoot(SiteNodeInternalResponse row) {
         return row.parentId() == null && (row.path() == null || row.path().isBlank());
     }
 
@@ -231,7 +231,7 @@ public class SiteNodeService {
         return normalized;
     }
 
-    private String buildPath(SiteNodeRow parent, String slugSegment) {
+    private String buildPath(SiteNodeInternalResponse parent, String slugSegment) {
         if (parent == null || parent.path() == null || parent.path().isBlank()) {
             // 루트(path="") 하위는 선행 / 없는 단일 세그먼트가 시드·스키마 규약이다.
             return slugSegment;

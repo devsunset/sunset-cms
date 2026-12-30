@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-import type { NotificationInboxFilterState, NotificationInboxRow, NotificationRecipientStatusRow } from '@/features/notifications/types';
+import type { NotificationInboxFilterState, NotificationInboxResponse, NotificationRecipientStatusResponse } from '@/features/notifications/types';
 import { toIsoQueryParam } from '@/shared/lib/date-time';
-import type { SearchResult } from '@/shared/types/search-result';
+import type { SearchResultResponse } from '@/shared/types/search-result-response';
 
 import { apiFetchJson } from '@sunset/api-common';
 import { useQuery } from '@tanstack/react-query';
@@ -34,7 +34,7 @@ export function useNotificationsList(page: number, size: number, filters: Notifi
   const qs = buildNotificationsQueryString(page, size, filters);
   return useQuery({
     queryKey: ['notifications-list', searchSeq, page, size, qs],
-    queryFn: () => apiFetchJson<SearchResult<NotificationInboxRow>>(`/api/admin/notifications?${qs}`),
+    queryFn: () => apiFetchJson<SearchResultResponse<NotificationInboxResponse>>(`/api/admin/notifications?${qs}`),
     staleTime: 0,
   });
 }
@@ -89,7 +89,7 @@ export function useUnreadNotificationCount() {
 export function useSentNotificationRecipients(notificationId: number) {
   return useQuery({
     queryKey: ['sent-notification-recipients', notificationId],
-    queryFn: () => apiFetchJson<NotificationRecipientStatusRow[]>(`/api/admin/notifications/${notificationId}/recipients`),
+    queryFn: () => apiFetchJson<NotificationRecipientStatusResponse[]>(`/api/admin/notifications/${notificationId}/recipients`),
     enabled: notificationId > 0,
     staleTime: 0,
   });

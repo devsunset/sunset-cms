@@ -1,8 +1,8 @@
 'use client';
 
-import type { AdminUserRow, UserAdminFilterState } from '@/features/system/user/types';
+import type { AdminUserResponse, UserAdminFilterState } from '@/features/system/user/types';
 import { toIsoQueryParam } from '@/shared/lib/date-time';
-import type { SearchResult } from '@/shared/types/search-result';
+import type { SearchResultResponse } from '@/shared/types/search-result-response';
 
 import { apiFetchJson } from '@sunset/api-common';
 import { useQuery } from '@tanstack/react-query';
@@ -73,7 +73,7 @@ export function useAdminUsers(
   const qs = buildUserQueryString(page, size, filters, sort);
   return useQuery({
     queryKey: ['author-users', searchSeq, page, size, qs, sort?.sortBy ?? '', sort?.sortDir ?? ''],
-    queryFn: () => apiFetchJson<SearchResult<AdminUserRow>>(`/api/admin/system/users?${qs}`),
+    queryFn: () => apiFetchJson<SearchResultResponse<AdminUserResponse>>(`/api/admin/system/users?${qs}`),
     staleTime: 0,
     enabled,
   });

@@ -7,22 +7,22 @@
  */
 
 import type {
-  GroupCandidateRow,
+  GroupCandidateResponse,
   GroupCreateRequest,
   GroupMemberChangeResponse,
-  GroupMemberRow,
+  GroupMemberResponse,
   GroupPatchRequest,
   GroupPermissionItem,
   GroupPermissionsResponse,
-  GroupRow,
+  GroupResponse,
 } from '@/features/system/groups/types';
 import { RBAC_SESSION_QUERY_KEY } from '@/features/system/rbac/hooks/useRbacSession';
-import type { SearchResult } from '@/shared/types/search-result';
+import type { SearchResultResponse } from '@/shared/types/search-result-response';
 
 import { apiFetchJson } from '@sunset/api-common';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-export type AdminGroupListParams = Readonly<{
+export type AdminGroupListRequest = Readonly<{
   /** true면 사용 중인 그룹만, false면 미사용 그룹만, undefined면 전체 */
   enabled?: boolean;
   searchText?: string;
@@ -34,7 +34,7 @@ export type AdminGroupListParams = Readonly<{
 
 const GROUPS_QUERY_KEY = 'author-admin-groups';
 
-function buildListQs(params: AdminGroupListParams): string {
+function buildListQs(params: AdminGroupListRequest): string {
   const sp = new URLSearchParams();
   if (params.enabled !== undefined)
     sp.set('enabled', params.enabled ? 'true' : 'false');
@@ -48,14 +48,14 @@ function buildListQs(params: AdminGroupListParams): string {
 }
 
 export function useAdminGroups(
-  listParams: AdminGroupListParams = {},
+  listParams: AdminGroupListRequest = {},
   queryOptions?: Readonly<{ enabled?: boolean }>,
 ) {
   const qs = buildListQs(listParams);
   return useQuery({
     queryKey: [GROUPS_QUERY_KEY, qs],
     queryFn: async () => {
-      const r = await apiFetchJson<SearchResult<GroupRow>>(
+      const r = await apiFetchJson<SearchResultResponse<GroupResponse>>(
         `/api/admin/system/groups${qs}`,
       );
       if (!r.success || r.data == null)
@@ -79,7 +79,7 @@ export function useAdminGroupMembers(
   return useQuery({
     queryKey: [GROUPS_QUERY_KEY, 'members', groupId, qs],
     queryFn: async () => {
-      const r = await apiFetchJson<SearchResult<GroupMemberRow>>(
+      const r = await apiFetchJson<SearchResultResponse<GroupMemberResponse>>(
         `/api/admin/system/groups/${groupId}/members${qs}`,
       );
       if (!r.success || r.data == null) {
@@ -100,7 +100,7 @@ export function useCreateAdminGroup() {
   const invalidate = useInvalidateGroups();
   return useMutation({
     mutationFn: async (body: GroupCreateRequest) => {
-      const json = await apiFetchJson<GroupRow>('/api/admin/system/groups', {
+      const json = await apiFetchJson<GroupResponse>('/api/admin/system/groups', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
@@ -124,7 +124,7 @@ export function usePatchAdminGroup() {
       id: number;
       body: GroupPatchRequest;
     }) => {
-      const json = await apiFetchJson<GroupRow>(
+      const json = await apiFetchJson<GroupResponse>(
         `/api/admin/system/groups/${id}`,
         {
           method: 'PATCH',
@@ -202,7 +202,7 @@ export function useAdminGroupCandidates(
   return useQuery({
     queryKey: [GROUPS_QUERY_KEY, 'candidates', groupId, qs],
     queryFn: async () => {
-      const r = await apiFetchJson<SearchResult<GroupCandidateRow>>(
+      const r = await apiFetchJson<SearchResultResponse<GroupCandidateResponse>>(
         `/api/admin/system/groups/${groupId}/member-candidates${qs}`,
       );
       if (!r.success || r.data == null) {

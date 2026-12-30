@@ -1,6 +1,5 @@
 package com.sunset.cms.author.stat.content.dto.response;
 
-import com.sunset.cms.author.stat.content.dto.row.AdminStatsLabelCountRow;
 
 import java.util.List;
 /**
@@ -15,12 +14,12 @@ public record AdminStatsLabelCountResponse(
         String label,
         Long value) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static AdminStatsLabelCountResponse from(AdminStatsLabelCountRow row) {
+    public static AdminStatsLabelCountResponse from(AdminStatsLabelCountInternalResponse row) {
         return row == null ? null : new AdminStatsLabelCountResponse(row.key(), row.label(), row.value());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<AdminStatsLabelCountResponse> fromList(List<AdminStatsLabelCountRow> rows) {
+    public static List<AdminStatsLabelCountResponse> fromList(List<AdminStatsLabelCountInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(AdminStatsLabelCountResponse::from).toList();
     }
 }

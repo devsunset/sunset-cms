@@ -10,8 +10,8 @@ import com.sunset.cms.author.system.group.dto.response.TenantGroupMemberResponse
 
 import com.sunset.cms.author.system.group.dto.response.TenantGroupResponse;
 
-import com.sunset.cms.author.system.group.dto.params.TenantGroupInsertParams;
-import com.sunset.cms.author.system.group.dto.params.TenantGroupPatchParams;
+import com.sunset.cms.author.system.group.dto.request.TenantGroupInsertInternalRequest;
+import com.sunset.cms.author.system.group.dto.request.TenantGroupPatchInternalRequest;
 import com.sunset.cms.author.system.group.dto.request.TenantGroupCreateRequest;
 import com.sunset.cms.author.system.group.dto.request.TenantGroupMemberAddRequest;
 import com.sunset.cms.author.system.group.dto.request.TenantGroupPatchRequest;
@@ -19,14 +19,14 @@ import com.sunset.cms.author.system.group.dto.request.TenantGroupPermissionsRequ
 import com.sunset.cms.author.system.group.dto.request.TenantGroupReorderRequest;
 import com.sunset.cms.author.system.group.dto.response.TenantGroupMemberChangeResponse;
 import com.sunset.cms.author.system.group.dto.response.TenantGroupPermissionsResponse;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupCandidateRow;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupMemberRow;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupPermissionCatalogRow;
-import com.sunset.cms.author.system.group.dto.row.TenantGroupRow;
-import com.sunset.cms.author.system.group.dto.row.UserGroupMembershipRow;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupCandidateInternalResponse;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupMemberInternalResponse;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupPermissionCatalogInternalResponse;
+import com.sunset.cms.author.system.group.dto.response.TenantGroupInternalResponse;
+import com.sunset.cms.author.system.group.dto.response.UserGroupMembershipInternalResponse;
 import com.sunset.cms.author.system.group.mapper.TenantGroupMapper;
 import com.sunset.cms.author.system.rbac.service.RbacPermissionService;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
@@ -84,7 +84,7 @@ public class TenantGroupService {
     private final TenantGroupMemberService memberService;
 
     @Transactional(readOnly = true)
-    public SearchResult<TenantGroupResponse> search(
+    public SearchResultResponse<TenantGroupResponse> search(
             Boolean enabled, String searchText, String sortBy, String sortDir, int page, int size) {
         int safeSize = Math.clamp(size, MIN_PAGE_SIZE, MAX_PAGE_SIZE);
         int safePage = Math.max(page, 0);
@@ -92,9 +92,9 @@ public class TenantGroupService {
         String safeSortBy = sortBy != null && SORTABLE.contains(sortBy) ? sortBy : "sortOrder";
         String safeSortDir = "desc".equalsIgnoreCase(sortDir) ? "desc" : "asc";
         long total = mapper.countGroups(enabled, st);
-        List<TenantGroupRow> items = mapper.selectGroupsPaged(
+        List<TenantGroupInternalResponse> items = mapper.selectGroupsPaged(
                 enabled, st, safeSortBy, safeSortDir, safePage * safeSize, safeSize);
-        return SearchResult.of(total, safePage, safeSize, TenantGroupResponse.fromList(items));
+        return SearchResultResponse.of(total, safePage, safeSize, TenantGroupResponse.fromList(items));
     }
 
     @Transactional(readOnly = true)
@@ -116,7 +116,7 @@ public class TenantGroupService {
         }
         long tenantCodeGroupId = requireCodeGroupId(TENANT_GROUP_KEY);
         long assetCodeGroupId = requireCodeGroupId(ASSET_GROUP_KEY);
-        mapper.insertItem(new TenantGroupInsertParams(
+        mapper.insertItem(new TenantGroupInsertInternalRequest(
                 tenantCodeGroupId, code, name, description, enabled, sortOrder));
         syncMirrorOnCreate(assetCodeGroupId, code, name, description, enabled, sortOrder);
         Long createdId = mapper.selectItemIdByGroupKeyAndCode(TENANT_GROUP_KEY, code);
@@ -128,7 +128,7 @@ public class TenantGroupService {
 
     @Transactional
     public TenantGroupResponse patch(long id, TenantGroupPatchRequest req, UserPrincipal actor) {
-        TenantGroupRow existing = findOrThrow(id);
+        TenantGroupInternalResponse existing = findOrThrow(id);
         // 미사용 그룹을 다시 켜면 그룹 추가 권한이 즉시 되살아나므로 권한 관리자만 허용한다.
         if (!Boolean.TRUE.equals(existing.enabled()) && Boolean.TRUE.equals(req.enabled())) {
             requirePermissionAdminIfPrivileged(id, actor);
@@ -143,7 +143,7 @@ public class TenantGroupService {
         boolean descriptionTouched = req.description() != null;
         String description = CommonUtil.blankToNull(req.description());
         Integer sortOrder = req.sortOrder() == null ? null : normalizeSortOrder(req.sortOrder());
-        TenantGroupPatchParams params = new TenantGroupPatchParams(
+        TenantGroupPatchInternalRequest params = new TenantGroupPatchInternalRequest(
                 id, name, nameTouched, description, descriptionTouched, req.enabled(), sortOrder);
         if (mapper.updateItemPatch(params) == 0) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
@@ -157,7 +157,7 @@ public class TenantGroupService {
 
     @Transactional
     public void delete(long id) {
-        TenantGroupRow existing = findOrThrow(id);
+        TenantGroupInternalResponse existing = findOrThrow(id);
         long mirrorChildren = mapper.countMirrorChildren(existing.code());
         long pendingRequests = mapper.countPendingAccountRequests(id);
         List<String> blockers = new ArrayList<>();
@@ -194,7 +194,7 @@ public class TenantGroupService {
         List<Long> orderedIds = req.orderedIds();
         validateOrderedIds(orderedIds);
         for (int i = 0; i < orderedIds.size(); i++) {
-            TenantGroupRow row = findOrThrow(orderedIds.get(i));
+            TenantGroupInternalResponse row = findOrThrow(orderedIds.get(i));
             mapper.updateItemSortOrder(row.id(), i);
             Long mirrorId = mapper.selectItemIdByGroupKeyAndCode(ASSET_GROUP_KEY, row.code());
             if (mirrorId != null) {
@@ -204,12 +204,12 @@ public class TenantGroupService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<TenantGroupMemberResponse> members(long id, String searchText, int page, int size) {
+    public SearchResultResponse<TenantGroupMemberResponse> members(long id, String searchText, int page, int size) {
         return memberService.members(id, searchText, page, size);
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<TenantGroupCandidateResponse> candidates(
+    public SearchResultResponse<TenantGroupCandidateResponse> candidates(
             long id, String searchText, int page, int size) {
         return memberService.candidates(id, searchText, page, size);
     }
@@ -249,7 +249,7 @@ public class TenantGroupService {
      * 레거시 기본 그룹(소속일 때) → 그룹 정렬 순서 첫 소속 → 없음(null).
      */
     private void normalizeDefaultGroup(String userId, Long preferredGroupId) {
-        List<UserGroupMembershipRow> memberships = mapper.selectUserMemberships(userId);
+        List<UserGroupMembershipInternalResponse> memberships = mapper.selectUserMemberships(userId);
         Long legacyGroupId = mapper.selectUserLegacyGroupId(userId);
         Long chosen = null;
         if (preferredGroupId != null
@@ -257,7 +257,7 @@ public class TenantGroupService {
             chosen = preferredGroupId;
         }
         if (chosen == null) {
-            for (UserGroupMembershipRow m : memberships) {
+            for (UserGroupMembershipInternalResponse m : memberships) {
                 if (Boolean.TRUE.equals(m.isDefault())) {
                     chosen = m.groupId();
                     break;
@@ -337,8 +337,8 @@ public class TenantGroupService {
         return userId;
     }
 
-    private TenantGroupRow findOrThrow(long id) {
-        TenantGroupRow row = mapper.selectGroupById(id);
+    private TenantGroupInternalResponse findOrThrow(long id) {
+        TenantGroupInternalResponse row = mapper.selectGroupById(id);
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "그룹을 찾을 수 없습니다.");
         }
@@ -362,20 +362,20 @@ public class TenantGroupService {
             long assetCodeGroupId, String code, String name, String description, boolean enabled, int sortOrder) {
         Long mirrorId = mapper.selectItemIdByGroupKeyAndCode(ASSET_GROUP_KEY, code);
         if (mirrorId == null) {
-            mapper.insertItem(new TenantGroupInsertParams(
+            mapper.insertItem(new TenantGroupInsertInternalRequest(
                     assetCodeGroupId, code, name, description, enabled, sortOrder));
             return;
         }
-        mapper.updateItemPatch(new TenantGroupPatchParams(
+        mapper.updateItemPatch(new TenantGroupPatchInternalRequest(
                 mirrorId, name, true, description, true, enabled, sortOrder));
     }
 
     /** 수정 시 자산 저장소 그룹 항목이 없으면 최종 값으로 만들어 쌍을 복구한다. */
-    private void syncMirrorOnPatch(TenantGroupRow existing, TenantGroupPatchParams params) {
+    private void syncMirrorOnPatch(TenantGroupInternalResponse existing, TenantGroupPatchInternalRequest params) {
         Long mirrorId = mapper.selectItemIdByGroupKeyAndCode(ASSET_GROUP_KEY, existing.code());
         if (mirrorId == null) {
             long assetCodeGroupId = requireCodeGroupId(ASSET_GROUP_KEY);
-            mapper.insertItem(new TenantGroupInsertParams(
+            mapper.insertItem(new TenantGroupInsertInternalRequest(
                     assetCodeGroupId,
                     existing.code(),
                     params.nameTouched() ? params.name() : existing.name(),
@@ -384,7 +384,7 @@ public class TenantGroupService {
                     params.sortOrder() != null ? params.sortOrder() : existing.sortOrder()));
             return;
         }
-        mapper.updateItemPatch(new TenantGroupPatchParams(
+        mapper.updateItemPatch(new TenantGroupPatchInternalRequest(
                 mirrorId,
                 params.name(), params.nameTouched(),
                 params.description(), params.descriptionTouched(),

@@ -1,8 +1,8 @@
 'use client';
 
-import type { AccountRequestFilterState, AccountRequestRow } from '@/features/system/request/types';
+import type { AccountRequestFilterState, AccountRequestResponse } from '@/features/system/request/types';
 import { toIsoQueryParam } from '@/shared/lib/date-time';
-import type { SearchResult } from '@/shared/types/search-result';
+import type { SearchResultResponse } from '@/shared/types/search-result-response';
 
 import { apiFetchJson } from '@sunset/api-common';
 import { useQuery } from '@tanstack/react-query';
@@ -46,6 +46,6 @@ export function useAccountRequests(
   return useQuery({
     queryKey: ['account-requests', page, pageSize, applied, searchSeq],
     queryFn: () =>
-      apiFetchJson<SearchResult<AccountRequestRow>>(`/api/admin/system/requests?${qs}`),
+      apiFetchJson<SearchResultResponse<AccountRequestResponse>>(`/api/admin/system/requests?${qs}`),
   });
 }

@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sunset.cms.common.dto.response.ContentResponse;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
@@ -13,9 +13,9 @@ import com.sunset.cms.publish.content.mapper.PublishMapper;
 import com.sunset.cms.publish.content.dto.response.ModuleMenuItemResponse;
 import com.sunset.cms.publish.content.dto.response.ResolvedPathResponse;
 import com.sunset.cms.publish.content.dto.response.SiteTreeNodeResponse;
-import com.sunset.cms.publish.content.dto.row.SiteTreeNodeRow;
-import com.sunset.cms.publish.content.dto.row.ModuleMenuRow;
-import com.sunset.cms.publish.content.dto.row.SiteNodeRow;
+import com.sunset.cms.publish.content.dto.response.SiteTreeNodeInternalResponse;
+import com.sunset.cms.publish.content.dto.response.ModuleMenuInternalResponse;
+import com.sunset.cms.publish.content.dto.response.SiteNodeInternalResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -82,13 +82,13 @@ public class PublishService {
      * 발행 목록(페이지). <b>조회수 집계 대상이 아님</b> — 조회 수는 클라이언트 비콘으로만 기록한다.
      */
     @Transactional(readOnly = true)
-    public SearchResult<ContentResponse> findAllPublished(int page, int size) {
+    public SearchResultResponse<ContentResponse> findAllPublished(int page, int size) {
         return findAllPublished(page, size, null);
     }
 
     /** locale(ko/en)이 있으면 해당 언어 콘텐츠만 반환한다(미지정 언어는 ko로 간주). */
     @Transactional(readOnly = true)
-    public SearchResult<ContentResponse> findAllPublished(int page, int size, String locale) {
+    public SearchResultResponse<ContentResponse> findAllPublished(int page, int size, String locale) {
         int normalizedPage = CommonUtil.normalizePage(page);
         int normalizedSize = normalizePageSize(size);
         String lang = locale != null && locale.trim().toLowerCase(java.util.Locale.ROOT)
@@ -107,7 +107,7 @@ public class PublishService {
                             ? publishMapper.countAllPublished()
                             : publishMapper.countAllPublishedByLocale(lang);
                     // 범위 초과 페이지에서도 전체 건수는 실제 total을 유지한다(빈 상태 위장 방지).
-                    return SearchResult.of(total, normalizedPage, normalizedSize,
+                    return SearchResultResponse.of(total, normalizedPage, normalizedSize,
                             items == null ? List.of() : items);
                 });
     }
@@ -116,7 +116,7 @@ public class PublishService {
      * 경로 prefix 목록. <b>조회수 집계 대상이 아님</b>.
      */
     @Transactional(readOnly = true)
-    public SearchResult<ContentResponse> findPublishedByPathPrefix(String rawPath, int page, int size) {
+    public SearchResultResponse<ContentResponse> findPublishedByPathPrefix(String rawPath, int page, int size) {
         int normalizedPage = CommonUtil.normalizePage(page);
         int normalizedSize = normalizePageSize(size);
         String normalized = normalizePath(rawPath);
@@ -130,7 +130,7 @@ public class PublishService {
                             ContentResponse.fromList(publishMapper.selectPublishedByPathPrefix(normalized, offset, normalizedSize));
                     long total = publishMapper.countPublishedByPathPrefix(normalized);
                     // 범위 초과 페이지에서도 전체 건수는 실제 total을 유지한다(빈 상태 위장 방지).
-                    return SearchResult.of(total, normalizedPage, normalizedSize,
+                    return SearchResultResponse.of(total, normalizedPage, normalizedSize,
                             items == null ? List.of() : items);
                 });
     }
@@ -141,12 +141,12 @@ public class PublishService {
                 KEY_MODULES_TOP,
                 new TypeReference<>() {},
                 () -> {
-                    List<ModuleMenuRow> rows = publishMapper.selectTopLevelModuleMenus();
+                    List<ModuleMenuInternalResponse> rows = publishMapper.selectTopLevelModuleMenus();
                     if (rows == null || rows.isEmpty()) {
                         return List.of();
                     }
                     List<ModuleMenuItemResponse> menus = new ArrayList<>(rows.size());
-                    for (ModuleMenuRow row : rows) {
+                    for (ModuleMenuInternalResponse row : rows) {
                         menus.add(new ModuleMenuItemResponse(
                                 row.id(),
                                 row.name(),
@@ -168,12 +168,12 @@ public class PublishService {
                 KEY_SITE_TREE,
                 new TypeReference<>() {},
                 () -> {
-                    List<SiteTreeNodeRow> rows = publishMapper.selectSiteTree();
+                    List<SiteTreeNodeInternalResponse> rows = publishMapper.selectSiteTree();
                     if (rows == null || rows.isEmpty()) {
                         return List.of();
                     }
                     List<SiteTreeNodeResponse> nodes = new ArrayList<>(rows.size());
-                    for (SiteTreeNodeRow row : rows) {
+                    for (SiteTreeNodeInternalResponse row : rows) {
                         nodes.add(new SiteTreeNodeResponse(
                                 row.id(),
                                 row.parentId(),
@@ -198,7 +198,7 @@ public class PublishService {
                 key,
                 new TypeReference<>() {},
                 () -> {
-                    SiteNodeRow node = publishMapper.selectSiteNodeByPath(normalized);
+                    SiteNodeInternalResponse node = publishMapper.selectSiteNodeByPath(normalized);
                     if (node == null) {
                         return tryResolvePublishedUnderParentPath(normalized);
                     }
@@ -243,7 +243,7 @@ public class PublishService {
         if (slug == null || !ContentSlug.isValidFormat(slug) || ContentSlug.isReservedPath(slug)) {
             return null;
         }
-        SiteNodeRow parent = publishMapper.selectSiteNodeByPath(parentPath);
+        SiteNodeInternalResponse parent = publishMapper.selectSiteNodeByPath(parentPath);
         if (parent == null) {
             return null;
         }

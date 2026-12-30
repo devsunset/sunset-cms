@@ -11,15 +11,15 @@ import com.sunset.cms.author.system.code.dto.request.CommonCodeGroupPatchRequest
 import com.sunset.cms.author.system.code.dto.request.CommonCodeIdReorderRequest;
 import com.sunset.cms.author.system.code.dto.request.CommonCodeItemCreateRequest;
 import com.sunset.cms.author.system.code.dto.request.CommonCodeItemPatchRequest;
-import com.sunset.cms.author.system.code.dto.params.CommonCodeGroupPatchParams;
-import com.sunset.cms.author.system.code.dto.params.CommonCodeItemCreateParams;
-import com.sunset.cms.author.system.code.dto.params.CommonCodeItemPatchParams;
-import com.sunset.cms.author.system.code.dto.row.CommonCodeGroupRow;
-import com.sunset.cms.author.system.code.dto.row.CommonCodeItemRow;
-import com.sunset.cms.author.system.code.dto.row.CommonCodeTreeRow;
+import com.sunset.cms.author.system.code.dto.request.CommonCodeGroupPatchInternalRequest;
+import com.sunset.cms.author.system.code.dto.request.CommonCodeItemCreateInternalRequest;
+import com.sunset.cms.author.system.code.dto.request.CommonCodeItemPatchInternalRequest;
+import com.sunset.cms.author.system.code.dto.response.CommonCodeGroupInternalResponse;
+import com.sunset.cms.author.system.code.dto.response.CommonCodeItemInternalResponse;
+import com.sunset.cms.author.system.code.dto.response.CommonCodeTreeInternalResponse;
 import com.sunset.cms.author.system.code.mapper.CommonCodeMapper;
 import com.sunset.cms.author.system.rbac.security.PermBean;
-import com.sunset.cms.common.dto.response.SearchResult;
+import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.util.CommonUtil;
@@ -55,14 +55,14 @@ public class CommonCodeService {
     }
 
     @Transactional(readOnly = true)
-    public SearchResult<CommonCodeGroupResponse> searchGroups(Boolean enabled, String searchText, int page, int size) {
+    public SearchResultResponse<CommonCodeGroupResponse> searchGroups(Boolean enabled, String searchText, int page, int size) {
         int safeSize = Math.clamp(size, MIN_PAGE_SIZE, MAX_PAGE_SIZE);
         int safePage = Math.max(page, 0);
         String st = CommonUtil.blankToNull(searchText);
         long total = mapper.countGroups(enabled, st, includeSystemOnly());
         int offset = safePage * safeSize;
-        List<CommonCodeGroupRow> items = mapper.selectGroupsPaged(enabled, st, includeSystemOnly(), offset, safeSize);
-        return SearchResult.of(total, safePage, safeSize, CommonCodeGroupResponse.fromList(items));
+        List<CommonCodeGroupInternalResponse> items = mapper.selectGroupsPaged(enabled, st, includeSystemOnly(), offset, safeSize);
+        return SearchResultResponse.of(total, safePage, safeSize, CommonCodeGroupResponse.fromList(items));
     }
 
     public CommonCodeGroupResponse getGroup(long id) {
@@ -72,15 +72,15 @@ public class CommonCodeService {
     @Transactional(readOnly = true)
     public CommonCodeGroupResponse getGroupByKey(String groupKey) {
         String key = normalizeGroupKey(groupKey);
-        CommonCodeGroupRow row = mapper.selectGroupByKey(key, includeSystemOnly());
+        CommonCodeGroupInternalResponse row = mapper.selectGroupByKey(key, includeSystemOnly());
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
         return CommonCodeGroupResponse.from(row);
     }
 
-    private CommonCodeGroupRow findGroupOrThrow(long id, boolean includeSystemOnly) {
-        CommonCodeGroupRow row = mapper.selectGroupById(id, includeSystemOnly);
+    private CommonCodeGroupInternalResponse findGroupOrThrow(long id, boolean includeSystemOnly) {
+        CommonCodeGroupInternalResponse row = mapper.selectGroupById(id, includeSystemOnly);
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -101,7 +101,7 @@ public class CommonCodeService {
         int sortOrder = mapper.selectNextGroupSortOrder();
         boolean enabled = req.enabled() == null || req.enabled();
         mapper.insertGroup(key, name, description, codeDivision, systemOnly, enabled, sortOrder);
-        CommonCodeGroupRow created = mapper.selectGroupByKey(key, true);
+        CommonCodeGroupInternalResponse created = mapper.selectGroupByKey(key, true);
         if (created == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "생성 후 조회에 실패했습니다.");
         }
@@ -110,7 +110,7 @@ public class CommonCodeService {
 
     @Transactional
     public CommonCodeGroupResponse patchGroup(long id, CommonCodeGroupPatchRequest req) {
-        CommonCodeGroupRow existing = findGroupOrThrow(id, includeSystemOnly());
+        CommonCodeGroupInternalResponse existing = findGroupOrThrow(id, includeSystemOnly());
         if (Boolean.TRUE.equals(existing.systemOnly()) && !perm.isSuperAdmin()) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -132,7 +132,7 @@ public class CommonCodeService {
         if (sortOrder != null) {
             normalizeSortOrder(sortOrder); // validation only (method is identity)
         }
-        int n = mapper.updateGroupPatch(new CommonCodeGroupPatchParams(
+        int n = mapper.updateGroupPatch(new CommonCodeGroupPatchInternalRequest(
                 id,
                 groupKey,
                 groupKeyTouched,
@@ -159,7 +159,7 @@ public class CommonCodeService {
         validateOrderedIds(orderedIds);
         for (int i = 0; i < orderedIds.size(); i++) {
             long id = orderedIds.get(i);
-            CommonCodeGroupRow g = mapper.selectGroupById(id, includeSystemOnly());
+            CommonCodeGroupInternalResponse g = mapper.selectGroupById(id, includeSystemOnly());
             if (g == null) {
                 throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
             }
@@ -184,8 +184,8 @@ public class CommonCodeService {
         return CommonCodeItemResponse.from(findItemOrThrow(id, includeSystemOnly()));
     }
 
-    private CommonCodeItemRow findItemOrThrow(long id, boolean includeSystemOnly) {
-        CommonCodeItemRow row = mapper.selectItemById(id, includeSystemOnly);
+    private CommonCodeItemInternalResponse findItemOrThrow(long id, boolean includeSystemOnly) {
+        CommonCodeItemInternalResponse row = mapper.selectItemById(id, includeSystemOnly);
         if (row == null) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -198,13 +198,13 @@ public class CommonCodeService {
         if (systemOnly && !perm.isSuperAdmin()) {
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
-        CommonCodeGroupRow g = findGroupOrThrow(req.groupId(), includeSystemOnly());
+        CommonCodeGroupInternalResponse g = findGroupOrThrow(req.groupId(), includeSystemOnly());
         if (Boolean.TRUE.equals(g.systemOnly()) && !perm.isSuperAdmin()) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
         Long parentId = req.parentId();
         if (parentId != null) {
-            CommonCodeItemRow parent = mapper.selectItemById(parentId, includeSystemOnly());
+            CommonCodeItemInternalResponse parent = mapper.selectItemById(parentId, includeSystemOnly());
             if (parent == null || !parent.groupId().equals(req.groupId())) {
                 throw new BusinessException(ErrorCode.INVALID_INPUT, "parentId가 올바르지 않습니다.");
             }
@@ -220,7 +220,7 @@ public class CommonCodeService {
         String description = normalizeName(req.description(), "description");
         int sortOrder = mapper.selectNextItemSortOrder(req.groupId(), parentId);
         boolean enabled = req.enabled() == null || req.enabled();
-        mapper.insertItem(new CommonCodeItemCreateParams(
+        mapper.insertItem(new CommonCodeItemCreateInternalRequest(
                 req.groupId(),
                 parentId,
                 code,
@@ -237,7 +237,7 @@ public class CommonCodeService {
                 enabled,
                 sortOrder
         ));
-        CommonCodeItemRow created = mapper.selectItemByGroupAndCode(req.groupId(), code, true);
+        CommonCodeItemInternalResponse created = mapper.selectItemByGroupAndCode(req.groupId(), code, true);
         if (created == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "생성 후 조회에 실패했습니다.");
         }
@@ -246,7 +246,7 @@ public class CommonCodeService {
 
     @Transactional
     public CommonCodeItemResponse patchItem(long id, CommonCodeItemPatchRequest req) {
-        CommonCodeItemRow existing = findItemOrThrow(id, includeSystemOnly());
+        CommonCodeItemInternalResponse existing = findItemOrThrow(id, includeSystemOnly());
         if (Boolean.TRUE.equals(existing.systemOnly()) && !perm.isSuperAdmin()) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -271,7 +271,7 @@ public class CommonCodeService {
             normalizeSortOrder(sortOrder); // validation only (method is identity)
         }
 
-        int n = mapper.updateItemPatch(new CommonCodeItemPatchParams(
+        int n = mapper.updateItemPatch(new CommonCodeItemPatchInternalRequest(
                 id,
                 groupId,
                 groupIdTouched,
@@ -318,7 +318,7 @@ public class CommonCodeService {
             return;
         }
         long gid = Objects.requireNonNull(groupId);
-        CommonCodeGroupRow g = findGroupOrThrow(gid, includeSystemOnly);
+        CommonCodeGroupInternalResponse g = findGroupOrThrow(gid, includeSystemOnly);
         if (Boolean.TRUE.equals(g.systemOnly()) && !perm.isSuperAdmin()) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
@@ -345,7 +345,7 @@ public class CommonCodeService {
         if (parentId.equals(selfId)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "parentId는 자기 자신일 수 없습니다.");
         }
-        CommonCodeItemRow parent = mapper.selectItemById(parentId, includeSystemOnly);
+        CommonCodeItemInternalResponse parent = mapper.selectItemById(parentId, includeSystemOnly);
         if (parent == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "parentId가 올바르지 않습니다.");
         }
@@ -355,7 +355,7 @@ public class CommonCodeService {
     }
 
     private CodePatch resolveAndValidateCodePatch(
-            CommonCodeItemRow existing,
+            CommonCodeItemInternalResponse existing,
             boolean groupIdTouched,
             Long groupId,
             CommonCodeItemPatchRequest req
@@ -382,7 +382,7 @@ public class CommonCodeService {
         validateOrderedIds(orderedIds);
         for (int i = 0; i < orderedIds.size(); i++) {
             long id = orderedIds.get(i);
-            CommonCodeItemRow row = findItemOrThrow(id, includeSystemOnly());
+            CommonCodeItemInternalResponse row = findItemOrThrow(id, includeSystemOnly());
             validateReorderItemOrThrow(row, groupId, parentId);
             int n = mapper.updateItemSortOrder(id, i);
             if (n == 0) {
@@ -391,7 +391,7 @@ public class CommonCodeService {
         }
     }
 
-    private void validateReorderItemOrThrow(CommonCodeItemRow row, long groupId, Long parentId) {
+    private void validateReorderItemOrThrow(CommonCodeItemInternalResponse row, long groupId, Long parentId) {
         if (!row.groupId().equals(groupId)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "orderedIds에 다른 그룹의 코드가 포함되어 있습니다.");
         }

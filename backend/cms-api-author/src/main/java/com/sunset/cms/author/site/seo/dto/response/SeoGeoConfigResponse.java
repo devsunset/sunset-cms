@@ -1,6 +1,5 @@
 package com.sunset.cms.author.site.seo.dto.response;
 
-import com.sunset.cms.author.site.seo.dto.row.SeoGeoConfigRow;
 
 import java.util.List;
 
@@ -21,12 +20,12 @@ public record SeoGeoConfigResponse(
         OffsetDateTime updatedAt,
         String updatedBy) {
     /** 조회 행을 응답으로 변환한다. 행이 없으면 null을 반환한다. */
-    public static SeoGeoConfigResponse from(SeoGeoConfigRow row) {
+    public static SeoGeoConfigResponse from(SeoGeoConfigInternalResponse row) {
         return row == null ? null : new SeoGeoConfigResponse(row.id(), row.siteKey(), row.configJson(), row.version(), row.updatedAt(), row.updatedBy());
     }
 
     /** 조회 행 목록을 응답 목록으로 변환한다. 목록이 없으면 빈 목록을 반환한다. */
-    public static List<SeoGeoConfigResponse> fromList(List<SeoGeoConfigRow> rows) {
+    public static List<SeoGeoConfigResponse> fromList(List<SeoGeoConfigInternalResponse> rows) {
         return rows == null ? List.of() : rows.stream().map(SeoGeoConfigResponse::from).toList();
     }
 }
