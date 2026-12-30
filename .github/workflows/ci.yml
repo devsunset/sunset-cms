@@ -755,7 +755,7 @@ jobs:
       - name: Bash syntax and ShellCheck
         run: |
           bash -n full-setup.sh
-          bash -n run_deploy/update-module.sh
+          bash -n run_deploy/deploy-module.sh
           bash -n .github/scripts/qa-full-setup.sh
           bash -n .github/scripts/qa-full-setup-ps1.sh
           bash -n .github/scripts/qa-final-boot.sh
@@ -767,25 +767,25 @@ jobs:
       - name: Full-setup dry-run smoke test
         run: ./full-setup.sh --dry-run
 
-      - name: Update-module dry-run smoke test
+      - name: Deploy-module dry-run smoke test
         run: |
-          ./run_deploy/update-module.sh --list
-          ./run_deploy/update-module.sh --dry-run all
-          ./run_deploy/update-module.sh --dry-run nginx
-          ./run_deploy/update-module.sh --dry-run changed
+          ./run_deploy/deploy-module.sh --list
+          ./run_deploy/deploy-module.sh --dry-run all
+          ./run_deploy/deploy-module.sh --dry-run nginx
+          ./run_deploy/deploy-module.sh --dry-run changed
           for m in api-author api-publish worker fe-author fe-publish nginx; do
-            bash -n "run_deploy/update-$m.sh"
-            "./run_deploy/update-$m.sh" --dry-run > /dev/null
-            test -f "run_deploy/update-$m.bat"
-            grep -q 'run_deploy\\update-module.ps1' "run_deploy/update-$m.bat"
+            bash -n "run_deploy/deploy-$m.sh"
+            "./run_deploy/deploy-$m.sh" --dry-run > /dev/null
+            test -f "run_deploy/deploy-$m.bat"
+            grep -q 'deploy-module\.ps1' "run_deploy/deploy-$m.bat"
           done
-          if ./run_deploy/update-module.sh no-such-module; then
+          if ./run_deploy/deploy-module.sh no-such-module; then
             echo "unknown module must fail"; exit 1
           fi
 
-      - name: nginx entrypoint render-only (update-module reload path)
+      - name: nginx entrypoint render-only (deploy-module reload path)
         run: |
-          # update-module의 nginx reload가 쓰는 렌더 전용 모드를 검증한다.
+          # deploy-module의 nginx reload가 쓰는 렌더 전용 모드를 검증한다.
           # 가짜 nginx로 -t 호출을 기록하고, 렌더 결과에 플레이스홀더가
           # 남아 있지 않은지 확인한다.
           mkdir -p /tmp/fakebin
@@ -836,9 +836,9 @@ jobs:
           if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
           Write-Host 'full-setup.ps1 parse ok'
           [System.Management.Automation.Language.Parser]::ParseFile(
-            (Resolve-Path 'run_deploy/update-module.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+            (Resolve-Path 'run_deploy/deploy-module.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
-          Write-Host 'update-module.ps1 parse ok'
+          Write-Host 'deploy-module.ps1 parse ok'
 
       - name: PowerShell full-setup dry-run execution
         shell: pwsh
@@ -875,21 +875,21 @@ jobs:
           grep -q '\-Yes' full-setup.bat
           grep -q 'switch\]\$Yes' scripts/full-setup.ps1
           echo 'full-setup.bat ok'
-          test -f run_deploy/update-module.bat
-          grep -q 'run_deploy\\update-module.ps1' run_deploy/update-module.bat
-          grep -q 'switch\]\$DryRun' run_deploy/update-module.ps1
-          echo 'update-module.bat ok'
+          test -f run_deploy/deploy-module.bat
+          grep -q 'deploy-module\.ps1' run_deploy/deploy-module.bat
+          grep -q 'switch\]\$DryRun' run_deploy/deploy-module.ps1
+          echo 'deploy-module.bat ok'
 
-      - name: PowerShell update-module dry-run execution
+      - name: PowerShell deploy-module dry-run execution
         shell: pwsh
         run: |
-          & pwsh -NoProfile -File ./run_deploy/update-module.ps1 -List
+          & pwsh -NoProfile -File ./run_deploy/deploy-module.ps1 -List
           if ($LASTEXITCODE -ne 0) { Write-Host "list exit=$LASTEXITCODE"; exit 1 }
-          & pwsh -NoProfile -File ./run_deploy/update-module.ps1 all -DryRun
+          & pwsh -NoProfile -File ./run_deploy/deploy-module.ps1 all -DryRun
           if ($LASTEXITCODE -ne 0) { Write-Host "dry-run exit=$LASTEXITCODE"; exit 1 }
-          & pwsh -NoProfile -File ./run_deploy/update-module.ps1 -DryRun nginx
+          & pwsh -NoProfile -File ./run_deploy/deploy-module.ps1 -DryRun nginx
           if ($LASTEXITCODE -ne 0) { Write-Host "dry-run nginx exit=$LASTEXITCODE"; exit 1 }
-          Write-Host 'update-module.ps1 dry-run ok'
+          Write-Host 'deploy-module.ps1 dry-run ok'
 
   setup-scripts-windows:
     name: Full-setup PowerShell on Windows (parse, dry-run)
@@ -908,9 +908,9 @@ jobs:
           if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
           Write-Host 'full-setup.ps1 parse ok'
           [System.Management.Automation.Language.Parser]::ParseFile(
-            (Resolve-Path 'run_deploy/update-module.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+            (Resolve-Path 'run_deploy/deploy-module.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
-          Write-Host 'update-module.ps1 parse ok'
+          Write-Host 'deploy-module.ps1 parse ok'
 
       - name: PowerShell full-setup dry-run execution
         shell: pwsh

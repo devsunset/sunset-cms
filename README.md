@@ -439,29 +439,29 @@ full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 - 종료: `podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env down`
 
 구동 중인 스택에 `git pull` 로 받은 변경만 모듈별로 반영할 때는
-`update-module` 스크립트를 씁니다. 데이터와 비밀값은 그대로 유지됩니다.
+`deploy-module` 스크립트를 씁니다. 데이터와 비밀값은 그대로 유지됩니다.
 
 ```bash
-./run_deploy/update-module.sh changed        # 변경 파일로 모듈 자동 판정
-./run_deploy/update-module.sh api-author     # 특정 모듈만 재빌드·교체
-./run_deploy/update-module.sh nginx          # nginx 설정만 무중단 reload
-./run_deploy/update-module.sh all --pull     # pull 후 앱 모듈 전부 반영
+./run_deploy/deploy-module.sh changed        # 변경 파일로 모듈 자동 판정
+./run_deploy/deploy-module.sh api-author     # 특정 모듈만 재빌드·교체
+./run_deploy/deploy-module.sh nginx          # nginx 설정만 무중단 reload
+./run_deploy/deploy-module.sh all --pull     # pull 후 앱 모듈 전부 반영
 ```
 
-Windows는 `run_deploy\update-module.bat changed`, `run_deploy\update-module.bat api-author`,
-`run_deploy\update-module.bat nginx` 처럼 실행합니다. 모듈 목록은 `--list`
+Windows는 `run_deploy\deploy-module.bat changed`, `run_deploy\deploy-module.bat api-author`,
+`run_deploy\deploy-module.bat nginx` 처럼 실행합니다. 모듈 목록은 `--list`
 (Windows `-List`), 실행 계획만 보려면 `--dry-run`(Windows `-DryRun`)입니다.
 
 모듈별 개별 스크립트도 있습니다. 통합 스크립트에 위임하므로 동작은 같습니다.
 
 | 모듈 | Linux | Windows |
 |---|---|---|
-| 백엔드 author | `./run_deploy/update-api-author.sh` | `run_deploy\update-api-author.bat` |
-| 백엔드 publish | `./run_deploy/update-api-publish.sh` | `run_deploy\update-api-publish.bat` |
-| 백엔드 worker | `./run_deploy/update-worker.sh` | `run_deploy\update-worker.bat` |
-| 프론트엔드 author | `./run_deploy/update-fe-author.sh` | `run_deploy\update-fe-author.bat` |
-| 프론트엔드 publish | `./run_deploy/update-fe-publish.sh` | `run_deploy\update-fe-publish.bat` |
-| nginx 설정 reload | `./run_deploy/update-nginx.sh` | `run_deploy\update-nginx.bat` |
+| 백엔드 author | `./run_deploy/deploy-api-author.sh` | `run_deploy\deploy-api-author.bat` |
+| 백엔드 publish | `./run_deploy/deploy-api-publish.sh` | `run_deploy\deploy-api-publish.bat` |
+| 백엔드 worker | `./run_deploy/deploy-worker.sh` | `run_deploy\deploy-worker.bat` |
+| 프론트엔드 author | `./run_deploy/deploy-fe-author.sh` | `run_deploy\deploy-fe-author.bat` |
+| 프론트엔드 publish | `./run_deploy/deploy-fe-publish.sh` | `run_deploy\deploy-fe-publish.bat` |
+| nginx 설정 reload | `./run_deploy/deploy-nginx.sh` | `run_deploy\deploy-nginx.bat` |
 
 설치 방식은 규모에 따라 고릅니다.
 
@@ -534,7 +534,7 @@ sunset-cms/
 ├── docs/           # 아키텍처 · 개발 · 설치 · 운영 · 상용 문서
 ├── full-setup.bat  # Windows 원클릭 설치 · 기동
 ├── full-setup.sh   # Linux 원클릭 설치 · 기동
-└── run_deploy/     # 모듈별 반영 스크립트 (통합 update-module + 모듈별 개별, bat/sh)
+└── run_deploy/     # 모듈별 반영 스크립트 (통합 deploy-module + 모듈별 개별, bat/sh)
 ```
 
 ---

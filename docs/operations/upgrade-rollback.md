@@ -53,11 +53,11 @@ author를 먼저 재시작해 Flyway 마이그레이션을 적용한 뒤 publish
 
 ```bash
 git pull
-./run_deploy/update-module.sh changed   # 변경 파일로 모듈 자동 판정
-./run_deploy/update-module.sh nginx     # nginx 설정만 무중단 reload
+./run_deploy/deploy-module.sh changed   # 변경 파일로 모듈 자동 판정
+./run_deploy/deploy-module.sh nginx     # nginx 설정만 무중단 reload
 ```
 
-Windows는 `run_deploy\update-module.bat changed` 처럼 실행합니다.
+Windows는 `run_deploy\deploy-module.bat changed` 처럼 실행합니다.
 모듈·옵션 전체 목록과 동작 원칙은
 [개발 환경 설치](../install/development-podman.md)의
 "모듈별 반영" 절을 봅니다. 운영 환경(Kubernetes·Quadlet) 업그레이드는

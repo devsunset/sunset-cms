@@ -176,7 +176,7 @@ mkdir -p /tmp/nginx-cache /tmp/client_temp /tmp/proxy_temp \
          /tmp/fastcgi_temp /tmp/uwsgi_temp /tmp/scgi_temp
 nginx -t -c "$CONFIG" -e /dev/stderr
 # --render-only: render + validate the config, then exit without starting
-# nginx. update-module uses this to apply changed config files to the
+# nginx. deploy-module uses this to apply changed config files to the
 # running container and reload (nginx -s reload) with no downtime.
 if [ "${1:-}" = "--render-only" ]; then
     echo "nginx: configuration rendered to $CONFIG (render-only)"
