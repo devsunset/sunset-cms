@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="backend/cms-infra/src/main/resources/seed-assets/hero-sunset.svg" alt="SUNSET CMS" width="100%" />
+<img src="backend/cms-infra/src/main/resources/seed-assets/hero-sunset.svg" alt="SUNSET CMS" width="720" />
 
 # SUNSET CMS
 
-## 콘텐츠 운영의 기본을 제대로. AI 검색 시대의 특화까지.
+### 콘텐츠 운영의 기본을 제대로. AI 검색 시대의 특화까지.
 
 작성 · 결재 · 발행 · 자산 · 메뉴 · 권한 · 통계 — 실무 운영에 필요한 전부를 한 제품에 담았습니다.<br/>
 여기에 JSON-LD 자동 생성, GEO 점수, AI 인용 추적까지 더해<br/>
-**검색엔진과 AI 검색 모두에 강한 사이트**를 만들 수 있습니다.
+**검색엔진과 AI 검색 모두에 강한 사이트**를 authoring으로 구축할 수 있습니다.
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Java](https://img.shields.io/badge/Java-25-orange.svg)](backend)
@@ -31,6 +31,16 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다. 특정 업종에 묶이지 않�
 설계했습니다. 기본 CMS 기능이 탄탄한 위에, 추세에 맞춘 **AI 검색(GEO) 특화 기능**이
 얹혀 있는 구조입니다.
 
+| 구분 | 내용 |
+|---|---|
+| 제품 성격 | 기본 CMS 솔루션 + AI 검색(GEO) 특화 |
+| 구축 방식 | 홈·섹션은 코딩, 게시물은 authoring, 사이트 CSS 상속 |
+| 운영 흐름 | 작성 → 검토 → 승인 → 발행 → 만료, 리비전·휴지통 포함 |
+| 관리자 | 메뉴 33종, 스킨 3종(다크·라이트·선셋) 개인 설정 |
+| 콘텐츠 | 블록 17종, 템플릿 10종, 기본 콘텐츠 등록 상태로 시작 |
+| 배포 | Podman Compose · Quadlet · Kubernetes Helm, Docker 불필요 |
+| 라이선스 | Apache License 2.0 |
+
 - **운영이 끊기지 않습니다** — 작성부터 결재, 발행, 만료, 휴지통까지 콘텐츠 생애주기가
   제품 안에서 완결됩니다.
 - **대형 사이트 구조를 지원합니다** — 메가메뉴, LNB, 사이트맵, 다국어, 템플릿 체계로
@@ -40,6 +50,13 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다. 특정 업종에 묶이지 않�
 - **규모에 맞춰 키웁니다** — 단일 서버부터 Kubernetes 이중화, 멀티테넌시까지 같은
   제품으로 운영 규모를 넓힐 수 있습니다.
 
+### 이런 사이트에 맞습니다
+
+- **기업·기관 홈페이지** — 공지, 보도자료, 가이드, FAQ를 실무자가 직접 운영
+- **대형 포털형 사이트** — 깊은 메뉴, 섹션 허브, 다국어, 배너·팝업 운영
+- **콘텐츠 중심 서비스** — 검색과 AI 인용이 중요한 뉴스·지식·문서 사이트
+- **여러 사이트를 운영하는 조직** — 인스턴스 분리 멀티테넌시로 사이트별 격리
+
 ---
 
 ## 화면 둘러보기
@@ -48,20 +65,15 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다. 특정 업종에 묶이지 않�
 다크 · 라이트 · 선셋 스킨을 계정별로 바꿔 저장할 수 있습니다.
 공개 사이트는 흰 배경에 잉크와 앰버 한 색으로 절제해, 콘텐츠 자체가 주인공이 됩니다.
 
-| 블록 에디터 | 결재와 발행 |
-|:---:|:---:|
-| <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-editor.svg" alt="블록 에디터" width="100%" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-approval.svg" alt="결재와 발행" width="100%" /> |
-| 블록 17종으로 조립하는 작성 화면 | 다단계 결재와 배포 파이프라인 |
+<div align="center">
 
-| 자산 관리(DAM) | 권한 관리 |
-|:---:|:---:|
-| <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-assets.svg" alt="자산 관리" width="100%" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-permissions.svg" alt="권한 관리" width="100%" /> |
-| 이미지 · 영상 · 문서 자산의 등록과 재사용 | 메뉴 · 라우트 · API를 묶는 DB 권한 체계 |
+| <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-editor.svg" alt="블록 에디터" width="260" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-approval.svg" alt="결재와 발행" width="260" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-assets.svg" alt="자산 관리" width="260" /> |
+|:---:|:---:|:---:|
+| **블록 에디터**<br/>블록 17종으로 조립하는 작성 화면 | **결재와 발행**<br/>다단계 결재와 배포 파이프라인 | **자산 관리(DAM)**<br/>이미지·영상·문서의 등록과 재사용 |
+| <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-permissions.svg" alt="권한 관리" width="260" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-publish.svg" alt="공개 사이트" width="260" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-geo.svg" alt="AI 검색 GEO" width="260" /> |
+| **권한 관리**<br/>메뉴·라우트·API를 묶는 DB 권한 | **공개 사이트**<br/>게시물이 사이트 CSS를 상속해 렌더링 | **AI 검색(GEO)**<br/>GEO 점수와 AI 인용 추적 |
 
-| 공개 사이트 | AI 검색(GEO) |
-|:---:|:---:|
-| <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-publish.svg" alt="공개 사이트" width="100%" /> | <img src="backend/cms-infra/src/main/resources/seed-assets/gallery-geo.svg" alt="AI 검색 GEO" width="100%" /> |
-| authoring 게시물이 사이트 CSS를 상속해 렌더링 | GEO 점수와 AI 인용 추적 대시보드 |
+</div>
 
 ---
 
@@ -72,11 +84,19 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다. 특정 업종에 묶이지 않�
 콘텐츠 운영에 필요한 것이 제품 안에 다 들어 있습니다. 따로 붙일 플러그인을
 찾아다닐 필요가 없습니다.
 
+```mermaid
+flowchart LR
+    A["작성"] --> B["검토"] --> C["승인"] --> D["발행"] --> E["만료"]
+    D --> F["리비전"]
+    E --> G["휴지통 30일"]
+```
+
 - 작성 → 검토 → 승인 → 발행으로 이어지는 **다단계 결재**와 승인 라인 설정
 - **자기 승인 방지**와 결재 중 편집 동결로, 운영 사고를 구조적으로 차단
 - 즉시 발행과 **예약 발행**, 만료 처리, 배포 큐를 거치는 자동 파이프라인
 - **리비전** 비교와 복원, 삭제 콘텐츠를 30일 보관하는 **휴지통**
 - 자산(DAM) · 메뉴 · 배너 · 팝업 · 분류 · 저자 · 태그까지 한곳에서 관리
+- 관리자 메뉴 33종 전체를 설명하는 가이드 게시물이 기본 콘텐츠로 등록
 
 ### 2. 대형 사이트를 지을 수 있습니다
 
@@ -87,10 +107,11 @@ KB생각이나 SOL 같은 대형 사이트는 홈과 섹션 페이지를 코딩�
 - 홈 · 섹션 페이지는 코딩으로 구성하고, 게시물은 authoring으로 작성해
   **사이트 CSS를 그대로 상속**받아 렌더링
 - **메가메뉴 · LNB · 사이트맵**으로 깊은 메뉴 구조를 그대로 표현
-- 게시판 · 카드 · 갤러리 · 섹션 허브 · 랜딩 등 **템플릿 체계**와 설정 폼
+- 게시판 · 카드 · 갤러리 · 섹션 허브 · 랜딩 등 **템플릿 10종**과 설정 폼
 - **다국어 KO/EN** — `/ko` · `/en` URL 접두사와 언어 전환까지 기본 제공
 - 블록이 저자 · 태그 · 카테고리 · 메뉴 · 배너 등 **관리 데이터와 연동**되어,
   관리자에서 바꾸면 공개 사이트에 즉시 반영
+- 개인화 배너와 **A/B 테스트**(최소 노출 각 1,000회, 승자 자동 적용)
 
 ### 3. AI 검색에 강합니다
 
@@ -98,14 +119,13 @@ KB생각이나 SOL 같은 대형 사이트는 홈과 섹션 페이지를 코딩�
 ChatGPT · Perplexity · Gemini · Claude 같은 AI 검색에 인용되도록 돕는
 GEO(Generative Engine Optimization) 기능을 제품 안에 내장했습니다.
 
-- **JSON-LD 자동 생성** — Article · NewsArticle · FAQPage · HowTo를 자동 판정해
-  미리보기와 함께 발행 시 삽입
-- **GEO 점수** — 콘텐츠의 AI 최적화 수준을 100점 척도로 산출하고,
-  근거와 개선 가이드, 점수 이력을 함께 제공
-- **AI 인용 추적** — 질의 세트를 관리하고 엔진 공식 API로 인용 여부를 자동 확인,
-  수동 · CSV 기록과 대시보드도 지원
-- **AI 글쓰기 보조** — OpenAI 호환 제공자 연동, 승인 후 반영, 월 토큰 한도 관리
-- `sitemap.xml`(분할 지원) · `robots.txt` · `llm.txt` · `ai.txt` 자동 제공
+| 기능 | 설명 |
+|---|---|
+| JSON-LD 자동 생성 | Article · NewsArticle · FAQPage · HowTo 자동 판정, 미리보기 후 발행 시 삽입 |
+| GEO 점수 | AI 최적화 수준을 100점 척도로 산출, 근거·개선 가이드·점수 이력 제공 |
+| AI 인용 추적 | 질의 세트 관리, 엔진 공식 API 자동 확인, 수동·CSV 기록, 대시보드 |
+| AI 글쓰기 보조 | OpenAI 호환 제공자 연동, 승인 후 반영, 월 토큰 한도 관리 |
+| 크롤러 파일 | `sitemap.xml`(분할) · `robots.txt` · `llm.txt` · `ai.txt` 자동 제공 |
 
 ### 4. 설치가 한 번에 끝납니다
 
@@ -114,6 +134,10 @@ DB 최초 등록, 최초 관리자 생성, 헬스체크까지 한 번에 진행�
 소개 · 사용법 · 관리자 메뉴 전체 가이드 같은 **기본 콘텐츠가 등록된 상태**로 시작합니다.
 기본 콘텐츠는 블록 17종을 모두 실제로 사용해 작성되어 있어, 제품을 열어보는 것만으로
 무엇을 어떻게 쓸 수 있는지 바로 파악할 수 있습니다.
+
+- Windows는 winget으로 Podman까지 자동 설치하고, 실패 단계는 자동 복구를 시도합니다
+- 이미지 빌드가 실패하면 기존 데이터를 지우지 않습니다
+- 종료와 재기동, 백업과 복원 절차가 문서로 정리되어 있습니다
 
 ### 5. 보안이 기본값입니다
 
@@ -125,6 +149,7 @@ DB 최초 등록, 최초 관리자 생성, 헬스체크까지 한 번에 진행�
 - CRLF · XSS · SQL Injection 방어 필터, CSRF Origin 검사, CSP, 업로드 검증
 - 감사 로그와 PII 마스킹, 다운로드 이력, XLSX 내보내기
 - 시큐어코딩 규칙을 코드 가이드로 정하고 CI 보안 검사가 전체 코드에 적용
+- 비밀값은 환경 변수와 Secret으로만 주입하며 기본값이 없어, 미설정 시 기동이 실패
 
 ### 6. 코드까지 제품입니다
 
@@ -132,6 +157,10 @@ DB 최초 등록, 최초 관리자 생성, 헬스체크까지 한 번에 진행�
 백엔드는 `controller → service → mapper` 3계층, DTO는 `request` / `response` 두 폴더로만
 나눕니다. 파일명과 패키지명 규칙까지 코드 가이드에 정리되어 있고 CI가 검사하므로,
 인수인계와 유지보수가 흔들리지 않습니다.
+
+- 소스 코드 경고 0건을 CI가 강제합니다
+- 그리드와 차트는 MIT 라이선스 오픈소스(TanStack Table, Chart.js)를 사용합니다
+- SBOM(CycloneDX)을 CI에서 생성합니다
 
 ---
 
@@ -152,10 +181,10 @@ DB 최초 등록, 최초 관리자 생성, 헬스체크까지 한 번에 진행�
 
 - **사이트 트리와 메뉴** — 계층 구조, 메가메뉴 · LNB · 사이트맵, 메뉴 활성 표시
 - **배너와 팝업** — 슬롯별 배너, 개인화 배너, A/B 테스트와 승자 자동 적용
-  (최소 노출 각 1,000회)
 - **자산 관리(DAM)** — 업로드 · 메타데이터 · 버전 · WebP 변환 · 분류 · 휴지통,
   자산 선택기로 블록에 바로 연결
 - **분류 · 저자 · 태그** — 카테고리 체계와 저자 프로필 관리
+- **다국어** — KO/EN URL 접두사와 언어 전환
 
 ### 통계와 검색
 
@@ -178,6 +207,11 @@ DB 최초 등록, 최초 관리자 생성, 헬스체크까지 한 번에 진행�
 공개 사이트는 읽기가 압도적으로 많은 워크로드입니다. SUNSET CMS는 그 전제로
 캐시를 겹겹이 쌓았습니다.
 
+```mermaid
+flowchart LR
+    V["방문자"] --> N["nginx<br/>공유 캐시 · 압축"] --> P["cms-publish<br/>Next.js SSR · ISR"] --> A["공개 API"] --> R[("Redis")] --> DB[("PostgreSQL")]
+```
+
 - **nginx 앞단** — 정적 자산 immutable 캐시, 공개 페이지 공유 캐시,
   gzip · brotli 압축, 보안 헤더, TLS 옵션. 개인화 · A/B · 검색 응답은 캐시를 우회해
   정확성을 지킵니다.
@@ -191,8 +225,13 @@ DB 최초 등록, 최초 관리자 생성, 헬스체크까지 한 번에 진행�
 - **멀티테넌시** — 인스턴스 분리 모델로 테넌트마다 네임스페이스와 설정을 분리해,
   한 테넌트의 부하와 장애가 다른 테넌트로 번지지 않습니다.
 
-스탠드얼론 단일 서버는 개발과 소규모 운영에 맞춘 구성입니다. 공개 조회가 늘면
-앞단 캐시와 CDN, Kubernetes replica 확장으로 같은 제품을 그대로 키울 수 있습니다.
+| 운영 규모 | 권장 구성 |
+|---|---|
+| 개발 · 체험 | Podman Compose 단일 서버 |
+| 소규모 운영 | 루트리스 Podman + Quadlet 단일 서버, nginx 캐시 |
+| 공개 조회 증가 | 앞단 CDN + nginx 캐시, publish replica 확장 |
+| 대형 운영 | Kubernetes 이중화(HPA · PDB), DB·검색 분리 |
+| 다중 사이트 | 인스턴스 분리 멀티테넌시 |
 
 ---
 
@@ -304,7 +343,6 @@ full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 | 배포 | Podman Compose, Quadlet/systemd, Kubernetes Helm, OCI Containerfile, nginx |
 | 품질 | CI 자동 검증(컴파일 · 테스트 · 실스택 기동 · 보안 스캔 · 코드 가이드), SBOM(CycloneDX) |
 
-그리드와 차트는 MIT 라이선스 오픈소스(TanStack Table, Chart.js)를 사용합니다.
 구성요소별 라이선스 의무는 [오픈소스 라이선스](docs/commercial/open-source-licenses.md)를 보세요.
 
 ### 로컬 포트
@@ -337,9 +375,6 @@ npm ci
 npm run dev:author
 npm run dev:publish
 ```
-
-비밀값은 환경 변수와 Secret으로만 주입하며 기본값이 없습니다. 미설정 시 기동이
-실패합니다. 자세한 항목은 [환경 변수](docs/operations/environment-variables.md)를 보세요.
 
 API 문서는 로컬 실행 시 Swagger UI로 제공합니다
 (Author http://localhost:8081/swagger-ui.html,
@@ -398,7 +433,7 @@ Apache License 2.0 적용으로 그 의무가 사라지지 않습니다.
 
 <div align="center">
 
-<img src="backend/cms-infra/src/main/resources/seed-assets/og-sunset.svg" alt="SUNSET CMS" width="480" />
+<img src="backend/cms-infra/src/main/resources/seed-assets/og-sunset.svg" alt="SUNSET CMS" width="360" />
 
 **SUNSET CMS** — 콘텐츠 운영의 기본을 제대로, AI 검색 시대의 특화까지.
 
