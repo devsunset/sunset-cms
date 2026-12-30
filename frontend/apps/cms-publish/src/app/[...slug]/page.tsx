@@ -94,7 +94,11 @@ export default async function ResolvedPathPage({
   const path = `/${slug.join('/')}`;
   const locale = await getSiteLocale();
   const pageText = pageStrings(locale);
-  const { resolved, error } = await resolvePublishedPath(path);
+  const { resolved, error, notFound: pathNotFound } =
+    await resolvePublishedPath(path);
+  if (pathNotFound) {
+    notFound();
+  }
   if (error) {
     // 백엔드 장애를 404로 위장하지 않는다 (기동 직후 원인 파악 가능하게).
     return (

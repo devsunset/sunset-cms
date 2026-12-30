@@ -82,7 +82,7 @@ export async function getLatestContents(
 
 export async function getContentBySlug(
   slug: string,
-): Promise<{ content: ContentDetail | null; error?: string }> {
+): Promise<{ content: ContentDetail | null; error?: string; notFound?: boolean }> {
   try {
     const encoded = encodeURIComponent(slug);
     const res = await fetch(
@@ -96,6 +96,8 @@ export async function getContentBySlug(
     }>(res);
 
     if (!res.ok) {
+      // 없는 게시물(404)은 장애가 아니다. 호출부가 실제 404로 응답하게 구분한다.
+      if (res.status === 404) return { content: null, notFound: true };
       return {
         content: null,
         error: (json as any).message ?? `연결 실패 (${res.status})`,
@@ -136,7 +138,7 @@ export type ModuleMenuItem = Readonly<{
 
 export async function resolvePublishedPath(
   path: string,
-): Promise<{ resolved: ResolvedPathResult | null; error?: string }> {
+): Promise<{ resolved: ResolvedPathResult | null; error?: string; notFound?: boolean }> {
   try {
     const normalized = path.trim().length > 0 ? path : '/';
     const res = await fetch(
@@ -149,6 +151,8 @@ export async function resolvePublishedPath(
       message?: string;
     }>(res);
     if (!res.ok) {
+      // 없는 경로(404)는 장애가 아니다. 호출부가 실제 404로 응답하게 구분한다.
+      if (res.status === 404) return { resolved: null, notFound: true };
       return {
         resolved: null,
         error:

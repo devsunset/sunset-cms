@@ -643,6 +643,11 @@ body { background: hsl(var(--sunset-paper)); color: hsl(var(--sunset-foreground)
   .sunset-block-quick-links a::before, .sunset-block-quick-links li > div::before { width: 2.2rem; height: 2.2rem; font-size: 0.78rem; }
   .sunset-block-stats li > span:nth-child(2) { font-size: 1.35rem; white-space: nowrap; }
 }
+
+.sunset-region-hero aside a { display: block; }
+.sunset-region-hero aside a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sunset-region-header input { background: transparent; border: 0; box-shadow: none; }
+.sunset-region-hero a.bg-foreground { color: hsl(var(--sunset-ink)); }
 `,
   },
   {
@@ -966,6 +971,12 @@ body { background: hsl(var(--sunset-background)); color: hsl(var(--sunset-foregr
 @media (max-width: 640px) {
   .sunset-block-stats li > span:nth-child(2) { font-size: 1.4rem; }
 }
+
+.sunset-region-hero aside a { display: block; }
+.sunset-region-hero aside a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sunset-region-hero a.bg-foreground { color: hsl(205 85% 30%); }
+.sunset-region-header input { background: transparent; border: 0; box-shadow: none; }
+.sunset-block-stats li > span:nth-of-type(2), .sunset-block-stats :is(strong, b, dd) { font-size: 1.75rem; letter-spacing: -0.04em; }
 `,
   },
 ];

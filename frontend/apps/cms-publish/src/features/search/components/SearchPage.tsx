@@ -5,10 +5,10 @@ import Link from 'next/link';
 
 import {
   chromeStrings,
-  clientSiteLocale,
   localizedHref,
   pageStrings,
 } from '../../site/lib/locale';
+import { useClientSiteLocale } from '../../site/lib/use-client-locale';
 import { searchSummary } from '../lib/search-summary';
 import { searchContents } from '../services/search';
 import type { SearchItem, SearchResultResponse } from '../types/search';
@@ -43,7 +43,7 @@ function loadRecentSearches(): string[] {
 }
 
 export function SearchPage() {
-  const locale = clientSiteLocale();
+  const locale = useClientSiteLocale();
   const strings = pageStrings(locale);
   const chrome = chromeStrings(locale);
   const [query, setQuery] = useState('');

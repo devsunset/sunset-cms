@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
 import {
-  clientSiteLocale,
   localizedHref,
   pageStrings,
   stripLocalePrefix,
@@ -14,6 +13,7 @@ import {
   isPopupDismissed,
   rememberPopupDismissed,
 } from '../lib/popup-dismiss';
+import { useClientSiteLocale } from '../lib/use-client-locale';
 import { fetchPublicPopups } from '../services/site-client';
 import type { PublicPopup } from '../types/site';
 
@@ -24,6 +24,7 @@ import type { PublicPopup } from '../types/site';
  */
 export function PopupModal() {
   const pathname = usePathname() ?? '/';
+  const locale = useClientSiteLocale();
   const [queue, setQueue] = useState<PublicPopup[]>([]);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previouslyFocusedRef = useRef<Element | null>(null);
@@ -105,7 +106,6 @@ export function PopupModal() {
     return null;
   }
 
-  const locale = clientSiteLocale();
   const strings = pageStrings(locale);
   const dismissLabel = dismissButtonLabel(current, locale);
   const body = (

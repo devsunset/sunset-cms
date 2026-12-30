@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 
 import {
   chromeStrings,
@@ -25,7 +26,11 @@ export async function ContentDetailPage({
   const locale = await getSiteLocale();
   const strings = chromeStrings(locale);
   const page = pageStrings(locale);
-  const { content, error } = await getContentBySlug(slug);
+  const { content, error, notFound: contentNotFound } =
+    await getContentBySlug(slug);
+  if (contentNotFound) {
+    notFound();
+  }
 
   if (!content) {
     return (
