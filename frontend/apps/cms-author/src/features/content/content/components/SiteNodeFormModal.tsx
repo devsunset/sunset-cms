@@ -89,7 +89,7 @@ function SiteNodeBindingRefFields({
   }
   const help = bindingRefHelpText(nodeForm.bindingType);
   return (
-    <label className="space-y-1 md:col-span-6">
+    <label className="block space-y-1 md:col-span-6">
       <FormFieldLabel required>바인딩 값</FormFieldLabel>
       {nodeForm.bindingType === 'APP_SCREEN' ? (
         <Select
@@ -199,7 +199,7 @@ export function SiteNodeFormModal({
           {nodeModalTitle}
         </h3>
         <div className="mt-4 grid gap-3 md:grid-cols-6">
-          <label className="space-y-1 md:col-span-3">
+          <label className="block space-y-1 md:col-span-3">
             <span className="block text-xs font-medium text-slate-600">노드 유형</span>
             <Select
               className={nodeFieldClassName}
@@ -235,7 +235,7 @@ export function SiteNodeFormModal({
             </Select>
           </label>
 
-          <label className="space-y-1 md:col-span-3">
+          <label className="block space-y-1 md:col-span-3">
             <FormFieldLabel required>바인딩 유형</FormFieldLabel>
             <Select
               className={nodeFieldClassName}
@@ -260,7 +260,7 @@ export function SiteNodeFormModal({
             </Select>
           </label>
 
-          <label className="space-y-1 md:col-span-3">
+          <label className="block space-y-1 md:col-span-3">
             <FormFieldLabel required>
               {nodeForm.nodeRole === 'FOLDER' ? '경로명' : '콘텐츠 제목'}
             </FormFieldLabel>
@@ -273,7 +273,7 @@ export function SiteNodeFormModal({
             />
           </label>
 
-          <label className="space-y-1 md:col-span-3">
+          <label className="block space-y-1 md:col-span-3">
             <FormFieldLabel required={false}>영문 메뉴 이름 (EN)</FormFieldLabel>
             <Input
               className={nodeFieldClassName}
@@ -296,7 +296,7 @@ export function SiteNodeFormModal({
             </p>
           </label>
 
-          <label className="space-y-1 md:col-span-3">
+          <label className="block space-y-1 md:col-span-3">
             <FormFieldLabel required>URL (slug segment)</FormFieldLabel>
             <Input
               className={cn(slugFieldClassName, slugLockedByDescendants && 'disabled:opacity-100')}
@@ -330,7 +330,7 @@ export function SiteNodeFormModal({
             )}
           </label>
 
-          <label className="space-y-1 md:col-span-6">
+          <label className="block space-y-1 md:col-span-6">
             <FormFieldLabel required={false} className="text-xs font-medium text-slate-500">
               부모 경로
             </FormFieldLabel>

@@ -240,8 +240,8 @@ export default function PublishCachePage() {
         ))}
       </div>
 
-      <label className="space-y-1 text-sm">
-        <span className="text-slate-700">실행 사유</span>
+      <label className="block space-y-1 text-sm">
+        <span className="block text-slate-700">실행 사유</span>
         <input
           type="text"
           className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"

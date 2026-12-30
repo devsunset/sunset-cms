@@ -356,8 +356,8 @@ export default function SeoGeoSettingsPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <label className="space-y-1 text-sm">
-          <span className="text-slate-700">Site Base URL</span>
+        <label className="block space-y-1 text-sm">
+          <span className="block text-slate-700">Site Base URL</span>
           <input
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             value={form.siteBaseUrl}
@@ -365,8 +365,8 @@ export default function SeoGeoSettingsPage() {
             placeholder="사이트 기본 주소 (https://…)"
           />
         </label>
-        <label className="space-y-1 text-sm">
-          <span className="text-slate-700">robots Host (optional)</span>
+        <label className="block space-y-1 text-sm">
+          <span className="block text-slate-700">robots Host (optional)</span>
           <input
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             value={form.robotsHost}
@@ -374,8 +374,8 @@ export default function SeoGeoSettingsPage() {
             placeholder="호스트명 (www.…)"
           />
         </label>
-        <label className="space-y-1 text-sm">
-          <span className="text-slate-700">Sitemap Chunk Size</span>
+        <label className="block space-y-1 text-sm">
+          <span className="block text-slate-700">Sitemap Chunk Size</span>
           <input
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             value={form.sitemapChunkSize}
@@ -383,8 +383,8 @@ export default function SeoGeoSettingsPage() {
             placeholder="5000"
           />
         </label>
-        <label className="space-y-1 text-sm">
-          <span className="text-slate-700">Sitemap Default Changefreq</span>
+        <label className="block space-y-1 text-sm">
+          <span className="block text-slate-700">Sitemap Default Changefreq</span>
           <input
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             value={form.sitemapDefaultChangefreq}
@@ -394,8 +394,8 @@ export default function SeoGeoSettingsPage() {
             placeholder="daily"
           />
         </label>
-        <label className="space-y-1 text-sm">
-          <span className="text-slate-700">Sitemap Default Priority</span>
+        <label className="block space-y-1 text-sm">
+          <span className="block text-slate-700">Sitemap Default Priority</span>
           <input
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             value={form.sitemapDefaultPriority}
@@ -405,8 +405,8 @@ export default function SeoGeoSettingsPage() {
         </label>
       </div>
 
-      <label className="space-y-1 text-sm">
-        <span className="text-slate-700">robots.txt</span>
+      <label className="block space-y-1 text-sm">
+        <span className="block text-slate-700">robots.txt</span>
         <textarea
           className="h-40 w-full rounded-lg border border-slate-300 p-3 font-mono text-xs"
           value={form.robotsTxt}
@@ -414,8 +414,8 @@ export default function SeoGeoSettingsPage() {
         />
       </label>
 
-      <label className="space-y-1 text-sm">
-        <span className="text-slate-700">ai.txt</span>
+      <label className="block space-y-1 text-sm">
+        <span className="block text-slate-700">ai.txt</span>
         <textarea
           className="h-32 w-full rounded-lg border border-slate-300 p-3 font-mono text-xs"
           value={form.aiTxt}
@@ -423,8 +423,8 @@ export default function SeoGeoSettingsPage() {
         />
       </label>
 
-      <label className="space-y-1 text-sm">
-        <span className="text-slate-700">llm.txt Intro</span>
+      <label className="block space-y-1 text-sm">
+        <span className="block text-slate-700">llm.txt Intro</span>
         <textarea
           className="h-32 w-full rounded-lg border border-slate-300 p-3 font-mono text-xs"
           value={form.llmTxtIntro}

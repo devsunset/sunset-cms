@@ -120,7 +120,7 @@ function renderBannerFilterField(
 ) {
   if (field.type === 'select') {
     return (
-      <label key={field.key} className="space-y-1">
+      <label key={field.key} className="block space-y-1">
         <span className="mb-1 block text-xs font-semibold text-slate-600">
           {field.label}
         </span>
@@ -141,7 +141,7 @@ function renderBannerFilterField(
   }
   if (field.type === 'checkbox') {
     return (
-      <label key={field.key} className="space-y-1">
+      <label key={field.key} className="block space-y-1">
         <span className="mb-1 block text-xs font-semibold text-slate-600">
           {field.label}
         </span>
