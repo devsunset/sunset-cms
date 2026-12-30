@@ -438,6 +438,20 @@ full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
   (Windows: `full-setup.bat -DryRun`)
 - 종료: `podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env down`
 
+구동 중인 스택에 `git pull` 로 받은 변경만 모듈별로 반영할 때는
+`update-module` 스크립트를 씁니다. 데이터와 비밀값은 그대로 유지됩니다.
+
+```bash
+./update-module.sh changed        # 변경 파일로 모듈 자동 판정
+./update-module.sh api-author     # 특정 모듈만 재빌드·교체
+./update-module.sh nginx          # nginx 설정만 무중단 reload
+./update-module.sh all --pull     # pull 후 앱 모듈 전부 반영
+```
+
+Windows는 `update-module.bat changed`, `update-module.bat api-author`,
+`update-module.bat nginx` 처럼 실행합니다. 모듈 목록은 `--list`
+(Windows `-List`), 실행 계획만 보려면 `--dry-run`(Windows `-DryRun`)입니다.
+
 설치 방식은 규모에 따라 고릅니다.
 
 | 방식 | 대상 | 문서 |
@@ -508,7 +522,9 @@ sunset-cms/
 ├── deploy/         # Podman Compose / Quadlet / Helm / Containerfile / nginx 설정
 ├── docs/           # 아키텍처 · 개발 · 설치 · 운영 · 상용 문서
 ├── full-setup.bat  # Windows 원클릭 설치 · 기동
-└── full-setup.sh   # Linux 원클릭 설치 · 기동
+├── full-setup.sh   # Linux 원클릭 설치 · 기동
+├── update-module.bat # Windows 모듈별 반영 (데이터 유지)
+└── update-module.sh  # Linux 모듈별 반영 (데이터 유지)
 ```
 
 ---

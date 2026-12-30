@@ -755,6 +755,7 @@ jobs:
       - name: Bash syntax and ShellCheck
         run: |
           bash -n full-setup.sh
+          bash -n update-module.sh
           bash -n .github/scripts/qa-full-setup.sh
           bash -n .github/scripts/qa-full-setup-ps1.sh
           bash -n .github/scripts/qa-final-boot.sh
@@ -765,6 +766,33 @@ jobs:
 
       - name: Full-setup dry-run smoke test
         run: ./full-setup.sh --dry-run
+
+      - name: Update-module dry-run smoke test
+        run: |
+          ./update-module.sh --list
+          ./update-module.sh --dry-run all
+          ./update-module.sh --dry-run nginx
+          ./update-module.sh --dry-run changed
+          if ./update-module.sh no-such-module; then
+            echo "unknown module must fail"; exit 1
+          fi
+
+      - name: nginx entrypoint render-only (update-module reload path)
+        run: |
+          # update-module의 nginx reload가 쓰는 렌더 전용 모드를 검증한다.
+          # 가짜 nginx로 -t 호출을 기록하고, 렌더 결과에 플레이스홀더가
+          # 남아 있지 않은지 확인한다.
+          mkdir -p /tmp/fakebin
+          printf '#!/bin/sh\necho "NGINX-ARGS: $@" >> /tmp/nginx-calls.log\nexit 0\n' > /tmp/fakebin/nginx
+          chmod +x /tmp/fakebin/nginx
+          sudo mkdir -p /etc/nginx
+          sudo cp deploy/nginx/nginx.conf.template /etc/nginx/nginx.conf.template
+          PATH="/tmp/fakebin:$PATH" sh deploy/nginx/entrypoint.sh --render-only
+          grep -q -- '-t -c /tmp/nginx.conf' /tmp/nginx-calls.log
+          if grep -qE '^__[A-Z_]+__$' /tmp/nginx.conf; then
+            echo "unrendered placeholder remains"; exit 1
+          fi
+          echo "nginx render-only ok"
 
       - name: Full-setup stub journey (reset, cancel, dry-run, failure guidance)
         run: bash .github/scripts/qa-full-setup.sh
@@ -801,6 +829,10 @@ jobs:
             (Resolve-Path 'scripts/full-setup.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
           Write-Host 'full-setup.ps1 parse ok'
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path 'scripts/update-module.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
+          Write-Host 'update-module.ps1 parse ok'
 
       - name: PowerShell full-setup dry-run execution
         shell: pwsh
@@ -837,6 +869,21 @@ jobs:
           grep -q '\-Yes' full-setup.bat
           grep -q 'switch\]\$Yes' scripts/full-setup.ps1
           echo 'full-setup.bat ok'
+          test -f update-module.bat
+          grep -q 'scripts\\update-module.ps1' update-module.bat
+          grep -q 'switch\]\$DryRun' scripts/update-module.ps1
+          echo 'update-module.bat ok'
+
+      - name: PowerShell update-module dry-run execution
+        shell: pwsh
+        run: |
+          & pwsh -NoProfile -File ./scripts/update-module.ps1 -List
+          if ($LASTEXITCODE -ne 0) { Write-Host "list exit=$LASTEXITCODE"; exit 1 }
+          & pwsh -NoProfile -File ./scripts/update-module.ps1 all -DryRun
+          if ($LASTEXITCODE -ne 0) { Write-Host "dry-run exit=$LASTEXITCODE"; exit 1 }
+          & pwsh -NoProfile -File ./scripts/update-module.ps1 -DryRun nginx
+          if ($LASTEXITCODE -ne 0) { Write-Host "dry-run nginx exit=$LASTEXITCODE"; exit 1 }
+          Write-Host 'update-module.ps1 dry-run ok'
 
   setup-scripts-windows:
     name: Full-setup PowerShell on Windows (parse, dry-run)
@@ -854,6 +901,10 @@ jobs:
             (Resolve-Path 'scripts/full-setup.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
           Write-Host 'full-setup.ps1 parse ok'
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path 'scripts/update-module.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
+          Write-Host 'update-module.ps1 parse ok'
 
       - name: PowerShell full-setup dry-run execution
         shell: pwsh

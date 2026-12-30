@@ -76,6 +76,40 @@ full-setup(`full-setup.sh` / `full-setup.bat`)은 **초기화 설치**입니다.
 
 데이터를 유지한 채 재기동만 하려면 full-setup을 다시 실행하지 말고 아래 종료/기동 명령을 쓰세요.
 
+## 모듈별 반영 (git pull 후)
+
+구동 중인 스택을 내리지 않고, `git pull` 로 받은 변경을 모듈별로 반영합니다.
+데이터(볼륨)와 비밀값(`deploy/compose/.env`)은 건드리지 않으므로
+full-setup 재실행과 달리 기존 콘텐츠·계정이 그대로 유지됩니다.
+
+```bash
+./update-module.sh changed        # 직전 커밋 대비 변경 파일로 모듈 자동 판정
+./update-module.sh api-author     # 특정 모듈만 이미지 재빌드 + 컨테이너 교체
+./update-module.sh backend        # api-author + api-publish + worker
+./update-module.sh frontend       # fe-author + fe-publish
+./update-module.sh nginx          # deploy/nginx 설정만 무중단 reload
+./update-module.sh all --pull     # git pull 후 앱 모듈 전부 + nginx reload
+./update-module.sh --list         # 모듈 목록
+./update-module.sh api-author --dry-run  # 실행 계획만 출력
+```
+
+Windows는 같은 인자로 `update-module.bat` 를 실행합니다
+(예: `update-module.bat changed`, 옵션은 `-Pull`·`-DryRun`·`-List`).
+
+동작 원칙:
+
+- 모듈 이미지를 먼저 빌드하고, 성공한 경우에만 그 컨테이너를 교체합니다.
+  빌드가 실패하면 기존 컨테이너는 그대로 서비스합니다.
+- 반영 순서는 항상 `api-author`(Flyway 마이그레이션)부터이며,
+  교체 후 기동·헬스 상태를 확인합니다.
+- `nginx` 는 설정 파일을 실행 중 컨테이너에 복사해 렌더링·검증
+  (`nginx -t`)을 통과한 경우에만 `nginx -s reload` 합니다.
+  검증에 실패하면 이전 설정을 복원하고 reload 하지 않습니다.
+  `Containerfile.nginx` 자체가 바뀐 경우에는 `publish-proxy` 로
+  이미지 재빌드·컨테이너 교체를 합니다.
+- 인프라(postgres·redis·elasticsearch·minio)는 반영 대상이 아닙니다.
+  `deploy/compose/compose.yaml` 이 바뀌면 앱 모듈 전체를 교체합니다.
+
 ## 종료와 초기화
 
 ```bash

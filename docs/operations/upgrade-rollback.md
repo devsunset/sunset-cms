@@ -46,6 +46,23 @@ systemctl --user restart sunset-api-publish sunset-worker sunset-fe-author sunse
 
 author를 먼저 재시작해 Flyway 마이그레이션을 적용한 뒤 publish/worker를 올리는 순서를 지킨다. publish는 스키마 검증(validate) 전용이라 마이그레이션 전에 뜨면 기동이 실패한다.
 
+### 로컬 Compose (모듈별 반영)
+
+로컬 개발 스택에서는 전체를 내리지 않고 모듈별로 반영합니다.
+데이터와 비밀값은 유지됩니다.
+
+```bash
+git pull
+./update-module.sh changed   # 변경 파일로 모듈 자동 판정
+./update-module.sh nginx     # nginx 설정만 무중단 reload
+```
+
+Windows는 `update-module.bat changed` 처럼 실행합니다.
+모듈·옵션 전체 목록과 동작 원칙은
+[개발 환경 설치](../install/development-podman.md)의
+"모듈별 반영" 절을 봅니다. 운영 환경(Kubernetes·Quadlet) 업그레이드는
+위 배포 형태별 명령을 따릅니다.
+
 ## 업그레이드 전 체크리스트
 
 - [ ] 릴리스 노트에서 마이그레이션 호환성, 환경 변수 추가/변경, 이미지 태그를 확인했다.
