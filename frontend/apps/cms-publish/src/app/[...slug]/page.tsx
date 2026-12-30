@@ -25,6 +25,7 @@ import { getSiteLocale } from '@/features/site/services/locale-server';
 
 import { ContentArticleView } from '@sunset/cms-blocks';
 import {
+  Breadcrumb,
   buildPublishedContentListHref,
   type DefaultContentItem,
   isPathPrefixAppScreenKey,
@@ -170,6 +171,7 @@ export default async function ResolvedPathPage({
         screenKey={resolved.bindingRef ?? 'UNKNOWN_SCREEN'}
         bindingParams={resolved.bindingParams}
         locale={locale}
+        nodeName={localizedNodeName(resolved, locale)}
       />
     );
   }
@@ -182,8 +184,6 @@ export default async function ResolvedPathPage({
   // 사이트 경로로 직접 열린 페이지다. 게시일은 표시하되 게시 상태 칩은
   // 노출하지 않고, 복귀·이전/다음 글은 상위 목록 기준으로 연결한다.
   const parentPath = slug.length > 1 ? `/${slug.slice(0, -1).join('/')}` : '/';
-  const homeLabel = locale === 'en' ? 'Home' : '홈으로';
-  const parentLabel = slug.length > 1 ? pageText.backToList : homeLabel;
 
   // 같은 상위 목록의 형제 글에서 이전(더 오래된)·다음(더 최근) 글을 찾는다.
   let prev: { title: string; href: string } | null = null;
@@ -246,29 +246,31 @@ export default async function ResolvedPathPage({
           />
         }
         beforeCard={
-          <nav
-            aria-label={pageText.breadcrumb}
-            className="mb-4 flex items-center gap-1.5 text-sm"
-          >
-            <Link
-              href={localizedHref(withPublicPathSuffix(parentPath), locale)}
-              className="text-primary inline-flex min-h-11 shrink-0 items-center font-medium underline-offset-4 hover:underline"
-            >
-              {parentLabel}
-            </Link>
-            <span aria-hidden="true" className="text-muted-foreground">
-              /
-            </span>
-            <span
-              aria-current="page"
-              className="text-muted-foreground min-w-0 truncate"
-              title={
-                localizedNodeName(resolved, locale)?.trim() || content.title
-              }
-            >
-              {localizedNodeName(resolved, locale)?.trim() || content.title}
-            </span>
-          </nav>
+          <Breadcrumb
+            ariaLabel={pageText.breadcrumb}
+            className="mb-4"
+            items={[
+              {
+                label: locale === 'en' ? 'Home' : '홈',
+                href: localizedHref('/', locale),
+              },
+              ...(slug.length > 1
+                ? [
+                    {
+                      label: locale === 'en' ? 'List' : '목록',
+                      href: localizedHref(
+                        withPublicPathSuffix(parentPath),
+                        locale,
+                      ),
+                    },
+                  ]
+                : []),
+              {
+                label:
+                  localizedNodeName(resolved, locale)?.trim() || content.title,
+              },
+            ]}
+          />
         }
       />
     </>

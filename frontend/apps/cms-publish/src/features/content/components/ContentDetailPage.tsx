@@ -14,7 +14,7 @@ import { ContentJsonLd } from './ContentJsonLd';
 import { ContentLanguageLinks } from './ContentLanguageLinks';
 
 import { ContentArticleView } from '@sunset/cms-blocks';
-import { withPublicPathSuffix } from '@sunset/cms-pages';
+import { Breadcrumb, withPublicPathSuffix } from '@sunset/cms-pages';
 
 export async function ContentDetailPage({
   params,
@@ -81,27 +81,21 @@ export async function ContentDetailPage({
         beforeCard={
           <>
             <ContentLanguageLinks metadata={content.metadata} locale={locale} />
-            <nav
-              aria-label={page.breadcrumb}
-              className="mb-4 flex items-center gap-1.5 text-sm"
-            >
-              <Link
-                href={localizedHref(withPublicPathSuffix('/contents'), locale)}
-                className="text-primary inline-flex min-h-11 shrink-0 items-center font-medium underline-offset-4 hover:underline"
-              >
-                {strings.allContents}
-              </Link>
-              <span aria-hidden="true" className="text-muted-foreground">
-                /
-              </span>
-              <span
-                aria-current="page"
-                className="text-muted-foreground min-w-0 truncate"
-                title={content.title}
-              >
-                {content.title}
-              </span>
-            </nav>
+            <Breadcrumb
+              ariaLabel={page.breadcrumb}
+              className="mb-4"
+              items={[
+                { label: strings.home, href: localizedHref('/', locale) },
+                {
+                  label: strings.allContents,
+                  href: localizedHref(
+                    withPublicPathSuffix('/contents'),
+                    locale,
+                  ),
+                },
+                { label: content.title },
+              ]}
+            />
           </>
         }
         afterCard={

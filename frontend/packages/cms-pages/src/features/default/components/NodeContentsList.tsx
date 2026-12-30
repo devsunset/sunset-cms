@@ -9,6 +9,7 @@ import {
 } from '../../../lib/locale';
 import { withPublicPathSuffix } from '../../../lib/public-path-suffix';
 import { buildPublishedContentListHref } from '../../../lib/published-content-href';
+import { Breadcrumb } from '../../shared/components/Breadcrumb';
 import { ListPagination } from '../../shared/components/ListPagination';
 import type { DefaultContentItem } from '../types/default-types';
 
@@ -359,24 +360,16 @@ export function NodeContentsList(props: ListProps) {
     <section className="w-full">
       {hideHeader ? null : (
         <header className="pt-2 sm:pt-4">
-          <nav
-            aria-label={screenText(locale, '현재 위치', 'Breadcrumb')}
-            className="text-muted-foreground flex items-center gap-1.5 text-sm"
-          >
-            <Link
-              href={localizedScreenHref('/', locale)}
-              className="hover:text-foreground inline-flex min-h-11 shrink-0 items-center transition-colors"
-            >
-              {screenText(locale, '홈', 'Home')}
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span
-              aria-current="page"
-              className="text-foreground min-w-0 truncate font-medium"
-            >
-              {title}
-            </span>
-          </nav>
+          <Breadcrumb
+            ariaLabel={screenText(locale, '현재 위치', 'Breadcrumb')}
+            items={[
+              {
+                label: screenText(locale, '홈', 'Home'),
+                href: localizedScreenHref('/', locale),
+              },
+              { label: title },
+            ]}
+          />
           {props.eyebrow ? (
             <p className="text-primary mt-4 text-xs font-semibold tracking-[0.14em] uppercase">
               {props.eyebrow}

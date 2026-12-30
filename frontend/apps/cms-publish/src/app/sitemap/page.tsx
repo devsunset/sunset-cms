@@ -14,7 +14,7 @@ import {
 import { getSiteLocale } from '@/features/site/services/locale-server';
 import { getSiteTree } from '@/features/site/services/site-server';
 
-import { withPublicPathSuffix } from '@sunset/cms-pages';
+import { Breadcrumb, withPublicPathSuffix } from '@sunset/cms-pages';
 
 export const revalidate = 120;
 
@@ -61,21 +61,13 @@ export default async function SitemapPage() {
   return (
     <section className="w-full">
       <header className="pt-2 sm:pt-4">
-        <nav
-          aria-label={page.breadcrumb}
-          className="text-muted-foreground flex items-center gap-1.5 text-sm"
-        >
-          <Link
-            href={localizedHref('/', locale)}
-            className="hover:text-foreground inline-flex min-h-11 shrink-0 items-center transition-colors"
-          >
-            {strings.home}
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page" className="text-foreground font-medium">
-            {strings.sitemap}
-          </span>
-        </nav>
+        <Breadcrumb
+          ariaLabel={page.breadcrumb}
+          items={[
+            { label: strings.home, href: localizedHref('/', locale) },
+            { label: strings.sitemap },
+          ]}
+        />
         <h1 className="text-foreground mt-2 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
           {strings.sitemap}
         </h1>

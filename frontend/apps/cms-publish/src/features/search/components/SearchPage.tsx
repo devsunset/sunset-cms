@@ -12,7 +12,7 @@ import {
 import { searchContents } from '../services/search';
 import type { SearchItem, SearchResultResponse } from '../types/search';
 
-import { withPublicPathSuffix } from '@sunset/cms-pages';
+import { Breadcrumb, withPublicPathSuffix } from '@sunset/cms-pages';
 import { Button, Input } from '@sunset/ui';
 
 function stripHtml(text: string) {
@@ -166,21 +166,13 @@ export function SearchPage() {
   return (
     <div className="space-y-10">
       <header className="pt-2 sm:pt-4">
-        <nav
-          aria-label={strings.breadcrumb}
-          className="text-muted-foreground flex items-center gap-1.5 text-sm"
-        >
-          <Link
-            href={localizedHref('/', locale)}
-            className="hover:text-foreground inline-flex min-h-11 shrink-0 items-center transition-colors"
-          >
-            {chrome.home}
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page" className="text-foreground font-medium">
-            {chrome.search}
-          </span>
-        </nav>
+        <Breadcrumb
+          ariaLabel={strings.breadcrumb}
+          items={[
+            { label: chrome.home, href: localizedHref('/', locale) },
+            { label: chrome.search },
+          ]}
+        />
         <h1 className="text-foreground mt-2 text-3xl font-semibold tracking-tight break-keep sm:text-4xl">
           {chrome.search}
         </h1>

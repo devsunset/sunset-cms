@@ -1,6 +1,7 @@
 import { parseBindingParams } from '../../../lib/binding-params';
 import { screenText } from '../../../lib/locale';
 import type { ScreenProps } from '../../../types';
+import { Breadcrumb } from '../../shared/components/Breadcrumb';
 import {
   CtaBand,
   FeatureGrid,
@@ -61,26 +62,38 @@ export function LandingScreen(props: ScreenProps) {
       ];
   return (
     <div className="space-y-16 sm:space-y-24">
-      <PageHero
-        eyebrow={params.eyebrow || 'SUNSET CMS'}
-        title={
-          params.title ||
-          t('콘텐츠 운영을 하나의 흐름으로', 'Content operations in one flow')
-        }
-        description={
-          params.description ||
-          t(
-            '작성부터 결재, 발행, 검색·AI 노출까지. 대형 사이트 운영에 필요한 구성을 템플릿과 컴포넌트로 빠르게 만듭니다.',
-            'From authoring to approval, publishing, and search/AI visibility — build large-site structures fast with templates and components.',
-          )
-        }
-        imageUrl={params.heroImageUrl || undefined}
-        ctaLabel={params.ctaLabel || t('처음 시작하기', 'Get started')}
-        ctaHref={params.ctaHref || '/contents'}
-        secondaryLabel={params.secondaryLabel || t('소개 보기', 'View about')}
-        secondaryHref={params.secondaryHref || '/search'}
-        locale={locale}
-      />
+      <div className="space-y-5">
+        <Breadcrumb
+          ariaLabel={t('현재 위치', 'Breadcrumb')}
+          items={[
+            { label: t('홈', 'Home'), href: '/' },
+            {
+              label:
+                props.nodeName?.trim() || params.title || t('소개', 'About'),
+            },
+          ]}
+        />
+        <PageHero
+          eyebrow={params.eyebrow || 'SUNSET CMS'}
+          title={
+            params.title ||
+            t('콘텐츠 운영을 하나의 흐름으로', 'Content operations in one flow')
+          }
+          description={
+            params.description ||
+            t(
+              '작성부터 결재, 발행, 검색·AI 노출까지. 대형 사이트 운영에 필요한 구성을 템플릿과 컴포넌트로 빠르게 만듭니다.',
+              'From authoring to approval, publishing, and search/AI visibility — build large-site structures fast with templates and components.',
+            )
+          }
+          imageUrl={params.heroImageUrl || undefined}
+          ctaLabel={params.ctaLabel || t('처음 시작하기', 'Get started')}
+          ctaHref={params.ctaHref || '/contents'}
+          secondaryLabel={params.secondaryLabel || t('소개 보기', 'View about')}
+          secondaryHref={params.secondaryHref || '/search'}
+          locale={locale}
+        />
+      </div>
       {params.stats.length > 0 ? (
         <StatBand stats={params.stats} locale={locale} />
       ) : null}

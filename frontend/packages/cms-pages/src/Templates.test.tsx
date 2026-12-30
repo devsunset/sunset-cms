@@ -97,6 +97,34 @@ describe('대형 사이트 템플릿', () => {
     expect(screen.getByText('기능 A')).toBeInTheDocument();
   });
 
+  it('모든 템플릿 화면에 현재 위치 breadcrumb가 나온다', () => {
+    const cases = [
+      renderPathPrefixNodeScreen('BOARD', {
+        path: '/menu2',
+        nodeName: '공지사항',
+        total: 3,
+        contents,
+      }),
+      renderPathPrefixNodeScreen('SECTION_HUB', {
+        path: '/service',
+        nodeName: '서비스',
+        total: 3,
+        contents,
+      }),
+      <LandingScreen key="landing" nodeName="캠페인" />,
+    ];
+    for (const element of cases) {
+      const { unmount } = render(element);
+      const nav = screen.getByRole('navigation', { name: '현재 위치' });
+      expect(nav).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: '홈' })).toHaveAttribute(
+        'href',
+        '/',
+      );
+      unmount();
+    }
+  });
+
   it('새 템플릿 키가 작성 화면 선택 목록에 노출된다', () => {
     const values = listAppScreenBindingSelectOptions().map((o) => o.value);
     expect(values).toEqual(

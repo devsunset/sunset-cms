@@ -2,6 +2,7 @@ import { parseBindingParams } from '../../../lib/binding-params';
 import { screenText } from '../../../lib/locale';
 import { NodeContentsList } from '../../default/components/NodeContentsList';
 import type { DefaultNodeContentsProps } from '../../default/types/default-types';
+import { Breadcrumb } from '../../shared/components/Breadcrumb';
 import {
   FeatureGrid,
   PageHero,
@@ -25,17 +26,29 @@ export function SectionHubScreen(props: DefaultNodeContentsProps) {
     props.path;
   return (
     <div className="space-y-16 sm:space-y-20">
-      <PageHero
-        eyebrow={params.eyebrow || undefined}
-        title={title}
-        description={params.description || undefined}
-        imageUrl={params.heroImageUrl || undefined}
-        ctaLabel={params.ctaLabel || undefined}
-        ctaHref={params.ctaHref || undefined}
-        secondaryLabel={params.secondaryLabel || undefined}
-        secondaryHref={params.secondaryHref || undefined}
-        locale={locale}
-      />
+      <div className="space-y-5">
+        <Breadcrumb
+          ariaLabel={screenText(locale, '현재 위치', 'Breadcrumb')}
+          items={[
+            {
+              label: screenText(locale, '홈', 'Home'),
+              href: '/',
+            },
+            { label: title },
+          ]}
+        />
+        <PageHero
+          eyebrow={params.eyebrow || undefined}
+          title={title}
+          description={params.description || undefined}
+          imageUrl={params.heroImageUrl || undefined}
+          ctaLabel={params.ctaLabel || undefined}
+          ctaHref={params.ctaHref || undefined}
+          secondaryLabel={params.secondaryLabel || undefined}
+          secondaryHref={params.secondaryHref || undefined}
+          locale={locale}
+        />
+      </div>
       {params.quickLinks.length > 0 ? (
         <QuickLinkIndex
           links={params.quickLinks}

@@ -9,6 +9,8 @@ export type ScreenBindingValues = Readonly<
 export type ScreenProps = Readonly<{
   bindingParams?: ScreenBindingValues;
   locale?: ScreenLocale;
+  /** 바인딩된 사이트 노드 이름. 현재 위치 표시에 쓴다. */
+  nodeName?: string | null;
 }>;
 
 export type SiteScreenComponent = ComponentType<ScreenProps>;

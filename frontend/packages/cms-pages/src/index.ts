@@ -3,6 +3,10 @@ export type {
   DefaultContentItem,
   DefaultNodeContentsProps,
 } from './features/default/types/default-types';
+export {
+  Breadcrumb,
+  type BreadcrumbItem,
+} from './features/shared/components/Breadcrumb';
 export { ListPagination } from './features/shared/components/ListPagination';
 export {
   type BindingFeature,
