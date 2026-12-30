@@ -104,7 +104,8 @@ export type BlockDefinition<
     | 'banner'
     | 'quickLinks'
     | 'stats'
-    | 'noticeList';
+    | 'noticeList'
+    | 'titleBanner';
   defaultData: () => TData;
   parseData: (input: unknown) => TData;
   /**

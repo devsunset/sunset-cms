@@ -92,8 +92,8 @@ describe('샘플 테마 7종', () => {
 });
 
 describe('컴포넌트별 CSS 키와 가이드', () => {
-  it('블록 20종·영역·화면 키가 명시돼 있다', () => {
-    expect(CSS_BLOCK_SELECTOR_KEYS).toHaveLength(20);
+  it('블록 21종·영역·화면 키가 명시돼 있다', () => {
+    expect(CSS_BLOCK_SELECTOR_KEYS).toHaveLength(21);
     expect(
       CSS_BLOCK_SELECTOR_KEYS.every((def) =>
         def.selector.startsWith('.sunset-block-'),

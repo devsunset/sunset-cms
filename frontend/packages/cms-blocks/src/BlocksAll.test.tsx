@@ -51,6 +51,7 @@ const EXPECTED_TYPES = [
   'STATS',
   'TABLE',
   'TABS',
+  'TITLE_BANNER',
   'VIDEO',
 ] as const;
 
@@ -203,9 +204,22 @@ const SAMPLES: Record<
   NOTICE_LIST: {
     data: {
       title: '공지사항',
-      items: '시스템 점검 안내 | 2026-12-30 | /notice/1\n약관 개정 안내 | 2026-12-20 |',
+      items:
+        '시스템 점검 안내 | 2026-12-30 | /notice/1\n약관 개정 안내 | 2026-12-20 |',
     },
     visible: '시스템 점검 안내',
+  },
+  TITLE_BANNER: {
+    data: {
+      eyebrow: '예금 · 적금',
+      title: '목돈을 모으는 가장 쉬운 방법',
+      subtitle: '기간과 금리, 우대 조건을 한눈에 비교해 보세요.',
+      image: '',
+      align: 'left',
+      label: '상품 보기',
+      href: '/menu3/blocks',
+    },
+    visible: '목돈을 모으는 가장 쉬운 방법',
   },
 };
 
@@ -219,8 +233,8 @@ function sampleOf(type: string): {
   return sample;
 }
 
-describe('블록 컴포넌트 20종 전수', () => {
-  it('매니페스트와 팔레트 정의가 정확히 20종이다', () => {
+describe('블록 컴포넌트 21종 전수', () => {
+  it('매니페스트와 팔레트 정의가 정확히 21종이다', () => {
     expect(BLOCK_MANIFESTS.map((m) => m.type).sort()).toEqual(
       [...EXPECTED_TYPES].sort(),
     );
@@ -293,7 +307,7 @@ describe('블록 컴포넌트 20종 전수', () => {
     },
   );
 
-  it('20종 전부 저장 형식 그대로 공개 렌더링에 보인다', async () => {
+  it('21종 전부 저장 형식 그대로 공개 렌더링에 보인다', async () => {
     const studioBlocks = EXPECTED_TYPES.map((type) =>
       parseSerializedBlock({
         id: `pub-${type}`,
@@ -304,7 +318,7 @@ describe('블록 컴포넌트 20종 전수', () => {
     // 실제 저장 경로(withStudioBlocksInMetadata) → 공개 파싱 → 서버 렌더러
     const metadata = withStudioBlocksInMetadata({ page: {} }, studioBlocks);
     const parsed = parseBlocksFromMetadata(metadata);
-    expect(parsed).toHaveLength(20);
+    expect(parsed).toHaveLength(21);
     const node = await ContentBlockRenderer({ blocks: parsed! });
     const { container } = render(<div>{node}</div>);
     for (const type of EXPECTED_TYPES) {
@@ -740,7 +754,14 @@ describe('공개 기사 작성자·태그 연계', () => {
       },
       afterCard: <div>공유·목록 내비</div>,
     });
-    render(<div>{node}</div>);
+    const { container } = render(<div>{node}</div>);
+    // 게시물 제목은 큰 배너 모양 타이틀 컴포넌트(테마 키 포함)로 표시된다.
+    const titleBanner = container.querySelector(
+      '.sunset-region-article-header',
+    );
+    expect(titleBanner).not.toBeNull();
+    expect(titleBanner?.querySelector('h1')?.textContent).toBe('공지 제목');
+    expect(titleBanner?.textContent).toContain('리드 문단');
     // 작성자는 메타 행과 하단 작성자 컴포넌트에 함께 표시된다.
     expect(screen.getAllByText('SUNSET 편집팀').length).toBeGreaterThanOrEqual(
       2,

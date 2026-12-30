@@ -504,22 +504,30 @@ function ArticleHeader({
   if (readingTime > 0) bylineParts.push(`읽는 시간 약 ${readingTime}분`);
   return (
     <header>
-      {category || isImportantNotice ? (
-        <p className="text-primary flex flex-wrap items-center gap-x-3 text-xs font-semibold tracking-[0.14em] uppercase">
-          {category ? <span>{category}</span> : null}
-          {isImportantNotice ? <span>중요</span> : null}
-        </p>
-      ) : null}
-      <h1 className="text-foreground mt-3 text-4xl leading-[1.15] font-semibold tracking-tight break-keep sm:text-[44px]">
-        {title}
-      </h1>
-      {lead ? (
-        <p className="text-muted-foreground mt-5 text-lg leading-relaxed font-normal break-keep">
-          {lead}
-        </p>
-      ) : null}
+      {/* 게시물 제목은 큰 배너 모양 타이틀 컴포넌트로 보여 준다.
+          배경·반경·정렬은 CSS 테마 키(.sunset-region-article-header)로 바꾼다. */}
+      <div className="sunset-region-article-header relative isolate overflow-hidden rounded-[2rem] bg-[linear-gradient(120deg,hsl(var(--sunset-secondary)),hsl(var(--sunset-accent)))] px-6 py-12 sm:px-12 sm:py-16">
+        <span
+          aria-hidden
+          className="absolute -top-28 -right-28 -z-10 h-56 w-56 rounded-full bg-[hsl(var(--sunset-primary)/0.06)]"
+        />
+        {category || isImportantNotice ? (
+          <p className="flex flex-wrap items-center gap-x-3 text-xs font-bold tracking-[0.18em] text-[hsl(var(--sunset-primary))] uppercase">
+            {category ? <span>{category}</span> : null}
+            {isImportantNotice ? <span>중요</span> : null}
+          </p>
+        ) : null}
+        <h1 className="text-foreground mt-3 max-w-3xl text-4xl leading-[1.15] font-bold tracking-tight break-keep sm:text-5xl">
+          {title}
+        </h1>
+        {lead ? (
+          <p className="text-muted-foreground mt-5 max-w-3xl text-lg leading-relaxed font-normal break-keep">
+            {lead}
+          </p>
+        ) : null}
+      </div>
       {bylineParts.length > 0 ? (
-        <p className="border-border text-muted-foreground mt-7 border-b pb-6 text-sm">
+        <p className="border-border text-muted-foreground mt-6 border-b pb-6 text-sm">
           {bylineParts.map((part, index) => (
             <span key={part}>
               {index > 0 ? <span aria-hidden="true"> · </span> : null}
@@ -601,8 +609,12 @@ export async function ContentArticleView(props: ContentArticleViewProps) {
         className={`sunset-screen-article sunset-region-article mx-auto w-full ${ARTICLE_WIDTH_CLASS}`}
       >
         <div>
-          <header className="pt-2 sm:pt-4">
-            <h1 className="text-foreground text-4xl leading-[1.15] font-semibold tracking-tight break-keep sm:text-[44px]">
+          <header className="sunset-region-article-header relative isolate overflow-hidden rounded-[2rem] bg-[linear-gradient(120deg,hsl(var(--sunset-secondary)),hsl(var(--sunset-accent)))] px-6 py-12 sm:px-12 sm:py-16">
+            <span
+              aria-hidden
+              className="absolute -top-28 -right-28 -z-10 h-56 w-56 rounded-full bg-[hsl(var(--sunset-primary)/0.06)]"
+            />
+            <h1 className="text-foreground max-w-3xl text-4xl leading-[1.15] font-bold tracking-tight break-keep sm:text-5xl">
               {title}
             </h1>
           </header>

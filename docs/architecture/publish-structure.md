@@ -6,7 +6,7 @@
 
 | 구분 | 홈·서브페이지 | 게시물 |
 |---|---|---|
-| 구성 | 개발자 코딩 구성 (`@sunset/cms-pages` 화면 템플릿) | 운영자 authoring (블록 20종) |
+| 구성 | 개발자 코딩 구성 (`@sunset/cms-pages` 화면 템플릿) | 운영자 authoring (블록 21종) |
 | 선택 | 사이트 노드 `binding_type=APP_SCREEN`, `binding_ref`=템플릿 키 | 사이트 노드 하위 콘텐츠 또는 `CMS_CONTENT` 바인딩 |
 | 운영자 조정 | 노드 `binding_params`(JSON) | 템플릿 5종 + 메타데이터 |
 | CSS | publish 셸 + 코딩 섹션 컴포넌트, CSS 테마 오버레이 | `cms-theme/article.css` 단일 상속, CSS 테마 오버레이 |
@@ -130,8 +130,8 @@ CSS 테마는 공개 사이트의 디자인을 코드 배포 없이 교체하는
 | 키 종류 | 형태 | 개수 | 용도 |
 |---|---|---|---|
 | 토큰 | `--sunset-*` | 32종 | 색상·반경·폰트·너비 등 디자인 토큰 |
-| 블록 키 | `.sunset-block-*` | 20종 | 게시물 블록 20종 각각의 루트 |
-| 영역 키 | `.sunset-region-*` | 20종 | 헤더·푸터·메뉴·본문 등 레이아웃 구역 |
+| 블록 키 | `.sunset-block-*` | 21종 | 게시물 블록 21종 각각의 루트 |
+| 영역 키 | `.sunset-region-*` | 21종 | 헤더·푸터·메뉴·본문 등 레이아웃 구역 |
 | 화면 키 | `.sunset-screen-*` | 12종 | 홈·목록·게시물 등 페이지 종류 루트 |
 
 ### 토큰 (`--sunset-*`)
@@ -152,11 +152,11 @@ CSS 테마는 공개 사이트의 디자인을 코드 배포 없이 교체하는
 
 ### 블록 키 (`.sunset-block-*`)
 
-블록 20종 루트에 `sunset-block-{종류}` 클래스와 `data-sunset-block="{TYPE}"` 속성이 붙는다. 예를 들어 카드 블록은 `.sunset-block-card`, 아코디언은 `.sunset-block-accordion`, 2단 레이아웃은 `.sunset-block-layout-row`다. 블록 종류별 세부 스타일은 이 루트 하위 선택자로 지정한다. 빠른 메뉴(`.sunset-block-quick-links`), 지표 카드(`.sunset-block-stats`), 공지 목록(`.sunset-block-notice-list`)도 같은 규칙을 따른다.
+블록 21종 루트에 `sunset-block-{종류}` 클래스와 `data-sunset-block="{TYPE}"` 속성이 붙는다. 예를 들어 카드 블록은 `.sunset-block-card`, 아코디언은 `.sunset-block-accordion`, 2단 레이아웃은 `.sunset-block-layout-row`다. 블록 종류별 세부 스타일은 이 루트 하위 선택자로 지정한다. 빠른 메뉴(`.sunset-block-quick-links`), 지표 카드(`.sunset-block-stats`), 공지 목록(`.sunset-block-notice-list`), 타이틀 배너(`.sunset-block-title-banner`)도 같은 규칙을 따른다. 게시물 제목 영역은 큰 배너 모양 타이틀 컴포넌트이며 `.sunset-region-article-header` 키로 테마마다 배너 색과 모양을 바꾼다.
 
 ### 영역 키 (`.sunset-region-*`)
 
-헤더(`.sunset-region-header`), 유틸리티 바(`.sunset-region-utility`), 마스헤드(`.sunset-region-masthead`), 주 메뉴(`.sunset-region-gnb`), 메가메뉴(`.sunset-region-megamenu`), 하위 메뉴(`.sunset-region-lnb`), 본문(`.sunset-region-main`), 게시물(`.sunset-region-article`), 배너(`.sunset-region-banner`), 팝업(`.sunset-region-popup`), 히어로(`.sunset-region-hero`), 최신 소식 패널(`.sunset-region-notice-panel`), 빠른 메뉴(`.sunset-region-quick-menu`), 지표 밴드(`.sunset-region-stat-band`), 최신 콘텐츠(`.sunset-region-latest`), 기능 소개(`.sunset-region-features`), 섹션 제목(`.sunset-region-section-header`), CTA 밴드(`.sunset-region-cta-band`), 브레드크럼(`.sunset-region-breadcrumb`), 푸터(`.sunset-region-footer`) 구역의 루트 클래스다.
+헤더(`.sunset-region-header`), 유틸리티 바(`.sunset-region-utility`), 마스헤드(`.sunset-region-masthead`), 주 메뉴(`.sunset-region-gnb`), 메가메뉴(`.sunset-region-megamenu`), 하위 메뉴(`.sunset-region-lnb`), 본문(`.sunset-region-main`), 게시물(`.sunset-region-article`), 게시물 타이틀 배너(`.sunset-region-article-header`), 배너(`.sunset-region-banner`), 팝업(`.sunset-region-popup`), 히어로(`.sunset-region-hero`), 최신 소식 패널(`.sunset-region-notice-panel`), 빠른 메뉴(`.sunset-region-quick-menu`), 지표 밴드(`.sunset-region-stat-band`), 최신 콘텐츠(`.sunset-region-latest`), 기능 소개(`.sunset-region-features`), 섹션 제목(`.sunset-region-section-header`), CTA 밴드(`.sunset-region-cta-band`), 브레드크럼(`.sunset-region-breadcrumb`), 푸터(`.sunset-region-footer`) 구역의 루트 클래스다.
 
 ### 화면 키 (`.sunset-screen-*`)
 

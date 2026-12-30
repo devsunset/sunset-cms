@@ -1,4 +1,4 @@
-/** 단순 블록(갤러리·동영상·표·목록·CTA·카드·아코디언·탭·구분선·코드·파일·배너·빠른 메뉴·지표 카드·공지 목록)의 단일 정의.
+/** 단순 블록(갤러리·동영상·표·목록·CTA·카드·아코디언·탭·구분선·코드·파일·배너·빠른 메뉴·지표 카드·공지 목록·타이틀 배너)의 단일 정의.
  * 데이터는 문자열 필드 맵으로 통일해 편집·파싱·미리보기·공개 렌더링이 같은 규칙을 쓴다. */
 export type SimpleBlockData = Readonly<Record<string, string>>;
 export type SimpleBlockField = Readonly<{
@@ -78,6 +78,16 @@ export const SIMPLE_BLOCK_DEFINITIONS: readonly SimpleBlockDefinition[] = [
   { type: 'NOTICE_LIST', label: '공지 목록', description: '제목·날짜 공지 목록', icon: 'noticeList',
     fields: [titleField, { key: 'items', label: '공지 항목', kind: 'lines', help: '한 줄에 하나씩 "제목 | 날짜 | 링크" 형식으로 입력하세요. 날짜는 2026-12-30 형식이며, 링크는 비워 둘 수 있습니다.', placeholder: '시스템 점검 안내 | 2026-12-30 | /notice/1' }],
     defaults: { title: '공지사항', items: '시스템 점검 안내 | 2026-12-30 |\n서비스 이용 약관 개정 안내 | 2026-12-20 |' } },
+  { type: 'TITLE_BANNER', label: '타이틀 배너', description: '큰 배너 모양 제목 영역', icon: 'titleBanner',
+    fields: [
+      { key: 'eyebrow', label: '상단 라벨(선택)', kind: 'text', placeholder: '예: 예금 · 적금' },
+      { key: 'title', label: '큰 제목', kind: 'text', placeholder: '배너에 크게 보여 줄 제목을 입력하세요' },
+      { key: 'subtitle', label: '부제목(선택)', kind: 'textarea', placeholder: '제목 아래에 보여 줄 설명을 입력하세요' },
+      { key: 'image', label: '배경 이미지(선택)', kind: 'text', placeholder: '/images/banner.jpg', help: '주소를 직접 입력하거나, 자산 관리에 등록된 이미지를 선택하세요. 비우면 테마 색상 배너로 표시됩니다.', assetPick: { kind: 'image', mode: 'replace' } },
+      { key: 'align', label: '정렬', kind: 'select', options: [{ value: 'left', label: '왼쪽 정렬' }, { value: 'center', label: '가운데 정렬' }] },
+      labelField, hrefField,
+    ],
+    defaults: { eyebrow: '', title: '타이틀 배너 제목', subtitle: '', image: '', align: 'left', label: '', href: '' } },
 ];
 
 export function getSimpleBlockDefinition(type: string): SimpleBlockDefinition {
@@ -308,6 +318,16 @@ export function validateSimpleBlockData(type: string, input: unknown): string | 
         return '링크 주소는 / 로 시작하는 내부 경로 또는 https:// 주소여야 합니다.';
       }
       return null;
+    }
+    case 'TITLE_BANNER': {
+      if ((data.title ?? '').trim().length === 0) {
+        return '타이틀 배너의 큰 제목을 입력하세요.';
+      }
+      const image = (data.image ?? '').trim();
+      if (image.length > 0 && safeMediaUrl(image) == null) {
+        return '배경 이미지 주소는 / 로 시작하는 내부 경로 또는 https:// 주소여야 합니다.';
+      }
+      return linkPairError(data, false);
     }
     case 'DIVIDER':
       return null;

@@ -247,7 +247,7 @@ const BODY_HTML = `
             </section>
             <section class="sunset-region-stat-band" data-css-keys=".sunset-region-stat-band" aria-label="주요 지표">
               <dl>
-                <div><dd>20종</dd><dt>콘텐츠 블록</dt></div>
+                <div><dd>21종</dd><dt>콘텐츠 블록</dt></div>
                 <div><dd>10종</dd><dt>템플릿</dt></div>
                 <div><dd>34종</dd><dt>관리자 메뉴</dt></div>
                 <div><dd>7종</dd><dt>샘플 CSS 테마</dt></div>
@@ -296,7 +296,11 @@ const BODY_HTML = `
           </nav>
           <article class="sunset-screen-article sunset-region-article" data-css-keys=".sunset-screen-article .sunset-region-article --sunset-article-width">
             <header>
-              <h1>게시물 제목이 이렇게 보입니다</h1>
+              <div class="sunset-region-article-header" data-css-keys=".sunset-region-article-header">
+                <p>가이드</p>
+                <h1>게시물 제목이 큰 배너로 보입니다</h1>
+                <p>제목 영역이 배너 모양 타이틀 컴포넌트라 CSS 테마마다 배너 색과 모양이 달라집니다.</p>
+              </div>
               <p class="meta">2026.12.30 · sunset</p>
             </header>
             <div class="sunset-article-body">
@@ -337,6 +341,12 @@ const BODY_HTML = `
                   <li><a href="#"><span>시스템 점검 안내</span><time>2026-12-30</time></a></li>
                   <li><a href="#"><span>서비스 이용 약관 개정 안내</span><time>2026-12-20</time></a></li>
                 </ul>
+              </section></div>
+              <div><section class="sunset-block-title-banner" data-sunset-block="TITLE_BANNER" data-css-keys=".sunset-block-title-banner">
+                <p>예금 · 적금</p>
+                <h2>목돈을 모으는 가장 쉬운 방법</h2>
+                <p>타이틀 배너 블록도 테마마다 배너 모양이 달라집니다.</p>
+                <div><a href="#">상품 보기</a></div>
               </section></div>
               <div><div class="sunset-block-accordion" data-sunset-block="ACCORDION" data-css-keys=".sunset-block-accordion --sunset-border">
                 <details open><summary>자주 묻는 질문<span aria-hidden="true">+</span></summary><p>답변이 이 자리에 표시됩니다. 아코디언 경계는 루트와 항목 구분선으로만 그려집니다.</p></details>

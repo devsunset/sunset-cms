@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { sunsetBlockRootProps } from '../../publish/block-root';
 import { createDefaultBlock, listBlockDefinitions, parseSerializedBlock } from '../../registry';
 import { StudioImageAssetPickerContext } from '../../StudioImageAssetPickerContext';
-import { parseSimpleBlockData, safeHref, SIMPLE_BLOCK_DEFINITIONS } from './definitions';
+import {
+  parseSimpleBlockData,
+  safeHref,
+  SIMPLE_BLOCK_DEFINITIONS,
+  validateSimpleBlockData,
+} from './definitions';
 import { applyPickedAsset, createSimpleBlockEditor } from './Editor';
 import { SimpleBlockContent } from './View';
 
@@ -11,7 +16,7 @@ import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 describe('단순 블록 컴포넌트', () => {
-  it('15종이 팔레트 정의에 등록된다', () => {
+  it('16종이 팔레트 정의에 등록된다', () => {
     const types = listBlockDefinitions().map((d) => d.type);
     for (const def of SIMPLE_BLOCK_DEFINITIONS) {
       expect(types).toContain(def.type);
@@ -193,6 +198,42 @@ describe('단순 블록 컴포넌트', () => {
     expect(screen.getByText('2026-12-30')).toHaveAttribute('datetime', '2026-12-30');
     expect(screen.queryByRole('link', { name: /약관 개정 안내/ })).toBeNull();
     expect(screen.getByText('2026-12-20')).toBeInTheDocument();
+  });
+
+  it('타이틀 배너는 큰 제목·부제목·버튼을 배너로 표시하고 제목 없이는 저장할 수 없다', () => {
+    const { container } = render(
+      <SimpleBlockContent
+        type="TITLE_BANNER"
+        data={parseSimpleBlockData('TITLE_BANNER', {
+          eyebrow: '예금 · 적금',
+          title: '목돈을 모으는 가장 쉬운 방법',
+          subtitle: '기간과 금리를 비교해 보세요.',
+          align: 'center',
+          label: '상품 보기',
+          href: '/menu3/blocks',
+        })}
+      />,
+    );
+    expect(
+      screen.getByRole('heading', { name: '목돈을 모으는 가장 쉬운 방법' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('예금 · 적금')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '상품 보기' })).toHaveAttribute(
+      'href',
+      '/menu3/blocks',
+    );
+    expect(container.querySelector('section > div')?.className).toContain(
+      'text-center',
+    );
+    expect(validateSimpleBlockData('TITLE_BANNER', { title: '' })).toContain(
+      '큰 제목',
+    );
+    expect(
+      validateSimpleBlockData('TITLE_BANNER', {
+        title: '제목',
+        image: 'javascript:alert(1)',
+      }),
+    ).toContain('배경 이미지');
   });
 
   it('위험한 링크 스킴을 차단한다', () => {

@@ -13,6 +13,7 @@ import {
   Megaphone,
   Minus,
   MousePointerClick,
+  PanelTop,
   Rows3,
   Search,
   Table2,
@@ -54,7 +55,8 @@ type PaletteItemProps = Readonly<{
     | 'banner'
     | 'quickLinks'
     | 'stats'
-    | 'noticeList';
+    | 'noticeList'
+    | 'titleBanner';
   onAddBlock: (type: string) => void;
 }>;
 
@@ -75,6 +77,7 @@ const SIMPLE_ICONS: ReadonlyMap<string, LucideIcon> = new Map(
     quickLinks: Zap,
     stats: BarChart3,
     noticeList: Bell,
+    titleBanner: PanelTop,
   }),
 );
 

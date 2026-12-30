@@ -59,6 +59,11 @@ body { background: hsl(var(--sunset-background)); color: hsl(var(--sunset-foregr
 .sunset-block-quote { border-left: 3px solid hsl(var(--sunset-amber)); padding-left: 1rem; }
 .sunset-block-cta a, .sunset-block-cta button { border-radius: 999px; }
 .sunset-region-article h1, .sunset-region-article h2 { color: hsl(var(--sunset-article-ink)); }
+
+/* 게시물 타이틀 배너: 제목 영역과 타이틀 배너 블록을 큰 배너로 보여 준다. */
+.sunset-region-article-header, .sunset-block-title-banner { border: 1px solid hsl(var(--sunset-border)); border-radius: 1.5rem; background: linear-gradient(120deg, hsl(var(--sunset-muted)), hsl(36 96% 92%)); }
+.sunset-region-article-header h1, .sunset-block-title-banner h2 { border-bottom: 0; padding-bottom: 0; color: hsl(var(--sunset-article-ink)); }
+.sunset-region-article-header p:first-child, .sunset-block-title-banner p:first-child { color: hsl(var(--sunset-primary)); }
 `,
   },
   {
@@ -125,6 +130,13 @@ body { background: hsl(var(--sunset-background)); color: hsl(var(--sunset-foregr
 .sunset-region-article h2 { border-bottom: 3px solid hsl(var(--sunset-primary)); padding-bottom: 0.3em; }
 
 .sunset-region-hero :is(h1, h2, p, li, span) { color: hsl(0 0% 100%); }
+
+/* 게시물 타이틀 배너: 짙은 네이비 배너에 흰 제목과 앰버 라벨. */
+.sunset-region-article-header, .sunset-block-title-banner { border-radius: 0.25rem; background: linear-gradient(120deg, hsl(222 55% 14%), hsl(222 48% 24%)); }
+.sunset-region-article-header h1, .sunset-block-title-banner h2 { border-bottom: 0; padding-bottom: 0; color: hsl(0 0% 100%); letter-spacing: -0.02em; }
+.sunset-region-article-header p, .sunset-block-title-banner p { color: hsl(0 0% 100% / 0.78); }
+.sunset-region-article-header p:first-child, .sunset-block-title-banner p:first-child { color: hsl(42 94% 64%); }
+.sunset-block-title-banner a { border-radius: 0.25rem; background: hsl(42 94% 64%); color: hsl(222 55% 14%); }
 `,
   },
   {
@@ -190,6 +202,12 @@ body { background: hsl(var(--sunset-background)); color: hsl(var(--sunset-foregr
 .sunset-region-breadcrumb { text-align: center; font-style: italic; }
 
 .sunset-region-hero aside { text-align: left; }
+
+/* 게시물 타이틀 배너: 종이 질감 배너에 가운데 정렬 제목. */
+.sunset-region-article-header, .sunset-block-title-banner { border: 1px solid hsl(28 30% 72%); border-radius: 0; background: hsl(36 48% 92%); text-align: center; }
+.sunset-region-article-header h1, .sunset-block-title-banner h2 { margin-inline: auto; border-bottom: 0; padding-bottom: 0; font-weight: 500; }
+.sunset-region-article-header p, .sunset-block-title-banner p { margin-inline: auto; }
+.sunset-region-article-header p:first-child, .sunset-block-title-banner p:first-child { color: hsl(24 55% 32%); }
 `,
   },
   {
@@ -250,6 +268,13 @@ body { background: hsl(var(--sunset-background)); color: hsl(var(--sunset-foregr
 .sunset-block-image img, .sunset-block-gallery img { filter: grayscale(1); border-radius: 0; }
 .sunset-region-article h1 { font-weight: 300; letter-spacing: -0.04em; }
 .sunset-region-article a { text-decoration: underline; text-underline-offset: 4px; }
+
+/* 게시물 타이틀 배너: 검은 배너에 흰 제목, 모서리 없이 단정하게. */
+.sunset-region-article-header, .sunset-block-title-banner { border-radius: 0; background: hsl(0 0% 6%); }
+.sunset-region-article-header h1, .sunset-block-title-banner h2 { border-bottom: 0; padding-bottom: 0; color: hsl(0 0% 100%); }
+.sunset-region-article-header p, .sunset-block-title-banner p { color: hsl(0 0% 82%); }
+.sunset-region-article-header p:first-child, .sunset-block-title-banner p:first-child { color: hsl(0 0% 100%); text-decoration: underline; text-underline-offset: 5px; }
+.sunset-block-title-banner a { border-radius: 0; background: hsl(0 0% 100%); color: hsl(0 0% 6%); }
 `,
   },
   {
@@ -312,6 +337,13 @@ a { color: hsl(var(--sunset-article-link)); text-decoration: underline; text-dec
 .sunset-block-tabs [role="tab"][aria-selected="true"] { background: hsl(0 0% 0%); color: hsl(var(--sunset-amber)); }
 .sunset-region-article h1 { font-size: clamp(2.4rem, 6vw, 4rem); line-height: 1.15; }
 .sunset-region-article h2 { border-bottom: 4px solid hsl(0 0% 0%); padding-bottom: 0.25em; }
+
+/* 게시물 타이틀 배너: 흰 배너에 굵은 검은 테두리와 노란 라벨. */
+.sunset-region-article-header, .sunset-block-title-banner { border: 3px solid hsl(0 0% 0%); border-radius: 0; background: hsl(0 0% 100%); }
+.sunset-region-article-header h1, .sunset-block-title-banner h2 { border-bottom: 0; padding-bottom: 0; color: hsl(0 0% 0%); }
+.sunset-region-article-header p, .sunset-block-title-banner p { color: hsl(0 0% 12%); }
+.sunset-region-article-header p:first-child, .sunset-block-title-banner p:first-child { display: inline-block; padding: 0.2rem 0.6rem; background: hsl(54 100% 50%); color: hsl(0 0% 0%); }
+.sunset-block-title-banner a { border: 3px solid hsl(0 0% 0%); border-radius: 0; background: hsl(0 0% 0%); color: hsl(0 0% 100%); }
 `,
   },
   {
@@ -694,6 +726,14 @@ body { background: hsl(var(--sunset-paper)); color: hsl(var(--sunset-foreground)
   .sunset-region-notice-panel li a { min-height: 0; }
   .sunset-screen-home .sunset-region-quick-menu { margin-top: -4.25rem; padding-inline: 0.5rem; }
 }
+
+/* 게시물 타이틀 배너: 밝은 블루 그라데이션의 큰 둥근 배너. */
+.sunset-region-article-header, .sunset-block-title-banner { border: 0; border-radius: 2rem; background: linear-gradient(120deg, hsl(214 100% 94%), hsl(38 92% 92%)); padding: 3.5rem; text-align: left; }
+.sunset-region-article-header h1, .sunset-block-title-banner h2 { margin-inline: 0; text-align: left; border-bottom: 0; padding-bottom: 0; color: hsl(224 58% 13%); font-size: clamp(2.4rem, 4.5vw, 3.4rem); }
+.sunset-region-article-header p, .sunset-block-title-banner p { margin-inline: 0; text-align: left; color: hsl(218 22% 36%); }
+.sunset-region-article-header p:first-child, .sunset-block-title-banner p:first-child { color: hsl(217 82% 44%); }
+.sunset-block-title-banner a { border-radius: 999px; background: hsl(217 82% 48%); color: hsl(0 0% 100%); }
+@media (max-width: 640px) { .sunset-region-article-header, .sunset-block-title-banner { padding: 2rem 1.5rem; border-radius: 1.5rem; } }
 `,
   },
   {
@@ -1068,6 +1108,14 @@ body { background: hsl(var(--sunset-background)); color: hsl(var(--sunset-foregr
   .sunset-region-quick-menu a span:last-child { display: none; }
   .sunset-region-notice-panel ul { grid-template-columns: 1fr; }
 }
+
+/* 게시물 타이틀 배너: 민트 그라데이션 배너에 가운데 정렬 제목. */
+.sunset-region-article-header, .sunset-block-title-banner { border: 0; border-radius: 2.5rem; background: linear-gradient(135deg, hsl(174 62% 92%), hsl(205 86% 92%)); padding: 3.5rem; text-align: center; }
+.sunset-region-article-header h1, .sunset-block-title-banner h2 { margin-inline: auto; border-bottom: 0; padding-bottom: 0; color: hsl(222 42% 14%); font-size: clamp(2.3rem, 4.5vw, 3.3rem); }
+.sunset-region-article-header p, .sunset-block-title-banner p { margin-inline: auto; color: hsl(210 20% 34%); }
+.sunset-region-article-header p:first-child, .sunset-block-title-banner p:first-child { color: hsl(174 72% 28%); }
+.sunset-block-title-banner a { border-radius: 999px; background: hsl(205 86% 38%); color: hsl(0 0% 100%); }
+@media (max-width: 640px) { .sunset-region-article-header, .sunset-block-title-banner { padding: 2rem 1.5rem; border-radius: 1.75rem; } }
 `,
   },
 ];

@@ -23,7 +23,8 @@ import { manifest as m15 } from '../blocks/rich-text/manifest';
 import { manifest as m16 } from '../blocks/stats/manifest';
 import { manifest as m17 } from '../blocks/table/manifest';
 import { manifest as m18 } from '../blocks/tabs/manifest';
-import { manifest as m19 } from '../blocks/video/manifest';
+import { manifest as m19 } from '../blocks/title-banner/manifest';
+import { manifest as m20 } from '../blocks/video/manifest';
 
 export const BLOCK_MANIFESTS = [
   m0,
@@ -46,6 +47,7 @@ export const BLOCK_MANIFESTS = [
   m17,
   m18,
   m19,
+  m20,
 ] as const;
 
 export type BlockType = (typeof BLOCK_MANIFESTS)[number]['type'];
@@ -58,4 +60,4 @@ export function getBlockManifest(type: string) {
   return blockManifestByType.get(type) ?? null;
 }
 
-export const __codegenStats = { count: 20, types: ['ACCORDION', 'BANNER', 'CARD', 'CODE', 'CTA', 'DIVIDER', 'FILE_DOWNLOAD', 'GALLERY', 'HEADING', 'IMAGE', 'LAYOUT_ROW', 'LIST', 'NOTICE_LIST', 'QUICK_LINKS', 'QUOTE', 'RICH_TEXT', 'STATS', 'TABLE', 'TABS', 'VIDEO'] } as const;
+export const __codegenStats = { count: 21, types: ['ACCORDION', 'BANNER', 'CARD', 'CODE', 'CTA', 'DIVIDER', 'FILE_DOWNLOAD', 'GALLERY', 'HEADING', 'IMAGE', 'LAYOUT_ROW', 'LIST', 'NOTICE_LIST', 'QUICK_LINKS', 'QUOTE', 'RICH_TEXT', 'STATS', 'TABLE', 'TABS', 'TITLE_BANNER', 'VIDEO'] } as const;

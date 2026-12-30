@@ -4,7 +4,7 @@
  *
  * 단일 기준은 frontend/packages/cms-theme/src/css-theme-keys.ts다.
  * - 토큰(--sunset-*)이 공개 CSS에 기본값으로 정의되고 실제로 참조되는지
- * - 블록 20종·영역·화면 선택자가 공개 화면 소스에 실제로 붙어 있는지
+ * - 블록 21종·영역·화면 선택자가 공개 화면 소스에 실제로 붙어 있는지
  * - 관리자 가이드가 계약을 그대로 가져다 쓰는지(목록 복제 금지)
  * - 샘플 7종 이름·CSS 본문이 관리자(sample-themes.ts)와 백엔드
  *   시드(V4+V8+V10 마이그레이션)에서 글자까지 같은지, 허용 키만 쓰는지
@@ -60,8 +60,8 @@ const screenSelectors = selectors.filter((s) =>
   s.startsWith('.sunset-screen-'),
 );
 if (tokenDefs.length < 30) fail(`토큰 키가 너무 적습니다: ${tokenDefs.length}개`);
-if (blockSelectors.length !== 20)
-  fail(`블록 키는 20종이어야 합니다: ${blockSelectors.length}종`);
+if (blockSelectors.length !== 21)
+  fail(`블록 키는 21종이어야 합니다: ${blockSelectors.length}종`);
 for (const required of [
   '.sunset-region-header',
   '.sunset-region-footer',
@@ -125,15 +125,15 @@ for (const selector of [...regionSelectors, ...screenSelectors]) {
     fail(`선택자가 공개 화면에 없습니다: ${selector}`);
 }
 
-// 4) 블록 20종: 레지스트리 타입 -> 클래스 변환이 계약과 일치하고
+// 4) 블록 21종: 레지스트리 타입 -> 클래스 변환이 계약과 일치하고
 //    렌더러가 루트 클래스 + data-sunset-block을 붙이는지
 const manifests = read('frontend/packages/cms-blocks/src/generated/manifests.ts');
 const typesMatch = manifests.match(/types:\s*\[([^\]]+)\]/);
 const blockTypes = typesMatch
   ? [...typesMatch[1].matchAll(/'([A-Z_]+)'/g)].map((m) => m[1])
   : [];
-if (blockTypes.length !== 20)
-  fail(`블록 레지스트리 타입이 20종이 아닙니다: ${blockTypes.length}종`);
+if (blockTypes.length !== 21)
+  fail(`블록 레지스트리 타입이 21종이 아닙니다: ${blockTypes.length}종`);
 for (const type of blockTypes) {
   const className = `sunset-block-${type.toLowerCase().replaceAll('_', '-')}`;
   if (!blockSelectors.includes(`.${className}`))

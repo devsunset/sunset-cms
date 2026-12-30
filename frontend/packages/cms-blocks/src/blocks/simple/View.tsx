@@ -17,7 +17,7 @@ import {
 import { CodeCopyButton, TabsBlockView } from './InteractiveViews';
 
 /*
- * 단순 블록 15종 공개 뷰.
+ * 단순 블록 16종 공개 뷰.
  * 흰 배경 + 잉크 + 앰버 1색, 디스플레이 600·본문 400, 헤어라인과 여백으로
  * 위계를 만든다. 브루탈리스트 격자·굵은 상단선(border-t-4)은 쓰지 않는다.
  */
@@ -618,6 +618,89 @@ export function SimpleBlockContent({
               );
             })}
           </ul>
+        </section>
+      );
+    }
+    case 'TITLE_BANNER': {
+      const title = (data.title ?? '').trim();
+      if (title.length === 0) return null;
+      const eyebrow = (data.eyebrow ?? '').trim();
+      const subtitle = (data.subtitle ?? '').trim();
+      const safeImage = safeMediaUrl(data.image ?? '');
+      const image = safeImage == null ? null : resolveStoredAssetUrl(safeImage);
+      const centered = data.align === 'center';
+      const onImage = image != null;
+      return (
+        <section
+          {...blockRootAttrs(
+            rootProps,
+            'relative isolate overflow-hidden rounded-[2rem] bg-[linear-gradient(120deg,hsl(var(--sunset-secondary)),hsl(var(--sunset-accent)))] px-6 py-12 sm:px-12 sm:py-16',
+          )}
+        >
+          {onImage ? (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element -- 운영자 지정 배경 이미지를 그대로 표시 */}
+              <img
+                src={image}
+                alt=""
+                aria-hidden
+                loading="lazy"
+                className="absolute inset-0 -z-20 h-full w-full object-cover"
+              />
+              <span
+                aria-hidden
+                className="absolute inset-0 -z-10 bg-[hsl(var(--sunset-ink)/0.55)]"
+              />
+            </>
+          ) : (
+            <span
+              aria-hidden
+              className="absolute -top-28 -right-28 -z-10 h-56 w-56 rounded-full bg-[hsl(var(--sunset-primary)/0.06)]"
+            />
+          )}
+          <div
+            className={
+              centered ? 'mx-auto max-w-3xl text-center' : 'max-w-3xl text-left'
+            }
+          >
+            {eyebrow.length > 0 ? (
+              <p
+                className={`text-xs font-bold tracking-[0.18em] uppercase ${
+                  onImage
+                    ? 'text-white/85'
+                    : 'text-[hsl(var(--sunset-primary))]'
+                }`}
+              >
+                {eyebrow}
+              </p>
+            ) : null}
+            <h2
+              className={`mt-3 text-4xl leading-[1.15] font-bold tracking-tight break-keep sm:text-5xl ${
+                onImage ? 'text-white' : 'text-foreground'
+              }`}
+            >
+              {title}
+            </h2>
+            {subtitle.length > 0 ? (
+              <p
+                className={`mt-5 text-lg leading-relaxed break-keep whitespace-pre-line ${
+                  onImage ? 'text-white/85' : 'text-muted-foreground'
+                }`}
+              >
+                {subtitle}
+              </p>
+            ) : null}
+            {safeHref(data.href ?? '') != null &&
+            (data.label ?? '').trim().length > 0 ? (
+              <div className="mt-8">
+                <LinkButton
+                  href={data.href ?? ''}
+                  label={data.label ?? ''}
+                  variant={onImage ? 'onDark' : 'primary'}
+                />
+              </div>
+            ) : null}
+          </div>
         </section>
       );
     }

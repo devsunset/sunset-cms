@@ -10,7 +10,7 @@
  *   --sunset-radius/너비/폰트만 길이·폰트 값). 공개 화면의 기존
  *   --background 등 내부 토큰은 --sunset-*를 참조하므로 테마가
  *   --sunset-*만 바꿔도 전체가 바뀐다.
- * - 블록: 블록 20종 루트에 `sunset-block-{종류}` 클래스와
+ * - 블록: 블록 21종 루트에 `sunset-block-{종류}` 클래스와
  *   `data-sunset-block="{TYPE}"` 속성이 붙는다.
  * - 영역/화면: 레이아웃 구역과 페이지 종류 루트 클래스다.
  */
@@ -257,7 +257,7 @@ export const CSS_THEME_TOKEN_DEFS: readonly CssThemeTokenDef[] = [
   },
 ];
 
-/** 콘텐츠 블록 20종(cms-blocks 레지스트리 기준). 루트 클래스 + data-sunset-block. */
+/** 콘텐츠 블록 21종(cms-blocks 레지스트리 기준). 루트 클래스 + data-sunset-block. */
 export const CSS_THEME_BLOCK_SELECTORS: readonly CssThemeSelectorDef[] = [
   {
     selector: '.sunset-block-heading',
@@ -331,6 +331,11 @@ export const CSS_THEME_BLOCK_SELECTORS: readonly CssThemeSelectorDef[] = [
     description: 'NOTICE_LIST 블록',
   },
   {
+    selector: '.sunset-block-title-banner',
+    label: '타이틀 배너',
+    description: 'TITLE_BANNER 블록(큰 배너 모양 제목)',
+  },
+  {
     selector: '.sunset-block-layout-row',
     label: '2단 레이아웃',
     description: 'LAYOUT_ROW 블록',
@@ -368,6 +373,11 @@ export const CSS_THEME_REGION_SELECTORS: readonly CssThemeSelectorDef[] = [
     selector: '.sunset-region-article',
     label: '게시물 영역',
     description: '게시물 제목·본문 article',
+  },
+  {
+    selector: '.sunset-region-article-header',
+    label: '게시물 타이틀 배너',
+    description: '게시물 제목·리드 문구가 들어가는 큰 배너 영역',
   },
   {
     selector: '.sunset-region-banner',
