@@ -9,16 +9,22 @@ import { cn } from '../../lib/utils';
  * `dot`을 켜면 라벨 앞에 상태 색 점이 붙어 목록에서 빠르게 훑을 수 있다.
  */
 const badgeVariants = cva(
-  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded border px-1.5 py-px text-[11px] font-medium leading-5',
+  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-px text-[11px] font-semibold leading-5',
   {
     variants: {
       variant: {
-        default: 'border-border bg-muted text-foreground',
-        primary: 'border-border bg-muted text-foreground',
-        success: 'border-border bg-muted text-foreground',
-        warning: 'border-border bg-muted text-foreground',
-        danger: 'border-border bg-muted text-foreground',
-        muted: 'border-border bg-card text-muted-foreground',
+        default:
+          'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200',
+        primary:
+          'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200',
+        success:
+          'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200',
+        warning:
+          'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200',
+        danger:
+          'border-red-300 bg-red-50 text-red-800 dark:border-red-700 dark:bg-red-950 dark:text-red-200',
+        muted:
+          'border-border bg-card text-muted-foreground',
       },
     },
     defaultVariants: { variant: 'default' },
