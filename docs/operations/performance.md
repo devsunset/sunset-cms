@@ -9,7 +9,7 @@
 - 검색: Elasticsearch slow log와 색인 지연
 - 캐시: Redis 적중률, publish 캐시 무효화 경로
 
-## 현재 정책
+## 캐시·확장 정책
 
 - 프론트는 standalone 출력으로 런타임 이미지를 최소화합니다.
 - 백엔드 JVM은 컨테이너 메모리 비율(`MaxRAMPercentage=75`)로 힙을 잡습니다.

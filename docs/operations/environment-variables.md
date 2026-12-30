@@ -44,7 +44,7 @@
 
 ## GEO·AI (author, 일부 worker)
 
-상세 운영 규칙은 `geo-guide.md`를 본다. Quadlet 유닛과 Helm 차트에는 아래 변수가 기본으로 없어서, 추가하지 않으면 해당 기능이 비활성 상태로 뜬다.
+상세 운영 규칙은 `geo-guide.md`를 본다. Quadlet 유닛에는 빈 자리표시자가 있고, Helm 차트는 `config.ai*`/`config.geoCitation*` 값과 Secret의 API 키로 주입한다. 값을 설정하지 않으면 해당 기능은 비활성 상태다.
 
 | 변수 | 필수 | 설명 |
 |------|------|------|
@@ -62,7 +62,7 @@
 | 변수 | 필수 | 설명 |
 |------|------|------|
 | `CMS_ASSETS_RENDITION_ENGINE` | 아니오 | 렌디션 엔진, 기본 `java` |
-| `CMS_ASSETS_RENDITION_WEBP_ENGINE` | 아니오 | WebP 엔진 지정(레거시 값 주의) |
+| `CMS_ASSETS_RENDITION_WEBP_ENGINE` | 아니오 | WebP 엔진 지정 |
 | `CMS_ASSETS_RENDITION_INTERNAL_WEBP_TOOL` | 아니오 | 외부 도구 `cwebp`(기본)/`ffmpeg`. ffmpeg를 납품물에 동봉하지 말 것(라이선스) |
 | `CMS_ASSETS_RENDITION_INTERNAL_BINARY_PATH` 외 OS별 3종 | 아니오 | cwebp 바이너리 경로. 비우면 PATH에서 찾는다 |
 | `CMS_ASSETS_RENDITION_INTERNAL_WEBP_QUALITY` | 아니오 | WebP 품질, 기본 80 |
@@ -95,7 +95,7 @@
 | `POSTGRES_PASSWORD` | 필수 | PostgreSQL 비밀번호 (`SPRING_DATASOURCE_PASSWORD`와 동일 값 주입) |
 | `REDIS_PASSWORD` | 필수 | Redis 비밀번호 (`SPRING_DATA_REDIS_PASSWORD`와 동일) |
 | `ES_PASSWORD` | 필수 | Elasticsearch 비밀번호 (`ELASTICSEARCH_PASSWORD`와 동일) |
-| `MINIO_ROOT_USER` | 필수 | Silo(MinIO 호환) 루트 사용자. 변수명은 호환을 위해 `MINIO_*` 유지 |
+| `MINIO_ROOT_USER` | 필수 | Silo 루트 사용자. 변수명은 `MINIO_*`를 사용한다 |
 | `MINIO_ROOT_PASSWORD` | 필수 | Silo 루트 비밀번호 |
 | `IMAGE_TAG` | 아니오 | compose 앱 이미지 태그, 기본 `latest`. 운영에서는 버전 태그 사용 |
 | `AUTH_URL` | 아니오 | compose fe-author 공개 origin, 기본 `http://localhost:3001` |
@@ -130,9 +130,9 @@
 
 - `NEXT_PUBLIC_*`는 빌드 시점에 번들에 인라인되므로 비밀값을 넣지 않는다.
 - 환경마다 다른 값을 사용한다. 로컬 값을 운영에 재사용하지 않는다.
-- 교체 절차는 [SECURITY.md](../../SECURITY.md)를 참조한다.
+- 교체 절차는 [보안 정책](security.md)를 참조한다.
 
-## 배포 형태별 주입 누락 주의
+## 배포 형태별 주입
 
 - Quadlet 유닛에는 `CORS_ALLOWED_ORIGINS` 기본값과 `CMS_AI_*`/`CMS_GEO_*` 빈 자리표시자가 있다. 운영 값으로 교체한다.
 - Helm 차트는 `config.ai*`/`config.geoCitation*` 값과 existingSecret의 API 키로 AI/GEO를 주입한다. 백엔드 TLS 키스토어는 `config.serverSslKeystoreSecretName`으로 마운트한다. `config.corsAllowedOrigins`는 운영 도메인으로 반드시 교체한다.

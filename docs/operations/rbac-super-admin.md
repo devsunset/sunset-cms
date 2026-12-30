@@ -2,22 +2,22 @@
 
 ## 규칙
 
-최고 관리자(`ROLE_SUPER_ADMIN`)는 `PermBean.has(resource, action)`에서도 DB 권한 테이블 (`cms_role_permission`)을 거치지 않고 통과한다. 단, 리소스/액션이 비어 있으면 거부한다. 그 외 역할은 기존대로 DB 권한 키(`리소스:액션`) 정확 일치로 판정한다.
+최고 관리자(`ROLE_SUPER_ADMIN`)는 `PermBean.has(resource, action)`에서도 DB 권한 테이블 (`cms_role_permission`)을 거치지 않고 통과한다. 단, 리소스/액션이 비어 있으면 거부한다. 그 외 역할은 DB 권한 키(`리소스:액션`) 정확 일치로 판정한다.
 
-`isSuperAdmin()`·`canAccessUser()`의 기존 우회와 같은 기준(principal의 역할 문자열이 정확히 `ROLE_SUPER_ADMIN`)을 쓴다.
+`isSuperAdmin()`·`canAccessUser()`와 같은 기준(principal의 역할 문자열이 정확히 `ROLE_SUPER_ADMIN`)을 쓴다.
 
 ## 이유
 
 1. **시드 의도**: 베이스라인 마이그레이션은 SUPER_ADMIN에 "전 리소스 전 액션"을 부여한다. 전권이 설계 의도이며, 테이블 행은 그 표현일 뿐 제한 장치가 아니다.
 2. **영구 잠금 방지**: RBAC 관리 API(`RbacAdminController`) 자체가 `@perm.has('RBAC_ADMIN', ...)`로 보호된다. 메뉴 매트릭스 저장 시 `syncRolePermissionsFromMenuMatrix`는 메뉴 `resource_code`에 해당하는 역할 권한만 재구성하고 메뉴 없는 코드(`ASSET`, `ASSET_DAM` 등)는 보존하지만, SUPER_ADMIN의 `RBAC_ADMIN` 행이 지워지면 권한을 되돌릴 API 자체에 접근할 수 없는 영구 잠금이 된다.
-3. **신규 리소스**: 코드에 새 `@perm.has('새리소스', ...)`가 추가돼도 시드/마이그레이션이 따라오기 전에는 최고 관리자가 자기 시스템의 새 기능에서 거부되는 모순이 생긴다.
-4. **일관성**: `isSuperAdmin()`으로 보호되는 엔드포인트와 `canAccessUser()`는 이미 우회하는데 `has()`만 DB를 거치면, 같은 최고 관리자가 화면에 따라 전권/무권한이 된다.
+3. **신규 리소스**: 코드에 새 `@perm.has('새리소스', ...)`가 추가되어도 최고 관리자는 해당 기능에 접근할 수 있다.
+4. **일관성**: `isSuperAdmin()`으로 보호되는 엔드포인트, `canAccessUser()`, `has()`가 같은 기준으로 판정한다.
 
 ## 운영 규칙
 
 - 최고 관리자 제한은 권한 테이블이 아니라 **역할 부여 자체**를 통제하는 것으로 한다. SUPER_ADMIN 계정은 최소 인원에게만 부여하고, 부여/회수는 감사 로그로 추적한다.
 - 매트릭스 화면에서 SUPER_ADMIN의 메뉴 체크를 해제해도 API 권한은 제한되지 않는다 (메뉴 표시/세션 권한 키 목록에만 영향을 줄 수 있다). 제한이 필요하면 역할을 낮춘다.
-- 시드의 SUPER_ADMIN 전 권한 부여는 세션 권한 키 목록·메뉴 표시를 위해 유지한다. 새 리소스를 추가할 때는 시드/마이그레이션에도 SUPER_ADMIN 행을 추가하는 것이 원칙이나, 누락돼도 API 접근 자체는 막히지 않는다.
+- 시드의 SUPER_ADMIN 전 권한 부여는 세션 권한 키 목록·메뉴 표시를 위해 포함한다. 새 리소스를 추가할 때는 시드/마이그레이션에도 SUPER_ADMIN 행을 추가하는 것이 원칙이나, 누락돼도 API 접근 자체는 막히지 않는다.
 
 ## 권한 캐시 반영 시점
 
@@ -41,9 +41,9 @@
 | `INBOX_TEMPLATE` R/C/U/D, `EXPORT_EXCEL` | 인박스 템플릿·내보내기 | SUPER_ADMIN 전체, EDITOR R/C/U/D. 내보내기는 EDITOR 기본 시드 없음 |
 | `CONTENT_DEPLOY` R/U | 발행·취소 결재 큐 | SUPER_ADMIN/EDITOR |
 | `SITE_CACHE`, `SEARCH_INDEX` R/U | 캐시·검색 운영 | SUPER_ADMIN만 기본, 위임 가능 |
-| `ASSET_CATEGORY` R/C/U/D | 자산 분류와 자산 메타데이터 스키마 | 기존 SUPER_ADMIN CRUD 시드 유지 |
+| `ASSET_CATEGORY` R/C/U/D | 자산 분류와 자산 메타데이터 스키마 | SUPER_ADMIN CRUD |
 
-자산 메타데이터 스키마는 전용 관리 화면이 없고 프론트는 resolve 조회만 사용하므로, 대응 메뉴가 없는 전용 코드를 새로 만들지 않고 이미 메뉴가 있는 `ASSET_CATEGORY`로 통일했다. 전용 코드를 만들면 매트릭스에서 표현할 수 없어 운영자가 위임·회수할 수 없기 때문이다.
+자산 메타데이터 스키마는 전용 관리 화면이 없고 프론트는 resolve 조회만 사용하므로, 메뉴가 있는 `ASSET_CATEGORY` 권한으로 관리한다. 메뉴 없는 전용 코드는 매트릭스에서 표현할 수 없어 운영자가 위임·회수할 수 없다.
 
 소비자 예외는 다음 세 가지다.
 
@@ -51,4 +51,4 @@
 - 콘텐츠 템플릿 목록·상세 조회: 콘텐츠 작성 화면 소비자 때문에 `CONTENT_TEMPLATE:READ or CONTENT:READ`를 허용한다(자산 분류 OR 패턴과 동일).
 - 사용자 부서 메타 조회: 본인 프로필 화면 소비자 때문에 인증 사용자에게 부서명 목록만 반환한다.
 
-DB는 최초 등록 기준선(`V1__initial_baseline.sql`) 단일 파일로 관리한다. 기준선이 바뀌면 기존 DB에는 자동 반영되지 않으므로, 재등록(full-setup)하거나 권한 부여 메뉴에서 직접 조정해야 한다.
+DB는 최초 등록 기준선(`V1__initial_baseline.sql`) 단일 파일로 관리한다. 권한 시드 변경은 신규 마이그레이션으로 배포하거나 권한 부여 메뉴에서 조정한다.

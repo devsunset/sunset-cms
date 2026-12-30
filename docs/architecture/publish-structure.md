@@ -1,6 +1,6 @@
 # Publish 구조: 코딩 구성 페이지와 게시물 authoring
 
-대형 사이트(KB생각·SOL 같은 AEM/자체 CMS 수준)를 SUNSET CMS로 구축할 때의 공개(publish) 구조 기준이다.
+대형 사이트(KB생각·SOL 수준)를 SUNSET CMS로 구축하는 경우의 공개(publish) 구조 기준이다.
 
 ## 두 가지 구성 방식
 

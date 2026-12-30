@@ -1,6 +1,6 @@
 # 개발 환경 설치 (Podman Compose)
 
-Docker는 사용하지 않습니다. 로컬 개발은 Podman Compose 하나로 전체 스택을 띄웁니다.
+로컬 개발은 Podman Compose 하나로 전체 스택을 띄웁니다.
 
 ## 원클릭 풀셋업 (권장)
 
@@ -95,5 +95,5 @@ podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env dow
 
 - `deploy/compose/.env`의 `POSTGRES_PASSWORD`/`REDIS_PASSWORD`/`ES_PASSWORD`/ `MINIO_ROOT_*`와 `backend/.env`의 대응 값(`SPRING_DATASOURCE_PASSWORD` 등)이 다르면 백엔드가 인프라에 접속하지 못한다. 한쪽만 바꾸지 말 것.
 - 최초 관리자 비밀번호(`CMS_BOOTSTRAP_ADMIN_PASSWORD`)는 12자 이상이어야 하고, `cms_user` 테이블이 비어 있을 때만 사용된다. 관리자 생성 후에는 값을 제거한다.
-- 오브젝트 스토리지는 MinIO가 아니라 Silo(`pgsty/silo`, MinIO 호환 포크)다. 환경 변수 이름은 호환을 위해 `MINIO_*`를 유지한다.
+- 오브젝트 스토리지는 Silo(`pgsty/silo`)다. 환경 변수 이름은 `MINIO_*`를 사용한다.
 - 프론트만 호스트에서 실행할 때는 각 앱의 `.env.example`을 `.env.local`로 복사한다. author 앱은 `AUTH_URL`(공개 origin)과 32자 이상 `AUTH_SECRET`이 필요하다.

@@ -1,6 +1,6 @@
 # SUNSET CMS
 
-> 범용 CMS 솔루션 — 템플릿·블록 기반 작성, 다단계 결재, 자산·메뉴·권한 관리, 통계까지 콘텐츠 운영 전반을 갖추고, 여기에 추세에 맞춘 AI 검색(GEO) 특화 기능을 더했습니다. ChatGPT, Perplexity, Gemini, Claude 등 AI 검색엔진에 콘텐츠가 인용되도록 JSON-LD 자동 생성, GEO 점수, AI 인용 추적을 지원합니다.
+> 범용 CMS 솔루션 — 템플릿·블록 기반 작성, 다단계 결재, 자산·메뉴·권한 관리, 통계까지 콘텐츠 운영 전반과 추세에 맞춘 AI 검색(GEO) 특화 기능을 제공합니다. ChatGPT, Perplexity, Gemini, Claude 등 AI 검색엔진에 콘텐츠가 인용되도록 JSON-LD 자동 생성, GEO 점수, AI 인용 추적을 지원합니다.
 
 ---
 
@@ -23,8 +23,8 @@
 
 ### 프로젝트 배경
 
-- **왜 이 프로젝트가 필요한가?** 콘텐츠 운영의 기본(작성, 결재, 발행, 자산·권한 관리, 통계)을 제대로 갖춘 CMS가 필요합니다. 여기에 더해 ChatGPT, Perplexity, Gemini, Claude 등 AI 검색엔진 이용자가 급증하면서, AI 요약/인용 답변에 콘텐츠가 포함되는지도 중요해졌습니다.
-- **어떤 문제를 해결하는가?** 비체계적인 콘텐츠 운영 프로세스(작성 > 검토 > 승인 > 발행)를 표준화하고, 템플릿·블록·자산·메뉴·권한을 한곳에서 관리합니다. 아울러 JSON-LD 스키마 자동 생성과 GEO 점수·AI 인용 추적으로 AI 검색 노출까지 챙깁니다.
+- **왜 이 프로젝트가 필요한가?** 콘텐츠 운영의 기본(작성, 결재, 발행, 자산·권한 관리, 통계)을 제대로 갖춘 CMS가 필요합니다. ChatGPT, Perplexity, Gemini, Claude 등 AI 검색엔진 이용이 늘면서, AI 요약/인용 답변에 콘텐츠가 포함되는지도 중요합니다.
+- **어떤 문제를 해결하는가?** 비체계적인 콘텐츠 운영 프로세스(작성 > 검토 > 승인 > 발행)를 표준화하고, 템플릿·블록·자산·메뉴·권한을 한곳에서 관리합니다. JSON-LD 스키마 자동 생성과 GEO 점수·AI 인용 추적으로 AI 검색 노출을 지원합니다.
 - **누가 사용하는가?** 콘텐츠 운영팀(작성자, 편집자, 검토자, 발행자, 분석가, 관리자)과 공개 사이트 방문자입니다.
 
 ---
@@ -158,7 +158,7 @@
 
 ### 원클릭 풀셋업 (권장)
 
-git에서 소스를 클론하고 스크립트 하나만 실행하면 Podman 설치부터 비밀값 생성, 이미지 빌드, 전체 스택(author/publish/worker + PostgreSQL·Redis·Elasticsearch·Silo) 기동, DB 마이그레이션·최초 관리자 생성 확인, 헬스체크까지 한 번에 셋팅됩니다.
+git에서 소스를 클론하고 스크립트 하나만 실행하면 Podman 설치부터 비밀값 생성, 이미지 빌드, 전체 스택(author/publish/worker + PostgreSQL·Redis·Elasticsearch·Silo) 기동, DB 마이그레이션·최초 관리자 생성 확인, 헬스체크까지 한 번에 설정됩니다.
 
 ```bash
 git clone https://github.com/devsunset/sunset-cms.git
@@ -172,7 +172,7 @@ cd sunset-cms
 full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 ```
 
-- 완료되면 공개 사이트 http://localhost:3000, 관리자 포털 http://localhost:3001 로 접속합니다. 최초 관리자 아이디는 `admin`, 비밀번호는 실행할 때마다 새로 생성되어 한 번만 화면에 표시되고 `deploy/compose/initial-admin.txt`(커밋 금지)에 저장됩니다. 첫 로그인 시 비밀번호 변경이 강제됩니다.
+- 완료되면 공개 사이트 http://localhost:3000, 관리자 포털 http://localhost:3001 로 접속합니다. 최초 관리자 아이디는 `admin`, 비밀번호는 실행할 때마다 생성되어 한 번만 화면에 표시되고 `deploy/compose/initial-admin.txt`(커밋 금지)에 저장됩니다. 첫 로그인 시 비밀번호 변경이 강제됩니다.
 - **주의: full-setup은 초기화 설치입니다.** 실행할 때마다 기존 SUNSET CMS 데이터(컨테이너, 볼륨 4개, 비밀값 `deploy/compose/.env`, 최초 관리자 파일)를 모두 지우고 새로 등록합니다. 기존 데이터가 있으면 삭제 직전에 확인을 묻고 (기본값: 취소), 비대화형 실행은 `--yes`(Windows `-Yes`) 없이는 중단됩니다. 최초 설치는 확인 없이 진행합니다. 이미지 빌드가 실패하면 기존 데이터는 그대로이며, `.env`의 비비밀 설정(포트, `IMAGE_TAG` 등)만 보존됩니다. 자세한 내용은 `docs/install/development-podman.md`의 초기화 절을 보세요.
 - 실제 설치 없이 단계와 삭제 계획만 확인하려면 `./full-setup.sh --dry-run` (Windows: `full-setup.bat -DryRun`).
 - 종료: `podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env down`
@@ -344,7 +344,6 @@ sunset-cms/
 │   ├── operations/                        # 운영 문서 (백업/업그레이드/환경 변수 등)
 │   └── commercial/                        # 멀티테넌시·과금·라이선스 문서
 ├── local_exec.bat                         # Windows 로컬 실행 스크립트
-├── SECURITY.md
 └── README.md
 ```
 
@@ -355,10 +354,10 @@ sunset-cms/
 - **Swagger UI (로컬, 프로필에서 활성화 시)**
   - Author: http://localhost:8081/swagger-ui.html
   - Publish: http://localhost:8082/swagger-ui.html
-  - 운영(prod) 프로필에서는 Swagger UI가 비활성화됨
+  - 운영(prod) 프로필에서는 Swagger UI가 비활성화됩니다
 - **문서 목차**: [docs/README.md](docs/README.md)
 - **아키텍처 상세**: [docs/architecture/system-architecture.md](docs/architecture/system-architecture.md)
-- **코드 가이드 (전면 통일 규칙)**: [docs/dev/code-guide.md](docs/dev/code-guide.md)
+- **코드 가이드 (공통 코드 규칙)**: [docs/dev/code-guide.md](docs/dev/code-guide.md)
 - **백엔드 개발 가이드**: [docs/dev/backend-guide.md](docs/dev/backend-guide.md)
 - **프론트엔드 개발 가이드**: [docs/dev/frontend-guide.md](docs/dev/frontend-guide.md)
 
@@ -384,7 +383,7 @@ sunset-cms/
 
 ## 공개 콘텐츠 캐시·검색 운영
 
-공개 콘텐츠 캐시(nginx 공유 캐시, Redis cache-aside, Next ISR)와 검색 인덱스 구조의 정본은 [시스템 아키텍처](docs/architecture/system-architecture.md) 12·13장이다. 운영자 수동 무효화는 관리자 `캐시 운영` 메뉴, 전체 재색인은 `사이트 관리 > 검색 운영` 메뉴에서 실행한다.
+공개 콘텐츠 캐시(nginx 공유 캐시, Redis cache-aside, Next ISR)와 검색 인덱스 구조는 [시스템 아키텍처](docs/architecture/system-architecture.md) 12·13장에 정리되어 있습니다. 운영자 수동 무효화는 관리자 `캐시 운영` 메뉴, 전체 재색인은 `사이트 관리 > 검색 운영` 메뉴에서 실행합니다.
 
 ---
 

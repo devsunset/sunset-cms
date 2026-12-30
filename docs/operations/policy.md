@@ -1,6 +1,6 @@
 # 운영 정책
 
-제품 운영 정책의 현재 기준이다. 설정으로 바꿀 수 있는 항목은 환경 변수
+제품 운영 정책이다. 설정으로 바꿀 수 있는 항목은 환경 변수
 이름을 함께 적는다.
 
 ## 자기 승인
@@ -39,7 +39,6 @@
 ## 라이선스 구성
 
 제품 코드는 Apache License 2.0이며, Redis·Elasticsearch·Silo 등 별도
-구성요소는 현재 구성을 유지하고 각 라이선스 조건 안에서 무수정 별도
-프로세스로 사용한다. 고지는 `THIRD-PARTY-NOTICES.md`와
+구성요소는 각 라이선스 조건 안에서 무수정 별도 프로세스로 사용한다. 고지는 `THIRD-PARTY-NOTICES.md`와
 `docs/commercial/open-source-licenses.md`를 따르고, SBOM은 CI가
 CycloneDX로 생성한다.

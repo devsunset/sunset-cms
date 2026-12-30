@@ -1,8 +1,6 @@
 # SUNSET CMS - 프론트엔드 개발 가이드
 
 > 공통 규칙의 정본은 `code-guide.md`, 시스템 구조의 정본은 `../architecture/system-architecture.md`다.
->
-> - `cms-author`/`cms-publish` 운영 메뉴와 API 프록시 경로는 현재 구현 상태 기준으로 유지됩니다.
 
 ## 1. 개발 환경 설정
 
@@ -790,28 +788,28 @@ CSP_MODE=report-only                   # CSP 모드 (report-only | enforce)
 
 ## 15. 개발 시 주의사항
 
-### 체크리스트
+### 규칙 요약
 
-- [ ] 페이지 파일은 얇게 유지 → `features/` 모듈에 위임
-- [ ] 서버 컴포넌트가 기본, 클라이언트 필요 시 `'use client'` 명시
-- [ ] API 호출은 서비스 → 훅 → 컴포넌트 계층 유지
-- [ ] React Query 키는 `[기능-리소스, 필터]` 패턴 사용
-- [ ] 뮤테이션 성공 시 관련 쿼리 무효화 (`invalidateQueries`)
-- [ ] 폼 검증은 Zod 스키마 + React Hook Form 조합
-- [ ] 스타일은 Tailwind 유틸리티 클래스만 사용 (인라인 스타일 금지)
-- [ ] 조건부 클래스는 `cn()` 유틸리티 사용
-- [ ] 컴포넌트 변형은 CVA (class-variance-authority) 사용
-- [ ] Import 정렬 규칙 준수 (simple-import-sort)
-- [ ] 미사용 import 제거 (`unused-imports` 플러그인)
-- [ ] 토스트 알림으로 사용자 피드백 제공
-- [ ] 에러 처리 시 `useToastMutationError` 훅 활용
-- [ ] HTML 삽입 시 반드시 `sanitize-html` 사용
+- 페이지 파일은 얇게 유지 → `features/` 모듈에 위임
+- 서버 컴포넌트가 기본, 클라이언트 필요 시 `'use client'` 명시
+- API 호출은 서비스 → 훅 → 컴포넌트 계층 유지
+- React Query 키는 `[기능-리소스, 필터]` 패턴 사용
+- 뮤테이션 성공 시 관련 쿼리 무효화 (`invalidateQueries`)
+- 폼 검증은 Zod 스키마 + React Hook Form 조합
+- 스타일은 Tailwind 유틸리티 클래스만 사용 (인라인 스타일 금지)
+- 조건부 클래스는 `cn()` 유틸리티 사용
+- 컴포넌트 변형은 CVA (class-variance-authority) 사용
+- Import 정렬 규칙 준수 (simple-import-sort)
+- 미사용 import 제거 (`unused-imports` 플러그인)
+- 토스트 알림으로 사용자 피드백 제공
+- 에러 처리 시 `useToastMutationError` 훅 활용
+- HTML 삽입 시 반드시 `sanitize-html` 사용
 
 ---
 
-## 16. 공개 콘텐츠 캐시/ISR 가이드
+## 16. 공개 콘텐츠 캐시와 ISR
 
-### 16.1 cms-publish ISR 1차 적용
+### 16.1 cms-publish ISR
 
 - 대상 페이지
   - `apps/cms-publish/src/app/page.tsx` → `revalidate = 60`
@@ -822,13 +820,13 @@ CSP_MODE=report-only                   # CSP 모드 (report-only | enforce)
 
 ### 16.2 Publish 데이터 fetch 캐시 정책
 
-- 구현 위치: `apps/cms-publish/src/features/content/services/content.ts`
-- 주요 조회 API 호출을 `cache: 'no-store'`에서 `next.revalidate` 기반으로 전환
+- 위치: `apps/cms-publish/src/features/content/services/content.ts`
+- 주요 조회 API 호출은 `next.revalidate` 기반 캐시를 사용
 - 조회수 수집 API(`/api/contents/hits`)는 동적 처리
 
-### 16.3 cms-author 운영 UI 추가
+### 16.3 cms-author 캐시 운영 화면
 
-- 신규 페이지: `apps/cms-author/src/app/admin/site/cache/page.tsx`
+- 페이지: `apps/cms-author/src/app/admin/site/cache/page.tsx`
 - 기능
   - scope 선택(`ALL`, `CONTENT_ONLY`, `MODULES_ONLY`)
   - 실행 사유 입력 + confirm 후 무효화 실행
@@ -839,11 +837,11 @@ CSP_MODE=report-only                   # CSP 모드 (report-only | enforce)
 
 ---
 
-## 17. 검색 인덱스 운영 UI 가이드
+## 17. 검색 인덱스 운영 UI
 
 ### 17.1 cms-author 검색 운영 페이지
 
-- 신규 페이지: `apps/cms-author/src/app/admin/site/search-index/page.tsx`
+- 페이지: `apps/cms-author/src/app/admin/site/search-index/page.tsx`
 - 메뉴 위치: `사이트 관리 > 검색 운영`
 - 주요 기능:
   - `인덱스 재생성 후 실행(권장)` 옵션
@@ -870,7 +868,7 @@ CSP_MODE=report-only                   # CSP 모드 (report-only | enforce)
 
 ## 18. feature 작성 기준
 
-`cms-author`는 `content/site/system/stats/logs/assets` 상위 도메인 그룹을 쓴다. 신규 기능은 이 경계를 따르고, 아래 규칙으로 파일 배치를 통일합니다.
+`cms-author`는 `content/site/system/stats/logs/assets` 상위 도메인 그룹을 쓴다. 기능은 이 경계를 따르고, 파일 배치는 아래 규칙을 따릅니다.
 
 | 파일 종류 | 권장 위치 |
 |-----------|----------|
@@ -914,7 +912,7 @@ export async function POST(request: NextRequest) {
 
 ---
 
-## 20. 프론트 운영 트러블슈팅 가이드
+## 20. 프론트 운영 트러블슈팅
 
 ### 20.1 "검색 버튼 누를 때 전체 화면이 번쩍임"
 

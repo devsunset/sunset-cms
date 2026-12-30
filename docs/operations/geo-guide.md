@@ -4,7 +4,7 @@
 
 ## 1. 평가 대상 스냅샷
 
-점수·JSON-LD·배포 준비 상태는 **활성 리비전(작업본)이 있으면 리비전, 없으면 마스터(LIVE)** 를 평가한다. 응답의 `source` 필드(REVISION/MASTER)로 어느 쪽인지 확인할 수 있다. 배포 검사는 "배포될 내용"을 봐야 하므로 작업본 우선이 맞다.
+점수·JSON-LD·배포 준비 상태는 **활성 리비전(작업본)이 있으면 리비전, 없으면 마스터(LIVE)** 를 평가한다. 응답의 `source` 필드(REVISION/MASTER)로 어느 쪽인지 확인할 수 있다.
 
 ## 2. JSON-LD
 
@@ -52,7 +52,7 @@
 주의: 콘텐츠 폼 저장 시 `page.geo`는 폼 값으로 통째로 교체되지만 `page`의 미지정 키는 보존된다. 그래서 출처 필드를 `page.geo` 하위에 두면 다음 폼 저장에서 사라진다.
 
 - `GET /contents/{id}/publish-readiness` → `{contentId, ready, issues}`. `ready`는 항상 true다. 배포를 차단하는 게이트는 없으며, `issues`는 배포 전에 보완하면 좋은 SEO/GEO 경고(severity=WARN) 목록이다.
-- 배포 검사(`checkMetadata`/배포 신청)는 무조건 PASS가 아니라 실제 판정을 기록한다. 코드 4종: `SEO_TITLE`, `SEO_DESCRIPTION`, `KEYWORDS`, `GEO_TARGET`. 모두 WARN까지만 내고 배포 신청을 막지 않는다. 콘텐츠 여러 건이면 코드별 최악 상태로 합쳐 `cms_deploy_request_check`에 기록하고 메시지에 콘텐츠 ID를 남긴다.
+- 배포 검사(`checkMetadata`/배포 신청)는 실제 판정을 기록한다. 코드 4종: `SEO_TITLE`, `SEO_DESCRIPTION`, `KEYWORDS`, `GEO_TARGET`. 모두 WARN까지만 내고 배포 신청을 막지 않는다. 콘텐츠 여러 건이면 코드별 최악 상태로 합쳐 `cms_deploy_request_check`에 기록하고 메시지에 콘텐츠 ID를 남긴다.
 
 ## 5. AI 인용 추적 운영
 
@@ -68,7 +68,7 @@
 - 제공자: OpenAI 호환 Chat Completions. 환경 변수로만 설정한다. 키를 코드·DB·문서에 넣지 않는다.
 - `GET /ai/status`: 설정 여부, 제공자/모델(미설정 시 null), 월 토큰 한도와 이번 달 사용량(Asia/Seoul 월 경계).
 - `POST /ai/generate` `{contentId?, task: DRAFT|SUMMARY|TITLE|FAQ, prompt, sourceText}`. prompt와 sourceText 중 하나는 필수. 결과는 `PENDING_APPROVAL`로 저장되며 **승인 전에는 콘텐츠에 반영되지 않는다.**
-- 미설정 시 가짜 생성을 만들지 않고 `GEO-AI-001`(503)로 거부한다. 월 한도 초과는 `GEO-AI-002`(429), 제공자 호출 실패는 `GEO-AI-003`(502, 실패 이력도 FAILED로 기록), 승인 반영 불가 `GEO-AI-004`(409), 승인 대기 아님 `GEO-AI-005`(409), FAQ 해석 불가 `GEO-AI-006`(422).
+- 미설정 시 `GEO-AI-001`(503)로 거부한다. 월 한도 초과는 `GEO-AI-002`(429), 제공자 호출 실패는 `GEO-AI-003`(502, 실패 이력도 FAILED로 기록), 승인 반영 불가 `GEO-AI-004`(409), 승인 대기 아님 `GEO-AI-005`(409), FAQ 해석 불가 `GEO-AI-006`(422).
 - 승인 `POST /ai/generations/{id}/approve`, 반려 `.../reject`, 이력 `GET /ai/generations?contentId=`.
 - 승인 반영 위치(작업본 우선, 발행 중 마스터 직접 수정 금지):
   - 편집 가능한 활성 리비전(DRAFT/EDITING_IN_PROGRESS/REJECTED)이 있으면 그 리비전 메타데이터, 없으면 미발행 콘텐츠 마스터 메타데이터.

@@ -1,13 +1,13 @@
-# SUNSET CMS 코드 가이드 (전면 통일 규칙)
+# SUNSET CMS 코드 가이드
 
-> 이 문서는 백엔드·프론트엔드 공통의 **유일한 패턴 기준**이다. 어느 소스를 열어도 같은 구조·같은 이름·같은 흐름이 보여야 한다. 새 코드는 이 규칙으로 쓰고, 기존 코드를 고칠 때는 닿은 범위까지 이 규칙에 맞춘다. 규칙 위반은 `scripts/check-code-guide.sh`(CI `code-guide` 잡)가 기계적으로 검사한다. 모듈 구성·실행법은 [backend-guide.md](backend-guide.md), 화면 규칙은 [frontend-guide.md](frontend-guide.md)를 따르고, 충돌하면 이 문서가 우선한다.
+> 이 문서는 백엔드·프론트엔드 공통의 **유일한 패턴 기준**이다. 어느 소스를 열어도 같은 구조·같은 이름·같은 흐름이 보여야 한다. 모든 코드는 이 규칙을 따른다. 규칙 위반은 `scripts/check-code-guide.sh`(CI `code-guide` 잡)가 기계적으로 검사한다. 모듈 구성·실행법은 [backend-guide.md](backend-guide.md), 화면 규칙은 [frontend-guide.md](frontend-guide.md)를 따르고, 충돌하면 이 문서가 우선한다.
 
 ## 0. 공통 원칙
 
-1. **한 가지 일은 한 가지 방식으로만 한다.** 같은 역할의 클래스·메서드·응답 형식을 새로 만들지 않는다. 기존 패턴을 재사용한다.
+1. **한 가지 일은 한 가지 방식으로만 한다.** 같은 역할의 클래스·메서드·응답 형식을 새로 만들지 않는다. 정해진 패턴을 재사용한다.
 2. **이름이 역할을 말한다.** 접미사(`Controller/Service/Mapper/Request/Response/InternalRequest/InternalResponse`)와 동사(`list/get/create/update/delete`, `select/count/insert/update/delete`)만 보고 계층과 동작을 알 수 있어야 한다.
 3. **파일 하나에 공개 타입 하나.** 중첩 레코드 컨테이너(`XxxRows` 같은 모음 클래스)를 만들지 않는다.
-4. **파일 크기 상한 500줄.** 넘으면 역할별로 나눈다(서비스 분리, 지원 클래스 추출). 상한을 넘기는 기존 파일은 개편 대상이며, 새로 만들지 않는다.
+4. **파일 크기 상한 500줄.** 넘으면 역할별로 나눈다(서비스 분리, 지원 클래스 추출). 500줄을 넘는 파일을 만들지 않는다.
 5. **경고 0건.** 프론트·백엔드 소스 경고(컴파일·린트·타입)는 0건을 유지한다. 도구 기본 경고는 대상이 아니다.
 6. **비밀값·플레이스홀더 금지.** 실제 비밀값을 소스에 넣지 않고, `example.com`·`sunset.com` 같은 외부 플레이스홀더 링크를 화면·기본값·시드에 넣지 않는다. 로고 링크는 사이트 홈(`/`)이다. 테스트 픽스처의 예시 URL과 운영자가 채우는 배포 예시값(Helm values·설치 문서)은 예외로 하되, 화면에 그대로 노출되면 안 된다.
 
@@ -126,12 +126,12 @@ CRUD가 아닌 동작은 동작 그대로 쓴다(`approve`, `reject`, `export`, 
 
 ## 5. 백엔드 코드 작성 규칙
 
-- **주입은 `private final` 필드 + `@RequiredArgsConstructor` 하나로 통일한다.** `@Autowired` 필드 주입, 세터 주입, 수동 생성자를 만들지 않는다. (`@Value` 설정값은 생성자 파라미터 주입 또는 `@ConfigurationProperties`로 받는다. 필드 `@Value`는 기존 코드 정리 시 함께 바꾼다.)
+- **주입은 `private final` 필드 + `@RequiredArgsConstructor` 하나로 통일한다.** `@Autowired` 필드 주입, 세터 주입, 수동 생성자를 만들지 않는다. (`@Value` 설정값은 생성자 파라미터 주입 또는 `@ConfigurationProperties`로 받는다. 필드 `@Value`를 쓰지 않는다.)
 - **`var` 금지.** 타입을 항상 명시한다. 제네릭이 길어도 명시한다.
 - **예외는 `BusinessException` 단일 체계.** 업무 오류는 `new BusinessException(ErrorCode.XXX[, 메시지])`로 던지고, 새 오류가 필요하면 `ErrorCode`에 항목을 추가한다. 메뉴별 예외 클래스를 만들지 않는다. (인증 실패처럼 프레임워크가 요구하는 예외 타입만 예외로 한다.)
 - **응답은 `ApiResponse<T>` 단일 형식.** 컨트롤러 반환은 `ResponseEntity<ApiResponse<T>>`로 통일하고, 성공 본문은 `ApiResponse.ok(...)`로 만든다. 파일 다운로드·리다이렉트·공개 텍스트 파일(robots.txt 등)처럼 형식이 정해진 응답만 예외다.
 - 트랜잭션 경계는 서비스 메서드에 둔다. 조회는 `@Transactional(readOnly = true)`.
-- 권한 검사는 컨트롤러 어노테이션(메뉴 권한 코드)과 서비스의 소유·상태 검사를 기존 방식 그대로 따른다. 새 권한 체계를 만들지 않는다.
+- 권한 검사는 컨트롤러 어노테이션(메뉴 권한 코드)과 서비스의 소유·상태 검사로 한다. 새 권한 체계를 만들지 않는다.
 - SQL은 매퍼 XML에만 둔다. 자바 코드에 SQL 문자열을 넣지 않는다.
 - 주석은 "왜"를 적는다. 클래스마다 책임 한 줄, 복잡한 규칙은 근거를 남긴다. 자동 생성형 상투 주석을 새로 만들지 않는다.
 
@@ -182,8 +182,8 @@ cd backend && ./gradlew --no-daemon compileJava compileTestJava test
 cd frontend && npm run typecheck && npm run lint:author && npm run lint:publish && npm test
 ```
 
-## 8. 개편 진행 원칙
+## 8. 변경 원칙
 
 - 동작을 깨뜨리지 않는다. 이름·구조 변경은 API JSON 계약을 유지한 채 한다.
-- 의미 단위로 커밋을 나눈다(가이드 → 명칭 → 계층 → 중복 제거 → 거대 파일 분해 → CI 강제).
+- 커밋은 의미 단위로 나눈다.
 - 확인하지 않은 것을 완료라고 하지 않는다. 컴파일·테스트·CI 결과를 근거로 보고하고, 확인 못 한 항목(실기기·실계정 등)은 그대로 밝힌다.

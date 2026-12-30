@@ -4,7 +4,7 @@
 
 - 백엔드는 Actuator `health,info,prometheus`를 노출합니다. Prometheus가 `/actuator/prometheus`를 스크레이프하게 하되, NetworkPolicy로 스크레이프 주체만 허용하세요. worker도 같은 엔드포인트를 내부 전용으로 노출합니다.
 - 로그는 stdout으로 내보내는 것을 기본으로 합니다. Podman은 journald, Kubernetes는 클러스터 로그 수집기가 수집합니다. 파일 로그 경로가 필요하면 `LOG_FILE` 환경 변수로 지정하세요.
-- 오류 추적(Sentry 등)은 연동 지점만 준비돼 있습니다. 도입 시 DSN은 Secret으로 주입하고 개인정보 마스킹 정책을 함께 정하세요.
+- 오류 추적(Sentry 등)을 도입하는 경우 DSN은 Secret으로 주입하고 개인정보 마스킹 정책을 함께 정하세요.
 
 ## 알림 기준 (권고)
 

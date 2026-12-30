@@ -1,6 +1,6 @@
 # SUNSET CMS 시스템 아키텍처
 
-모듈 경계의 정본은 [module-boundaries.md](module-boundaries.md), publish 화면 구조의 정본은 [publish-structure.md](publish-structure.md), 코드 작성 규칙의 정본은 [../dev/code-guide.md](../dev/code-guide.md)다.
+모듈 경계는 [module-boundaries.md](module-boundaries.md), publish 화면 구조는 [publish-structure.md](publish-structure.md), 코드 작성 규칙은 [../dev/code-guide.md](../dev/code-guide.md)를 참조한다.
 
 ## 1. 시스템 개요
 
@@ -70,7 +70,7 @@ SUNSET CMS는 엔터프라이즈급 콘텐츠 관리 시스템으로, **백엔�
 ```
 cms-api-author  ──┐
 cms-api-publish ──┼──▶ cms-infra ──▶ cms-common
-cms-worker      ───▶ cms-common (별도 데몬, cms-infra 미탑재)
+cms-worker      ───▶ cms-common (별도 데몬, cms-infra 탑재 없음)
 cms-api-interface   (외부 연동 API 계약 DTO)
 ```
 
@@ -94,7 +94,7 @@ cms-api-interface   (외부 연동 API 계약 DTO)
 | 앱 | 포트 | 역할 |
 |----|------|------|
 | **cms-author** | 3001 | 내부 관리자 포털 (콘텐츠 작성/편집/배포/사용자관리) |
-| **cms-publish** | 3000 | 공개 퍼블리싱 뷰 (읽기 전용/제한적 기능) |
+| **cms-publish** | 내부 포트 (공개 진입점은 publish-proxy 3000) | 공개 퍼블리싱 뷰 (읽기 전용/제한적 기능) |
 
 ### 4.2 공유 패키지
 
@@ -278,11 +278,11 @@ SUPER_ADMIN
 |------|----------|
 | **BFF (Backend-for-Frontend)** | Next.js API Route → Spring Boot 프록시 |
 | **Repository Pattern** | MyBatis Mapper 인터페이스 |
-| **Event Queue** | cms_deploy_event 테이블 기반 큐 (Kafka 대체) |
+| **Event Queue** | cms_deploy_event 테이블 기반 큐 (외부 메시지 브로커 없음) |
 | **Consumer Group** | Redis Streams 히트 수집 |
 | **Feature Module** | 프론트엔드 features/ 디렉토리 구조 |
 | **Role Hierarchy** | Spring Security 역할 계층 |
-| **Envelope Pattern** | ApiResponse<T> 통일 응답 |
+| **Envelope Pattern** | ApiResponse<T> 공통 응답 형식 |
 | **Self-Proxy** | @Cacheable 메서드 내부 호출 우회 |
 | **Peppered Hashing** | BCrypt + 서버 Pepper 비밀번호 암호화 |
 | **PII Masking** | 감사 로그 개인정보 마스킹 |
@@ -401,10 +401,10 @@ NEXTAUTH_SECRET: JWT 시크릿
 - 인덱스 문서는 worker 발행 이벤트 후처리에서 upsert/delete
 - 검색 대상은 `status = PUBLISHED`로 필터링
 
-### 13.2 인덱싱 문서 확장
+### 13.2 인덱싱 문서 필드
 
-- 기존: `title`, `slug`, `body(metadata JSON 문자열)`, `status` 등
-- 추가: `contentText` 필드
+- 기본 필드: `title`, `slug`, `body(metadata JSON 문자열)`, `status` 등
+- 본문 필드: `contentText`
   - `metadata` 내부 본문성 텍스트(`body`, `bodyHtml`, `content`, `text`, `description`, `summary`, `excerpt`) 추출
   - HTML 제거 + 공백 정규화 + 길이 제한 후 저장
 
@@ -418,7 +418,7 @@ NEXTAUTH_SECRET: JWT 시크릿
 
 ## 14. Author/Pub 요청 경로 매핑
 
-실제 운영에서 가장 자주 헷갈리는 지점을 "브라우저 URL / BFF URL / Spring API URL" 기준으로 정리합니다.
+브라우저 URL / BFF URL / Spring API URL의 대응 관계는 다음과 같습니다.
 
 | 시나리오 | 브라우저 호출 | Next(BFF) 라우트 | Spring 대상 API |
 |----------|---------------|------------------|-----------------|
@@ -452,7 +452,7 @@ NEXTAUTH_SECRET: JWT 시크릿
 효과:
 
 - 라우트(`app/admin/**`)와 feature 경계가 1:1에 가깝게 매핑됩니다.
-- 신규 화면 추가 시 `app/admin/<domain>` + `features/<domain>` 조합으로 위치를 빠르게 찾을 수 있습니다.
+- 화면을 추가할 때 `app/admin/<domain>` + `features/<domain>` 조합으로 위치를 정할 수 있습니다.
 
 ---
 
@@ -467,7 +467,7 @@ NEXTAUTH_SECRET: JWT 시크릿
 ### 16.2 "Diff/미리보기 화면이 일반 레이아웃(사이드바)로 뜸"
 
 1. `AdminRouteShell`의 no-shell 경로 접두 설정 확인
-2. Diff는 팝업 진입(`window.open`) 경로를 표준으로 유지
+2. Diff는 팝업 진입(`window.open`) 경로를 표준으로 사용
 3. 직접 진입 URL 차단/우회 게이트 적용 여부 확인
 
 ### 16.3 "Publish 검색 결과가 최신 배포를 반영하지 않음"

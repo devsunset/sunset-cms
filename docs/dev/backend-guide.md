@@ -1,8 +1,8 @@
 # SUNSET CMS - 백엔드 개발 가이드
 
 > 패키지·계층 규칙의 정본은 `code-guide.md`, 시스템 구조의 정본은 `../architecture/system-architecture.md`다.
-> - 코드 주석은 클래스 책임 중심으로 전면 보강되어, 신규 참여자가 계층 역할을 빠르게 파악할 수 있습니다.
-> - 배포/캐시/검색 운영 절차는 14, 15장의 정책을 최신 기준으로 유지합니다.
+> - 코드 주석은 클래스 책임을 중심으로 작성합니다.
+> - 배포·캐시·검색 운영 절차는 14장과 15장을 따릅니다.
 
 ## 1. 개발 환경 설정
 
@@ -673,26 +673,26 @@ class ContentControllerTest {
 
 ## 13. 개발 시 주의사항
 
-### 체크리스트
+### 규칙 요약
 
-- [ ] 모든 API는 `@PreAuthorize`로 권한 체크
-- [ ] 쓰기 작업은 `@Transactional`, 읽기는 `@Transactional(readOnly = true)`
-- [ ] 비즈니스 예외는 `BusinessException(ErrorCode.XXX)`으로 통일
-- [ ] 캐시 사용 시 셀프 프록시(`@Lazy` self 주입) 패턴 적용
-- [ ] JSONB 컬럼 매핑 시 `JsonbTypeHandler` 사용
-- [ ] 민감 데이터는 환경 변수/Secret으로 주입 (설정 파일·코드에 평문 금지)
-- [ ] 감사 불필요한 API는 `@NoAudit` 표기
-- [ ] 페이지네이션은 0-indexed page 사용
-- [ ] 입력 검증은 `@Valid` + Bean Validation 활용
-- [ ] XSS, SQL Injection 방어 필터가 적용되지만 추가 이스케이핑도 고려
+- 모든 API는 `@PreAuthorize`로 권한 체크
+- 쓰기 작업은 `@Transactional`, 읽기는 `@Transactional(readOnly = true)`
+- 비즈니스 예외는 `BusinessException(ErrorCode.XXX)`으로 통일
+- 캐시 사용 시 셀프 프록시(`@Lazy` self 주입) 패턴 적용
+- JSONB 컬럼 매핑 시 `JsonbTypeHandler` 사용
+- 민감 데이터는 환경 변수/Secret으로 주입 (설정 파일·코드에 평문 금지)
+- 감사 불필요한 API는 `@NoAudit` 표기
+- 페이지네이션은 0-indexed page 사용
+- 입력 검증은 `@Valid` + Bean Validation 활용
+- XSS, SQL Injection 방어 필터가 적용되지만 추가 이스케이핑도 고려
 
 ---
 
-## 14. 공개 콘텐츠 캐시 구현 가이드
+## 14. 공개 콘텐츠 캐시
 
 ### 14.1 Publish API 캐시 전략
 
-- 구현 위치: `backend/cms-api-publish/.../PublishService`
+- 위치: `backend/cms-api-publish/.../PublishService`
 - 방식: Redis cache-aside (`StringRedisTemplate` 기반)
 - 키
   - `cms:pub:content:slug:{slug}`
@@ -706,7 +706,7 @@ class ContentControllerTest {
 
 ### 14.2 Worker 무효화 규칙
 
-- 구현 위치: `backend/cms-worker/.../ContentDeployProcessor`
+- 위치: `backend/cms-worker/.../ContentDeployProcessor`
 - 이벤트 처리 시 `cms:pub:*` 키 패턴 삭제
 - 검색 색인 처리(ES)와 캐시 무효화를 동일 이벤트 사이클에서 수행
 
@@ -729,7 +729,7 @@ class ContentControllerTest {
 
 ---
 
-## 15. 검색 인덱스 재색인/정확도 개선 가이드
+## 15. 검색 인덱스 재색인
 
 ### 15.1 전체 재색인 운영 API
 
@@ -742,12 +742,12 @@ class ContentControllerTest {
 - 응답:
   - `totalPublished`, `indexedCount`, `failedCount`, `batchSize`, `recreatedIndex`, `elapsedMs`
 
-### 15.2 검색 인덱싱 필드 확장
+### 15.2 검색 인덱싱 필드
 
 - 위치:
   - `backend/cms-infra/.../ElasticsearchIndexService`
   - `backend/cms-worker/.../ContentElasticsearchIndexService`
-- 추가 필드: `contentText`
+- 색인 필드: `contentText`
 - 동작:
   - `metadata`에서 본문성 텍스트를 재귀 추출
   - HTML 태그 제거 및 공백 정규화
@@ -761,13 +761,13 @@ class ContentControllerTest {
   - `status = PUBLISHED`
 - 효과:
   - 미발행/아카이브 콘텐츠 노출 방지
-  - 실제 본문 텍스트 기반 검색 적중률 개선
+  - 본문 텍스트(`contentText`)도 검색 대상에 포함
 
 ---
 
-## 16. 도메인별 구현 위치 가이드 (빠른 탐색용)
+## 16. 도메인별 코드 위치
 
-대규모 코드베이스에서 "어디를 열어야 하는지"를 줄이기 위한 탐색 기준입니다.
+도메인별 컨트롤러·서비스·매퍼 위치입니다.
 
 | 도메인 | Controller | Service | Mapper/XML |
 |--------|------------|---------|------------|
@@ -777,7 +777,7 @@ class ContentControllerTest {
 | 시스템(RBAC/코드/계정) | `cms-api-author/.../system/**` | 시스템 서비스 | 시스템 매퍼 |
 | 공개 조회 | `cms-api-publish/.../content/**` | publish service | publish mapper |
 
-추천 탐색 순서:
+탐색 순서:
 
 1. Controller에서 엔드포인트·권한 확인
 2. Service에서 트랜잭션/캐시/예외 흐름 확인
@@ -785,27 +785,27 @@ class ContentControllerTest {
 
 ---
 
-## 17. API 변경 시 실무 체크리스트 (상세)
+## 17. API 변경 절차
 
-### 17.1 컨트롤러 단계
+### 17.1 컨트롤러
 
-- OpenAPI 어노테이션(`@Operation`, `@ApiResponses`) 최신화
+- OpenAPI 어노테이션(`@Operation`, `@ApiResponses`)과 API 정의 일치
 - 권한 어노테이션(`@PreAuthorize`) 누락 여부 확인
 - Request DTO Bean Validation(`@NotBlank`, `@Positive`) 적용
 
-### 17.2 서비스 단계
+### 17.2 서비스
 
 - readOnly/쓰기 트랜잭션 분리
 - 외부 의존(스토리지/ES/메일) 실패 시 재시도·롤백 경계 정의
 - `BusinessException(ErrorCode, cause)`로 예외 의미 유지
 
-### 17.3 매퍼 단계
+### 17.3 매퍼
 
 - XML 특수문자(CDATA/escape) 적용
 - record 매핑 시 `<constructor>` 타입 정합성 확인
 - COUNT/집계 컬럼 타입(Long/long) 일치
 
-### 17.4 반영 후 검증
+### 17.4 검증
 
 - `./gradlew :cms-common:compileJava :cms-api-author:compileJava :cms-api-publish:compileJava`
 - Swagger UI에서 요청/응답 확인
@@ -813,7 +813,7 @@ class ContentControllerTest {
 
 ---
 
-## 18. 운영 장애 대응 가이드 (백엔드 관점)
+## 18. 운영 장애 대응
 
 ### 18.1 "배포는 됐는데 Publish에 반영이 느림"
 
