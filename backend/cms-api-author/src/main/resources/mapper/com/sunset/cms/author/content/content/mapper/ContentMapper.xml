@@ -975,8 +975,17 @@
           AND c.deleted_at IS NULL
     </select>
 
+    <!-- 영구 삭제 시 게시물 범위 CSS 테마 할당도 함께 지운다.
+         할당 target_id는 다형 참조라 FK가 없어, 남기면 대상 없는 할당이
+         테마 삭제를 영원히 막는다. -->
     <delete id="delete">
-        DELETE FROM cms_content WHERE id = #{id} AND deleted_at IS NOT NULL
+        WITH purged AS (
+            DELETE FROM cms_content WHERE id = #{id} AND deleted_at IS NOT NULL
+            RETURNING id
+        )
+        DELETE FROM cms_css_theme_assignment
+        WHERE scope = 'CONTENT'
+          AND target_id IN (SELECT id FROM purged)
     </delete>
 
     <select id="selectLatestSubmitActorByRevisionId" resultType="string">

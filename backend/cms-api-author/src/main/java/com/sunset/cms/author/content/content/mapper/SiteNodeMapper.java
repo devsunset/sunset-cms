@@ -35,4 +35,7 @@ public interface SiteNodeMapper {
     long countLinkedContentsByPathPrefix(@Param("pathPrefix") String pathPrefix);
 
     int softDeleteById(@Param("id") Long id);
+
+    /** 메뉴 삭제 시 메뉴 범위 CSS 테마 할당을 지운다(대상 없는 할당 방지). */
+    int deleteCssThemeAssignmentByMenu(@Param("id") Long id);
 }

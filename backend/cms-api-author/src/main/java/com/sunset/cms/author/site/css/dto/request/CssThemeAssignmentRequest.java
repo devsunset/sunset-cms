@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Positive;
  * scope가 SITE(전체)·HOME(메인)이면 targetId는 비우고, MENU(공개 메뉴)·CONTENT(게시물)이면 대상 id를 넣는다.
  */
 public record CssThemeAssignmentRequest(
-        @NotBlank @Pattern(regexp = "SITE|HOME|MENU|CONTENT",
+        @NotBlank @Pattern(regexp = "(?i)SITE|HOME|MENU|CONTENT",
                 message = "scope는 SITE, HOME, MENU, CONTENT 중 하나여야 합니다.") String scope,
         @Positive Long targetId,
         @NotNull @Positive Long themeId) {}

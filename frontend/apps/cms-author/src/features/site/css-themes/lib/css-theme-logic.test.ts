@@ -174,6 +174,25 @@ describe('미리보기 격리와 회귀', () => {
     expect(scoped).not.toMatch(/(^|\n):root\s*\{/);
   });
 
+  it('@container·@starting-style 내부와 전역 등록 규칙이 새지 않는다', () => {
+    const scoped = scopeCssThemeCss(
+      '@container (min-width: 400px) { body { color: red; } :root { --sunset-background: 0 0% 0%; } .a { color: blue; } } ' +
+        '@starting-style { .a { opacity: 0; } } ' +
+        '@property --sunset-background { syntax: "<color>"; inherits: false; initial-value: red; } ' +
+        '@page { margin: 0; }',
+    ).replace(/\s+/g, ' ');
+    expect(scoped).toContain(
+      `.${CSS_THEME_PREVIEW_SCOPE_CLASS} .a { color: blue; }`,
+    );
+    expect(scoped).toContain(
+      `.${CSS_THEME_PREVIEW_SCOPE_CLASS} .a { opacity: 0; }`,
+    );
+    expect(scoped).not.toMatch(/(^|\s)body\s*\{/);
+    expect(scoped).not.toContain(':root');
+    expect(scoped).not.toContain('@property');
+    expect(scoped).not.toContain('@page');
+  });
+
   it('키 이름 대소문자가 다르면 알 수 없는 키로 경고한다', () => {
     expect(findUnknownKeys(':root { --Sunset-Amber: 32 92% 50%; }')).toEqual([
       '--Sunset-Amber',

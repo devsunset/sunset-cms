@@ -296,16 +296,25 @@
           <![CDATA[ AND expires_at <= NOW() ]]>
     </update>
 
+    <!-- 영구 삭제 시 게시물 범위 CSS 테마 할당도 함께 지운다(대상 없는
+         할당이 테마 삭제를 막지 않게). 반환 건수는 콘텐츠 삭제 건수다. -->
     <delete id="deleteExpiredTrash">
-        DELETE FROM cms_content
-        WHERE id IN (
+        WITH expired AS (
             SELECT id
             FROM cms_content
             WHERE deleted_at IS NOT NULL
               <![CDATA[ AND deleted_at < NOW() - (#{retentionDays} * INTERVAL '1 day') ]]>
             ORDER BY deleted_at ASC
             LIMIT #{limit}
+        ),
+        removed_assignments AS (
+            DELETE FROM cms_css_theme_assignment
+            WHERE scope = 'CONTENT'
+              AND target_id IN (SELECT id FROM expired)
+            RETURNING id
         )
+        DELETE FROM cms_content
+        WHERE id IN (SELECT id FROM expired)
     </delete>
 
 </mapper>

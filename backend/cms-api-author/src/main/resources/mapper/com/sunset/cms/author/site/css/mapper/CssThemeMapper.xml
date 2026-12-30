@@ -244,7 +244,8 @@
         WITH RECURSIVE menu_chain(id, parent_id, depth) AS (
             SELECT n.id, n.parent_id, 0
             FROM cms_site_node n
-            WHERE n.id = COALESCE(
+            WHERE n.status != 'DELETED'
+              AND n.id = COALESCE(
                     (SELECT c.site_node_id FROM cms_content c
                      WHERE c.id = #{contentId} AND c.deleted_at IS NULL),
                     #{menuId})
@@ -252,6 +253,7 @@
             SELECT n.id, n.parent_id, chain.depth + 1
             FROM cms_site_node n
             JOIN menu_chain chain ON n.id = chain.parent_id
+            WHERE n.status != 'DELETED'
         ),
         candidates AS (
             SELECT a.theme_id, a.scope, a.target_id, 0 AS priority, 0 AS depth

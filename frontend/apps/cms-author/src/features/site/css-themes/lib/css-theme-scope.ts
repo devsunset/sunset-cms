@@ -81,10 +81,21 @@ export function scopeCssThemeCss(
       cursor += 1;
     }
     const body = withoutComments.slice(open + 1, cursor - 1);
-    if (/^@(media|supports|layer)\b/.test(prelude)) {
+    if (
+      /^@(media|supports|layer|container|starting-style|scope|document)\b/.test(
+        prelude,
+      )
+    ) {
+      // 내부 규칙을 다시 스코프한다. @container·@starting-style·@scope
+      // 내부의 body·:root 규칙이 관리자 화면으로 새면 안 된다.
       output += `${prelude} { ${scopeCssThemeCss(body, scopeClass)} }\n`;
-    } else if (/^@font-face\b/.test(prelude)) {
-      // 전역 폰트 등록은 관리자 화면 폰트를 바꿀 수 있어 미리보기에서 제외한다.
+    } else if (
+      /^@(font-face|property|page|counter-style|font-feature-values|font-palette-values|view-transition|position-try)\b/.test(
+        prelude,
+      )
+    ) {
+      // 전역 등록 규칙(폰트·커스텀 프로퍼티·페이지·카운터 등)은 관리자
+      // 화면 전체에 영향을 주므로 미리보기에서 제외한다.
     } else if (prelude.startsWith('@')) {
       // @keyframes(접두사 적용됨) 등은 선택자 스코프 대상이 아니다.
       output += `${prelude} { ${body} }\n`;

@@ -145,4 +145,9 @@
           AND status != 'DELETED'
     </update>
 
+    <delete id="deleteCssThemeAssignmentByMenu">
+        DELETE FROM cms_css_theme_assignment
+        WHERE scope = 'MENU' AND target_id = #{id}
+    </delete>
+
 </mapper>

@@ -191,6 +191,8 @@ public class SiteNodeService {
         if (siteNodeMapper.softDeleteById(id) <= 0) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "사이트 노드 삭제에 실패했습니다.");
         }
+        // 삭제된 메뉴의 CSS 테마 할당은 대상 없는 할당이 되므로 함께 지운다.
+        siteNodeMapper.deleteCssThemeAssignmentByMenu(id);
     }
 
     @Transactional(readOnly = true)

@@ -84,6 +84,10 @@ expect_db "Flyway V14 금융형 샘플 레이아웃 재배열 마이그레이션
   "SELECT count(*) FROM flyway_schema_history WHERE version = '14' AND success" "1"
 expect_db "Flyway V15 타이틀 배너 마이그레이션 적용" \
   "SELECT count(*) FROM flyway_schema_history WHERE version = '15' AND success" "1"
+expect_db "Flyway V16 CSS 테마 할당 고아 정리 마이그레이션 적용" \
+  "SELECT count(*) FROM flyway_schema_history WHERE version = '16' AND success" "1"
+expect_db "CSS 테마 대상 없는 할당 없음" \
+  "SELECT count(*) FROM cms_css_theme_assignment a WHERE (a.scope = 'CONTENT' AND NOT EXISTS (SELECT 1 FROM cms_content c WHERE c.id = a.target_id)) OR (a.scope = 'MENU' AND NOT EXISTS (SELECT 1 FROM cms_site_node n WHERE n.id = a.target_id AND n.status != 'DELETED'))" "0"
 expect_db "금융형 샘플 2종 레이아웃 재배열·타이틀 배너 본문·버전 이력" \
   "SELECT count(*) FROM cms_css_theme t WHERE t.name IN ('프리미엄 금융 포털형','디지털 뱅킹형') AND t.version = 6 AND t.css_body LIKE '%레이아웃 재배열%' AND t.css_body LIKE '%.sunset-region-megamenu%' AND t.css_body LIKE '%.sunset-region-quick-menu%' AND t.css_body LIKE '%.sunset-block-title-banner%' AND t.css_body LIKE '%.sunset-region-article-header%' AND EXISTS (SELECT 1 FROM cms_css_theme_version v WHERE v.theme_id = t.id AND v.version = 6)" "2"
 expect_db "샘플 테마 7종 타이틀 배너 규칙 등록" \

@@ -81,6 +81,28 @@ class CssThemeMapperXmlTest {
     }
 
     @Test
+    void resolvedThemeSkipsDeletedMenus() throws Exception {
+        Map<String, Object> parameter = new java.util.HashMap<>();
+        parameter.put("menuId", 1L);
+        parameter.put("contentId", null);
+        parameter.put("home", false);
+        assertThat(boundSql(configuration(), "selectResolvedTheme", parameter))
+                .contains("n.status != 'DELETED'");
+    }
+
+    @Test
+    void orphanAssignmentCleanupMigrationExists() throws Exception {
+        String resource = "db/migration/V16__css_theme_assignment_orphan_cleanup.sql";
+        try (InputStream input = getClass().getClassLoader().getResourceAsStream(resource)) {
+            assertThat(input).isNotNull();
+            String sql = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            assertThat(sql).contains("DELETE FROM cms_css_theme_assignment");
+            assertThat(sql).contains("scope = 'CONTENT'");
+            assertThat(sql).contains("scope = 'MENU'");
+        }
+    }
+
+    @Test
     void migrationBackfillsOnlySeedsAndRestrictsAssignmentDelete() throws Exception {
         String resource = "db/migration/V7__css_theme_source_and_assignment_restrict.sql";
         try (InputStream input = getClass().getClassLoader().getResourceAsStream(resource)) {
