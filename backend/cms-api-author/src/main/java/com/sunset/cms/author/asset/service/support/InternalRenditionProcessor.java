@@ -1,6 +1,7 @@
 package com.sunset.cms.author.asset.service.support;
 
 import com.sunset.cms.author.asset.rendition.RenditionWebpEncoder;
+import com.sunset.cms.author.asset.service.AssetService;
 import com.sunset.cms.author.asset.policy.AssetUploadPolicy;
 import com.sunset.cms.infra.storage.ObjectStorage;
 import java.io.ByteArrayInputStream;

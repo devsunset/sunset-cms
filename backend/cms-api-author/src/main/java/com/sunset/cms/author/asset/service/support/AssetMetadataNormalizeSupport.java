@@ -6,12 +6,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** 자산 메타데이터 스키마 입력 정규화 규칙을 모은 지원 클래스이다. */
-final class AssetMetadataNormalizeSupport {
+public final class AssetMetadataNormalizeSupport {
 
     private AssetMetadataNormalizeSupport() {
     }
 
-    static String normalizeSchemaKey(String raw) {
+    public static String normalizeSchemaKey(String raw) {
         String s = raw == null ? null : raw.trim();
         if (s == null || s.isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "schemaKey는 필수입니다.");
@@ -22,7 +22,7 @@ final class AssetMetadataNormalizeSupport {
         return s;
     }
 
-    static String normalizeFieldKey(String raw) {
+    public static String normalizeFieldKey(String raw) {
         String s = raw == null ? null : raw.trim();
         if (s == null || s.isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "fieldKey는 필수입니다.");
@@ -33,7 +33,7 @@ final class AssetMetadataNormalizeSupport {
         return s;
     }
 
-    static String normalizeNonBlank(String raw, String label) {
+    public static String normalizeNonBlank(String raw, String label) {
         String s = raw == null ? null : raw.trim();
         if (s == null || s.isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, label + "은(는) 필수입니다.");
@@ -41,18 +41,18 @@ final class AssetMetadataNormalizeSupport {
         return s;
     }
 
-    static String normalizeOptionalTextOrNull(String raw) {
+    public static String normalizeOptionalTextOrNull(String raw) {
         String s = raw == null ? null : raw.trim();
         return s == null || s.isEmpty() ? null : s;
     }
 
-    static String normalizeOptionalMimeOrNull(String raw) {
+    public static String normalizeOptionalMimeOrNull(String raw) {
         String s = normalizeOptionalTextOrNull(raw);
         if (s == null) return null;
         return normalizeMimeTypeOrNull(s);
     }
 
-    static String normalizeOptionalMimePrefixOrNull(String raw) {
+    public static String normalizeOptionalMimePrefixOrNull(String raw) {
         String s = normalizeOptionalTextOrNull(raw);
         if (s == null) return null;
         String upper = s;
@@ -65,7 +65,7 @@ final class AssetMetadataNormalizeSupport {
         return upper;
     }
 
-    static String normalizeTabKey(String raw) {
+    public static String normalizeTabKey(String raw) {
         String s = normalizeOptionalTextOrNull(raw);
         if (s == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "tabKey는 필수입니다.");
@@ -77,7 +77,7 @@ final class AssetMetadataNormalizeSupport {
         return u;
     }
 
-    static String normalizeFieldType(String raw) {
+    public static String normalizeFieldType(String raw) {
         String s = normalizeOptionalTextOrNull(raw);
         if (s == null) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "fieldType은 필수입니다.");
@@ -89,7 +89,7 @@ final class AssetMetadataNormalizeSupport {
         return u;
     }
 
-    static List<String> normalizeEnumValuesOrEmpty(List<String> raw) {
+    public static List<String> normalizeEnumValuesOrEmpty(List<String> raw) {
         if (raw == null || raw.isEmpty()) return List.of();
         List<String> out = new ArrayList<>();
         for (String v : raw) {
@@ -101,7 +101,7 @@ final class AssetMetadataNormalizeSupport {
         return out;
     }
 
-    static String normalizeMimeTypeOrNull(String raw) {
+    public static String normalizeMimeTypeOrNull(String raw) {
         String s = raw == null ? null : raw.trim();
         if (s == null || s.isEmpty()) return null;
         if (s.length() > 100) {
