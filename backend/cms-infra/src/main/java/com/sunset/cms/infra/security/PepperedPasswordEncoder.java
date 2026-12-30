@@ -13,7 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  * 페퍼(서버 비밀값)를 적용한 비밀번호 인코더.
  *
  * <p>BCrypt는 입력 72바이트 한계가 있고 Spring Security 7은 이를 넘으면 예외를 던진다.
- * full-setup이 생성하는 페퍼만 64자(hex)라 페퍼+비밀번호를 그대로 이어 붙이면
+ * install이 생성하는 페퍼만 64자(hex)라 페퍼+비밀번호를 그대로 이어 붙이면
  * 관리자 부트스트랩부터 실패했다. 그래서 BCrypt에 넣기 전에
  * HMAC-SHA-256(키=페퍼, 메시지=비밀번호) 다이제스트를 Base64(44자)로 변환해
  * 비밀번호 길이나 페퍼 길이와 무관하게 고정 길이 입력을 보장한다.

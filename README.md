@@ -410,13 +410,13 @@ sequenceDiagram
 ```bash
 git clone https://github.com/devsunset/sunset-cms.git
 cd sunset-cms
-./full-setup.sh        # Linux
+./install.sh        # Linux
 ```
 
 ```bat
 git clone https://github.com/devsunset/sunset-cms.git
 cd sunset-cms
-full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
+install.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 ```
 
 완료되면 바로 접속합니다.
@@ -429,13 +429,13 @@ full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 - 최초 관리자 아이디는 `admin`입니다. 비밀번호는 실행할 때마다 생성되어 한 번만
   화면에 표시되고 `deploy/compose/initial-admin.txt`(커밋 금지)에 저장되며,
   첫 로그인 시 비밀번호 변경이 강제됩니다.
-- **full-setup은 초기화 설치입니다.** 실행할 때마다 기존 SUNSET CMS 데이터
+- **install은 초기화 설치입니다.** 실행할 때마다 기존 SUNSET CMS 데이터
   (컨테이너, 볼륨, 비밀값, 최초 관리자 파일)를 지우고 새로 등록합니다.
   기존 데이터가 있으면 삭제 직전에 확인을 묻고(기본값: 취소), 비대화형 실행은
   `--yes`(Windows `-Yes`) 없이는 중단됩니다. 이미지 빌드가 실패하면 기존 데이터는
   그대로 남습니다.
-- 설치 없이 단계만 확인하려면 `./full-setup.sh --dry-run`
-  (Windows: `full-setup.bat -DryRun`)
+- 설치 없이 단계만 확인하려면 `./install.sh --dry-run`
+  (Windows: `install.bat -DryRun`)
 - 종료: `podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env down`
 
 구동 중인 스택에 `git pull` 로 받은 변경만 모듈별로 반영할 때는
@@ -532,8 +532,8 @@ sunset-cms/
 ├── frontend/       # npm workspaces (apps/cms-author, apps/cms-publish, packages/*)
 ├── deploy/         # Podman Compose / Quadlet / Helm / Containerfile / nginx 설정
 ├── docs/           # 아키텍처 · 개발 · 설치 · 운영 · 상용 문서
-├── full-setup.bat  # Windows 원클릭 설치 · 기동
-├── full-setup.sh   # Linux 원클릭 설치 · 기동
+├── install.bat     # Windows 원클릭 설치 · 기동
+├── install.sh      # Linux 원클릭 설치 · 기동
 └── run_deploy/     # 모듈별 반영 스크립트 (통합 deploy-module + 모듈별 개별, bat/sh)
 ```
 

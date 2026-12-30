@@ -215,7 +215,7 @@ jobs:
       SPRING_DATA_REDIS_HOST: localhost
       SPRING_DATA_REDIS_PORT: '6379'
       SPRING_DATA_REDIS_PASSWORD: ''
-      CMS_AUTH_PASSWORD_PEPPER: ci00dummy00pepper00ci00dummy00pepper00ci00dummy00pepper00ci00dum # full-setup 실제 길이(페퍼 64자). 짧으면 BCrypt 72바이트 버그를 CI가 놓친다
+      CMS_AUTH_PASSWORD_PEPPER: ci00dummy00pepper00ci00dummy00pepper00ci00dummy00pepper00ci00dum # install 실제 길이(페퍼 64자). 짧으면 BCrypt 72바이트 버그를 CI가 놓친다
       CMS_STORAGE_TYPE: server
       CMS_STORAGE_SERVER_BUCKET: /tmp/cms-storage
       CMS_STORAGE_SIGNED_URL_SECRET: ci-only-dummy-signed-url-secret
@@ -226,7 +226,7 @@ jobs:
       ELASTICSEARCH_USERNAME: ci-only-dummy
       ELASTICSEARCH_PASSWORD: ci-only-dummy
       CMS_BOOTSTRAP_ADMIN_USERID: admin
-      CMS_BOOTSTRAP_ADMIN_PASSWORD: CiJourney!Passw0rd12 # full-setup 자동 생성과 같은 20자
+      CMS_BOOTSTRAP_ADMIN_PASSWORD: CiJourney!Passw0rd12 # install 자동 생성과 같은 20자
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -461,10 +461,10 @@ jobs:
       ES_PASSWORD: ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy
       MINIO_ROOT_USER: ci-only-dummy
       MINIO_ROOT_PASSWORD: ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy
-      CMS_AUTH_PASSWORD_PEPPER: ci00dummy00pepper00ci00dummy00pepper00ci00dummy00pepper00ci00dum # full-setup 실제 길이(페퍼 64자). 짧으면 BCrypt 72바이트 버그를 CI가 놓친다
+      CMS_AUTH_PASSWORD_PEPPER: ci00dummy00pepper00ci00dummy00pepper00ci00dummy00pepper00ci00dum # install 실제 길이(페퍼 64자). 짧으면 BCrypt 72바이트 버그를 CI가 놓친다
       CMS_STORAGE_SIGNED_URL_SECRET: ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy
       AUTH_SECRET: ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy00ci00dummy
-      CMS_BOOTSTRAP_ADMIN_PASSWORD: CiJourney!Passw0rd12 # full-setup 자동 생성과 같은 20자
+      CMS_BOOTSTRAP_ADMIN_PASSWORD: CiJourney!Passw0rd12 # install 자동 생성과 같은 20자
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -744,8 +744,8 @@ jobs:
             echo "quadlet generator not on runner; static check only"
           fi
 
-  setup-scripts:
-    name: Full-setup script syntax (bash, PowerShell, batch)
+  install-scripts:
+    name: Install script syntax (bash, PowerShell, batch)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -754,18 +754,18 @@ jobs:
 
       - name: Bash syntax and ShellCheck
         run: |
-          bash -n full-setup.sh
+          bash -n install.sh
           bash -n run_deploy/deploy-module.sh
-          bash -n .github/scripts/qa-full-setup.sh
-          bash -n .github/scripts/qa-full-setup-ps1.sh
+          bash -n .github/scripts/qa-install.sh
+          bash -n .github/scripts/qa-install-ps1.sh
           bash -n .github/scripts/qa-final-boot.sh
           bash -n .github/scripts/qa-compose-baseline.sh
           # 저장소 전체 셸 스크립트 검사(생성물·의존성 제외)
           git ls-files '*.sh' | grep -v '^deploy/nginx/entrypoint.sh$' | xargs shellcheck
           shellcheck -s sh deploy/nginx/entrypoint.sh
 
-      - name: Full-setup dry-run smoke test
-        run: ./full-setup.sh --dry-run
+      - name: Install dry-run smoke test
+        run: ./install.sh --dry-run
 
       - name: Deploy-module dry-run smoke test
         run: |
@@ -800,11 +800,11 @@ jobs:
           fi
           echo "nginx render-only ok"
 
-      - name: Full-setup stub journey (reset, cancel, dry-run, failure guidance)
-        run: bash .github/scripts/qa-full-setup.sh
+      - name: Install stub journey (reset, cancel, dry-run, failure guidance)
+        run: bash .github/scripts/qa-install.sh
 
-      - name: PowerShell full-setup Docker API pipe recovery (stub)
-        run: bash .github/scripts/qa-full-setup-ps1.sh
+      - name: PowerShell install Docker API pipe recovery (stub)
+        run: bash .github/scripts/qa-install-ps1.sh
 
       - name: podman-compose build context interpretation
         run: |
@@ -832,23 +832,23 @@ jobs:
         run: |
           $tokens = $null; $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile(
-            (Resolve-Path 'scripts/full-setup.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+            (Resolve-Path 'scripts/install.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
-          Write-Host 'full-setup.ps1 parse ok'
+          Write-Host 'install.ps1 parse ok'
           [System.Management.Automation.Language.Parser]::ParseFile(
             (Resolve-Path 'run_deploy/deploy-module.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
           Write-Host 'deploy-module.ps1 parse ok'
 
-      - name: PowerShell full-setup dry-run execution
+      - name: PowerShell install dry-run execution
         shell: pwsh
         run: |
           # 자식 pwsh로 실행해야 스크립트의 exit가 이 스텝을 끝내지 않는다.
-          & pwsh -NoProfile -File ./scripts/full-setup.ps1 -DryRun
+          & pwsh -NoProfile -File ./scripts/install.ps1 -DryRun
           if ($LASTEXITCODE -ne 0) { Write-Host "dry-run exit=$LASTEXITCODE"; exit 1 }
-          Write-Host 'full-setup.ps1 dry-run ok'
+          Write-Host 'install.ps1 dry-run ok'
 
-      - name: PowerShell full-setup dry-run with existing state (reset plan only)
+      - name: PowerShell install dry-run with existing state (reset plan only)
         shell: pwsh
         run: |
           # 기존 .env/initial-admin.txt가 있는 상태에서 dry-run은 삭제 계획만
@@ -858,7 +858,7 @@ jobs:
           Set-Content -Path $envPath -Value "POSTGRES_PASSWORD=ci-dummy`nFE_AUTHOR_PORT=13001" -NoNewline
           Set-Content -Path $adminPath -Value 'ci-dummy' -NoNewline
           $before = Get-Content $envPath -Raw
-          $out = & pwsh -NoProfile -File ./scripts/full-setup.ps1 -DryRun 2>&1 | Out-String
+          $out = & pwsh -NoProfile -File ./scripts/install.ps1 -DryRun 2>&1 | Out-String
           $code = $LASTEXITCODE
           Write-Host $out
           if ($code -ne 0) { Write-Host "dry-run exit=$code"; exit 1 }
@@ -866,15 +866,15 @@ jobs:
           if ($out -notmatch 'deploy/compose/\.env') { Write-Host 'env item missing'; exit 1 }
           if ((Get-Content $envPath -Raw) -ne $before) { Write-Host 'dry-run modified .env'; exit 1 }
           Remove-Item $envPath, $adminPath -Force
-          Write-Host 'full-setup.ps1 dry-run existing-state ok'
+          Write-Host 'install.ps1 dry-run existing-state ok'
 
       - name: Batch launcher sanity check
         run: |
-          test -f full-setup.bat
-          grep -q 'scripts\\full-setup.ps1' full-setup.bat
-          grep -q '\-Yes' full-setup.bat
-          grep -q 'switch\]\$Yes' scripts/full-setup.ps1
-          echo 'full-setup.bat ok'
+          test -f install.bat
+          grep -q 'scripts\\install.ps1' install.bat
+          grep -q '\-Yes' install.bat
+          grep -q 'switch\]\$Yes' scripts/install.ps1
+          echo 'install.bat ok'
           test -f run_deploy/deploy-module.bat
           grep -q 'deploy-module\.ps1' run_deploy/deploy-module.bat
           grep -q 'switch\]\$DryRun' run_deploy/deploy-module.ps1
@@ -891,8 +891,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Host "dry-run nginx exit=$LASTEXITCODE"; exit 1 }
           Write-Host 'deploy-module.ps1 dry-run ok'
 
-  setup-scripts-windows:
-    name: Full-setup PowerShell on Windows (parse, dry-run)
+  install-scripts-windows:
+    name: Install PowerShell on Windows (parse, dry-run)
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -904,17 +904,17 @@ jobs:
         run: |
           $tokens = $null; $errors = $null
           [System.Management.Automation.Language.Parser]::ParseFile(
-            (Resolve-Path 'scripts/full-setup.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
+            (Resolve-Path 'scripts/install.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
-          Write-Host 'full-setup.ps1 parse ok'
+          Write-Host 'install.ps1 parse ok'
           [System.Management.Automation.Language.Parser]::ParseFile(
             (Resolve-Path 'run_deploy/deploy-module.ps1'), [ref]$tokens, [ref]$errors) | Out-Null
           if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Host $_.Message }; exit 1 }
           Write-Host 'deploy-module.ps1 parse ok'
 
-      - name: PowerShell full-setup dry-run execution
+      - name: PowerShell install dry-run execution
         shell: pwsh
         run: |
-          & pwsh -NoProfile -File ./scripts/full-setup.ps1 -DryRun
+          & pwsh -NoProfile -File ./scripts/install.ps1 -DryRun
           if ($LASTEXITCODE -ne 0) { Write-Host "dry-run exit=$LASTEXITCODE"; exit 1 }
-          Write-Host 'full-setup.ps1 dry-run ok'
+          Write-Host 'install.ps1 dry-run ok'

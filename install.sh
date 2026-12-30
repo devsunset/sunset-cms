@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# SUNSET CMS 원클릭 풀셋업 (Linux)
+# SUNSET CMS 원클릭 설치 (Linux)
 #
-#   git clone <저장소 URL> && cd sunset-cms && ./full-setup.sh
+#   git clone <저장소 URL> && cd sunset-cms && ./install.sh
 #
 # 하는 일: Podman 설치 확인/설치 -> 이미지 빌드 -> 기존 데이터 초기화
 #          -> 비밀값 자동 생성(deploy/compose/.env) -> 전체 스택 기동
@@ -31,8 +31,8 @@ set -uo pipefail
 
 DRY_RUN=0
 ASSUME_YES=0
-[ "${FULL_SETUP_DRY_RUN:-0}" = "1" ] && DRY_RUN=1
-[ "${FULL_SETUP_YES:-0}" = "1" ] && ASSUME_YES=1
+[ "${INSTALL_DRY_RUN:-0}" = "1" ] && DRY_RUN=1
+[ "${INSTALL_YES:-0}" = "1" ] && ASSUME_YES=1
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
@@ -42,7 +42,7 @@ for arg in "$@"; do
       exit 0
       ;;
     *)
-      echo "[오류] 알 수 없는 옵션입니다: $arg (사용법: ./full-setup.sh [--yes] [--dry-run])" >&2
+      echo "[오류] 알 수 없는 옵션입니다: $arg (사용법: ./install.sh [--yes] [--dry-run])" >&2
       exit 2
       ;;
   esac
@@ -53,7 +53,7 @@ cd "$ROOT_DIR" || exit 2
 COMPOSE_FILE="deploy/compose/compose.yaml"
 ENV_FILE="deploy/compose/.env"
 ADMIN_FILE="deploy/compose/initial-admin.txt"
-HEALTH_TIMEOUT="${FULL_SETUP_TIMEOUT:-900}"
+HEALTH_TIMEOUT="${INSTALL_TIMEOUT:-900}"
 VOLUME_BASES="postgres-data redis-data es-data minio-data"
 REQUIRED_KEYS="POSTGRES_PASSWORD REDIS_PASSWORD ES_PASSWORD MINIO_ROOT_USER MINIO_ROOT_PASSWORD CMS_AUTH_PASSWORD_PEPPER CMS_STORAGE_SIGNED_URL_SECRET AUTH_SECRET CMS_BOOTSTRAP_ADMIN_PASSWORD"
 # 초기화해도 보존하는 비비밀 설정. 비밀값과 그 외 키는 전부 버린다.
@@ -81,14 +81,14 @@ env_get() { # env_get <키> : .env에서 값 출력(없으면 빈 문자열)
 }
 
 if [ ! -f "$COMPOSE_FILE" ]; then
-  die 2 "저장소 루트에서 실행해야 합니다($COMPOSE_FILE 를 찾을 수 없음). git clone 한 폴더에서 ./full-setup.sh 를 실행하세요."
+  die 2 "저장소 루트에서 실행해야 합니다($COMPOSE_FILE 를 찾을 수 없음). git clone 한 폴더에서 ./install.sh 를 실행하세요."
 fi
 if [ "$(uname -s)" != "Linux" ]; then
-  die 2 "이 스크립트는 Linux 전용입니다. Windows는 full-setup.bat, macOS는 docs/install/development-podman.md 를 보세요."
+  die 2 "이 스크립트는 Linux 전용입니다. Windows는 install.bat, macOS는 docs/install/development-podman.md 를 보세요."
 fi
 
 printf '============================================================\n'
-printf '[경고] SUNSET CMS full-setup은 초기화 설치입니다.\n'
+printf '[경고] SUNSET CMS install은 초기화 설치입니다.\n'
 printf '  실행할 때마다 기존 SUNSET CMS 데이터(컨테이너, 볼륨 4개,\n'
 printf '  비밀값 %s, 최초 관리자 파일)를 모두 지우고 새로 등록합니다.\n' "$ENV_FILE"
 printf '  기존 데이터가 있으면 삭제 직전에 확인을 묻습니다(기본값: 취소).\n'
@@ -263,7 +263,7 @@ else
 fi
 # 비대화형인데 삭제 확인을 받을 수 없으면 긴 빌드 전에 중단한다.
 if [ "$HAS_EXISTING" = "1" ] && [ "$DRY_RUN" != "1" ] && [ "$ASSUME_YES" != "1" ] && [ ! -t 0 ]; then
-  die 9 "기존 데이터를 삭제해야 하지만 비대화형 실행이라 확인을 받을 수 없습니다. 기존 데이터는 그대로입니다. 삭제에 동의하면 ./full-setup.sh --yes 로 다시 실행하세요."
+  die 9 "기존 데이터를 삭제해야 하지만 비대화형 실행이라 확인을 받을 수 없습니다. 기존 데이터는 그대로입니다. 삭제에 동의하면 ./install.sh --yes 로 다시 실행하세요."
 fi
 
 # ------------------------------------------------- 빌드용 env (기존 값 보존)
@@ -312,7 +312,7 @@ if ! env_is_complete; then
     chmod 600 "$BUILD_ENV_TMP" || true
     {
       for key in $REQUIRED_KEYS; do
-        echo "$key=full-setup-build-placeholder"
+        echo "$key=install-build-placeholder"
       done
       for key in "${!PRESERVED[@]}"; do
         echo "$key=${PRESERVED[$key]}"
@@ -464,7 +464,7 @@ step "5/8 비밀값과 $ENV_FILE 새로 생성"
 if [ -f .gitignore ]; then
   if ! grep -qE '^\.env\*\r?$' .gitignore && ! grep -qE '^deploy/compose/\.env\r?$' .gitignore; then
     warn ".gitignore에 .env 차단 규칙이 없어 추가합니다."
-    [ "$DRY_RUN" = "1" ] || printf '\n# full-setup generated secrets\n.env*\n!.env.example\n!**/.env.example\n' >> .gitignore
+    [ "$DRY_RUN" = "1" ] || printf '\n# install generated secrets\n.env*\n!.env.example\n!**/.env.example\n' >> .gitignore
   fi
   if ! grep -qE '^deploy/compose/initial-admin\.txt\r?$' .gitignore; then
     [ "$DRY_RUN" = "1" ] || printf 'deploy/compose/initial-admin.txt\n' >> .gitignore
@@ -516,7 +516,7 @@ if [ "$DRY_RUN" = "1" ]; then
 else
   umask 077
   {
-    echo "# SUNSET CMS full-setup 자동 생성 파일. 커밋 금지, 외부 공유 금지."
+    echo "# SUNSET CMS install 자동 생성 파일. 커밋 금지, 외부 공유 금지."
     for key in $PRESERVE_KEYS; do
       if [ -n "${PRESERVED[$key]:-}" ]; then
         echo "$key=${PRESERVED[$key]}"
@@ -524,7 +524,7 @@ else
     done
     [ -n "${PRESERVED[POSTGRES_USER]:-}" ] || echo "POSTGRES_USER=cms_user"
     [ -n "${PRESERVED[CMS_BOOTSTRAP_ADMIN_USERID]:-}" ] || echo "CMS_BOOTSTRAP_ADMIN_USERID=admin"
-    # full-setup은 로컬 설치용이다. compose 기본값(prod)과 무관하게 명시한다.
+    # install은 로컬 설치용이다. compose 기본값(prod)과 무관하게 명시한다.
     echo "SPRING_PROFILES_ACTIVE=local"
   } > "$ENV_FILE" || die 5 "$ENV_FILE 를 만들지 못했습니다. 폴더 쓰기 권한을 확인하세요."
   for key in $REQUIRED_KEYS; do
@@ -545,7 +545,7 @@ else
   done
   chmod 600 "$ENV_FILE" || warn "$ENV_FILE 권한을 600으로 바꾸지 못했습니다. 수동 실행: chmod 600 $ENV_FILE"
   {
-    echo "SUNSET CMS 최초 관리자 계정 (full-setup 자동 생성)"
+    echo "SUNSET CMS 최초 관리자 계정 (install 자동 생성)"
     echo "관리자 포털: http://localhost:$FE_AUTHOR_PORT"
     echo "공개 사이트: http://localhost:$FE_PUBLISH_PORT"
     echo "아이디: $ADMIN_USERID"
@@ -642,6 +642,6 @@ fi
 printf '  첫 로그인 시 비밀번호 변경이 강제됩니다. 변경 후 %s 와\n' "$ADMIN_FILE"
 printf '  %s 의 CMS_BOOTSTRAP_ADMIN_PASSWORD 를 삭제하세요.\n' "$ENV_FILE"
 printf '  종료: %s -f %s --env-file %s down\n' "${COMPOSE[*]}" "$COMPOSE_FILE" "$ENV_FILE"
-printf '  주의: full-setup을 다시 실행하면 기존 데이터가 모두 삭제되고 새로 등록됩니다.\n'
+printf '  주의: install을 다시 실행하면 기존 데이터가 모두 삭제되고 새로 등록됩니다.\n'
 printf '============================================================\n'
 exit 0

@@ -2,7 +2,7 @@
 #
 # git pull 로 받은 변경을, 구동 중인 스택을 내리지 않고 모듈별로 반영한다.
 # 데이터(볼륨)와 비밀값(deploy/compose/.env)은 건드리지 않는다.
-# 초기화 설치가 필요하면 루트의 full-setup.bat 를 쓴다.
+# 초기화 설치가 필요하면 루트의 install.bat 를 쓴다.
 #
 # 사용법 (저장소 루트에서):
 #   run_deploy\deploy-module.bat <모듈...> [-Pull] [-DryRun]
@@ -65,7 +65,7 @@ function Invoke-Step {
     return $LASTEXITCODE
 }
 
-# 모듈별 이미지 빌드 사양. full-setup과 같은 Containerfile·빌드 인자를 쓴다.
+# 모듈별 이미지 빌드 사양. install과 같은 Containerfile·빌드 인자를 쓴다.
 $BuildSpecs = @{
     'api-author'    = @{ File = 'deploy/container/Containerfile.backend';  Args = @('MODULE=cms-api-author', 'PORT=8081') }
     'api-publish'   = @{ File = 'deploy/container/Containerfile.backend';  Args = @('MODULE=cms-api-publish', 'PORT=8082') }
@@ -168,13 +168,13 @@ if (Test-Path $EnvFile) {
         if ($value) { $imageTag = $value }
     }
 } elseif (-not $DryRun) {
-    Die "$EnvFile 가 없습니다. 먼저 full-setup.bat 로 설치·기동한 뒤 사용하세요."
+    Die "$EnvFile 가 없습니다. 먼저 install.bat 로 설치·기동한 뒤 사용하세요."
 }
 
 $script:Compose = @('podman', 'compose')
 if (-not $DryRun) {
     if (-not (Get-Command 'podman' -ErrorAction SilentlyContinue)) {
-        Die 'podman을 찾을 수 없습니다. 먼저 full-setup.bat 로 설치하세요.'
+        Die 'podman을 찾을 수 없습니다. 먼저 install.bat 로 설치하세요.'
     }
     & podman compose version *> $null
     if ($LASTEXITCODE -eq 0) {
@@ -248,7 +248,7 @@ function Reload-Nginx {
     }
     $status = & podman inspect -f '{{.State.Status}}' $container 2>$null
     if ("$status".Trim() -ne 'running') {
-        Die "$container 가 실행 중이 아닙니다. 먼저 스택을 기동하세요(full-setup.bat 또는 compose up -d)."
+        Die "$container 가 실행 중이 아닙니다. 먼저 스택을 기동하세요(install.bat 또는 compose up -d)."
     }
 
     # 검증 실패 시 되돌릴 수 있게 현재 설정을 컨테이너 안에 백업한다.

@@ -92,7 +92,7 @@ services:
         PORT: "8081"
     image: localhost/sunset-cms-api-author:${IMAGE_TAG:-latest}
     environment:
-      # 기본은 prod. 로컬 설치(full-setup)는 .env에 local을 명시한다.
+      # 기본은 prod. 로컬 설치(install)는 .env에 local을 명시한다.
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       SERVER_PORT: "8081"
       SERVER_SSL_ENABLED: "false"
@@ -144,7 +144,7 @@ services:
         PORT: "8082"
     image: localhost/sunset-cms-api-publish:${IMAGE_TAG:-latest}
     environment:
-      # 기본은 prod. 로컬 설치(full-setup)는 .env에 local을 명시한다.
+      # 기본은 prod. 로컬 설치(install)는 .env에 local을 명시한다.
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       SERVER_PORT: "8082"
       SERVER_SSL_ENABLED: "false"
@@ -190,7 +190,7 @@ services:
         PORT: "8093"
     image: localhost/sunset-cms-worker:${IMAGE_TAG:-latest}
     environment:
-      # 기본은 prod. 로컬 설치(full-setup)는 .env에 local을 명시한다.
+      # 기본은 prod. 로컬 설치(install)는 .env에 local을 명시한다.
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       SERVER_PORT: "8093"
       SERVER_SSL_ENABLED: "false"

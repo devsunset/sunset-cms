@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# full-setup.ps1 Docker API 파이프 장애 검증 (스텁 기반, Windows 없이 실행).
+# install.ps1 Docker API 파이프 장애 검증 (스텁 기반, Windows 없이 실행).
 #
 # 실기기 장애 재현: podman compose가 docker-compose.exe에 위임하는데
 # Podman 머신의 Docker API 파이프(win-sshproxy)가 뜨지 않아
 # "failed to connect to the docker API at npipe:////./pipe/..."로 실패.
-# FULL_SETUP_DOCKER_API_PIPE 파일 존재 여부로 파이프 상태를 흉내 낸다.
+# INSTALL_DOCKER_API_PIPE 파일 존재 여부로 파이프 상태를 흉내 낸다.
 #
 # 시나리오:
 #   1) 파이프 정상: 머신 재시작 없이 진행, 전체 성공.
@@ -37,7 +37,7 @@ log_has() { grep -q "$1" "$WORK/state/log"; }
 log_line() { grep -n "$1" "$WORK/state/log" | head -1 | cut -d: -f1; }
 
 if ! command -v pwsh >/dev/null 2>&1; then
-  echo "pwsh 없음: full-setup.ps1 스텁 검증 건너뜀"
+  echo "pwsh 없음: install.ps1 스텁 검증 건너뜀"
   exit 0
 fi
 
@@ -50,12 +50,12 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir -p "$WORK/repo/scripts" "$WORK/repo/deploy/compose" "$WORK/bin" "$WORK/bin-compose" "$WORK/state" "$WORK/userbase/Scripts"
-cp "$ROOT/scripts/full-setup.ps1" "$WORK/repo/scripts/full-setup.ps1"
+cp "$ROOT/scripts/install.ps1" "$WORK/repo/scripts/install.ps1"
 echo "# stub compose" > "$WORK/repo/deploy/compose/compose.yaml"
 export QA_STUB_STATE="$WORK/state"
-export FULL_SETUP_DOCKER_API_PIPE="$WORK/state/docker-pipe"
-export FULL_SETUP_TIMEOUT=30
-export FULL_SETUP_DOCKER_API_WAIT_SEC=3
+export INSTALL_DOCKER_API_PIPE="$WORK/state/docker-pipe"
+export INSTALL_TIMEOUT=30
+export INSTALL_DOCKER_API_WAIT_SEC=3
 export QA_STUB_USER_BASE="$WORK/userbase"
 export QA_STUB_PC_TEMPLATE="$WORK/bin-compose/podman-compose"
 
@@ -76,14 +76,14 @@ case "${1:-}" in
     case "${2:-}" in
       inspect) exit 0 ;;
       list) echo "podman-machine-default"; exit 0 ;;
-      stop) rm -f "$FULL_SETUP_DOCKER_API_PIPE"; exit 0 ;;
+      stop) rm -f "$INSTALL_DOCKER_API_PIPE"; exit 0 ;;
       start)
         if [ "${QA_STUB_PIPE_RECOVER:-0}" = "1" ]; then
-          : > "$FULL_SETUP_DOCKER_API_PIPE"
+          : > "$INSTALL_DOCKER_API_PIPE"
         elif [ "${QA_STUB_PIPE_RECOVER:-0}" = "stopped" ] \
              && ! grep -q '^sunset-cms' "$STATE/running" 2>/dev/null; then
           # 실행 중인 SUNSET 컨테이너가 없을 때만 파이프가 뜬다.
-          : > "$FULL_SETUP_DOCKER_API_PIPE"
+          : > "$INSTALL_DOCKER_API_PIPE"
         fi
         exit 0 ;;
       ssh) exit 0 ;;
@@ -294,9 +294,9 @@ ENV
   cp "$WORK/repo/deploy/compose/.env" "$WORK/env.before"
   rm -f "$WORK/userbase/Scripts/podman-compose"
   if [ "$1" = "present" ]; then
-    : > "$FULL_SETUP_DOCKER_API_PIPE"
+    : > "$INSTALL_DOCKER_API_PIPE"
   else
-    rm -f "$FULL_SETUP_DOCKER_API_PIPE"
+    rm -f "$INSTALL_DOCKER_API_PIPE"
   fi
 }
 
@@ -307,7 +307,7 @@ run_ps1() { # <recover 0|1|stopped> <extra PATH dir or empty> [pip install 0|1]
   [ -n "$2" ] && extra_path="$2:$WORK/bin"
   OUT="$(cd "$WORK/repo" && QA_STUB_PIPE_RECOVER="$1" QA_STUB_PIP_INSTALL="${3:-0}" \
     PATH="$extra_path:$PATH" \
-    pwsh -NoProfile -File ./scripts/full-setup.ps1 -Yes </dev/null 2>&1)"
+    pwsh -NoProfile -File ./scripts/install.ps1 -Yes </dev/null 2>&1)"
   CODE=$?
 }
 
@@ -416,16 +416,16 @@ fi
 
 # --- 7) PATH에 podman 없음: 전체 경로 확정 후 --podman-path 전달 ---
 # 설치 직후 PATH가 갱신 안 된 세션 재현. podman은 PATH에 없고
-# FULL_SETUP_PODMAN_EXE로만 찾을 수 있다. 스크립트가 그 폴더를 PATH에
+# INSTALL_PODMAN_EXE로만 찾을 수 있다. 스크립트가 그 폴더를 PATH에
 # 넣고 podman-compose에는 --podman-path로 전체 경로를 전달해야 한다.
 reset_state absent
 mkdir -p "$WORK/bin-nopodman"
 cp "$WORK/bin/wsl" "$WORK/bin/py" "$WORK/bin/python" \
   "$WORK/bin/pip" "$WORK/bin/pip3" "$WORK/bin-nopodman/"
 OUT="$(cd "$WORK/repo" && QA_STUB_PIPE_RECOVER=0 QA_STUB_PIP_INSTALL=1 \
-  FULL_SETUP_PODMAN_EXE="$WORK/bin/podman" \
+  INSTALL_PODMAN_EXE="$WORK/bin/podman" \
   PATH="$WORK/bin-nopodman:$PATH" \
-  pwsh -NoProfile -File ./scripts/full-setup.ps1 -Yes </dev/null 2>&1)"
+  pwsh -NoProfile -File ./scripts/install.ps1 -Yes </dev/null 2>&1)"
 CODE=$?
 check_code 0 "PATH에 podman 없어도 전체 경로 확정 후 전체 성공"
 check_contains "podman 실행 파일 경로 안내" "podman 실행 파일: $WORK/bin/podman"
@@ -442,7 +442,7 @@ OUT="$(cd "$WORK/repo" && QA_STUB_PIPE_RECOVER=0 QA_STUB_PIP_INSTALL=0 \
   QA_STUB_COMPOSE_NEEDS_DC=1 QA_STUB_LOCALAPPDATA="$WORK/localappdata" \
   LOCALAPPDATA="$WORK/localappdata" \
   PATH="$WORK/bin-winget:$WORK/bin:$PATH" \
-  pwsh -NoProfile -File ./scripts/full-setup.ps1 -Yes </dev/null 2>&1)"
+  pwsh -NoProfile -File ./scripts/install.ps1 -Yes </dev/null 2>&1)"
 CODE=$?
 check_code 0 "winget already installed 후 재탐색으로 전체 성공"
 check_contains "already installed를 설치된 것으로 처리" "docker-compose가 이미 설치돼 있습니다"
@@ -453,5 +453,5 @@ else
   fail "winget 설치 시도 없음"
 fi
 
-echo "qa-full-setup-ps1 checks=$CHECKS failures=$FAILURES"
+echo "qa-install-ps1 checks=$CHECKS failures=$FAILURES"
 [ "$FAILURES" -eq 0 ]

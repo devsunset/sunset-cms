@@ -1,8 +1,8 @@
 ﻿<#
 .SYNOPSIS
-  SUNSET CMS 원클릭 풀셋업 (Windows)
+  SUNSET CMS 원클릭 설치 (Windows)
 .DESCRIPTION
-  git clone 후 저장소 루트의 full-setup.bat 를 실행하면 이 스크립트가 호출됩니다.
+  git clone 후 저장소 루트의 install.bat 를 실행하면 이 스크립트가 호출됩니다.
   하는 일: winget으로 Podman 설치 -> podman machine init/start (WSL2)
            -> 이미지 빌드 -> 기존 데이터 초기화
            -> 비밀값 자동 생성(deploy/compose/.env) -> 전체 스택 기동
@@ -34,8 +34,8 @@
 param([switch]$DryRun, [switch]$Yes)
 
 $ErrorActionPreference = 'Continue'
-if ($env:FULL_SETUP_DRY_RUN -eq '1') { $DryRun = $true }
-if ($env:FULL_SETUP_YES -eq '1') { $Yes = $true }
+if ($env:INSTALL_DRY_RUN -eq '1') { $DryRun = $true }
+if ($env:INSTALL_YES -eq '1') { $Yes = $true }
 
 $RootDir = Split-Path -Parent $PSScriptRoot
 Set-Location $RootDir
@@ -43,14 +43,14 @@ $ComposeFile = 'deploy/compose/compose.yaml'
 $EnvFile = 'deploy/compose/.env'
 $AdminFile = 'deploy/compose/initial-admin.txt'
 $HealthTimeout = 900
-if ($env:FULL_SETUP_TIMEOUT) { $HealthTimeout = [int]$env:FULL_SETUP_TIMEOUT }
+if ($env:INSTALL_TIMEOUT) { $HealthTimeout = [int]$env:INSTALL_TIMEOUT }
 $VolumeBases = @('postgres-data', 'redis-data', 'es-data', 'minio-data')
 $RequiredKeys = @('POSTGRES_PASSWORD', 'REDIS_PASSWORD', 'ES_PASSWORD', 'MINIO_ROOT_USER',
     'MINIO_ROOT_PASSWORD', 'CMS_AUTH_PASSWORD_PEPPER', 'CMS_STORAGE_SIGNED_URL_SECRET',
     'AUTH_SECRET', 'CMS_BOOTSTRAP_ADMIN_PASSWORD')
 # 초기화해도 보존하는 비비밀 설정. 비밀값과 그 외 키는 전부 버린다.
-# SPRING_PROFILES_ACTIVE is not preserved: full-setup is the local/dev
-# installer and must come up on the local profile (see full-setup.sh).
+# SPRING_PROFILES_ACTIVE is not preserved: install is the local/dev
+# installer and must come up on the local profile (see install.sh).
 $PreserveKeys = @('POSTGRES_USER', 'CMS_BOOTSTRAP_ADMIN_USERID', 'CMS_BOOTSTRAP_ADMIN_EMAIL', 'MINIO_CORS_ALLOW_ORIGIN', 'POSTGRES_PORT', 'REDIS_PORT',
     'ES_PORT', 'MINIO_PORT', 'MINIO_CONSOLE_PORT', 'API_AUTHOR_PORT', 'API_PUBLISH_PORT',
     'WORKER_PORT', 'FE_AUTHOR_PORT', 'FE_PUBLISH_PORT', 'IMAGE_TAG',
@@ -119,8 +119,8 @@ function Resolve-PodmanExe {
     # 전체 경로를 확정하고 설치 폴더를 PATH 맨 앞에 넣어 둔다.
     # 확정된 경로는 compose 호출 시 --podman-path로도 명시 전달한다.
     $candidate = ''
-    if ($env:FULL_SETUP_PODMAN_EXE -and (Test-Path $env:FULL_SETUP_PODMAN_EXE)) {
-        $candidate = $env:FULL_SETUP_PODMAN_EXE
+    if ($env:INSTALL_PODMAN_EXE -and (Test-Path $env:INSTALL_PODMAN_EXE)) {
+        $candidate = $env:INSTALL_PODMAN_EXE
     } else {
         $cmd = Get-Command 'podman' -ErrorAction SilentlyContinue
         if ($cmd -and $cmd.Source) { $candidate = $cmd.Source }
@@ -179,10 +179,10 @@ function Restrict-FileAcl($Path) {
 }
 
 if (-not (Test-Path $ComposeFile)) {
-    Die 2 "저장소 루트에서 실행해야 합니다($ComposeFile 를 찾을 수 없음). git clone 한 폴더에서 full-setup.bat 를 실행하세요."
+    Die 2 "저장소 루트에서 실행해야 합니다($ComposeFile 를 찾을 수 없음). git clone 한 폴더에서 install.bat 를 실행하세요."
 }
 Write-Host '============================================================'
-Write-Host '[경고] SUNSET CMS full-setup은 초기화 설치입니다.'
+Write-Host '[경고] SUNSET CMS install은 초기화 설치입니다.'
 Write-Host '  실행할 때마다 기존 SUNSET CMS 데이터(컨테이너, 볼륨 4개,'
 Write-Host "  비밀값 $EnvFile, 최초 관리자 파일)를 모두 지우고 새로 등록합니다."
 Write-Host '  기존 데이터가 있으면 삭제 직전에 확인을 묻습니다(기본값: 취소).'
@@ -202,7 +202,7 @@ if ($wslOk) {
 } elseif ($DryRun) {
     Info '[dry-run] WSL2가 없으면 관리자 PowerShell에서 wsl --install 후 재부팅을 안내하고 중단합니다.'
 } else {
-    Die 3 'WSL2가 준비되지 않았습니다. 관리자 권한 PowerShell에서 "wsl --install" 을 실행하고 재부팅한 뒤 full-setup.bat 를 다시 실행하세요. (Podman 머신은 기본으로 WSL2를 사용합니다. Hyper-V를 쓰려면 Podman Desktop에서 provider를 바꾸세요.)'
+    Die 3 'WSL2가 준비되지 않았습니다. 관리자 권한 PowerShell에서 "wsl --install" 을 실행하고 재부팅한 뒤 install.bat 를 다시 실행하세요. (Podman 머신은 기본으로 WSL2를 사용합니다. Hyper-V를 쓰려면 Podman Desktop에서 provider를 바꾸세요.)'
 }
 
 # ---------------------------------------------------------------- Podman 설치
@@ -224,7 +224,7 @@ if (Test-Cmd 'podman') {
     Add-KnownToolPaths
     Resolve-PodmanExe | Out-Null
     if (-not (Test-Cmd 'podman')) {
-        Die 3 'Podman 설치 후에도 podman 명령을 찾을 수 없습니다. 새 PowerShell 창을 열어 저장소 폴더에서 full-setup.bat 를 다시 실행하세요. 그래도 안 되면 Podman Desktop을 한 번 실행한 뒤 다시 시도하세요.'
+        Die 3 'Podman 설치 후에도 podman 명령을 찾을 수 없습니다. 새 PowerShell 창을 열어 저장소 폴더에서 install.bat 를 다시 실행하세요. 그래도 안 되면 Podman Desktop을 한 번 실행한 뒤 다시 시도하세요.'
     }
 }
 
@@ -288,9 +288,9 @@ function Resolve-DockerComposeExe {
     # docker-compose는 설치돼 있어도 PATH에 없을 수 있다(winget 설치 직후
     # 세션, WinGet Links 미등록 등). 알려진 설치 위치까지 탐색해 전체
     # 경로를 확정하고 그 폴더를 PATH 맨 앞에 넣어 서브프로세스에도 반영한다.
-    if ($env:FULL_SETUP_DOCKER_COMPOSE_EXE -and (Test-Path $env:FULL_SETUP_DOCKER_COMPOSE_EXE)) {
-        Add-PathDir (Split-Path -Parent $env:FULL_SETUP_DOCKER_COMPOSE_EXE)
-        return $env:FULL_SETUP_DOCKER_COMPOSE_EXE
+    if ($env:INSTALL_DOCKER_COMPOSE_EXE -and (Test-Path $env:INSTALL_DOCKER_COMPOSE_EXE)) {
+        Add-PathDir (Split-Path -Parent $env:INSTALL_DOCKER_COMPOSE_EXE)
+        return $env:INSTALL_DOCKER_COMPOSE_EXE
     }
     $cmd = Get-Command 'docker-compose' -ErrorAction SilentlyContinue
     if ($cmd -and $cmd.Source) { return $cmd.Source }
@@ -397,7 +397,7 @@ if (-not $Compose -and $DryRun) {
     }
     $Compose = Resolve-ComposeProvider
     if (-not $Compose) {
-        Die 4 'compose 제공자를 준비하지 못했습니다. 새 PowerShell 창을 열어 저장소 폴더에서 "podman compose version" 이 동작하는지 확인하고, 안 되면 docker-compose/podman-compose를 직접 설치한 뒤 full-setup.bat 를 다시 실행하세요.'
+        Die 4 'compose 제공자를 준비하지 못했습니다. 새 PowerShell 창을 열어 저장소 폴더에서 "podman compose version" 이 동작하는지 확인하고, 안 되면 docker-compose/podman-compose를 직접 설치한 뒤 install.bat 를 다시 실행하세요.'
     }
 }
 function Test-ComposeIsPodmanCompose {
@@ -436,8 +436,8 @@ function Get-PodmanMachineName {
 }
 function Test-DockerApiPipe {
     # 테스트/스텁 검증용: 파일 존재 여부로 파이프 상태를 흉내 낼 수 있다.
-    if ($env:FULL_SETUP_DOCKER_API_PIPE) {
-        return (Test-Path $env:FULL_SETUP_DOCKER_API_PIPE)
+    if ($env:INSTALL_DOCKER_API_PIPE) {
+        return (Test-Path $env:INSTALL_DOCKER_API_PIPE)
     }
     $pipeName = Get-PodmanMachineName
     try {
@@ -579,7 +579,7 @@ if ($DryRun) {
     Info '[dry-run] docker-compose 제공자면 Docker API 파이프 연결을 검사하고, 안 되면 기존 SUNSET CMS 컨테이너를 종료(데이터 유지)한 뒤 Podman 머신을 자동 재시작(stop/start)해 재검사합니다. 그래도 안 되면 한 번 더 시도하고, 최후에는 podman-compose를 자동 설치해 우회하고, 자동 설치까지 실패했을 때만 수동 조치 안내 후 중단합니다.'
 } elseif ($script:ComposeUsesDockerApi) {
     $apiWaitSec = 60
-    if ($env:FULL_SETUP_DOCKER_API_WAIT_SEC) { $apiWaitSec = [int]$env:FULL_SETUP_DOCKER_API_WAIT_SEC }
+    if ($env:INSTALL_DOCKER_API_WAIT_SEC) { $apiWaitSec = [int]$env:INSTALL_DOCKER_API_WAIT_SEC }
     if (Wait-DockerApiPipe ([Math]::Min(10, $apiWaitSec))) {
         Info 'Docker API 파이프 연결 확인'
     } else {
@@ -604,7 +604,7 @@ if ($DryRun) {
                 $env:PODMAN_COMPOSE_PROVIDER = $fallback[0]
                 Info "podman-compose 제공자로 우회합니다: $($fallback -join ' ')"
             } else {
-                Die 3 '기존 SUNSET CMS 컨테이너를 종료하고 Podman 머신을 두 번 재시작해도 Docker API 파이프(npipe:////./pipe/podman-machine-default)가 뜨지 않았고, podman-compose 자동 설치도 실패했습니다. 기존 데이터(볼륨·비밀값)는 삭제하지 않았습니다. 수동 조치: (1) Python 설치 후 "py -m pip install --user podman-compose" 실행, (2) 또는 Podman을 최신 버전으로 업데이트/재설치한 뒤 "podman machine stop" 후 "podman machine start" 출력에 win-sshproxy 실패가 없는지 확인, (3) 그 뒤 full-setup.bat 를 다시 실행하세요.'
+                Die 3 '기존 SUNSET CMS 컨테이너를 종료하고 Podman 머신을 두 번 재시작해도 Docker API 파이프(npipe:////./pipe/podman-machine-default)가 뜨지 않았고, podman-compose 자동 설치도 실패했습니다. 기존 데이터(볼륨·비밀값)는 삭제하지 않았습니다. 수동 조치: (1) Python 설치 후 "py -m pip install --user podman-compose" 실행, (2) 또는 Podman을 최신 버전으로 업데이트/재설치한 뒤 "podman machine stop" 후 "podman machine start" 출력에 win-sshproxy 실패가 없는지 확인, (3) 그 뒤 install.bat 를 다시 실행하세요.'
             }
         }
     }
@@ -658,7 +658,7 @@ if ($HasExisting) {
 }
 # 비대화형인데 삭제 확인을 받을 수 없으면 긴 빌드 전에 중단한다.
 if ($HasExisting -and -not $DryRun -and -not $Yes -and [Console]::IsInputRedirected) {
-    Die 9 '기존 데이터를 삭제해야 하지만 비대화형 실행이라 확인을 받을 수 없습니다. 기존 데이터는 그대로입니다. 삭제에 동의하면 full-setup.bat -Yes 로 다시 실행하세요.'
+    Die 9 '기존 데이터를 삭제해야 하지만 비대화형 실행이라 확인을 받을 수 없습니다. 기존 데이터는 그대로입니다. 삭제에 동의하면 install.bat -Yes 로 다시 실행하세요.'
 }
 
 # ------------------------------------------------- 빌드용 env (기존 값 보존)
@@ -688,9 +688,9 @@ if (-not $EnvComplete) {
     if ($DryRun) {
         Info "[dry-run] 기존 $EnvFile 가 없거나 비어 있어 빌드 전용 임시 env(자리표시자 값)를 사용합니다."
     } else {
-        $script:BuildEnvTmp = Join-Path ([System.IO.Path]::GetTempPath()) ("sunset-cms-full-setup-" + [System.IO.Path]::GetRandomFileName() + ".env")
+        $script:BuildEnvTmp = Join-Path ([System.IO.Path]::GetTempPath()) ("sunset-cms-install-" + [System.IO.Path]::GetRandomFileName() + ".env")
         $tmpLines = @()
-        foreach ($key in $RequiredKeys) { $tmpLines += "$key=full-setup-build-placeholder" }
+        foreach ($key in $RequiredKeys) { $tmpLines += "$key=install-build-placeholder" }
         foreach ($key in $Preserved.Keys) { $tmpLines += "$key=$($Preserved[$key])" }
         try {
             Write-Utf8NoBom $script:BuildEnvTmp (($tmpLines -join "`n") + "`n")
@@ -823,7 +823,7 @@ if (Test-Path '.gitignore') {
     $gi = Get-Content '.gitignore' -Raw
     if ($gi -notmatch '(?m)^\.env\*\r?$' -and $gi -notmatch '(?m)^deploy/compose/\.env\r?$') {
         Warn '.gitignore에 .env 차단 규칙이 없어 추가합니다.'
-        if (-not $DryRun) { Add-Content '.gitignore' "`n# full-setup generated secrets`n.env*`n!.env.example`n!**/.env.example" }
+        if (-not $DryRun) { Add-Content '.gitignore' "`n# install generated secrets`n.env*`n!.env.example`n!**/.env.example" }
     }
     if ($gi -notmatch '(?m)^deploy/compose/initial-admin\.txt\r?$') {
         if (-not $DryRun) { Add-Content '.gitignore' 'deploy/compose/initial-admin.txt' }
@@ -872,13 +872,13 @@ if ($DryRun) {
     Info "[dry-run] $EnvFile 를 새로 만들고 비밀값 9키를 전부 자동 생성합니다."
     Info "[dry-run] 최초 관리자 비밀번호도 새로 생성해 1회 표시하고 $AdminFile 에 저장합니다."
 } else {
-    $envLines = @('# SUNSET CMS full-setup 자동 생성 파일. 커밋 금지, 외부 공유 금지.')
+    $envLines = @('# SUNSET CMS install 자동 생성 파일. 커밋 금지, 외부 공유 금지.')
     foreach ($key in $PreserveKeys) {
         if ($Preserved.Contains($key)) { $envLines += "$key=$($Preserved[$key])" }
     }
     if (-not $Preserved.Contains('POSTGRES_USER')) { $envLines += 'POSTGRES_USER=cms_user' }
     if (-not $Preserved.Contains('CMS_BOOTSTRAP_ADMIN_USERID')) { $envLines += 'CMS_BOOTSTRAP_ADMIN_USERID=admin' }
-    # full-setup은 로컬 설치용이다. compose 기본값(prod)과 무관하게 명시한다.
+    # install은 로컬 설치용이다. compose 기본값(prod)과 무관하게 명시한다.
     $envLines += 'SPRING_PROFILES_ACTIVE=local'
     foreach ($key in $RequiredKeys) {
         if ($key -eq 'MINIO_ROOT_USER') {
@@ -898,7 +898,7 @@ if ($DryRun) {
         Die 5 "$EnvFile 를 쓰지 못했습니다: $($_.Exception.Message) 폴더 쓰기 권한을 확인하세요."
     }
     $adminText = @(
-        'SUNSET CMS 최초 관리자 계정 (full-setup 자동 생성)'
+        'SUNSET CMS 최초 관리자 계정 (install 자동 생성)'
         "관리자 포털: http://localhost:$FeAuthorPort"
         "공개 사이트: http://localhost:$FePublishPort"
         "아이디: $AdminUserid"
@@ -1009,6 +1009,6 @@ if ($DryRun) {
 Write-Host "  첫 로그인 시 비밀번호 변경이 강제됩니다. 변경 후 $AdminFile 와"
 Write-Host "  $EnvFile 의 CMS_BOOTSTRAP_ADMIN_PASSWORD 를 삭제하세요."
 Write-Host "  종료: $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile down"
-Write-Host '  주의: full-setup을 다시 실행하면 기존 데이터가 모두 삭제되고 새로 등록됩니다.'
+Write-Host '  주의: install을 다시 실행하면 기존 데이터가 모두 삭제되고 새로 등록됩니다.'
 Write-Host '============================================================'
 exit 0

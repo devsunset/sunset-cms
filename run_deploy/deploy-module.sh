@@ -3,7 +3,7 @@
 #
 # git pull 로 받은 변경을, 구동 중인 스택을 내리지 않고 모듈별로 반영한다.
 # 데이터(볼륨)와 비밀값(deploy/compose/.env)은 건드리지 않는다.
-# 초기화 설치가 필요하면 루트의 full-setup.sh 를 쓴다.
+# 초기화 설치가 필요하면 루트의 install.sh 를 쓴다.
 #
 # 사용법:
 #   ./run_deploy/deploy-module.sh <모듈...> [--pull] [--dry-run]
@@ -59,7 +59,7 @@ run() {
     "$@"
 }
 
-# 모듈별 이미지 빌드 사양. full-setup과 같은 Containerfile·빌드 인자를 쓴다.
+# 모듈별 이미지 빌드 사양. install과 같은 Containerfile·빌드 인자를 쓴다.
 build_spec() { # 모듈 -> "Containerfile|빌드인자..."
     case "$1" in
         api-author)    echo "deploy/container/Containerfile.backend|MODULE=cms-api-author PORT=8081" ;;
@@ -165,12 +165,12 @@ if [ -f "$ENV_FILE" ]; then
         [ -n "$IMAGE_TAG" ] || IMAGE_TAG="latest"
     fi
 elif [ "$DRY_RUN" != "1" ]; then
-    die "$ENV_FILE 가 없습니다. 먼저 full-setup.sh 로 설치·기동한 뒤 사용하세요."
+    die "$ENV_FILE 가 없습니다. 먼저 install.sh 로 설치·기동한 뒤 사용하세요."
 fi
 
 COMPOSE=(podman compose)
 if [ "$DRY_RUN" != "1" ]; then
-    command -v podman >/dev/null 2>&1 || die "podman을 찾을 수 없습니다. 먼저 full-setup.sh 로 설치하세요."
+    command -v podman >/dev/null 2>&1 || die "podman을 찾을 수 없습니다. 먼저 install.sh 로 설치하세요."
     if podman compose version >/dev/null 2>&1; then
         COMPOSE=(podman compose)
     elif command -v podman-compose >/dev/null 2>&1; then
@@ -242,7 +242,7 @@ reload_nginx() {
         return 0
     fi
     if [ "$(podman inspect -f '{{.State.Status}}' "$container" 2>/dev/null || echo missing)" != "running" ]; then
-        die "$container 가 실행 중이 아닙니다. 먼저 스택을 기동하세요(full-setup.sh 또는 compose up -d)."
+        die "$container 가 실행 중이 아닙니다. 먼저 스택을 기동하세요(install.sh 또는 compose up -d)."
     fi
 
     # 검증 실패 시 되돌릴 수 있게 현재 설정을 컨테이너 안에 백업한다.

@@ -31,7 +31,7 @@ class PepperedPasswordEncoderTest {
 
     @Test
     void longPepperAndLongPasswordExceedingBcryptLimit() {
-        // full-setup 실제 조합: 페퍼 64자(hex 32바이트) + 관리자 비밀번호 20자 = 84바이트.
+        // install 실제 조합: 페퍼 64자(hex 32바이트) + 관리자 비밀번호 20자 = 84바이트.
         // 구 방식(이어 붙이기)은 BCrypt 72바이트 한계로 예외가 났다.
         String pepper = "0123456789abcdef".repeat(4);
         String raw = "Admin-Password-20ch!";

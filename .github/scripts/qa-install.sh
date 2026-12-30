@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# full-setup.sh 고객 관점 검증 (스텁 기반, 실제 Podman/Windows 없이 실행).
+# install.sh 고객 관점 검증 (스텁 기반, 실제 Podman/Windows 없이 실행).
 #
 # 초기화 정책 검증 항목:
 #   1) 빈 환경 첫 실행: 확인 없이 진행, .env 자동 생성, 비밀값 길이가 실제
@@ -17,7 +17,7 @@
 #   9) 헬스체크 시간 초과: 종료 코드 7 + 메모리/vm.max_map_count 안내.
 #  10) 대화형 확인(y): 초기화 진행, 비밀값 교체.
 #
-# 실제 컨테이너 기동과 Windows(full-setup.bat/ps1) 실행은 이 스크립트 범위 밖이다.
+# 실제 컨테이너 기동과 Windows(install.bat/ps1) 실행은 이 스크립트 범위 밖이다.
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -38,7 +38,7 @@ check_not_contains() { # <설명> <부분 문자열>
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/repo/deploy/compose" "$WORK/bin" "$WORK/state"
-cp "$ROOT/full-setup.sh" "$WORK/repo/full-setup.sh"
+cp "$ROOT/install.sh" "$WORK/repo/install.sh"
 echo "# stub compose" > "$WORK/repo/deploy/compose/compose.yaml"
 : > "$WORK/state/volumes"
 : > "$WORK/state/containers"
@@ -146,22 +146,22 @@ export PATH="$WORK/bin:$PATH"
 
 OUT=""
 CODE=0
-run_setup() { # <full-setup 인자...> (비대화형: stdin=/dev/null)
+run_setup() { # <install 인자...> (비대화형: stdin=/dev/null)
   : > "$WORK/state/log"
-  OUT="$(cd "$WORK/repo" && bash full-setup.sh "$@" </dev/null 2>&1)"
+  OUT="$(cd "$WORK/repo" && bash install.sh "$@" </dev/null 2>&1)"
   CODE=$?
 }
-run_setup_env() { # <env 대입...> -- <full-setup 인자...>
+run_setup_env() { # <env 대입...> -- <install 인자...>
   local envs=()
   while [ "$1" != "--" ]; do envs+=("$1"); shift; done
   shift
   : > "$WORK/state/log"
-  OUT="$(cd "$WORK/repo" && env "${envs[@]}" bash full-setup.sh "$@" </dev/null 2>&1)"
+  OUT="$(cd "$WORK/repo" && env "${envs[@]}" bash install.sh "$@" </dev/null 2>&1)"
   CODE=$?
 }
 run_setup_pty() { # <입력 한 줄> : 대화형(pty)으로 실행
   : > "$WORK/state/log"
-  OUT="$(printf '%s\n' "$1" | script -qec "cd '$WORK/repo' && bash full-setup.sh" /dev/null 2>&1)"
+  OUT="$(printf '%s\n' "$1" | script -qec "cd '$WORK/repo' && bash install.sh" /dev/null 2>&1)"
   CODE=$?
 }
 env_val() { sed -n "s/^$1=//p" "$WORK/repo/deploy/compose/.env" | tail -1; }
@@ -171,10 +171,10 @@ snapshot_env() { cp "$WORK/repo/deploy/compose/.env" "$WORK/env.before"; }
 env_unchanged() { cmp -s "$WORK/env.before" "$WORK/repo/deploy/compose/.env"; }
 
 # --- 도움말/사용법 ---
-OUT="$(cd "$WORK/repo" && bash full-setup.sh --help 2>&1)"; CODE=$?
+OUT="$(cd "$WORK/repo" && bash install.sh --help 2>&1)"; CODE=$?
 check_code 0 "--help"
 check_contains "--help에 --yes 안내" "--yes"
-OUT="$(cd "$WORK/repo" && bash full-setup.sh --bogus 2>&1)"; CODE=$?
+OUT="$(cd "$WORK/repo" && bash install.sh --bogus 2>&1)"; CODE=$?
 check_code 2 "알 수 없는 옵션"
 
 # --- 2) dry-run(최초): 파일이 생기지 않아야 한다 ---
@@ -280,7 +280,7 @@ check_code 6 "up 실패"
 check_contains "up 실패 안내에 포트 확인 문구" "포트 3000/13001/8081/8082"
 
 # --- 9) 헬스체크 시간 초과 ---
-run_setup_env QA_STUB_HEALTH_FAIL=1 FULL_SETUP_TIMEOUT=3 -- --yes
+run_setup_env QA_STUB_HEALTH_FAIL=1 INSTALL_TIMEOUT=3 -- --yes
 check_code 7 "헬스체크 초과"
 check_contains "헬스체크 안내에 메모리(8GB) 문구" "8GB"
 check_contains "헬스체크 안내에 vm.max_map_count 문구" "vm.max_map_count"
@@ -293,5 +293,5 @@ check_code 0 "대화형 확인(y) 초기화"
 if [ "$(env_val POSTGRES_PASSWORD)" != "$OLD_POSTGRES_PW" ]; then pass "대화형 확인 후 비밀값 교체"; else fail "대화형 확인 후에도 비밀값이 그대로"; fi
 check_not_contains "기존 비밀번호 유지 안내 없음" "기존 값 유지"
 
-echo "qa-full-setup checks=$CHECKS failures=$FAILURES"
+echo "qa-install checks=$CHECKS failures=$FAILURES"
 [ "$FAILURES" -eq 0 ]

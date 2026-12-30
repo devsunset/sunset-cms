@@ -2,22 +2,22 @@
 
 로컬 개발은 Podman Compose 하나로 전체 스택을 띄웁니다.
 
-## 원클릭 풀셋업 (권장)
+## 원클릭 설치 (권장)
 
 저장소 루트에서 스크립트 하나를 실행하면 Podman 설치 확인/설치, 이미지 빌드, 기존 데이터 초기화, 비밀값 자동 생성(`deploy/compose/.env`), 전체 스택 기동, DB 마이그레이션·최초 관리자 확인, 헬스체크까지 자동으로 수행됩니다.
 
 ```bash
 git clone https://github.com/devsunset/sunset-cms.git
 cd sunset-cms
-./full-setup.sh        # Linux (apt/dnf/yum/pacman/zypper 감지)
+./install.sh        # Linux (apt/dnf/yum/pacman/zypper 감지)
 ```
 
 ```bat
-full-setup.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
+install.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 ```
 
 - 공개 사이트 http://localhost:3000, 관리자 포털 http://localhost:3001 (최초 관리자 `admin`, 비밀번호는 실행할 때마다 새로 생성되어 1회 표시 + `deploy/compose/initial-admin.txt` 저장)
-- **초기화 설치**: 재실행하면 기존 데이터가 모두 삭제되고 새로 등록됩니다. 아래 "full-setup 초기화 정책" 절을 먼저 보세요. `--dry-run`(Windows `-DryRun`)으로 단계와 삭제 계획만 확인 가능합니다.
+- **초기화 설치**: 재실행하면 기존 데이터가 모두 삭제되고 새로 등록됩니다. 아래 "install 초기화 정책" 절을 먼저 보세요. `--dry-run`(Windows `-DryRun`)으로 단계와 삭제 계획만 확인 가능합니다.
 - 아래 수동 절차는 스크립트가 내부에서 수행하는 것과 동일합니다.
 
 ## 사전 요구사항
@@ -51,9 +51,9 @@ cd backend && ./gradlew :cms-api-author:bootRun   # 별도 터미널에서 publi
 cd frontend && npm ci && npm run dev:author       # 별도 터미널에서 dev:publish
 ```
 
-## full-setup 초기화 정책
+## install 초기화 정책
 
-full-setup(`full-setup.sh` / `full-setup.bat`)은 **초기화 설치**입니다. 실행할 때마다 기존 SUNSET CMS 상태를 모두 지우고 새로 등록합니다.
+install(`install.sh` / `install.bat`)은 **초기화 설치**입니다. 실행할 때마다 기존 SUNSET CMS 상태를 모두 지우고 새로 등록합니다.
 
 삭제되는 항목:
 
@@ -70,17 +70,17 @@ full-setup(`full-setup.sh` / `full-setup.bat`)은 **초기화 설치**입니다.
 4. `down -v`로 컨테이너·볼륨을 지우고, 남은 컨테이너/볼륨은 개별 삭제합니다. 그래도 남으면 새 비밀값을 만들지 않고 종료 코드 10으로 중단합니다 (`.env`도 삭제하지 않으므로 볼륨과 비밀값 쌍이 깨지지 않습니다).
 5. `.env`와 `initial-admin.txt`를 삭제한 뒤 비밀값을 전부 새로 생성하고 전체 스택을 기동해 헬스체크와 최초 관리자 확인까지 수행합니다.
 
-보존되는 설정: `.env`의 비비밀 설정 중 허용목록(`POSTGRES_USER`, `CMS_BOOTSTRAP_ADMIN_USERID`, 포트 재정의 `*_PORT`, `IMAGE_TAG`, `STORAGE_CLOUD_BUCKET`, `STORAGE_CLOUD_PUBLIC_ENDPOINT`, `CORS_ALLOWED_ORIGINS`, `AUTH_URL`, publish-proxy TLS 설정 `NGINX_TLS_CERT`/`NGINX_TLS_KEY`/`NGINX_TLS_CERT_DIR`/`NGINX_TLS_REDIRECT`/`NGINX_TLS_REDIRECT_PORT`/`NGINX_TRUSTED_PROXIES`)만 새 `.env`로 이어집니다. `SPRING_PROFILES_ACTIVE`는 보존하지 않습니다(full-setup은 로컬 프로필로 기동하는 개발용 설치입니다). 비밀값과 허용목록 밖 키는 버려집니다. 보존한 포트는 헬스체크와 완료 안내 주소에도 반영됩니다.
+보존되는 설정: `.env`의 비비밀 설정 중 허용목록(`POSTGRES_USER`, `CMS_BOOTSTRAP_ADMIN_USERID`, 포트 재정의 `*_PORT`, `IMAGE_TAG`, `STORAGE_CLOUD_BUCKET`, `STORAGE_CLOUD_PUBLIC_ENDPOINT`, `CORS_ALLOWED_ORIGINS`, `AUTH_URL`, publish-proxy TLS 설정 `NGINX_TLS_CERT`/`NGINX_TLS_KEY`/`NGINX_TLS_CERT_DIR`/`NGINX_TLS_REDIRECT`/`NGINX_TLS_REDIRECT_PORT`/`NGINX_TRUSTED_PROXIES`)만 새 `.env`로 이어집니다. `SPRING_PROFILES_ACTIVE`는 보존하지 않습니다(install은 로컬 프로필로 기동하는 개발용 설치입니다). 비밀값과 허용목록 밖 키는 버려집니다. 보존한 포트는 헬스체크와 완료 안내 주소에도 반영됩니다.
 
 삭제 계획만 보려면 `--dry-run`(Windows `-DryRun`)을 실행하세요. 아무것도 지우거나 만들지 않고 삭제 항목과 수행 단계만 출력합니다.
 
-데이터를 유지한 채 재기동만 하려면 full-setup을 다시 실행하지 말고 아래 종료/기동 명령을 쓰세요.
+데이터를 유지한 채 재기동만 하려면 install을 다시 실행하지 말고 아래 종료/기동 명령을 쓰세요.
 
 ## 모듈별 반영 (git pull 후)
 
 구동 중인 스택을 내리지 않고, `git pull` 로 받은 변경을 모듈별로 반영합니다.
 데이터(볼륨)와 비밀값(`deploy/compose/.env`)은 건드리지 않으므로
-full-setup 재실행과 달리 기존 콘텐츠·계정이 그대로 유지됩니다.
+install 재실행과 달리 기존 콘텐츠·계정이 그대로 유지됩니다.
 
 ```bash
 ./run_deploy/deploy-module.sh changed        # 직전 커밋 대비 변경 파일로 모듈 자동 판정
@@ -128,7 +128,7 @@ Windows는 같은 인자로 `run_deploy\deploy-module.bat` 를 실행합니다
 ```bash
 podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env down
 # 데이터까지 삭제 (주의: 복구 불가). .env 비밀값은 남으므로, 비밀값까지
-# 새로 등록하려면 full-setup 재실행이 정식 경로입니다.
+# 새로 등록하려면 install 재실행이 정식 경로입니다.
 podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env down -v
 ```
 
