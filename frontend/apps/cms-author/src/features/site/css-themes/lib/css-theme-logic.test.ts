@@ -238,12 +238,10 @@ describe('미리보기 격리와 회귀', () => {
         '.sunset-region-main > .shell > article.sunset-screen-article.sunset-region-article',
       ),
     ).not.toBeNull();
-    expect(
-      q('.sunset-region-main > .shell > .sunset-screen-not-found'),
-    ).not.toBeNull();
-    expect(
-      q('.sunset-region-main > .shell > .sunset-screen-error'),
-    ).not.toBeNull();
+    // 404·500은 별도 화면이라 정상 공개 화면 미리보기에 섞지 않는다.
+    expect(q('.sunset-screen-not-found')).toBeNull();
+    expect(q('.sunset-screen-error')).toBeNull();
+    expect(doc.body.textContent).not.toContain('페이지를 찾을 수 없습니다');
     // 블록 키는 래퍼가 아니라 실제 루트 요소에 붙고 안쪽 구조가 있다.
     expect(q('article.sunset-block-card > h3')).not.toBeNull();
     expect(q('section.sunset-block-cta > h3')).not.toBeNull();
