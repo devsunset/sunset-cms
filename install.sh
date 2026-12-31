@@ -633,7 +633,14 @@ if [ "$DRY_RUN" = "1" ]; then
   info "[dry-run] podman image prune -f 로 dangling 이미지만 정리합니다."
 elif command -v podman >/dev/null 2>&1; then
   info "dangling 이미지 정리 중 (podman image prune -f)"
-  podman image prune -f >/dev/null 2>&1 || warn "dangling 이미지 정리에 실패했습니다. 설치 자체는 정상입니다."
+  podman image prune -f >/dev/null 2>&1 || true
+  # prune만으로 남는 <none> 이미지(중지 컨테이너 참조 등)를, 어떤 컨테이너도
+  # 쓰지 않는 것만 골라 명시적으로 지운다. 사용 중 이미지는 건드리지 않는다.
+  for img in $(podman images -f dangling=true -q 2>/dev/null); do
+    if [ -z "$(podman ps -a --filter "ancestor=$img" -q 2>/dev/null)" ]; then
+      podman rmi -f "$img" >/dev/null 2>&1 || true
+    fi
+  done
 fi
 
 # -------------------------------------------------------------------- 완료

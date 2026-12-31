@@ -295,7 +295,11 @@ if ($DryRun) {
     Write-Host '[dry-run] podman image prune -f'
 } else {
     & podman image prune -f | Out-Null
-    if ($LASTEXITCODE -ne 0) { Warn 'dangling 이미지 정리에 실패했습니다. 모듈 반영 자체는 정상입니다.' }
+    foreach ($img in @(& podman images -f dangling=true -q 2>$null)) {
+        if ($img -and -not @(& podman ps -a --filter "ancestor=$img" -q 2>$null)) {
+            & podman rmi -f $img *> $null
+        }
+    }
 }
 
 Info "완료: $($selected -join ' ')"

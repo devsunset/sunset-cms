@@ -1047,7 +1047,11 @@ if ($DryRun) {
     $podmanCmd = if ($script:PodmanExe) { $script:PodmanExe } else { 'podman' }
     Info 'dangling 이미지 정리 중 (podman image prune -f)'
     & $podmanCmd image prune -f | Out-Null
-    if ($LASTEXITCODE -ne 0) { Warn 'dangling 이미지 정리에 실패했습니다. 설치 자체는 정상입니다.' }
+    foreach ($img in @(& $podmanCmd images -f dangling=true -q 2>$null)) {
+        if ($img -and -not @(& $podmanCmd ps -a --filter "ancestor=$img" -q 2>$null)) {
+            & $podmanCmd rmi -f $img *> $null
+        }
+    }
 }
 
 

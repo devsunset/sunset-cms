@@ -300,8 +300,13 @@ done
 info "dangling 이미지 정리 중 (podman image prune -f)"
 if [ "$DRY_RUN" = "1" ]; then
     printf '[dry-run] podman image prune -f\n'
-elif ! podman image prune -f >/dev/null 2>&1; then
-    warn "dangling 이미지 정리에 실패했습니다. 모듈 반영 자체는 정상입니다."
+else
+    podman image prune -f >/dev/null 2>&1 || true
+    for img in $(podman images -f dangling=true -q 2>/dev/null); do
+        if [ -z "$(podman ps -a --filter "ancestor=$img" -q 2>/dev/null)" ]; then
+            podman rmi -f "$img" >/dev/null 2>&1 || true
+        fi
+    done
 fi
 
 info "완료: ${SELECTED[*]}"
