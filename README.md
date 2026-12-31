@@ -116,10 +116,18 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다.<br/>
 콘텐츠 운영에 필요한 것이 제품 안에 다 들어 있습니다. 따로 붙일 플러그인을 찾아다닐 필요가 없습니다.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, 'Segoe UI', sans-serif", "fontSize": "15px", "lineColor": "#94a3b8", "primaryTextColor": "#111318"}, "flowchart": {"curve": "basis", "nodeSpacing": 36, "rankSpacing": 44, "padding": 14}}}%%
 flowchart LR
-    A["작성"] --> B["검토"] --> C["승인"] --> D["발행"] --> E["만료"]
-    D --> F["리비전"]
-    E --> G["휴지통 30일"]
+    A(["✎ 작성"]) --> B(["검토"]) --> C(["승인"]) --> D(["발행"]) --> E(["만료"])
+    D -.-> F(["리비전"])
+    E -.-> G(["휴지통 · 30일"])
+
+    classDef step fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.5px,color:#111318;
+    classDef publish fill:#111318,stroke:#111318,stroke-width:1.5px,color:#fbbf24;
+    classDef side fill:#fffbeb,stroke:#f59e0b,stroke-width:1.5px,color:#92400e;
+    class A,B,C,E step;
+    class D publish;
+    class F,G side;
 ```
 
 - 작성 → 검토 → 승인 → 발행으로 이어지는 **다단계 결재**와 승인 라인 설정
@@ -291,8 +299,22 @@ DTO는 `request` / `response` 두 폴더로만 나눕니다.<br/>
 공개 사이트는 읽기가 압도적으로 많은 워크로드입니다. SUNSET CMS는 그 전제로 캐시를 겹겹이 쌓았습니다.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, 'Segoe UI', sans-serif", "fontSize": "14px", "lineColor": "#94a3b8", "primaryTextColor": "#111318"}, "flowchart": {"curve": "basis", "nodeSpacing": 32, "rankSpacing": 40, "padding": 14}}}%%
 flowchart LR
-    V["방문자"] --> N["nginx<br/>공유 캐시 · 압축"] --> P["cms-publish<br/>Next.js SSR · ISR"] --> A["공개 API"] --> R[("Redis")] --> DB[("PostgreSQL")]
+    V(["방문자"]) --> N["<b>nginx</b><br/>공유 캐시 · 압축"]
+    N --> P["<b>cms-publish</b><br/>Next.js SSR · ISR"]
+    P --> A["<b>공개 API</b><br/>읽기 전용"]
+    A --> R[("Redis<br/>cache-aside")]
+    A --> DB[("PostgreSQL")]
+
+    classDef user fill:#111318,stroke:#111318,color:#ffffff;
+    classDef edge fill:#fffbeb,stroke:#f59e0b,stroke-width:1.5px,color:#111318;
+    classDef app fill:#eff6ff,stroke:#60a5fa,stroke-width:1.5px,color:#111318;
+    classDef data fill:#f0fdf4,stroke:#4ade80,stroke-width:1.5px,color:#111318;
+    class V user;
+    class N edge;
+    class P,A app;
+    class R,DB data;
 ```
 
 - **nginx 앞단** — 정적 자산 immutable 캐시, 공개 페이지 공유 캐시,<br/>gzip · brotli 압축, 보안 헤더, TLS 옵션.<br/>개인화 · A/B · 검색 응답은 캐시를 우회해 정확성을 지킵니다.
@@ -330,20 +352,59 @@ flowchart LR
 ## 아키텍처
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, 'Segoe UI', sans-serif", "fontSize": "14px", "lineColor": "#94a3b8", "primaryTextColor": "#111318", "clusterBkg": "#f8fafc", "clusterBorder": "#e2e8f0"}, "flowchart": {"curve": "basis", "nodeSpacing": 36, "rankSpacing": 46, "padding": 16}}}%%
 flowchart TB
-    Browser["브라우저"]
-    Browser --> Proxy["nginx publish-proxy :3000<br/>캐시 · 압축 · 보안 헤더 · TLS"]
-    Browser --> AuthorFE["cms-author :3001<br/>관리자 포털 (Next.js)"]
-    Proxy --> PublishFE["cms-publish<br/>공개 사이트 (Next.js SSR)"]
-    AuthorFE --> AuthorAPI["cms-api-author :8081<br/>관리자 API"]
-    PublishFE --> PublishAPI["cms-api-publish :8082<br/>공개 API (읽기 전용)"]
-    AuthorAPI --> Infra["cms-infra<br/>Security · MyBatis · Redis · Elasticsearch · 감사"]
+    Browser(["브라우저"])
+
+    subgraph Entry["진입"]
+        direction LR
+        Proxy["<b>nginx</b> :3000<br/>캐시 · 압축 · TLS"]
+        AuthorFE["<b>cms-author</b> :3001<br/>관리자 포털"]
+    end
+
+    subgraph Apps["애플리케이션"]
+        direction LR
+        PublishFE["<b>cms-publish</b><br/>공개 사이트 SSR"]
+        AuthorAPI["<b>cms-api-author</b> :8081<br/>관리자 API"]
+        PublishAPI["<b>cms-api-publish</b> :8082<br/>공개 API · 읽기 전용"]
+        Worker["<b>cms-worker</b><br/>배포 · 집계 · 메일 · GEO"]
+    end
+
+    Infra["<b>cms-infra</b><br/>Security · MyBatis · 감사"]
+
+    subgraph Data["데이터"]
+        direction LR
+        PG[("PostgreSQL")]
+        Redis[("Redis")]
+        ES[("Elasticsearch")]
+        S3[("Silo / S3<br/>자산 저장소")]
+    end
+
+    Browser --> Proxy
+    Browser --> AuthorFE
+    Proxy --> PublishFE
+    AuthorFE --> AuthorAPI
+    PublishFE --> PublishAPI
+    AuthorAPI --> Infra
     PublishAPI --> Infra
-    Worker["cms-worker<br/>배포 · 조회수 집계 · 메일 · GEO"] --> Infra
-    Infra --> PG[("PostgreSQL")]
-    Infra --> Redis[("Redis")]
-    Infra --> ES[("Elasticsearch")]
-    Infra --> S3[("Silo / S3<br/>자산 저장소")]
+    Worker --> Infra
+    Infra --> PG
+    Infra --> Redis
+    Infra --> ES
+    Infra --> S3
+
+    classDef user fill:#111318,stroke:#111318,color:#ffffff;
+    classDef edge fill:#fffbeb,stroke:#f59e0b,stroke-width:1.5px,color:#111318;
+    classDef app fill:#eff6ff,stroke:#60a5fa,stroke-width:1.5px,color:#111318;
+    classDef infra fill:#111318,stroke:#111318,color:#fbbf24;
+    classDef data fill:#f0fdf4,stroke:#4ade80,stroke-width:1.5px,color:#111318;
+    class Browser user;
+    class Proxy,AuthorFE edge;
+    class PublishFE,AuthorAPI,PublishAPI,Worker app;
+    class Infra infra;
+    class PG,Redis,ES,S3 data;
+    classDef cluster fill:#f8fafc,stroke:#e2e8f0,stroke-width:1px,color:#64748b;
+    class Entry,Apps,Data cluster;
 ```
 
 - **관리자**와 **공개 사이트**를 앱과 API 모두 분리했습니다.<br/>공개 API는 읽기 전용이라 공개 트래픽이 관리자 영역에 닿지 않습니다.
@@ -362,21 +423,24 @@ nginx 캐시에 있으면 그 자리에서 끝나고,<br/>
 조회수는 응답 경로 밖에서 Redis Streams로 수집되어 worker가 집계합니다.
 
 ```mermaid
+%%{init: {"themeVariables": {"fontFamily": "Pretendard, -apple-system, 'Segoe UI', sans-serif", "fontSize": "14px"}, "sequence": {"actorMargin": 64, "boxMargin": 12, "messageMargin": 36, "mirrorActors": false}}}%%
 sequenceDiagram
-    participant V as 방문자
+    autonumber
+    actor V as 방문자
     participant N as nginx
     participant P as cms-publish
     participant A as 공개 API
     participant R as Redis
-    V->>N: 페이지 요청
+
+    V->>+N: 페이지 요청
     alt 캐시 적중
-        N-->>V: 캐시 응답
+        N-->>-V: 캐시 응답
     else 캐시 없음
-        N->>P: 프록시
-        P->>A: 콘텐츠 조회
+        N->>+P: 프록시
+        P->>+A: 콘텐츠 조회
         A->>R: cache-aside 조회
-        A-->>P: 콘텐츠
-        P-->>N: SSR 렌더링
+        A-->>-P: 콘텐츠
+        P-->>-N: SSR 렌더링
         N-->>V: 응답 + 캐시 저장
     end
     V-)R: 조회수 이벤트 (비동기)
