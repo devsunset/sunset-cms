@@ -8,7 +8,7 @@
 
 작성 · 결재 · 발행 · 자산 · 메뉴 · 권한 · 통계<br/>실무 운영에 필요한 전부를 한 제품에 담았습니다.<br/>JSON-LD 자동 생성, GEO 점수, AI 인용 추적까지 더해<br/>**검색엔진과 AI 검색 모두에 강한 사이트**를 authoring으로 구축할 수 있습니다.
 
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE) [![Java](https://img.shields.io/badge/Java-25-orange.svg)](backend) [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F.svg)](backend) [![Next.js](https://img.shields.io/badge/Next.js-16-black.svg)](frontend) [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](frontend) [![Podman](https://img.shields.io/badge/Podman-OCI-892CA0.svg)](deploy) [![Kubernetes](https://img.shields.io/badge/Kubernetes-Helm-326CE5.svg)](deploy)
+[![License](https://img.shields.io/badge/license-BSL--1.1-blue.svg)](LICENSE) [![Java](https://img.shields.io/badge/Java-25-orange.svg)](backend) [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F.svg)](backend) [![Next.js](https://img.shields.io/badge/Next.js-16-black.svg)](frontend) [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](frontend) [![Podman](https://img.shields.io/badge/Podman-OCI-892CA0.svg)](deploy) [![Kubernetes](https://img.shields.io/badge/Kubernetes-Helm-326CE5.svg)](deploy)
 
 **[빠른 시작](#빠른-시작)** · **[화면 둘러보기](#화면-둘러보기)** · **[특장점](#특장점)** · **[주요 기능](#주요-기능)** · **[성능과 확장](#성능과-확장)** · **[아키텍처](#아키텍처)** · **[자주 묻는 질문](#자주-묻는-질문)** · **[문서](#문서)**
 
@@ -49,7 +49,7 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다.<br/>
 <tr><td nowrap>관리자</td><td>메뉴 34종, 스킨 3종(다크·라이트·선셋) 개인 설정, 사이트 관리 &gt; CSS 테마</td></tr>
 <tr><td nowrap>콘텐츠</td><td>블록 21종, 콘텐츠 템플릿 5종, 기본 콘텐츠 등록 상태로 시작 — 사이트 요구사항에 맞게 블록·템플릿·콘텐츠 유형을 다양하게 확장 가능</td></tr>
 <tr><td nowrap>배포</td><td>Podman Compose · Quadlet · Kubernetes Helm</td></tr>
-<tr><td nowrap>라이선스</td><td>Apache License 2.0</td></tr>
+<tr><td nowrap>라이선스</td><td>Business Source License 1.1 (BSL 1.1)</td></tr>
 </tbody>
 </table>
 
@@ -585,7 +585,7 @@ sunset-cms/
 아닙니다. 소개, 사용법, 관리자 메뉴 전체 가이드 같은 기본 콘텐츠가 블록 21종을 모두 사용해 등록된 상태로 시작합니다.
 
 **상용으로 판매하거나 납품할 수 있나요?**<br/>
-제품 라이선스는 Apache License 2.0입니다. Redis, Elasticsearch, Silo 등 별도 구성요소는 각자의 라이선스를 따르므로, 납품 형태에 따라 고지 문서를 함께 제공해야 합니다. 자세한 내용은 [오픈소스 라이선스](docs/commercial/open-source-licenses.md)를 보세요.
+제품 라이선스는 Business Source License 1.1(BSL 1.1)입니다. 비상업적·평가·개발·테스트 목적 사용은 허용되며, 상업적 운영 사용은 별도 상용 라이선스가 필요합니다. Change Date(2030-12-31)에 Apache License 2.0으로 전환됩니다. 이미 공개된 이전 버전은 Apache License 2.0이 적용됩니다. Redis, Elasticsearch, Silo 등 별도 구성요소는 각자의 라이선스를 따르므로, 납품 형태에 따라 고지 문서를 함께 제공해야 합니다. 자세한 내용은 [오픈소스 라이선스](docs/commercial/open-source-licenses.md)를 보세요.
 
 ---
 
@@ -603,9 +603,9 @@ sunset-cms/
 
 ## 라이선스
 
-이 프로젝트는 [Apache License 2.0](LICENSE)을 따릅니다.
+이 프로젝트는 [Business Source License 1.1(BSL 1.1)](LICENSE)을 따릅니다. 비상업적·평가·개발·테스트 목적 사용은 허용되며, 상업적 운영 사용은 별도 상용 라이선스가 필요합니다. Change Date(2030-12-31)에 Apache License 2.0으로 전환됩니다. 이미 공개된 이전 버전은 Apache License 2.0이 적용됩니다.
 
-Redis · Elasticsearch · Silo 등 별도 구성요소는 각자의 라이선스를 따르며, Apache License 2.0 적용으로 그 의무가 사라지지 않습니다.
+Redis · Elasticsearch · Silo 등 별도 구성요소는 각자의 라이선스를 따르며, BSL 1.1 적용으로 그 의무가 사라지지 않습니다.
 
 <div align="center">
 

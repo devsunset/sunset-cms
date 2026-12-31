@@ -4,7 +4,7 @@
 
 ## 0. 결론 요약
 
-1. **제품 코드 자체는 Apache License 2.0이다** (루트 `LICENSE` 파일). 단, Redis·Elasticsearch·Silo 등 별도 구성요소는 각자의 라이선스를 따르며 아래 의무는 그대로 남는다.
+1. **제품 코드 자체는 Business Source License 1.1(BSL 1.1)이다** (루트 `LICENSE` 파일). 비상업적·평가·개발·테스트 목적 사용은 허용되며, 상업적 운영 사용은 별도 상용 라이선스가 필요하다. Change Date(2030-12-31)에 Apache License 2.0으로 전환되며, 이미 공개된 이전 버전은 Apache License 2.0이 적용된다. 단, Redis·Elasticsearch·Silo 등 별도 구성요소는 각자의 라이선스를 따르며 아래 의무는 그대로 남는다.
 2. 백엔드·프론트엔드 **직접 의존성은 대부분 허용형(permissive)** 이라 상용 판매 자체를 막지 않는다. 의무의 핵심은 저작권·라이선스 고지 동봉이며, `THIRD-PARTY-NOTICES.md`를 릴리스 산출물에 동봉한다.
 3. 진짜 주의 대상은 라이브러리가 아니라 **함께 배포하는 서버 이미지**다.
    - Redis `7-alpine`(7.4.x)은 RSALv2/SSPLv1(소스 공개형)이다. 번들 판매·SaaS 제공 시 제한 검토가 필요하다.
