@@ -115,17 +115,9 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다.<br/>
 
 콘텐츠 운영에 필요한 것이 제품 안에 다 들어 있습니다. 따로 붙일 플러그인을 찾아다닐 필요가 없습니다.
 
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'lineColor': '#94a3b8', 'primaryTextColor': '#111318'}}}%%
-flowchart LR
-    Write(["작성"]):::lcStep --> Review(["검토"]):::lcStep --> Approve(["승인"]):::lcStep --> Publish(["발행"]):::lcPublish --> Expire(["만료"]):::lcStep
-    Publish -.-> Revision(["리비전"]):::lcSide
-    Expire -.-> Trash(["휴지통 · 30일"]):::lcSide
-
-    classDef lcStep fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.5px,color:#111318
-    classDef lcPublish fill:#fbbf24,stroke:#d97706,stroke-width:1.5px,color:#111318
-    classDef lcSide fill:#fffbeb,stroke:#f59e0b,stroke-width:1.5px,color:#92400e
-```
+<div align="center">
+<img src="docs/images/diagram-lifecycle.svg" alt="콘텐츠 생애주기 — 작성, 검토, 승인, 발행, 만료와 리비전, 휴지통" width="846" />
+</div>
 
 - 작성 → 검토 → 승인 → 발행으로 이어지는 **다단계 결재**와 승인 라인 설정
 - **자기 승인 방지**와 결재 중 편집 동결로 운영 사고를 구조적으로 차단<br/>(단일 최고 관리자 환경에서는 예외를 설정으로 켜고 끌 수 있습니다)
@@ -295,20 +287,9 @@ DTO는 `request` / `response` 두 폴더로만 나눕니다.<br/>
 
 공개 사이트는 읽기가 압도적으로 많은 워크로드입니다. SUNSET CMS는 그 전제로 캐시를 겹겹이 쌓았습니다.
 
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'lineColor': '#94a3b8', 'primaryTextColor': '#111318'}}}%%
-flowchart LR
-    Visitor(["방문자"]):::pfUser --> Proxy["nginx<br/>공유 캐시 · 압축"]:::pfEdge
-    Proxy --> PublishApp["cms-publish<br/>Next.js SSR · ISR"]:::pfApp
-    PublishApp --> PublicApi["공개 API<br/>읽기 전용"]:::pfApp
-    PublicApi --> Redis[("Redis<br/>cache-aside")]:::pfData
-    PublicApi --> Postgres[("PostgreSQL")]:::pfData
-
-    classDef pfUser fill:#475569,stroke:#94a3b8,stroke-width:1.5px,color:#ffffff
-    classDef pfEdge fill:#fffbeb,stroke:#f59e0b,stroke-width:1.5px,color:#111318
-    classDef pfApp fill:#eff6ff,stroke:#60a5fa,stroke-width:1.5px,color:#111318
-    classDef pfData fill:#f0fdf4,stroke:#4ade80,stroke-width:1.5px,color:#111318
-```
+<div align="center">
+<img src="docs/images/diagram-performance.svg" alt="성능 흐름 — 방문자, nginx 캐시, cms-publish, 공개 API, Redis와 PostgreSQL" width="846" />
+</div>
 
 - **nginx 앞단** — 정적 자산 immutable 캐시, 공개 페이지 공유 캐시,<br/>gzip · brotli 압축, 보안 헤더, TLS 옵션.<br/>개인화 · A/B · 검색 응답은 캐시를 우회해 정확성을 지킵니다.
 - **3단 캐시** — nginx 공유 캐시, Redis cache-aside, Next ISR이 순서대로 받쳐<br/>원본 API와 DB 부하를 줄입니다.
@@ -344,62 +325,9 @@ flowchart LR
 
 ## 아키텍처
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, Segoe UI, sans-serif", "fontSize": "13px", "lineColor": "#94a3b8", "primaryTextColor": "#111318", "clusterBkg": "transparent", "clusterBorder": "#94a3b8"}, "flowchart": {"curve": "basis", "nodeSpacing": 28, "rankSpacing": 42, "padding": 12, "wrappingWidth": 180}}}%%
-flowchart TB
-    Browser(["브라우저"])
-
-    subgraph Entry["진입"]
-        direction LR
-        Proxy["<b>nginx</b><br/>:3000<br/>캐시 · 압축 · TLS"]
-        AuthorFE["<b>cms-author</b><br/>:3001<br/>관리자 포털"]
-    end
-
-    subgraph Apps["애플리케이션"]
-        direction LR
-        PublishFE["<b>cms-publish</b><br/>공개 사이트<br/>SSR"]
-        AuthorAPI["<b>cms-api-author</b><br/>:8081<br/>관리자 API"]
-        PublishAPI["<b>cms-api-publish</b><br/>:8082<br/>공개 API · 읽기 전용"]
-        Worker["<b>cms-worker</b><br/>배포 · 집계<br/>메일 · GEO · SEO"]
-    end
-
-    Infra["<b>cms-infra</b><br/>Security · MyBatis<br/>감사"]
-
-    subgraph Data["데이터"]
-        direction LR
-        PG[("PostgreSQL")]
-        Redis[("Redis")]
-        ES[("Elasticsearch")]
-        S3[("Silo / S3<br/>자산 저장소")]
-    end
-
-    Browser --> Proxy
-    Browser --> AuthorFE
-    Proxy --> PublishFE
-    AuthorFE --> AuthorAPI
-    PublishFE --> PublishAPI
-    AuthorAPI ~~~ Worker
-    AuthorAPI --> Infra
-    PublishAPI --> Infra
-    Worker --> Infra
-    Infra --> PG
-    Infra --> Redis
-    Infra --> ES
-    Infra --> S3
-
-    classDef user fill:#475569,stroke:#94a3b8,stroke-width:1.5px,color:#ffffff;
-    classDef edge fill:#fffbeb,stroke:#f59e0b,stroke-width:1.5px,color:#111318;
-    classDef app fill:#eff6ff,stroke:#60a5fa,stroke-width:1.5px,color:#111318;
-    classDef infra fill:#475569,stroke:#f59e0b,stroke-width:2px,color:#fbbf24;
-    classDef data fill:#f0fdf4,stroke:#4ade80,stroke-width:1.5px,color:#111318;
-    class Browser user;
-    class Proxy,AuthorFE edge;
-    class PublishFE,AuthorAPI,PublishAPI,Worker app;
-    class Infra infra;
-    class PG,Redis,ES,S3 data;
-    classDef cluster fill:#94a3b8,fill-opacity:0.10,stroke:#94a3b8,stroke-width:1px,color:#71809a;
-    class Entry,Apps,Data cluster;
-```
+<div align="center">
+<img src="docs/images/diagram-architecture.svg" alt="시스템 아키텍처 — 진입, 애플리케이션, cms-infra, 데이터 계층" width="846" />
+</div>
 
 - **관리자**와 **공개 사이트**를 앱과 API 모두 분리했습니다.<br/>공개 API는 읽기 전용이라 공개 트래픽이 관리자 영역에 닿지 않습니다.
 - **worker**는 통합하지 않고 개별 데몬으로 실행됩니다.<br/>배포 파이프라인, 조회수 집계와 롤업, 메일, SEO 파일 생성, AI 인용 확인을 맡습니다.
@@ -416,29 +344,9 @@ nginx 캐시에 있으면 그 자리에서 끝나고,<br/>
 그 결과는 다시 캐시에 쌓입니다.<br/>
 조회수는 응답 경로 밖에서 Redis Streams로 수집되어 worker가 집계합니다.
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, Segoe UI, sans-serif", "fontSize": "14px", "primaryColor": "#eff6ff", "primaryBorderColor": "#60a5fa", "primaryTextColor": "#111318", "secondaryColor": "#fef3c7", "tertiaryColor": "#f8fafc", "lineColor": "#94a3b8", "textColor": "#71809a", "actorBkg": "#eff6ff", "actorBorder": "#60a5fa", "actorTextColor": "#111318", "actorLineColor": "#94a3b8", "signalColor": "#94a3b8", "signalTextColor": "#71809a", "labelBoxBkgColor": "#fffbeb", "labelBoxBorderColor": "#f59e0b", "labelTextColor": "#92400e", "loopTextColor": "#d97706", "noteBkgColor": "#fffbeb", "noteBorderColor": "#f59e0b", "noteTextColor": "#92400e", "activationBkgColor": "#fef3c7", "activationBorderColor": "#f59e0b", "sequenceNumberColor": "#ffffff"}, "sequence": {"actorMargin": 44, "boxMargin": 10, "messageMargin": 36, "width": 132, "mirrorActors": false}}}%%
-sequenceDiagram
-    autonumber
-    participant V as 방문자
-    participant N as nginx
-    participant P as cms-publish
-    participant A as 공개 API
-    participant R as Redis
-
-    V->>+N: 페이지 요청
-    alt 캐시 적중
-        N-->>-V: 캐시 응답
-    else 캐시 없음
-        N->>+P: 프록시
-        P->>+A: 콘텐츠 조회
-        A->>R: cache-aside 조회
-        A-->>-P: 콘텐츠
-        P-->>-N: SSR 렌더링
-        N-->>V: 응답 + 캐시 저장
-    end
-    V-)R: 조회수 이벤트 (비동기)
-```
+<div align="center">
+<img src="docs/images/diagram-sequence.svg" alt="요청 흐름 — 캐시 적중과 캐시 없음 분기" width="846" />
+</div>
 
 발행 흐름은 반대 방향입니다.<br/>
 승인된 콘텐츠는 배포 큐를 거쳐 색인과 캐시 무효화까지 자동으로 처리되고,<br/>
