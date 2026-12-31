@@ -116,7 +116,7 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다.<br/>
 콘텐츠 운영에 필요한 것이 제품 안에 다 들어 있습니다. 따로 붙일 플러그인을 찾아다닐 필요가 없습니다.
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, 'Segoe UI', sans-serif", "fontSize": "15px", "lineColor": "#94a3b8", "primaryTextColor": "#111318"}, "flowchart": {"curve": "basis", "nodeSpacing": 36, "rankSpacing": 44, "padding": 14}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, Segoe UI, sans-serif", "fontSize": "15px", "lineColor": "#94a3b8", "primaryTextColor": "#111318"}, "flowchart": {"curve": "basis", "nodeSpacing": 36, "rankSpacing": 44, "padding": 14}}}%%
 flowchart LR
     A(["✎ 작성"]) --> B(["검토"]) --> C(["승인"]) --> D(["발행"]) --> E(["만료"])
     D -.-> F(["리비전"])
@@ -299,7 +299,7 @@ DTO는 `request` / `response` 두 폴더로만 나눕니다.<br/>
 공개 사이트는 읽기가 압도적으로 많은 워크로드입니다. SUNSET CMS는 그 전제로 캐시를 겹겹이 쌓았습니다.
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, 'Segoe UI', sans-serif", "fontSize": "14px", "lineColor": "#94a3b8", "primaryTextColor": "#111318"}, "flowchart": {"curve": "basis", "nodeSpacing": 32, "rankSpacing": 40, "padding": 14}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, Segoe UI, sans-serif", "fontSize": "14px", "lineColor": "#94a3b8", "primaryTextColor": "#111318"}, "flowchart": {"curve": "basis", "nodeSpacing": 32, "rankSpacing": 40, "padding": 14}}}%%
 flowchart LR
     V(["방문자"]) --> N["<b>nginx</b><br/>공유 캐시 · 압축"]
     N --> P["<b>cms-publish</b><br/>Next.js SSR · ISR"]
@@ -352,25 +352,25 @@ flowchart LR
 ## 아키텍처
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, 'Segoe UI', sans-serif", "fontSize": "14px", "lineColor": "#94a3b8", "primaryTextColor": "#111318", "clusterBkg": "#f8fafc", "clusterBorder": "#e2e8f0"}, "flowchart": {"curve": "basis", "nodeSpacing": 36, "rankSpacing": 46, "padding": 16}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, Segoe UI, sans-serif", "fontSize": "13px", "lineColor": "#94a3b8", "primaryTextColor": "#111318", "clusterBkg": "#f8fafc", "clusterBorder": "#e2e8f0"}, "flowchart": {"curve": "basis", "nodeSpacing": 28, "rankSpacing": 42, "padding": 12, "wrappingWidth": 180}}}%%
 flowchart TB
     Browser(["브라우저"])
 
     subgraph Entry["진입"]
         direction LR
-        Proxy["<b>nginx</b> :3000<br/>캐시 · 압축 · TLS"]
-        AuthorFE["<b>cms-author</b> :3001<br/>관리자 포털"]
+        Proxy["<b>nginx</b><br/>:3000<br/>캐시 · 압축 · TLS"]
+        AuthorFE["<b>cms-author</b><br/>:3001<br/>관리자 포털"]
     end
 
     subgraph Apps["애플리케이션"]
         direction LR
-        PublishFE["<b>cms-publish</b><br/>공개 사이트 SSR"]
-        AuthorAPI["<b>cms-api-author</b> :8081<br/>관리자 API"]
-        PublishAPI["<b>cms-api-publish</b> :8082<br/>공개 API · 읽기 전용"]
-        Worker["<b>cms-worker</b><br/>배포 · 집계 · 메일 · GEO"]
+        PublishFE["<b>cms-publish</b><br/>공개 사이트<br/>SSR"]
+        AuthorAPI["<b>cms-api-author</b><br/>:8081<br/>관리자 API"]
+        PublishAPI["<b>cms-api-publish</b><br/>:8082<br/>공개 API · 읽기 전용"]
+        Worker["<b>cms-worker</b><br/>배포 · 집계<br/>메일 · GEO"]
     end
 
-    Infra["<b>cms-infra</b><br/>Security · MyBatis · 감사"]
+    Infra["<b>cms-infra</b><br/>Security · MyBatis<br/>감사"]
 
     subgraph Data["데이터"]
         direction LR
@@ -423,7 +423,7 @@ nginx 캐시에 있으면 그 자리에서 끝나고,<br/>
 조회수는 응답 경로 밖에서 Redis Streams로 수집되어 worker가 집계합니다.
 
 ```mermaid
-%%{init: {"themeVariables": {"fontFamily": "Pretendard, -apple-system, 'Segoe UI', sans-serif", "fontSize": "14px"}, "sequence": {"actorMargin": 64, "boxMargin": 12, "messageMargin": 36, "mirrorActors": false}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, Segoe UI, sans-serif", "fontSize": "14px", "primaryColor": "#eff6ff", "primaryBorderColor": "#60a5fa", "primaryTextColor": "#111318", "secondaryColor": "#fef3c7", "tertiaryColor": "#f8fafc", "lineColor": "#94a3b8", "textColor": "#64748b", "actorBkg": "#eff6ff", "actorBorder": "#60a5fa", "actorTextColor": "#111318", "actorLineColor": "#94a3b8", "signalColor": "#94a3b8", "signalTextColor": "#64748b", "labelBoxBkgColor": "#fffbeb", "labelBoxBorderColor": "#f59e0b", "labelTextColor": "#92400e", "loopTextColor": "#d97706", "noteBkgColor": "#fffbeb", "noteBorderColor": "#f59e0b", "noteTextColor": "#92400e", "activationBkgColor": "#fef3c7", "activationBorderColor": "#f59e0b", "sequenceNumberColor": "#ffffff"}, "sequence": {"actorMargin": 44, "boxMargin": 10, "messageMargin": 36, "width": 132, "mirrorActors": false}}}%%
 sequenceDiagram
     autonumber
     actor V as 방문자
