@@ -163,8 +163,14 @@ function Read-EnvText {
 }
 function Write-Utf8NoBom($Path, $Text) {
     # compose 파서가 BOM/CR에 민감하므로 BOM 없는 UTF-8 + LF로 쓴다.
+    # 절대 경로(빌드용 임시 env 등)는 그대로 쓴다. Windows PowerShell 5.1의
+    # Join-Path는 절대 경로 자식을 버리지 않고 부모 뒤에 붙여
+    # "C:\repo\C:\Users\...\Temp\x.env" 같은 잘못된 경로를 만들고,
+    # WriteAllText가 "The given path's format is not supported."로 실패한다.
+    $fullPath = $Path
+    if (-not [System.IO.Path]::IsPathRooted($Path)) { $fullPath = Join-Path $RootDir $Path }
     $enc = New-Object System.Text.UTF8Encoding($false)
-    [System.IO.File]::WriteAllText((Join-Path $RootDir $Path), ($Text -replace "`r`n", "`n"), $enc)
+    [System.IO.File]::WriteAllText($fullPath, ($Text -replace "`r`n", "`n"), $enc)
 }
 
 function Restrict-FileAcl($Path) {
