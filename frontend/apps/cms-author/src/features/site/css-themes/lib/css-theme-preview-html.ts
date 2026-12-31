@@ -18,7 +18,6 @@
  *          │    ├─ nav.sunset-region-breadcrumb
  *          │    ├─ article.sunset-screen-article.sunset-region-article
  *          │    │    └─ div(본문) > div > 블록 루트(.sunset-block-*) > 안쪽 요소
- *          │    ├─ div.sunset-screen-not-found / div.sunset-screen-error
  *          ├─ div.sunset-region-popup
  *          └─ footer.sunset-region-footer > .shell
  *
@@ -113,10 +112,6 @@ a { color: hsl(var(--sunset-article-link)); }
 .sunset-block-cta p { margin: 12px 0 0; max-width: 560px; line-height: 1.65; color: color-mix(in srgb, currentColor 70%, transparent); }
 .sunset-block-cta .actions { margin-top: 24px; }
 .sunset-block-cta a { display: inline-flex; align-items: center; height: 44px; padding-inline: 24px; border-radius: 999px; background: #fff; color: hsl(var(--sunset-ink)); text-decoration: none; font-weight: 600; font-size: 14px; }
-.sunset-screen-not-found, .sunset-screen-error { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 56px 0; text-align: center; border-top: 1px dashed hsl(var(--sunset-border)); margin-top: 40px; }
-.sunset-screen-not-found .code, .sunset-screen-error .code { margin: 0; font-size: 56px; font-weight: 600; color: hsl(var(--sunset-muted-foreground)); font-variant-numeric: tabular-nums; }
-.sunset-screen-not-found h2, .sunset-screen-error h2 { margin: 0; font-size: 20px; }
-.sunset-screen-not-found a, .sunset-screen-error a { border-radius: 8px; background: hsl(var(--sunset-primary)); color: hsl(var(--sunset-primary-foreground)); padding: 9px 18px; font-size: 14px; font-weight: 600; text-decoration: none; }
 .sunset-region-popup { margin: 0 auto 24px; width: min(420px, calc(100% - 48px)); border: 1px solid hsl(var(--sunset-border)); border-radius: 12px; background: hsl(var(--sunset-card)); color: hsl(var(--sunset-card-foreground)); padding: 20px 22px; box-shadow: 0 18px 40px -18px hsl(var(--sunset-shadow) / 0.4); }
 .sunset-region-popup h2 { margin: 0 0 8px; font-size: 17px; }
 .sunset-region-popup p { margin: 0; color: hsl(var(--sunset-muted-foreground)); font-size: 14px; line-height: 1.6; }
@@ -359,16 +354,6 @@ const BODY_HTML = `
               </section></div>
             </div>
           </article>
-          <div class="sunset-screen-not-found" data-css-keys=".sunset-screen-not-found">
-            <p class="code">404</p>
-            <h2>페이지를 찾을 수 없습니다</h2>
-            <a href="#">홈으로</a>
-          </div>
-          <div class="sunset-screen-error" data-css-keys=".sunset-screen-error --sunset-destructive">
-            <p class="code">500</p>
-            <h2>일시적인 오류가 발생했습니다</h2>
-            <a href="#">다시 시도</a>
-          </div>
         </div>
       </main>
       <div class="sunset-region-popup" role="dialog" aria-label="팝업 예시" data-css-keys=".sunset-region-popup --sunset-popover --sunset-radius">
