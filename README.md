@@ -116,18 +116,15 @@ SUNSET CMS는 **범용 CMS 솔루션**입니다.<br/>
 콘텐츠 운영에 필요한 것이 제품 안에 다 들어 있습니다. 따로 붙일 플러그인을 찾아다닐 필요가 없습니다.
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, Segoe UI, sans-serif", "fontSize": "15px", "lineColor": "#94a3b8", "primaryTextColor": "#111318"}, "flowchart": {"curve": "basis", "nodeSpacing": 36, "rankSpacing": 44, "padding": 14}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'lineColor': '#94a3b8', 'primaryTextColor': '#111318'}}}%%
 flowchart LR
-    A(["✎ 작성"]) --> B(["검토"]) --> C(["승인"]) --> D(["발행"]) --> E(["만료"])
-    D -.-> F(["리비전"])
-    E -.-> G(["휴지통 · 30일"])
+    Write(["작성"]):::lcStep --> Review(["검토"]):::lcStep --> Approve(["승인"]):::lcStep --> Publish(["발행"]):::lcPublish --> Expire(["만료"]):::lcStep
+    Publish -.-> Revision(["리비전"]):::lcSide
+    Expire -.-> Trash(["휴지통 · 30일"]):::lcSide
 
-    classDef step fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.5px,color:#111318;
-    classDef publish fill:#111318,stroke:#111318,stroke-width:1.5px,color:#fbbf24;
-    classDef side fill:#fffbeb,stroke:#f59e0b,stroke-width:1.5px,color:#92400e;
-    class A,B,C,E step;
-    class D publish;
-    class F,G side;
+    classDef lcStep fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.5px,color:#111318
+    classDef lcPublish fill:#111318,stroke:#111318,stroke-width:1.5px,color:#fbbf24
+    classDef lcSide fill:#fffbeb,stroke:#f59e0b,stroke-width:1.5px,color:#92400e
 ```
 
 - 작성 → 검토 → 승인 → 발행으로 이어지는 **다단계 결재**와 승인 라인 설정
@@ -299,22 +296,18 @@ DTO는 `request` / `response` 두 폴더로만 나눕니다.<br/>
 공개 사이트는 읽기가 압도적으로 많은 워크로드입니다. SUNSET CMS는 그 전제로 캐시를 겹겹이 쌓았습니다.
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, Segoe UI, sans-serif", "fontSize": "14px", "lineColor": "#94a3b8", "primaryTextColor": "#111318"}, "flowchart": {"curve": "basis", "nodeSpacing": 32, "rankSpacing": 40, "padding": 14}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'lineColor': '#94a3b8', 'primaryTextColor': '#111318'}}}%%
 flowchart LR
-    V(["방문자"]) --> N["<b>nginx</b><br/>공유 캐시 · 압축"]
-    N --> P["<b>cms-publish</b><br/>Next.js SSR · ISR"]
-    P --> A["<b>공개 API</b><br/>읽기 전용"]
-    A --> R[("Redis<br/>cache-aside")]
-    A --> DB[("PostgreSQL")]
+    Visitor(["방문자"]):::pfUser --> Proxy["nginx<br/>공유 캐시 · 압축"]:::pfEdge
+    Proxy --> PublishApp["cms-publish<br/>Next.js SSR · ISR"]:::pfApp
+    PublishApp --> PublicApi["공개 API<br/>읽기 전용"]:::pfApp
+    PublicApi --> Redis[("Redis<br/>cache-aside")]:::pfData
+    PublicApi --> Postgres[("PostgreSQL")]:::pfData
 
-    classDef user fill:#111318,stroke:#111318,color:#ffffff;
-    classDef edge fill:#fffbeb,stroke:#f59e0b,stroke-width:1.5px,color:#111318;
-    classDef app fill:#eff6ff,stroke:#60a5fa,stroke-width:1.5px,color:#111318;
-    classDef data fill:#f0fdf4,stroke:#4ade80,stroke-width:1.5px,color:#111318;
-    class V user;
-    class N edge;
-    class P,A app;
-    class R,DB data;
+    classDef pfUser fill:#111318,stroke:#111318,color:#ffffff
+    classDef pfEdge fill:#fffbeb,stroke:#f59e0b,stroke-width:1.5px,color:#111318
+    classDef pfApp fill:#eff6ff,stroke:#60a5fa,stroke-width:1.5px,color:#111318
+    classDef pfData fill:#f0fdf4,stroke:#4ade80,stroke-width:1.5px,color:#111318
 ```
 
 - **nginx 앞단** — 정적 자산 immutable 캐시, 공개 페이지 공유 캐시,<br/>gzip · brotli 압축, 보안 헤더, TLS 옵션.<br/>개인화 · A/B · 검색 응답은 캐시를 우회해 정확성을 지킵니다.
