@@ -123,7 +123,7 @@ flowchart LR
     Expire -.-> Trash(["휴지통 · 30일"]):::lcSide
 
     classDef lcStep fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.5px,color:#111318
-    classDef lcPublish fill:#111318,stroke:#111318,stroke-width:1.5px,color:#fbbf24
+    classDef lcPublish fill:#fbbf24,stroke:#d97706,stroke-width:1.5px,color:#111318
     classDef lcSide fill:#fffbeb,stroke:#f59e0b,stroke-width:1.5px,color:#92400e
 ```
 
@@ -304,7 +304,7 @@ flowchart LR
     PublicApi --> Redis[("Redis<br/>cache-aside")]:::pfData
     PublicApi --> Postgres[("PostgreSQL")]:::pfData
 
-    classDef pfUser fill:#111318,stroke:#111318,color:#ffffff
+    classDef pfUser fill:#475569,stroke:#94a3b8,stroke-width:1.5px,color:#ffffff
     classDef pfEdge fill:#fffbeb,stroke:#f59e0b,stroke-width:1.5px,color:#111318
     classDef pfApp fill:#eff6ff,stroke:#60a5fa,stroke-width:1.5px,color:#111318
     classDef pfData fill:#f0fdf4,stroke:#4ade80,stroke-width:1.5px,color:#111318
@@ -345,7 +345,7 @@ flowchart LR
 ## 아키텍처
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, Segoe UI, sans-serif", "fontSize": "13px", "lineColor": "#94a3b8", "primaryTextColor": "#111318", "clusterBkg": "#f8fafc", "clusterBorder": "#e2e8f0"}, "flowchart": {"curve": "basis", "nodeSpacing": 28, "rankSpacing": 42, "padding": 12, "wrappingWidth": 180}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, Segoe UI, sans-serif", "fontSize": "13px", "lineColor": "#94a3b8", "primaryTextColor": "#111318", "clusterBkg": "transparent", "clusterBorder": "#94a3b8"}, "flowchart": {"curve": "basis", "nodeSpacing": 28, "rankSpacing": 42, "padding": 12, "wrappingWidth": 180}}}%%
 flowchart TB
     Browser(["브라우저"])
 
@@ -360,7 +360,7 @@ flowchart TB
         PublishFE["<b>cms-publish</b><br/>공개 사이트<br/>SSR"]
         AuthorAPI["<b>cms-api-author</b><br/>:8081<br/>관리자 API"]
         PublishAPI["<b>cms-api-publish</b><br/>:8082<br/>공개 API · 읽기 전용"]
-        Worker["<b>cms-worker</b><br/>배포 · 집계<br/>메일 · GEO"]
+        Worker["<b>cms-worker</b><br/>배포 · 집계<br/>메일 · GEO · SEO"]
     end
 
     Infra["<b>cms-infra</b><br/>Security · MyBatis<br/>감사"]
@@ -378,6 +378,7 @@ flowchart TB
     Proxy --> PublishFE
     AuthorFE --> AuthorAPI
     PublishFE --> PublishAPI
+    AuthorAPI ~~~ Worker
     AuthorAPI --> Infra
     PublishAPI --> Infra
     Worker --> Infra
@@ -386,17 +387,17 @@ flowchart TB
     Infra --> ES
     Infra --> S3
 
-    classDef user fill:#111318,stroke:#111318,color:#ffffff;
+    classDef user fill:#475569,stroke:#94a3b8,stroke-width:1.5px,color:#ffffff;
     classDef edge fill:#fffbeb,stroke:#f59e0b,stroke-width:1.5px,color:#111318;
     classDef app fill:#eff6ff,stroke:#60a5fa,stroke-width:1.5px,color:#111318;
-    classDef infra fill:#111318,stroke:#111318,color:#fbbf24;
+    classDef infra fill:#475569,stroke:#f59e0b,stroke-width:2px,color:#fbbf24;
     classDef data fill:#f0fdf4,stroke:#4ade80,stroke-width:1.5px,color:#111318;
     class Browser user;
     class Proxy,AuthorFE edge;
     class PublishFE,AuthorAPI,PublishAPI,Worker app;
     class Infra infra;
     class PG,Redis,ES,S3 data;
-    classDef cluster fill:#f8fafc,stroke:#e2e8f0,stroke-width:1px,color:#64748b;
+    classDef cluster fill:#94a3b8,fill-opacity:0.10,stroke:#94a3b8,stroke-width:1px,color:#71809a;
     class Entry,Apps,Data cluster;
 ```
 
@@ -416,10 +417,10 @@ nginx 캐시에 있으면 그 자리에서 끝나고,<br/>
 조회수는 응답 경로 밖에서 Redis Streams로 수집되어 worker가 집계합니다.
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, Segoe UI, sans-serif", "fontSize": "14px", "primaryColor": "#eff6ff", "primaryBorderColor": "#60a5fa", "primaryTextColor": "#111318", "secondaryColor": "#fef3c7", "tertiaryColor": "#f8fafc", "lineColor": "#94a3b8", "textColor": "#64748b", "actorBkg": "#eff6ff", "actorBorder": "#60a5fa", "actorTextColor": "#111318", "actorLineColor": "#94a3b8", "signalColor": "#94a3b8", "signalTextColor": "#64748b", "labelBoxBkgColor": "#fffbeb", "labelBoxBorderColor": "#f59e0b", "labelTextColor": "#92400e", "loopTextColor": "#d97706", "noteBkgColor": "#fffbeb", "noteBorderColor": "#f59e0b", "noteTextColor": "#92400e", "activationBkgColor": "#fef3c7", "activationBorderColor": "#f59e0b", "sequenceNumberColor": "#ffffff"}, "sequence": {"actorMargin": 44, "boxMargin": 10, "messageMargin": 36, "width": 132, "mirrorActors": false}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Pretendard, -apple-system, Segoe UI, sans-serif", "fontSize": "14px", "primaryColor": "#eff6ff", "primaryBorderColor": "#60a5fa", "primaryTextColor": "#111318", "secondaryColor": "#fef3c7", "tertiaryColor": "#f8fafc", "lineColor": "#94a3b8", "textColor": "#71809a", "actorBkg": "#eff6ff", "actorBorder": "#60a5fa", "actorTextColor": "#111318", "actorLineColor": "#94a3b8", "signalColor": "#94a3b8", "signalTextColor": "#71809a", "labelBoxBkgColor": "#fffbeb", "labelBoxBorderColor": "#f59e0b", "labelTextColor": "#92400e", "loopTextColor": "#d97706", "noteBkgColor": "#fffbeb", "noteBorderColor": "#f59e0b", "noteTextColor": "#92400e", "activationBkgColor": "#fef3c7", "activationBorderColor": "#f59e0b", "sequenceNumberColor": "#ffffff"}, "sequence": {"actorMargin": 44, "boxMargin": 10, "messageMargin": 36, "width": 132, "mirrorActors": false}}}%%
 sequenceDiagram
     autonumber
-    actor V as 방문자
+    participant V as 방문자
     participant N as nginx
     participant P as cms-publish
     participant A as 공개 API
