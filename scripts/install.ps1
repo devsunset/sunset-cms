@@ -959,6 +959,29 @@ if ($DryRun) {
     }
 }
 
+# 이전 install이 남긴 portproxy(0.0.0.0:포트 -> 127.0.0.1:같은 포트)는
+# 127.0.0.1 접속까지 가로채 자기 자신으로 되돌리므로, 헬스체크가
+# "기본 연결이 닫혔습니다"로 계속 끊긴다. 기동 전에 지우고, LAN용
+# portproxy는 아래에서 LAN IP 주소로만 다시 건다.
+function Test-IsAdmin {
+    try {
+        $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+        return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    } catch { return $false }
+}
+if (-not $DryRun) {
+    foreach ($port in @($FePublishPort, $FeAuthorPort)) {
+        if (Test-IsAdmin) {
+            & netsh interface portproxy delete v4tov4 listenaddress=0.0.0.0 listenport=$port | Out-Null
+        } else {
+            $shown = (& netsh interface portproxy show v4tov4 2>$null | Out-String)
+            if ($shown -match "0\.0\.0\.0\s+$port\s+127\.0\.0\.1\s+$port") {
+                Warn "이전 portproxy 규칙(0.0.0.0:$port)이 남아 있어 헬스체크 연결이 닫힐 수 있습니다. 관리자 PowerShell에서 삭제하세요: netsh interface portproxy delete v4tov4 listenaddress=0.0.0.0 listenport=$port"
+            }
+        }
+    }
+}
+
 # ---------------------------------------------------------------- 전체 기동
 Step '8/9 전체 스택 기동 (처음에는 수 분 걸릴 수 있습니다)'
 if ($DryRun) {
@@ -1008,7 +1031,9 @@ if ($DryRun) {
         $lastPsCheck = Get-Date
         while (-not $ok) {
             try {
-                $resp = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 5
+                # keep-alive로 재사용된 연결이 서버 쪽에서 먼저 닫히면
+                # "기본 연결이 닫혔습니다"가 반복될 수 있어 매번 새로 연다.
+                $resp = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 5 -Headers @{ Connection = 'close' }
                 if ($resp.StatusCode -eq 200) { $ok = $true }
                 else { $lastError = "HTTP $($resp.StatusCode)" }
             } catch {
@@ -1084,9 +1109,10 @@ if ($DryRun) {
 
 # ------------------------------------------------------------ LAN IP 접속
 # Podman(WSL2) 포트 포워딩은 Windows localhost에만 닿는 경우가 많아,
-# LAN IP로 접속하려면 방화벽 허용과 portproxy(0.0.0.0 -> 127.0.0.1)가
-# 필요하다. 관리자 권한이 있으면 자동 설정하고, 없으면 실행할 명령을
-# 그대로 안내한다.
+# LAN IP로 접속하려면 방화벽 허용과 portproxy가 필요하다. 리슨 주소는
+# 반드시 LAN IP로 한정한다. 0.0.0.0으로 걸면 127.0.0.1 접속까지
+# 가로채 같은 포트로 되돌리는 루프가 되어 연결이 닫힌다.
+# 관리자 권한이 있으면 자동 설정하고, 없으면 실행할 명령을 안내한다.
 function Get-LanIp {
     try {
         $ip = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop |
@@ -1099,28 +1125,26 @@ $script:LanIp = Get-LanIp
 if ($DryRun) {
     Info "[dry-run] LAN IP 접속용 방화벽 허용과 portproxy($FePublishPort/$FeAuthorPort)를 설정합니다(관리자 권한 필요, 없으면 명령 안내)."
 } else {
-    $isAdmin = $false
-    try {
-        $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
-        $isAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-    } catch { $isAdmin = $false }
+    $isAdmin = Test-IsAdmin
+    $listenIp = if ($script:LanIp) { $script:LanIp } else { '<PC의 LAN IP>' }
     foreach ($port in @($FePublishPort, $FeAuthorPort)) {
         $ruleName = "SUNSET CMS $port"
-        if ($isAdmin) {
+        if ($isAdmin -and $script:LanIp) {
             try {
                 if (-not (Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue)) {
                     New-NetFirewallRule -DisplayName $ruleName -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port | Out-Null
                 }
                 & netsh interface portproxy delete v4tov4 listenaddress=0.0.0.0 listenport=$port | Out-Null
-                & netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=$port connectaddress=127.0.0.1 connectport=$port | Out-Null
-                Info "LAN 접속 설정 완료: 방화벽 허용 + portproxy $port"
+                & netsh interface portproxy delete v4tov4 listenaddress=$script:LanIp listenport=$port | Out-Null
+                & netsh interface portproxy add v4tov4 listenaddress=$script:LanIp listenport=$port connectaddress=127.0.0.1 connectport=$port | Out-Null
+                Info "LAN 접속 설정 완료: 방화벽 허용 + portproxy $($script:LanIp):$port"
             } catch {
                 Warn "LAN 접속 자동 설정 실패($port): $($_.Exception.Message)"
             }
         } else {
             Warn "LAN IP 접속이 안 되면 관리자 PowerShell에서 아래 두 줄을 실행하세요($port):"
             Write-Host "    New-NetFirewallRule -DisplayName `"$ruleName`" -Direction Inbound -Action Allow -Protocol TCP -LocalPort $port"
-            Write-Host "    netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=$port connectaddress=127.0.0.1 connectport=$port"
+            Write-Host "    netsh interface portproxy add v4tov4 listenaddress=$listenIp listenport=$port connectaddress=127.0.0.1 connectport=$port"
         }
     }
 }
