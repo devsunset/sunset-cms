@@ -1033,7 +1033,10 @@ if ($DryRun) {
             try {
                 # keep-alive로 재사용된 연결이 서버 쪽에서 먼저 닫히면
                 # "기본 연결이 닫혔습니다"가 반복될 수 있어 매번 새로 연다.
-                $resp = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 5 -Headers @{ Connection = 'close' }
+                # Connection: close 헤더를 직접 넣으면 PowerShell 5.1이
+                # KeepAlive 기본값과 충돌해 요청 전에 예외를 던지므로
+                # 전용 스위치 -DisableKeepAlive를 쓴다.
+                $resp = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 5 -DisableKeepAlive
                 if ($resp.StatusCode -eq 200) { $ok = $true }
                 else { $lastError = "HTTP $($resp.StatusCode)" }
             } catch {
