@@ -249,6 +249,12 @@ services:
     ports:
       # 관리자 화면은 LAN IP 접속을 위해 기본 전체 인터페이스 바인딩. 외부 공개 시 HTTPS 프록시·방화벽 권장, loopback 전용은 FE_AUTHOR_BIND=127.0.0.1
       - "${FE_AUTHOR_BIND:-0.0.0.0}:${FE_AUTHOR_PORT:-3001}:3001"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/api/health > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
     depends_on:
       api-author: { condition: service_healthy }
     networks: [app]

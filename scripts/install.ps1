@@ -985,12 +985,14 @@ if ($DryRun) {
 
 # ---------------------------------------------------------------- 헬스체크
 Step "9/9 헬스체크와 DB 마이그레이션·최초 관리자 확인 (최대 ${HealthTimeout}초)"
+# localhost는 Windows에서 IPv6(::1)로 먼저 풀려 Podman(WSL2) IPv4 포트
+# 포워딩에 닿지 못하고 오래 멈출 수 있다. 헬스체크는 전부 127.0.0.1로 한다.
 $urls = @(
     "http://127.0.0.1:$ApiAuthorPort/actuator/health/liveness",
     "http://127.0.0.1:$ApiPublishPort/actuator/health/liveness",
     "http://127.0.0.1:$WorkerPort/actuator/health/liveness",
-    "http://localhost:$FeAuthorPort/api/health",
-    "http://localhost:$FePublishPort/api/health"
+    "http://127.0.0.1:$FeAuthorPort/api/health",
+    "http://127.0.0.1:$FePublishPort/api/health"
 )
 if ($DryRun) {
     Info "[dry-run] 백엔드·worker($ApiAuthorPort/$ApiPublishPort/$WorkerPort)와 프론트($FeAuthorPort/$FePublishPort) 헬스체크를 기다리고, Flyway 이력과 관리자 계정을 DB에서 확인합니다."
@@ -998,21 +1000,46 @@ if ($DryRun) {
     # 프록시 환경에서도 localhost 헬스체크가 프록시를 타지 않게 한다.
     if ($env:NO_PROXY -notmatch 'localhost') { $env:NO_PROXY = "localhost,127.0.0.1,$env:NO_PROXY" }
     $deadline = (Get-Date).AddSeconds($HealthTimeout)
+    $healthStart = Get-Date
     foreach ($url in $urls) {
         $ok = $false
+        $lastError = ''
+        $lastReport = Get-Date
+        $lastPsCheck = Get-Date
         while (-not $ok) {
             try {
                 $resp = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 5
                 if ($resp.StatusCode -eq 200) { $ok = $true }
+                else { $lastError = "HTTP $($resp.StatusCode)" }
             } catch {
-                if ((Get-Date) -ge $deadline) {
-                    Warn '헬스체크 시간 초과. 최근 로그(자동 출력):'
-                    Invoke-Compose @('ps') | Out-Null
-                    Invoke-Compose @('logs', '--tail', '50') | Out-Null
-                    Die 7 "헬스체크 시간 초과: $url 이 응답하지 않습니다. 상태 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile ps 와 logs --tail 100 을 실행하세요. Podman 머신 메모리와 vm.max_map_count를 확인하세요."
-                }
-                Start-Sleep -Seconds 5
+                $lastError = $_.Exception.Message
             }
+            if ($ok) { break }
+            $now = Get-Date
+            if ($now -ge $deadline) {
+                Warn '헬스체크 시간 초과. 최근 로그(자동 출력):'
+                Invoke-Compose @('ps') | Out-Null
+                Invoke-Compose @('logs', '--tail', '50') | Out-Null
+                Die 7 "헬스체크 시간 초과: $url 이 응답하지 않습니다(마지막 오류: $lastError). 상태 확인: 새 PowerShell 창을 열어 저장소 폴더로 이동한 뒤 $($Compose -join ' ') -f $ComposeFile --env-file $EnvFile ps 와 logs --tail 100 을 실행하세요. Podman 머신 메모리와 vm.max_map_count를 확인하세요."
+            }
+            # 컨테이너가 이미 종료됐으면 시간 초과까지 기다리지 않고 바로 알린다.
+            if (($now - $lastPsCheck).TotalSeconds -ge 30) {
+                $lastPsCheck = $now
+                $baseArgs = @(Get-ComposeBaseArgs $EnvFile)
+                $psOut = (& $Compose[0] @baseArgs ps 2>&1 | Out-String)
+                if ($psOut -match '(?im)^.*sunset-cms-(fe-author|fe-publish|publish-proxy|api-author|api-publish|worker)-1.*\b(Exited|Dead)\b.*$') {
+                    Warn "컨테이너가 종료됐습니다: $($Matches[0].Trim())"
+                    Invoke-Compose @('logs', '--tail', '50') | Out-Null
+                    Die 7 "헬스체크 실패: 컨테이너가 종료되어 $url 이 응답할 수 없습니다. 위 로그를 확인하세요."
+                }
+            }
+            # 멈춘 것처럼 보이지 않게 15초마다 진행 상황을 알린다.
+            if (($now - $lastReport).TotalSeconds -ge 15) {
+                $lastReport = $now
+                $elapsed = [int]($now - $healthStart).TotalSeconds
+                Info "대기 중: $url (경과 ${elapsed}초 / 최대 ${HealthTimeout}초, 마지막 오류: $lastError)"
+            }
+            Start-Sleep -Seconds 5
         }
         Info "정상: $url"
     }

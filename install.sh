@@ -587,18 +587,36 @@ elif ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; the
   warn "curl/wget이 없어 헬스체크를 건너뜁니다. 브라우저에서 http://localhost:$FE_AUTHOR_PORT 접속으로 확인하세요."
 else
   deadline=$(( $(date +%s) + HEALTH_TIMEOUT ))
+  health_start=$(date +%s)
+  # localhost는 IPv6(::1)로 먼저 풀려 포트 포워딩에 닿지 못할 수 있어
+  # 헬스체크는 전부 127.0.0.1로 한다.
   for url in \
     "http://127.0.0.1:$API_AUTHOR_PORT/actuator/health/liveness" \
     "http://127.0.0.1:$API_PUBLISH_PORT/actuator/health/liveness" \
     "http://127.0.0.1:$WORKER_PORT/actuator/health/liveness" \
-    "http://localhost:$FE_AUTHOR_PORT/api/health" \
-    "http://localhost:$FE_PUBLISH_PORT/api/health"; do
+    "http://127.0.0.1:$FE_AUTHOR_PORT/api/health" \
+    "http://127.0.0.1:$FE_PUBLISH_PORT/api/health"; do
+    attempts=0
     until http_ok "$url"; do
       if [ "$(date +%s)" -ge "$deadline" ]; then
         warn "헬스체크 시간 초과. 최근 로그(자동 출력):"
         "${COMPOSE_CMD[@]}" ps >&2 || true
         "${COMPOSE_CMD[@]}" logs --tail 50 >&2 || true
         die 7 "헬스체크 시간 초과: $url 이 응답하지 않습니다. 메모리 부족(Elasticsearch 포함 최소 8GB 권장)과 vm.max_map_count를 확인하세요."
+      fi
+      attempts=$((attempts + 1))
+      # 컨테이너가 이미 종료됐으면 시간 초과까지 기다리지 않고 바로 알린다.
+      if [ $((attempts % 6)) -eq 0 ]; then
+        if "${COMPOSE_CMD[@]}" ps 2>/dev/null | grep -E 'sunset-cms-(fe-author|fe-publish|publish-proxy|api-author|api-publish|worker)-1' | grep -qiE '\b(Exited|Dead)\b'; then
+          warn "컨테이너가 종료됐습니다. 최근 로그(자동 출력):"
+          "${COMPOSE_CMD[@]}" ps >&2 || true
+          "${COMPOSE_CMD[@]}" logs --tail 50 >&2 || true
+          die 7 "헬스체크 실패: 컨테이너가 종료되어 $url 이 응답할 수 없습니다. 위 로그를 확인하세요."
+        fi
+      fi
+      # 멈춘 것처럼 보이지 않게 15초마다 진행 상황을 알린다.
+      if [ $((attempts % 3)) -eq 0 ]; then
+        info "대기 중: $url (경과 $(( $(date +%s) - health_start ))초 / 최대 ${HEALTH_TIMEOUT}초)"
       fi
       sleep 5
     done
