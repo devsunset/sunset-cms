@@ -250,3 +250,36 @@ export function IconChevronsUp({ className }: IconProps) {
     </svg>
   );
 }
+
+/** 연결·플러그 — 연결 테스트 액션 */
+export function IconPlug({ className }: IconProps) {
+  return (
+    <svg className={cn(base, className)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M12 22v-5" strokeLinecap="round" />
+      <path d="M9 8V2" strokeLinecap="round" />
+      <path d="M15 8V2" strokeLinecap="round" />
+      <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** 주의·경고 상태 */
+export function IconAlertTriangle({ className }: IconProps) {
+  return (
+    <svg className={cn(base, className)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" strokeLinejoin="round" />
+      <path d="M12 9v4" strokeLinecap="round" />
+      <path d="M12 17h.01" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** 미검사·건너뜀 상태 */
+export function IconMinusCircle({ className }: IconProps) {
+  return (
+    <svg className={cn(base, className)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M8 12h8" strokeLinecap="round" />
+    </svg>
+  );
+}

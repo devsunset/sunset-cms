@@ -1,6 +1,7 @@
 import type {
   IdentityConfig,
   IdentityConfigUpdateRequest,
+  IdentityConnectionTestResult,
   ScimTokenIssue,
 } from '@/features/system/identity/types';
 
@@ -26,6 +27,27 @@ export async function updateIdentityConfig(
   });
   if (response.data == null) {
     throw new Error('SSO·SCIM 설정 저장 결과가 비어 있습니다.');
+  }
+  return response.data;
+}
+
+/**
+ * SSO 연결 테스트. issuer를 비우면 저장된 설정을, 입력하면 저장 전 입력값을 테스트한다.
+ * 비밀값은 보내지 않는다.
+ */
+export async function testIdentityConnection(
+  issuer: string,
+): Promise<IdentityConnectionTestResult> {
+  const response = await apiFetchJson<IdentityConnectionTestResult>(
+    `${BASE_PATH}/connection-test`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ issuer }),
+    },
+  );
+  if (response.data == null) {
+    throw new Error('연결 테스트 결과가 비어 있습니다.');
   }
   return response.data;
 }

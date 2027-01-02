@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import { IdentityConnectionTestPanel } from '@/features/system/identity/components/IdentityConnectionTestPanel';
 import {
   parseRoleMappingText,
   ROLE_OPTIONS,
@@ -300,6 +301,11 @@ export function IdentitySettingsPage() {
             </select>
           </Field>
         </div>
+        <IdentityConnectionTestPanel
+          issuer={form.issuer}
+          savedIssuer={config.issuer}
+          canUpdate={canUpdate}
+        />
         <div className="rounded-lg border border-border bg-muted/40 px-4 py-3">
           <p className="text-sm font-medium text-foreground">IdP에 등록할 Redirect URI</p>
           <div className="mt-2 flex items-center gap-2">

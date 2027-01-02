@@ -13,6 +13,7 @@ import { type AssetMetadataSchemaResolve, requestUploadUrl } from '@/features/as
 import { useToast } from '@/shared/components/toast/ToastProvider';
 
 import { extractRelativePath, extractUploadFolderPath, getDroppedFiles, GROUP_SELECTION_ALL, loadImageSize,MAX_UPLOAD_FILES, UploadCandidate, validatePickedFiles } from './asset-upload-files';
+import { initialUploadProgress, type UploadProgressEntry } from './asset-upload-progress';
 
 export type AssetUploadWizardProps = Readonly<
   {
@@ -42,6 +43,8 @@ export function useAssetUploadWizardState(props: AssetUploadWizardProps) {
   // 파일 후보(업로드 대상) 상태
   const [step, setStep] = useState<1 | 2>(1);
   const [candidates, setCandidates] = useState<UploadCandidate[]>([]);
+  // 후보별 업로드 진행률(candidateId → 상태·전송 바이트). 부분 실패 시 성공분을 유지한다.
+  const [uploadProgressById, setUploadProgressById] = useState<Readonly<Record<string, UploadProgressEntry>>>({});
   const [activeCandidateKey, setActiveCandidateKey] = useState<string>('');
   const [schemaByMime, setSchemaByMime] = useState<ReadonlyMap<string, AssetMetadataSchemaResolve>>(new Map());
   const [schemaLoadErrorByMime, setSchemaLoadErrorByMime] = useState<ReadonlyMap<string, string>>(new Map());
@@ -50,6 +53,7 @@ export function useAssetUploadWizardState(props: AssetUploadWizardProps) {
     if (isModal && !open) return;
     setStep(1);
     setCandidates([]);
+    setUploadProgressById({});
     setPickerMenuOpen(false);
     setActiveCandidateKey('');
   }, [isModal, open]);
@@ -101,6 +105,7 @@ export function useAssetUploadWizardState(props: AssetUploadWizardProps) {
       const relativePath = extractRelativePath(file);
       const uploadFolderPath = extractUploadFolderPath(relativePath);
       return {
+        candidateId: crypto.randomUUID(),
         file,
         relativePath,
         uploadFolderPath,
@@ -127,8 +132,20 @@ export function useAssetUploadWizardState(props: AssetUploadWizardProps) {
       }
       return nextCandidates;
     });
+    setUploadProgressById(
+      Object.fromEntries(nextCandidates.map((c) => [c.candidateId, initialUploadProgress(c.file.size)])),
+    );
     setErrorMsg(null);
     setStep(1);
+  };
+
+  const patchUploadProgress = (candidateId: string, patch: Partial<UploadProgressEntry>) => {
+    setUploadProgressById((prev) => {
+      // eslint-disable-next-line security/detect-object-injection -- candidateId는 내부 생성 UUID다.
+      const current = prev[candidateId];
+      if (!current) return prev;
+      return { ...prev, [candidateId]: { ...current, ...patch } };
+    });
   };
 
   const pickFilesFromEvent = (files: FileList | null) => {
@@ -203,5 +220,5 @@ export function useAssetUploadWizardState(props: AssetUploadWizardProps) {
     setCandidates((prev) => prev.map((x) => (x.file === file ? { ...x, ...patch } : x)));
   };
 
-  return { step, setStep, candidates, setCandidates, activeCandidateKey, setActiveCandidateKey, schemaByMime, setSchemaByMime, schemaLoadErrorByMime, setSchemaLoadErrorByMime, busy, setBusy, saveWebpDerivative, setSaveWebpDerivative, errorMsg, setErrorMsg, dragActive, setDragActive, pickerMenuOpen, setPickerMenuOpen, hoveredRelativePath, setHoveredRelativePath, push, canCreate, groupSelection, showGroupNodes, onUploadedToDate, isModal, open, onClose, fileInputId, folderInputId, onPickFiles, pickFilesFromEvent, onDropFiles, requestUploadUrls, measureCandidate, patchCandidate };
+  return { step, setStep, candidates, setCandidates, uploadProgressById, patchUploadProgress, activeCandidateKey, setActiveCandidateKey, schemaByMime, setSchemaByMime, schemaLoadErrorByMime, setSchemaLoadErrorByMime, busy, setBusy, saveWebpDerivative, setSaveWebpDerivative, errorMsg, setErrorMsg, dragActive, setDragActive, pickerMenuOpen, setPickerMenuOpen, hoveredRelativePath, setHoveredRelativePath, push, canCreate, groupSelection, showGroupNodes, onUploadedToDate, isModal, open, onClose, fileInputId, folderInputId, onPickFiles, pickFilesFromEvent, onDropFiles, requestUploadUrls, measureCandidate, patchCandidate };
 }

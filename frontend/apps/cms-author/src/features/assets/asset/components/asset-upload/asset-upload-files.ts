@@ -188,6 +188,8 @@ export async function sha256HexOfFile(file: File): Promise<string> {
 }
 
 export type UploadCandidate = {
+  /** 파일명·경로가 겹쳐도 구분되는 후보 식별자. 진행률 상태의 키로 쓴다. */
+  candidateId: string;
   file: File;
   relativePath: string;
   uploadFolderPath: string;

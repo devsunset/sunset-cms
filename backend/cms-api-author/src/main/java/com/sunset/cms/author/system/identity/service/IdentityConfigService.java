@@ -2,10 +2,13 @@ package com.sunset.cms.author.system.identity.service;
 
 import com.sunset.cms.author.system.identity.dto.request.IdentityConfigUpdateRequest;
 import com.sunset.cms.author.system.identity.dto.request.IdentityConfigWriteInternalRequest;
+import com.sunset.cms.author.system.identity.dto.request.IdentityConnectionTestRequest;
 import com.sunset.cms.author.system.identity.dto.response.IdentityConfigInternalResponse;
 import com.sunset.cms.author.system.identity.dto.response.IdentityConfigResponse;
+import com.sunset.cms.author.system.identity.dto.response.IdentityConnectionTestResponse;
 import com.sunset.cms.author.system.identity.dto.response.ScimTokenResponse;
 import com.sunset.cms.author.system.identity.mapper.IdentityMapper;
+import com.sunset.cms.author.system.identity.service.support.OidcConnectionTester;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
 import com.sunset.cms.common.security.SecretCipher;
@@ -38,6 +41,7 @@ public class IdentityConfigService {
 
     private final IdentityMapper identityMapper;
     private final SecretCipher secretCipher;
+    private final OidcConnectionTester oidcConnectionTester;
     private final SecureRandom secureRandom = new SecureRandom();
 
     /** 설정 화면 조회. redirectUri는 IdP에 등록할 콜백 주소 안내용이다. */
@@ -84,6 +88,19 @@ public class IdentityConfigService {
                         request.scimEnabled(),
                         actorUserId(authentication)));
         return getConfig(redirectUri);
+    }
+
+    /**
+     * SSO 연결 테스트. 입력한 issuer가 있으면 저장 전 입력값을, 비어 있으면 저장된 issuer를
+     * 테스트한다. 설정을 바꾸지 않으며 비밀값은 쓰지 않는다.
+     */
+    @Transactional(readOnly = true)
+    public IdentityConnectionTestResponse testConnection(IdentityConnectionTestRequest request) {
+        String issuer = request == null ? null : blankToNull(request.issuer());
+        if (issuer == null) {
+            issuer = mustFindConfig().issuer();
+        }
+        return oidcConnectionTester.test(issuer);
     }
 
     /**

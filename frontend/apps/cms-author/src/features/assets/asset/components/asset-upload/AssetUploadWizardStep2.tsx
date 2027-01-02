@@ -9,8 +9,10 @@
  */
 
 import { schemaEnumOptionLabel } from '@/features/assets/asset/lib/asset-metadata-ui';
-import { IconChevronLeft, IconChevronRight, IconPlus } from '@/shared/components/UiIcons';
+import { IconCheck, IconChevronLeft, IconChevronRight, IconPlus, IconRotateCcw } from '@/shared/components/UiIcons';
 
+import { uploadPercent } from './asset-upload-progress';
+import { AssetUploadProgressPanel } from './AssetUploadProgressPanel';
 import { useAssetUploadWizardActions } from './useAssetUploadWizardActions';
 import { useAssetUploadWizardState } from './useAssetUploadWizardState';
 
@@ -19,7 +21,28 @@ import { Button, Input, Select } from '@sunset/ui';
 type AssetUploadWizardStep2Props = Readonly<{ model: ReturnType<typeof useAssetUploadWizardState> & ReturnType<typeof useAssetUploadWizardActions> }>;
 
 export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
-  const { setStep, candidates, activeCandidateKey, setActiveCandidateKey, busy, saveWebpDerivative, setSaveWebpDerivative, canCreate, patchCandidate, candidateKeyOf, activeCandidate, activeIndex, editableSchemaFieldsForActive, schemaLoadErrorForActive, patchActiveSchemaValue, schemaFieldValueOfActive, doUpload } = model;
+  const { setStep, candidates, activeCandidateKey, setActiveCandidateKey, busy, saveWebpDerivative, setSaveWebpDerivative, canCreate, patchCandidate, candidateKeyOf, activeCandidate, activeIndex, editableSchemaFieldsForActive, schemaLoadErrorForActive, patchActiveSchemaValue, schemaFieldValueOfActive, doUpload, retryFailedUploads, retryOneUpload, progressOf, uploadSummary } = model;
+  const activeStatus = activeCandidate ? progressOf(activeCandidate).status : 'pending';
+  // 이미 업로드된 자산의 메타데이터를 고쳐도 반영되지 않으므로 입력을 잠근다.
+  const fieldsDisabled = busy || activeStatus === 'success';
+  const remainingCount = uploadSummary.pendingCount + uploadSummary.failedCount;
+  const retryOnly = uploadSummary.failedCount > 0 && uploadSummary.pendingCount === 0;
+  let uploadButtonLabel = '업로드';
+  if (busy) {
+    uploadButtonLabel = '업로드 중…';
+  } else if (uploadSummary.allSuccess) {
+    uploadButtonLabel = '업로드 완료';
+  } else if (retryOnly) {
+    uploadButtonLabel = `실패한 파일 ${uploadSummary.failedCount}개 다시 시도`;
+  } else if (uploadSummary.successCount > 0) {
+    uploadButtonLabel = `남은 ${remainingCount}개 업로드`;
+  }
+  let UploadButtonIcon = IconPlus;
+  if (uploadSummary.allSuccess) {
+    UploadButtonIcon = IconCheck;
+  } else if (retryOnly) {
+    UploadButtonIcon = IconRotateCcw;
+  }
   return (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               <div className="text-sm text-slate-600">
@@ -33,6 +56,15 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                     const key = candidateKeyOf(c);
                     const active = key === activeCandidateKey;
                     const hasAlt = c.altText.trim().length > 0;
+                    const entry = progressOf(c);
+                    let statusBadge = null;
+                    if (entry.status === 'success') {
+                      statusBadge = <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">성공</span>;
+                    } else if (entry.status === 'failed') {
+                      statusBadge = <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-rose-700">실패</span>;
+                    } else if (entry.status === 'uploading') {
+                      statusBadge = <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-foreground">{uploadPercent(entry)}%</span>;
+                    }
                     return (
                       <button
                         key={key}
@@ -46,10 +78,10 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                         }`}
                         onClick={() => setActiveCandidateKey(key)}
-                        disabled={busy}
                       >
                         <span className="max-w-[12rem] truncate" title={c.file.name}>{c.file.name}</span>
-                        {hasAlt ? null : (
+                        {statusBadge}
+                        {hasAlt || entry.status === 'success' ? null : (
                           <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-rose-700">
                             alt 필수
                           </span>
@@ -65,7 +97,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                     variant="outline"
                     size="sm"
                     className="rounded-lg"
-                    disabled={busy || candidates.length <= 1 || activeIndex <= 0}
+                    disabled={candidates.length <= 1 || activeIndex <= 0}
                     onClick={() => {
                       const prev = candidates[Math.max(0, activeIndex - 1)];
                       if (!prev) return;
@@ -80,7 +112,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                     variant="outline"
                     size="sm"
                     className="rounded-lg"
-                    disabled={busy || candidates.length <= 1 || activeIndex < 0 || activeIndex >= candidates.length - 1}
+                    disabled={candidates.length <= 1 || activeIndex < 0 || activeIndex >= candidates.length - 1}
                     onClick={() => {
                       const next = candidates[Math.min(candidates.length - 1, activeIndex + 1)];
                       if (!next) return;
@@ -111,13 +143,18 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                       </div>
                     </div>
 
+                    {activeStatus === 'success' ? (
+                      <div className="mt-2 rounded-lg border border-border bg-muted px-3 py-2 text-xs text-emerald-800">
+                        업로드가 완료된 자산입니다. 메타데이터 수정은 자산 상세 화면에서 해 주세요.
+                      </div>
+                    ) : null}
                     <label className="mt-2 block">
                       <span className="block text-xs font-medium text-slate-800">제목 (기본: 파일명)</span>
                       <Input
                         className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
                         maxLength={500}
                         value={activeCandidate.titleText}
-                        disabled={busy}
+                        disabled={fieldsDisabled}
                         onChange={(e) => {
                           patchCandidate(activeCandidate.file, { titleText: e.target.value });
                         }}
@@ -132,7 +169,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                             type="checkbox"
                             className="mt-0.5"
                             checked={saveWebpDerivative}
-                            disabled={busy}
+                            disabled={fieldsDisabled}
                             onChange={(e) => setSaveWebpDerivative(e.target.checked)}
                           />
                           <span>최적화 사본 저장</span>
@@ -145,7 +182,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                       <textarea
                         className="mt-1 w-full min-h-[3rem] rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
                         value={activeCandidate.descriptionText}
-                        disabled={busy}
+                        disabled={fieldsDisabled}
                         onChange={(e) => {
                           patchCandidate(activeCandidate.file, { descriptionText: e.target.value });
                         }}
@@ -158,7 +195,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                         className="mt-1 w-full min-h-[3.5rem] rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
                         maxLength={500}
                         value={activeCandidate.altText}
-                        disabled={busy}
+                        disabled={fieldsDisabled}
                         onChange={(e) => {
                           patchCandidate(activeCandidate.file, { altText: e.target.value });
                         }}
@@ -170,7 +207,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                       <Input
                         className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
                         value={activeCandidate.tagsText}
-                        disabled={busy}
+                        disabled={fieldsDisabled}
                         onChange={(e) => {
                           patchCandidate(activeCandidate.file, { tagsText: e.target.value });
                         }}
@@ -205,7 +242,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                                   <textarea
                                     className="mt-1 w-full min-h-[3rem] rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
                                     value={typeof raw === 'string' ? raw : ''}
-                                    disabled={busy}
+                                    disabled={fieldsDisabled}
                                     placeholder={f.placeholder ?? undefined}
                                     onChange={(e) => patchActiveSchemaValue(key, e.target.value)}
                                   />
@@ -220,7 +257,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                                   <Select
                                     className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
                                     value={v}
-                                    disabled={busy}
+                                    disabled={fieldsDisabled}
                                     onChange={(e) => patchActiveSchemaValue(key, e.target.value)}
                                   >
                                     <option value="">선택…</option>
@@ -242,7 +279,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                                     type="date"
                                     className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
                                     value={v}
-                                    disabled={busy}
+                                    disabled={fieldsDisabled}
                                     onChange={(e) => patchActiveSchemaValue(key, e.target.value)}
                                   />
                                 </label>
@@ -257,7 +294,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                                     type="number"
                                     className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
                                     value={v}
-                                    disabled={busy}
+                                    disabled={fieldsDisabled}
                                     placeholder={f.placeholder ?? undefined}
                                     onChange={(e) => {
                                       const s = e.target.value;
@@ -279,7 +316,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                                   <Select
                                     className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
                                     value={v}
-                                    disabled={busy}
+                                    disabled={fieldsDisabled}
                                     onChange={(e) => {
                                       const s = e.target.value;
                                       if (s === '') patchActiveSchemaValue(key, null);
@@ -301,7 +338,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                                   <Input
                                     className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
                                     value={v}
-                                    disabled={busy}
+                                    disabled={fieldsDisabled}
                                     placeholder={f.placeholder ?? '쉼표로 구분'}
                                     onChange={(e) => {
                                       const list = e.target.value
@@ -321,7 +358,7 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                                 <Input
                                   className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-ring"
                                   value={typeof raw === 'string' ? raw : ''}
-                                  disabled={busy}
+                                  disabled={fieldsDisabled}
                                   placeholder={f.placeholder ?? undefined}
                                   onChange={(e) => patchActiveSchemaValue(key, e.target.value)}
                                 />
@@ -335,14 +372,28 @@ export function AssetUploadWizardStep2({ model }: AssetUploadWizardStep2Props) {
                 ) : null}
               </div>
 
+              <AssetUploadProgressPanel
+                candidates={candidates}
+                progressOf={progressOf}
+                summary={uploadSummary}
+                busy={busy}
+                canCreate={canCreate}
+                onRetryOne={(c) => void retryOneUpload(c)}
+                onRetryFailed={() => void retryFailedUploads()}
+              />
+
               <div className="shrink-0 mt-4 flex justify-end gap-2 border-t border-slate-200/80 bg-white pt-3">
                 <Button variant="outline" className="rounded-lg" disabled={busy} onClick={() => setStep(1)}>
                   <IconChevronLeft className="mr-1 h-4 w-4" aria-hidden />
                   이전
                 </Button>
-                <Button className="rounded-lg" disabled={busy || !canCreate} onClick={() => void doUpload()}>
-                  <IconPlus className="mr-1 h-4 w-4" aria-hidden />
-                  {busy ? '업로드 중…' : '업로드'}
+                <Button
+                  className="rounded-lg"
+                  disabled={busy || !canCreate || remainingCount === 0}
+                  onClick={() => void doUpload()}
+                >
+                  <UploadButtonIcon className="mr-1 h-4 w-4" aria-hidden />
+                  {uploadButtonLabel}
                 </Button>
               </div>
             </div>

@@ -10,15 +10,16 @@
 import { useEffect, useMemo } from 'react';
 
 import { parseTagsInput } from '@/features/assets/asset/lib/asset-metadata-ui';
-import { type AssetMetadataField, createAsset, resolveAssetMetadataSchema } from '@/features/assets/asset/services/assets';
+import { type AssetMetadataField, createAsset, requestUploadUrl, resolveAssetMetadataSchema } from '@/features/assets/asset/services/assets';
 import { ASSET_CUSTOM_METADATA_KEYS, type AssetCreateRequest } from '@/features/assets/asset/types/asset';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
-import { sha256HexOfFile, UploadCandidate } from './asset-upload-files';
+import { GROUP_SELECTION_ALL, sha256HexOfFile, UploadCandidate } from './asset-upload-files';
+import { initialUploadProgress, putFileWithProgress, summarizeUploadProgress } from './asset-upload-progress';
 import { useAssetUploadWizardState } from './useAssetUploadWizardState';
 
 export function useAssetUploadWizardActions(state: ReturnType<typeof useAssetUploadWizardState>) {
-  const { candidates, activeCandidateKey, setActiveCandidateKey, schemaByMime, setSchemaByMime, schemaLoadErrorByMime, setSchemaLoadErrorByMime, setBusy, saveWebpDerivative, setErrorMsg, hoveredRelativePath, push, canCreate, onUploadedToDate, isModal, open, onClose, requestUploadUrls, measureCandidate, patchCandidate } = state;
+  const { candidates, setCandidates, uploadProgressById, patchUploadProgress, activeCandidateKey, setActiveCandidateKey, schemaByMime, setSchemaByMime, schemaLoadErrorByMime, setSchemaLoadErrorByMime, busy, setBusy, saveWebpDerivative, setErrorMsg, hoveredRelativePath, push, canCreate, groupSelection, showGroupNodes, onUploadedToDate, isModal, open, onClose, measureCandidate, patchCandidate } = state;
   const groupedByDirectory = useMemo(() => {
     const map = new Map<string, UploadCandidate[]>();
     for (const c of candidates) {
@@ -35,7 +36,7 @@ export function useAssetUploadWizardActions(state: ReturnType<typeof useAssetUpl
   const hoveredCandidate =
     candidates.find((c) => c.relativePath === hoveredRelativePath) ?? candidates[0] ?? null;
 
-  const candidateKeyOf = (c: UploadCandidate) => c.fileKey || c.relativePath;
+  const candidateKeyOf = (c: UploadCandidate) => c.candidateId;
 
   useEffect(() => {
     if (isModal && !open) return;
@@ -125,14 +126,12 @@ export function useAssetUploadWizardActions(state: ReturnType<typeof useAssetUpl
         ? await measureCandidate(c.file, c.previewUrl)
         : { width: c.width, height: c.height };
 
-    const putRes = await fetch(c.uploadUrl, {
-      method: 'PUT',
-      headers: { 'Content-Type': c.file.type },
-      body: c.file,
+    await putFileWithProgress({
+      uploadUrl: c.uploadUrl,
+      file: c.file,
+      onProgress: (loadedBytes, totalBytes) =>
+        patchUploadProgress(c.candidateId, { loadedBytes, totalBytes }),
     });
-    if (!putRes.ok) {
-      throw new Error(`업로드 실패: ${c.file.name} (${putRes.status})`);
-    }
 
     const checksumSha256 = await sha256HexOfFile(c.file);
     const titleTrim = (c.titleText ?? c.file.name).trim();
@@ -171,91 +170,183 @@ export function useAssetUploadWizardActions(state: ReturnType<typeof useAssetUpl
     return { groupCode: c.groupCode, uploadedDate: c.uploadedDate };
   };
 
-  const doUpload = async () => { // NOSONAR - upload flow includes sequential validation/IO stages
-    const ok = await confirmAction(
-      `총 ${candidates.length}개 자산을 업로드하시겠습니까?\n업로드 후 자산 메타데이터가 저장됩니다.`,
-    );
-    if (!ok) {
-      return;
+  /**
+   * presigned URL을 새로 발급받는다. 재시도 시에는 기존 URL이 만료됐을 수 있고,
+   * PUT만 성공하고 자산 등록이 실패한 경우에도 새 fileKey로 다시 올려 중복 등록을 피한다.
+   */
+  const refreshUploadUrl = async (c: UploadCandidate): Promise<UploadCandidate> => {
+    const groupCode =
+      showGroupNodes && groupSelection !== GROUP_SELECTION_ALL ? groupSelection : undefined;
+    const upload = await requestUploadUrl({
+      filename: c.file.name,
+      contentType: c.file.type,
+      fileSize: c.file.size,
+      groupCode,
+    });
+    const refreshed: UploadCandidate = {
+      ...c,
+      uploadUrl: upload.uploadUrl,
+      fileKey: upload.fileKey,
+      groupCode: upload.groupCode,
+      uploadedDate: upload.uploadedDate,
+    };
+    setCandidates((prev) => prev.map((x) => (x.candidateId === c.candidateId ? refreshed : x)));
+    return refreshed;
+  };
+
+  const validateUploadTargets = async (targets: UploadCandidate[]) => {
+    for (const c of targets) {
+      const ok = await validateCandidateSignature(c.file);
+      if (!ok) {
+        setActiveCandidateKey(candidateKeyOf(c));
+        throw new Error(`파일 시그니처 검증에 실패했습니다: ${c.file.name}`);
+      }
     }
+
+    const firstMissingAlt = targets.find((c) => !c.altText.trim());
+    if (firstMissingAlt) {
+      setActiveCandidateKey(candidateKeyOf(firstMissingAlt));
+      throw new Error('대체 텍스트는 필수입니다.');
+    }
+
+    // 스키마 기반 required 보조 검증 — 서버가 최종 검증
+    for (const c of targets) {
+      const mime = (c.file.type || '').trim();
+      if (!mime) continue;
+      let schema = schemaByMime.get(mime);
+      if (!schema) {
+        try {
+          const loaded = await resolveAssetMetadataSchema({ mimeType: mime });
+          setSchemaByMime((prev) => {
+            const next = new Map(prev);
+            next.set(mime, loaded);
+            return next;
+          });
+          schema = loaded;
+        } catch {
+          continue;
+        }
+      }
+      const fields = schema.fields ?? [];
+      for (const f of fields) {
+        if (f.required !== true) continue;
+        const v = Object.entries(c.schemaCustom ?? {}).find(([key]) => key === f.fieldKey)?.[1];
+        const meaningful =
+          v != null &&
+          (typeof v !== 'string' || v.trim().length > 0) &&
+          (!Array.isArray(v) || v.length > 0);
+        if (!meaningful) {
+          setActiveCandidateKey(candidateKeyOf(c));
+          throw new Error(`필수 메타데이터가 비어 있습니다: ${f.label || f.fieldKey}`);
+        }
+      }
+    }
+  };
+
+  /**
+   * 대상 파일을 순차 업로드하되 파일별로 성공·실패를 분리한다.
+   * 한 파일이 실패해도 나머지는 계속 진행하고, 성공분은 다시 올리지 않는다.
+   */
+  const runUpload = async (targets: UploadCandidate[]) => {
     setBusy(true);
     setErrorMsg(null);
+    const succeeded: { groupCode: string; uploadedDate: string }[] = [];
+    const failed: UploadCandidate[] = [];
     try {
       if (!canCreate) throw new Error('업로드 권한이 없습니다.');
+      await validateUploadTargets(targets);
 
-      for (const c of candidates) {
-        const ok = await validateCandidateSignature(c.file);
-        if (!ok) {
-          setActiveCandidateKey(candidateKeyOf(c));
-          throw new Error(`파일 시그니처 검증에 실패했습니다: ${c.file.name}`);
+      for (const target of targets) {
+        const entry = uploadProgressById[target.candidateId] ?? initialUploadProgress(target.file.size);
+        patchUploadProgress(target.candidateId, {
+          status: 'uploading',
+          loadedBytes: 0,
+          totalBytes: target.file.size,
+          errorMessage: null,
+          attempts: entry.attempts + 1,
+        });
+        try {
+          const candidate =
+            entry.attempts > 0 || !target.uploadUrl || !target.fileKey
+              ? await refreshUploadUrl(target)
+              : target;
+          const last = await uploadOneCandidate(candidate);
+          patchUploadProgress(target.candidateId, {
+            status: 'success',
+            loadedBytes: target.file.size,
+            totalBytes: target.file.size,
+            errorMessage: null,
+          });
+          succeeded.push(last);
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : '업로드에 실패했습니다.';
+          patchUploadProgress(target.candidateId, { status: 'failed', errorMessage: msg });
+          failed.push(target);
         }
-      }
-
-      const firstMissingAlt = candidates.find((c) => !c.altText.trim());
-      if (firstMissingAlt) {
-        setActiveCandidateKey(candidateKeyOf(firstMissingAlt));
-        throw new Error('대체 텍스트는 필수입니다.');
-      }
-
-      // 스키마 기반 required 보조 검증 — 서버가 최종 검증
-      for (const c of candidates) {
-        const mime = (c.file.type || '').trim();
-        if (!mime) continue;
-        let schema = schemaByMime.get(mime);
-        if (!schema) {
-          try {
-            const loaded = await resolveAssetMetadataSchema({ mimeType: mime });
-            setSchemaByMime((prev) => {
-              const next = new Map(prev);
-              next.set(mime, loaded);
-              return next;
-            });
-            schema = loaded;
-          } catch {
-            continue;
-          }
-        }
-        const fields = schema.fields ?? [];
-        for (const f of fields) {
-          if (f.required !== true) continue;
-          const v = Object.entries(c.schemaCustom ?? {}).find(([key]) => key === f.fieldKey)?.[1];
-          const meaningful =
-            v != null &&
-            (typeof v !== 'string' || v.trim().length > 0) &&
-            (!Array.isArray(v) || v.length > 0);
-          if (!meaningful) {
-            setActiveCandidateKey(candidateKeyOf(c));
-            throw new Error(`필수 메타데이터가 비어 있습니다: ${f.label || f.fieldKey}`);
-          }
-        }
-      }
-
-      let lastGroupCode = '';
-      let lastUploadedDate = '';
-
-      for (const c of candidates) {
-        if (!c.uploadUrl || !c.fileKey) {
-          await requestUploadUrls();
-          break;
-        }
-        const last = await uploadOneCandidate(c);
-        lastGroupCode = last.groupCode;
-        lastUploadedDate = last.uploadedDate;
-      }
-
-      if (lastGroupCode && lastUploadedDate) {
-        onUploadedToDate({ groupCode: lastGroupCode, uploadedDate: lastUploadedDate });
-      }
-      push({ title: '업로드 완료', variant: 'success' });
-      if (isModal) {
-        onClose();
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : '업로드에 실패했습니다.';
       setErrorMsg(msg);
+      return;
     } finally {
       setBusy(false);
     }
+
+    if (succeeded.length > 0) {
+      const last = succeeded[succeeded.length - 1];
+      onUploadedToDate({ groupCode: last.groupCode, uploadedDate: last.uploadedDate });
+    }
+    if (failed.length === 0) {
+      push({ title: '업로드 완료', variant: 'success' });
+      if (isModal) {
+        onClose();
+      }
+      return;
+    }
+    setActiveCandidateKey(candidateKeyOf(failed[0]));
+    setErrorMsg(
+      succeeded.length > 0
+        ? `${succeeded.length}개는 업로드됐고 ${failed.length}개가 실패했습니다. 실패한 파일만 다시 시도할 수 있습니다.`
+        : `${failed.length}개 파일 업로드에 실패했습니다. 실패한 파일만 다시 시도할 수 있습니다.`,
+    );
+    push({ title: `업로드 실패 ${failed.length}개`, variant: 'destructive' });
+  };
+
+  const progressOf = (c: UploadCandidate) =>
+    uploadProgressById[c.candidateId] ?? initialUploadProgress(c.file.size);
+
+  const uploadSummary = useMemo(
+    () => summarizeUploadProgress(candidates.map((c) => progressOf(c))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [candidates, uploadProgressById],
+  );
+
+  const doUpload = async () => {
+    if (busy) return;
+    // 이미 성공한 파일은 다시 올리지 않는다(중복 자산 방지).
+    const targets = candidates.filter((c) => progressOf(c).status !== 'success');
+    if (targets.length === 0) return;
+    const ok = await confirmAction(
+      `총 ${targets.length}개 자산을 업로드하시겠습니까?\n업로드 후 자산 메타데이터가 저장됩니다.`,
+    );
+    if (!ok) {
+      return;
+    }
+    await runUpload(targets);
+  };
+
+  /** 실패한 파일 전체만 다시 시도한다. 성공분은 유지된다. */
+  const retryFailedUploads = async () => {
+    if (busy) return;
+    const targets = candidates.filter((c) => progressOf(c).status === 'failed');
+    if (targets.length === 0) return;
+    await runUpload(targets);
+  };
+
+  /** 실패한 파일 하나만 다시 시도한다. */
+  const retryOneUpload = async (candidate: UploadCandidate) => {
+    if (busy || progressOf(candidate).status !== 'failed') return;
+    await runUpload([candidate]);
   };
 
   const validateCandidateSignature = async (file: File): Promise<boolean> => {
@@ -302,5 +393,5 @@ export function useAssetUploadWizardActions(state: ReturnType<typeof useAssetUpl
     return new Uint8Array(buf);
   };
 
-  return { groupedByDirectory, hoveredCandidate, candidateKeyOf, activeCandidate, activeIndex, editableSchemaFieldsForActive, schemaLoadErrorForActive, patchActiveSchemaValue, schemaFieldValueOfActive, uploadOneCandidate, doUpload, validateCandidateSignature, readFileHeader };
+  return { groupedByDirectory, hoveredCandidate, candidateKeyOf, activeCandidate, activeIndex, editableSchemaFieldsForActive, schemaLoadErrorForActive, patchActiveSchemaValue, schemaFieldValueOfActive, uploadOneCandidate, doUpload, retryFailedUploads, retryOneUpload, progressOf, uploadSummary, validateCandidateSignature, readFileHeader };
 }
