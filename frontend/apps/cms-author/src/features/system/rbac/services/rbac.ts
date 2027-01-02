@@ -46,6 +46,14 @@ const KNOWN_ICONS = [
   'rbac',
   'download',
   'geo',
+  'site-branding',
+  'site-settings',
+  'site-consent',
+  'system-identity',
+  'site-cdn',
+  'system-health',
+  'system-api-token',
+  'site-embed',
 ] as const;
 export type MenuIconKey = (typeof KNOWN_ICONS)[number];
 

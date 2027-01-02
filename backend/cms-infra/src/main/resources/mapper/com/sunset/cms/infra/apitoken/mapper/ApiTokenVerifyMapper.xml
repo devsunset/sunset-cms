@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.infra.apitoken.mapper.ApiTokenVerifyMapper">
+
+    <select id="selectTokenByHash"
+            resultType="com.sunset.cms.infra.apitoken.dto.response.ApiTokenVerifyInternalResponse">
+        SELECT id,
+               name,
+               organization,
+               scopes,
+               status,
+               expires_at::timestamp AS expiresAt
+        FROM cms_api_token
+        WHERE token_hash = #{tokenHash}
+    </select>
+
+    <update id="updateTokenUsage">
+        UPDATE cms_api_token
+        SET usage_count = usage_count + 1,
+            last_used_at = NOW(),
+            last_used_ip = #{clientIp},
+            updated_at = NOW()
+        WHERE id = #{tokenId}
+    </update>
+
+    <insert id="upsertTokenUsageDay">
+        INSERT INTO cms_api_token_usage_day (token_id, usage_date, request_count)
+        VALUES (#{tokenId}, CURRENT_DATE, 1)
+        ON CONFLICT (token_id, usage_date)
+        DO UPDATE SET request_count = cms_api_token_usage_day.request_count + 1
+    </insert>
+
+</mapper>

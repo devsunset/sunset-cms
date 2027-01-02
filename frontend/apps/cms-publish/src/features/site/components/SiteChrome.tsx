@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { type Branding,DEFAULT_BRAND_NAME } from '../lib/branding';
+import { CONSENT_REOPEN_EVENT } from '../lib/consent';
 import { chromeStrings, type SiteLocale } from '../lib/locale';
 import {
   findCurrentSection,
@@ -32,7 +33,7 @@ const FOOTER_LINK =
 const GNB_LINK =
   'inline-flex h-12 items-center px-4 text-[15px] font-medium tracking-tight text-muted-foreground transition-colors hover:text-foreground xl:px-5';
 const GNB_LINK_CURRENT =
-  'font-semibold text-foreground shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]';
+  'font-semibold text-foreground shadow-[inset_0_-2px_0_var(--brand-primary,hsl(var(--sunset-amber)))]';
 
 export type SiteMenuItem = Readonly<{
   id: string;
@@ -103,6 +104,8 @@ export function SiteHeader({
   sitemapHref = '/sitemap',
   locale = 'ko',
   branding,
+  showSearch = true,
+  showSitemap = true,
 }: Readonly<{
   branding?: Branding;
   gnbItems: readonly SiteMenuItem[];
@@ -111,6 +114,10 @@ export function SiteHeader({
   menuTree?: readonly SiteMenuNode[];
   sitemapHref?: string;
   locale?: SiteLocale;
+  /** 사이트 설정에서 검색을 끄면 검색 진입점을 모두 숨긴다. */
+  showSearch?: boolean;
+  /** 사이트 설정에서 사이트맵을 끄면 사이트맵 링크를 숨긴다. */
+  showSitemap?: boolean;
 }>) {
   const strings = chromeStrings(locale);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -168,28 +175,36 @@ export function SiteHeader({
             >
               {strings.allContents}
             </Link>
-            <span
-              aria-hidden="true"
-              className="bg-border hidden h-3 w-px sm:block"
-            />
-            <Link
-              href={searchHref}
-              aria-current={isUtilityCurrent('search') ? 'page' : undefined}
-              className={`hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex ${isUtilityCurrent('search') ? 'text-foreground font-semibold' : ''}`}
-            >
-              {strings.search}
-            </Link>
-            <span
-              aria-hidden="true"
-              className="bg-border hidden h-3 w-px sm:block"
-            />
-            <Link
-              href={sitemapHref}
-              aria-current={isUtilityCurrent('sitemap') ? 'page' : undefined}
-              className={`hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex ${isUtilityCurrent('sitemap') ? 'text-foreground font-semibold' : ''}`}
-            >
-              {strings.sitemap}
-            </Link>
+            {showSearch ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="bg-border hidden h-3 w-px sm:block"
+                />
+                <Link
+                  href={searchHref}
+                  aria-current={isUtilityCurrent('search') ? 'page' : undefined}
+                  className={`hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex ${isUtilityCurrent('search') ? 'text-foreground font-semibold' : ''}`}
+                >
+                  {strings.search}
+                </Link>
+              </>
+            ) : null}
+            {showSitemap ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="bg-border hidden h-3 w-px sm:block"
+                />
+                <Link
+                  href={sitemapHref}
+                  aria-current={isUtilityCurrent('sitemap') ? 'page' : undefined}
+                  className={`hover:text-foreground hidden min-h-9 items-center whitespace-nowrap transition-colors sm:inline-flex ${isUtilityCurrent('sitemap') ? 'text-foreground font-semibold' : ''}`}
+                >
+                  {strings.sitemap}
+                </Link>
+              </>
+            ) : null}
             <span
               aria-hidden="true"
               className="bg-border hidden h-3 w-px sm:block"
@@ -217,6 +232,7 @@ export function SiteHeader({
             </span>
           </span>
         </Link>
+        {showSearch ? (
         <form
           action={searchHref}
           method="get"
@@ -240,14 +256,17 @@ export function SiteHeader({
             </button>
           </label>
         </form>
+        ) : null}
         <div className="ml-auto flex shrink-0 items-center gap-2 lg:hidden">
-          <Link
-            href={searchHref}
-            aria-label={strings.search}
-            className="border-border text-foreground hover:border-foreground inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors"
-          >
-            <SearchIcon />
-          </Link>
+          {showSearch ? (
+            <Link
+              href={searchHref}
+              aria-label={strings.search}
+              className="border-border text-foreground hover:border-foreground inline-flex h-11 w-11 items-center justify-center rounded-full border transition-colors"
+            >
+              <SearchIcon />
+            </Link>
+          ) : null}
           <details className="group relative">
             <summary
               aria-label={strings.allMenuOpen}
@@ -268,6 +287,7 @@ export function SiteHeader({
               </svg>
             </summary>
             <div className="sunset-region-lnb border-border bg-card absolute top-[calc(100%+8px)] right-0 z-40 w-[min(320px,calc(100vw-2rem))] rounded-xl border p-3 shadow-lg">
+              {showSearch ? (
               <form action={searchHref} method="get" role="search">
                 <label className="border-input bg-background focus-within:border-foreground flex h-11 items-stretch overflow-hidden rounded-full border">
                   <span className="sr-only">{strings.search}</span>
@@ -286,6 +306,7 @@ export function SiteHeader({
                   </button>
                 </label>
               </form>
+              ) : null}
               <nav
                 aria-label={strings.allMenu}
                 className="mt-2 max-h-[70dvh] overflow-y-auto"
@@ -299,7 +320,7 @@ export function SiteHeader({
                         key={item.id}
                         href={item.href}
                         aria-current={item.current ? 'page' : undefined}
-                        className={`text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors ${item.current ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : ''}`}
+                        className={`text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors ${item.current ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_var(--brand-primary,hsl(var(--sunset-amber)))]' : ''}`}
                       >
                         {item.name}
                       </Link>
@@ -366,16 +387,18 @@ export function SiteHeader({
                   aria-current={
                     isUtilityCurrent('contents') ? 'page' : undefined
                   }
-                  className={`text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors ${isUtilityCurrent('contents') ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : ''}`}
+                  className={`text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors ${isUtilityCurrent('contents') ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_var(--brand-primary,hsl(var(--sunset-amber)))]' : ''}`}
                 >
                   {strings.allContents}
                 </Link>
-                <Link
-                  href={sitemapHref}
-                  className={`text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors ${isUtilityCurrent('sitemap') ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_hsl(var(--sunset-amber))]' : ''}`}
-                >
-                  {strings.sitemap}
-                </Link>
+                {showSitemap ? (
+                  <Link
+                    href={sitemapHref}
+                    className={`text-muted-foreground hover:bg-muted hover:text-foreground flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors ${isUtilityCurrent('sitemap') ? 'text-foreground font-semibold shadow-[inset_0_-2px_0_var(--brand-primary,hsl(var(--sunset-amber)))]' : ''}`}
+                  >
+                    {strings.sitemap}
+                  </Link>
+                ) : null}
               </nav>
               {/* 유틸리티 바가 접히는 640px 미만에서만 언어 전환을 여기에 둔다. */}
               <div className="border-border mt-2 flex items-center justify-between gap-3 border-t px-3 pt-2 sm:hidden">
@@ -522,6 +545,10 @@ export function SiteFooter({
   sitemapHref = '/sitemap',
   locale = 'ko',
   branding,
+  showSearch = true,
+  showSitemap = true,
+  privacyHref = null,
+  showConsentWithdraw = false,
 }: Readonly<{
   branding?: Branding;
   year: number;
@@ -529,6 +556,12 @@ export function SiteFooter({
   searchHref: string;
   sitemapHref?: string;
   locale?: SiteLocale;
+  showSearch?: boolean;
+  showSitemap?: boolean;
+  /** 공개 처리방침 경로. 비공개면 null로 숨긴다. */
+  privacyHref?: string | null;
+  /** 동의 철회 버튼 표시 여부(처리방침 공개 시). */
+  showConsentWithdraw?: boolean;
 }>) {
   const strings = chromeStrings(locale);
   const currentSegment = useCurrentSegment();
@@ -563,22 +596,52 @@ export function SiteFooter({
                   {strings.allContents}
                 </Link>
               </li>
-              <li>
-                <Link href={searchHref} className={FOOTER_LINK}>
-                  {strings.search}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={sitemapHref}
-                  aria-current={
-                    currentSegment === 'sitemap' ? 'page' : undefined
-                  }
-                  className={`${FOOTER_LINK} ${currentSegment === 'sitemap' ? 'text-foreground font-semibold' : ''}`}
-                >
-                  {strings.sitemap}
-                </Link>
-              </li>
+              {showSearch ? (
+                <li>
+                  <Link href={searchHref} className={FOOTER_LINK}>
+                    {strings.search}
+                  </Link>
+                </li>
+              ) : null}
+              {showSitemap ? (
+                <li>
+                  <Link
+                    href={sitemapHref}
+                    aria-current={
+                      currentSegment === 'sitemap' ? 'page' : undefined
+                    }
+                    className={`${FOOTER_LINK} ${currentSegment === 'sitemap' ? 'text-foreground font-semibold' : ''}`}
+                  >
+                    {strings.sitemap}
+                  </Link>
+                </li>
+              ) : null}
+              {privacyHref ? (
+                <li>
+                  <Link
+                    href={privacyHref}
+                    aria-current={
+                      currentSegment === 'privacy' ? 'page' : undefined
+                    }
+                    className={`${FOOTER_LINK} ${currentSegment === 'privacy' ? 'text-foreground font-semibold' : ''}`}
+                  >
+                    {strings.privacyPolicy}
+                  </Link>
+                </li>
+              ) : null}
+              {showConsentWithdraw ? (
+                <li>
+                  <button
+                    type="button"
+                    className={FOOTER_LINK}
+                    onClick={() =>
+                      window.dispatchEvent(new Event(CONSENT_REOPEN_EVENT))
+                    }
+                  >
+                    {strings.consentWithdraw}
+                  </button>
+                </li>
+              ) : null}
             </ul>
           </nav>
         </div>

@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { AdminHeaderUserMenu } from '@/features/admin-layout/components/AdminHeaderUserMenu';
 import { AdminRouteHeading } from '@/features/admin-layout/components/AdminRouteHeading';
 import { ThemeToggleButton } from '@/features/admin-layout/components/ThemeToggleButton';
+import { useBranding } from '@/features/admin-layout/hooks/useBranding';
 import { AdminHeadingOverrideProvider } from '@/features/admin-layout/lib/context/AdminHeadingOverrideContext';
 import { SystemAdminHeaderActionsProvider } from '@/features/admin-layout/lib/context/SystemAdminHeaderActionsContext';
 import { useUnreadNotificationCount } from '@/features/inbox/notifications/hooks/useNotifications';
@@ -36,6 +37,7 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { session, loading, error } = useRbacSession();
+  const branding = useBranding();
   const unreadCountQ = useUnreadNotificationCount();
   // 백엔드는 숫자(Long)를 주지만, 객체 형태({count}/{unreadCount})로 와도 배지가 뜨게 정규화한다.
   const unreadRaw: unknown = unreadCountQ.data?.success
@@ -297,8 +299,21 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
         aria-label="관리자 그룹"
         className="hidden w-14 shrink-0 flex-col items-center bg-[hsl(var(--admin-rail))] py-3 text-[hsl(var(--admin-rail-foreground))] lg:flex"
       >
-        <Link href="/admin" title="SUNSET CMS 대시보드" aria-label="SUNSET CMS 대시보드">
-          <SunsetMark className="h-9 w-9 ring-1 ring-white/10" />
+        <Link
+          href="/admin"
+          title={`${branding.siteName} 대시보드`}
+          aria-label={`${branding.siteName} 대시보드`}
+        >
+          {branding.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={branding.logoUrl}
+              alt=""
+              className="h-9 w-9 rounded-md object-contain ring-1 ring-white/10"
+            />
+          ) : (
+            <SunsetMark className="h-9 w-9 ring-1 ring-white/10" />
+          )}
         </Link>
         <nav aria-label="관리자 메뉴 그룹" className="mt-4 flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto">
           {(navGroups ?? []).map((group) => {
@@ -361,8 +376,8 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
             <span className="min-w-0 truncate text-sm font-semibold tracking-tight text-foreground">
               {panelGroup?.title ?? '메뉴'}
             </span>
-            <span className="shrink-0 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-              SUNSET CMS
+            <span className="min-w-0 shrink truncate text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+              {branding.siteName}
             </span>
           </div>
           <div className="pt-2" />
@@ -398,8 +413,21 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
           />
           <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-hidden border-r border-border bg-[hsl(var(--admin-panel))] shadow-xl">
             <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
-              <Link href="/admin" onClick={() => setDrawerOpen(false)} aria-label="SUNSET CMS 대시보드">
-                <SunsetLogo subtitle="관리자 콘솔" />
+              <Link
+                href="/admin"
+                onClick={() => setDrawerOpen(false)}
+                aria-label={`${branding.siteName} 대시보드`}
+                className="flex min-w-0 items-center gap-2"
+              >
+                {branding.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={branding.logoUrl} alt="" className="h-8 w-auto max-w-[120px] object-contain" />
+                ) : (
+                  <SunsetLogo subtitle="관리자 콘솔" />
+                )}
+                <span className="min-w-0 truncate text-sm font-semibold text-foreground">
+                  {branding.siteName}
+                </span>
               </Link>
               <button
                 type="button"
@@ -444,10 +472,14 @@ export function AdminLayout({ children, userLabel }: AdminLayoutProps) {
           </button>
           <Link
             href="/admin"
-            aria-label="SUNSET CMS 대시보드"
-            className="min-w-0 truncate text-[13px] font-semibold tracking-[0.08em] text-foreground lg:hidden"
+            aria-label={`${branding.siteName} 대시보드`}
+            className="flex min-w-0 items-center gap-2 text-[13px] font-semibold tracking-[0.08em] text-foreground lg:hidden"
           >
-            SUNSET CMS
+            {branding.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={branding.logoUrl} alt="" className="h-6 w-auto max-w-[96px] object-contain" />
+            ) : null}
+            <span className="min-w-0 truncate">{branding.siteName}</span>
           </Link>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <ThemeToggleButton />

@@ -3,6 +3,8 @@ package com.sunset.cms.publish.search.service;
 import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.util.CommonUtil;
 import com.sunset.cms.infra.config.SearchEngineProperties;
+import com.sunset.cms.infra.siteconfig.SiteFeature;
+import com.sunset.cms.infra.siteconfig.service.SiteConfigService;
 import com.sunset.cms.infra.elasticsearch.ElasticsearchIndexService;
 import com.sunset.cms.publish.search.dto.response.PostgresSearchInternalResponse;
 import com.sunset.cms.publish.search.mapper.PostgresSearchMapper;
@@ -17,17 +19,22 @@ public class SearchService {
     private final ElasticsearchIndexService esIndexService;
     private final SearchEngineProperties searchEngine;
     private final PostgresSearchMapper postgresSearchMapper;
+    private final SiteConfigService siteConfigService;
 
     public SearchService(
             ElasticsearchIndexService esIndexService,
             SearchEngineProperties searchEngine,
-            PostgresSearchMapper postgresSearchMapper) {
+            PostgresSearchMapper postgresSearchMapper,
+            SiteConfigService siteConfigService) {
         this.esIndexService = esIndexService;
         this.searchEngine = searchEngine;
         this.postgresSearchMapper = postgresSearchMapper;
+        this.siteConfigService = siteConfigService;
     }
 
     public SearchResultResponse<SearchHitResponse> search(String query, int page, int size) {
+        // 사이트 설정에서 검색을 끄면 API 자체를 403으로 막는다.
+        siteConfigService.requireEnabled(SiteFeature.SEARCH);
         page = CommonUtil.normalizePage(page);
         size = normalizePageSize(size);
         if (searchEngine.isPostgres()) {

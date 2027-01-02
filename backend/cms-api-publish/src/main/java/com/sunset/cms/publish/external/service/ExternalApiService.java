@@ -5,6 +5,10 @@ import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.common.exception.ErrorCode;
+import com.sunset.cms.infra.apitoken.service.ApiTokenVerifyService;
+import com.sunset.cms.infra.apitoken.service.support.ApiTokenSupport;
+import com.sunset.cms.infra.siteconfig.SiteFeature;
+import com.sunset.cms.infra.siteconfig.service.SiteConfigService;
 import com.sunset.cms.publish.content.service.PublishService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -28,6 +32,8 @@ public class ExternalApiService {
     private static final int MAX_REQUESTS_PER_MINUTE = 120;
 
     private final PublishService publishService;
+    private final SiteConfigService siteConfigService;
+    private final ApiTokenVerifyService apiTokenVerifyService;
     private final Map<String, long[]> windows = new ConcurrentHashMap<>();
     private final Map<String, AtomicInteger> counts = new ConcurrentHashMap<>();
 
@@ -36,6 +42,8 @@ public class ExternalApiService {
 
     public SearchResultResponse<ExternalContentResponse> listContents(
             String presentedKey, String clientIp, int page, int size) {
+        // 사이트 설정에서 외부 연동 API를 끄면 키가 맞아도 403으로 막는다.
+        siteConfigService.requireEnabled(SiteFeature.EXTERNAL_API);
         authorize(presentedKey, clientIp);
         SearchResultResponse<ContentResponse> result =
                 publishService.findAllPublished(page, Math.min(Math.max(size, 1), 100));
@@ -44,6 +52,7 @@ public class ExternalApiService {
     }
 
     public ExternalContentResponse getContent(String presentedKey, String clientIp, String slug) {
+        siteConfigService.requireEnabled(SiteFeature.EXTERNAL_API);
         authorize(presentedKey, clientIp);
         return toExternal(publishService.findPublishedBySlug(slug));
     }
@@ -59,6 +68,13 @@ public class ExternalApiService {
     }
 
     private void authorize(String presentedKey, String clientIp) {
+        // 발급 토큰(CONTENTS_READ 범위)이면 토큰 인증·사용량 기록 경로를 쓰고,
+        // 아니면 기존 환경변수 키와 상수 시간 비교한다.
+        if (presentedKey != null && presentedKey.startsWith(ApiTokenSupport.TOKEN_PREFIX)) {
+            apiTokenVerifyService.verify(
+                    presentedKey, ApiTokenSupport.SCOPE_CONTENTS_READ, clientIp);
+            return;
+        }
         if (apiKey == null || apiKey.isBlank() || presentedKey == null
                 || !MessageDigest.isEqual(
                         apiKey.getBytes(StandardCharsets.UTF_8),

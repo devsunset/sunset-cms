@@ -9,6 +9,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.sunset.cms.infra.siteconfig.SiteFeature;
+import com.sunset.cms.infra.siteconfig.service.SiteConfigService;
 import com.sunset.cms.publish.site.dto.request.BannerEventRequest;
 import com.sunset.cms.publish.site.dto.response.PublicAssetFileKeyInternalResponse;
 import com.sunset.cms.publish.site.dto.response.PublicBannerInternalResponse;
@@ -27,7 +29,13 @@ import org.junit.jupiter.api.Test;
 class PublicSiteServiceTest {
 
     private final PublicSiteMapper mapper = mock(PublicSiteMapper.class);
-    private final PublicSiteService service = new PublicSiteService(mapper);
+    private final SiteConfigService siteConfigService = mock(SiteConfigService.class);
+    private final PublicSiteService service = new PublicSiteService(mapper, siteConfigService);
+
+    @org.junit.jupiter.api.BeforeEach
+    void enableFeaturesByDefault() {
+        when(siteConfigService.isEnabled(any(SiteFeature.class))).thenReturn(true);
+    }
 
     @Test
     void bannersStripHtmlAndDropUnsafeUrls() {
@@ -196,6 +204,26 @@ class PublicSiteServiceTest {
 
         assertThat(result.get(0).imageUrl()).isEqualTo("https://example.com/banner.png");
         verify(mapper, never()).selectAssetFileKeys(anyCollection());
+    }
+
+    @Test
+    void bannerToggleOffHidesBannersAndStopsEventRecording() {
+        when(siteConfigService.isEnabled(SiteFeature.BANNER)).thenReturn(false);
+
+        assertThat(service.findActiveBanners("HOME_TOP")).isEmpty();
+        assertThat(service.recordBannerEvent(
+                1L, new BannerEventRequest("IMPRESSION", "ko", "DESKTOP", "visitor-key-1")))
+                .isFalse();
+        verify(mapper, never()).selectActiveBanners(any(), any(), any());
+        verify(mapper, never()).insertBannerEvent(any(Long.class), any(), any(), any(), any());
+    }
+
+    @Test
+    void popupToggleOffHidesPopups() {
+        when(siteConfigService.isEnabled(SiteFeature.POPUP)).thenReturn(false);
+
+        assertThat(service.findActivePopups("WEB", "/")).isEmpty();
+        verify(mapper, never()).selectActivePopups(any(), any(), any());
     }
 
     private static PublicBannerInternalResponse bannerRow(long id, String imageUrl) {

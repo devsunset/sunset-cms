@@ -148,3 +148,14 @@
 | `CMS_LICENSE_FILE` | 오프라인 서명 라이선스 파일 경로 |
 | `CMS_LICENSE_PUBLIC_KEY` | 라이선스 검증 공개키(PEM 본문 Base64) |
 | `CMS_GEO_CITATION_SITE_DOMAIN` | AI 인용 자동 확인 판정 기준 도메인 |
+
+## SSO·SCIM·CDN·동영상
+
+| 변수 | 용도 |
+|---|---|
+| `CMS_SECRET_ENCRYPTION_KEY` | OIDC client secret·CDN 서명 키 암호화 키(Base64 32바이트). 없으면 비밀값 저장 거부 |
+| `CMS_SSO_REDIRECT_URI` | OIDC Redirect URI 고정값. 비우면 요청 호스트 기준 생성 |
+| `CMS_SSO_FRONTEND_URL` | SSO 로그인 후 돌아갈 관리자 프론트 주소 |
+| `CMS_FFMPEG_PATH` / `CMS_FFPROBE_PATH` | 동영상 처리 도구 경로. 미설치 시 동영상 처리는 실패 상태로 남음 |
+
+자세한 절차는 [SSO·SCIM](identity-sso-scim.md), [CDN 캐시 무효화](cdn-purge.md), [동영상 자산](video-assets.md)을 참조하십시오.

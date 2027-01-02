@@ -6,6 +6,8 @@ import com.sunset.cms.publish.site.dto.response.PublicPopupResponse;
 import com.sunset.cms.publish.site.dto.response.PublicAssetFileKeyInternalResponse;
 import com.sunset.cms.publish.site.dto.response.PublicBannerInternalResponse;
 import com.sunset.cms.publish.site.dto.response.PublicPopupInternalResponse;
+import com.sunset.cms.infra.siteconfig.SiteFeature;
+import com.sunset.cms.infra.siteconfig.service.SiteConfigService;
 import com.sunset.cms.publish.site.mapper.PublicSiteMapper;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -41,6 +43,7 @@ public class PublicSiteService {
     private static final Pattern STORAGE_UUID_SEGMENT = Pattern.compile("^[a-fA-F0-9]{32}$");
 
     private final PublicSiteMapper publicSiteMapper;
+    private final SiteConfigService siteConfigService;
     private final Clock clock = Clock.systemDefaultZone();
 
     @Transactional(readOnly = true)
@@ -54,6 +57,10 @@ public class PublicSiteService {
      */
     @Transactional(readOnly = true)
     public List<PublicBannerResponse> findActiveBanners(String placement, String locale) {
+        // 사이트 설정에서 배너를 끄면 활성 배너가 있어도 노출하지 않는다.
+        if (!siteConfigService.isEnabled(SiteFeature.BANNER)) {
+            return List.of();
+        }
         List<PublicBannerInternalResponse> rows = publicSiteMapper.selectActiveBanners(
                 normalizePlacement(placement), normalizeLocale(locale), OffsetDateTime.now(clock));
         Map<String, String> legacyPublishUrls =
@@ -67,6 +74,9 @@ public class PublicSiteService {
      */
     @Transactional
     public boolean recordBannerEvent(long bannerId, BannerEventRequest request) {
+        if (!siteConfigService.isEnabled(SiteFeature.BANNER)) {
+            return false;
+        }
         if (request == null
                 || request.eventType() == null
                 || !BANNER_EVENT_TYPES.contains(request.eventType())) {
@@ -100,6 +110,10 @@ public class PublicSiteService {
 
     @Transactional(readOnly = true)
     public List<PublicPopupResponse> findActivePopups(String channel, String path) {
+        // 사이트 설정에서 팝업을 끄면 활성 팝업이 있어도 노출하지 않는다.
+        if (!siteConfigService.isEnabled(SiteFeature.POPUP)) {
+            return List.of();
+        }
         List<PublicPopupInternalResponse> rows = publicSiteMapper.selectActivePopups(
                 normalizeChannel(channel), normalizePath(path), OffsetDateTime.now(clock));
         Map<String, String> legacyPublishUrls =

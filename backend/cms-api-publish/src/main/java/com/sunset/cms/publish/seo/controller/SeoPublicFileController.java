@@ -2,6 +2,8 @@ package com.sunset.cms.publish.seo.controller;
 
 import com.sunset.cms.common.dto.response.ApiResponse;
 import com.sunset.cms.publish.seo.dto.response.SeoStatusResponse;
+import com.sunset.cms.infra.siteconfig.SiteFeature;
+import com.sunset.cms.infra.siteconfig.service.SiteConfigService;
 import com.sunset.cms.publish.seo.service.SeoPublicFileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,11 +31,16 @@ public class SeoPublicFileController {
     private static final MediaType TEXT_PLAIN_UTF8 = new MediaType("text", "plain");
 
     private final SeoPublicFileService seoPublicFileService;
+    private final SiteConfigService siteConfigService;
 
     @Operation(summary = "sitemap.xml 조회", description = "사이트맵 XML(또는 분할 파트)을 반환한다.")
     @GetMapping(value = "/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
     public ResponseEntity<String> sitemapXml(
             @RequestParam(required = false) Integer part) {
+        // 사이트 설정에서 사이트맵을 끄면 sitemap.xml 자체를 404로 막는다.
+        if (!siteConfigService.isEnabled(SiteFeature.SITEMAP)) {
+            return ResponseEntity.notFound().build();
+        }
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_XML)
                 .cacheControl(CacheControl.noCache())

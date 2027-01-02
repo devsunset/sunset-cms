@@ -303,5 +303,120 @@ export function buildAdminNavIconsSecondary(cls: string): Partial<Record<MenuIco
         <path d="M12 15V3" strokeLinecap="round" />
       </svg>
     ),
+    'site-branding': (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className={cls}
+        aria-hidden
+      >
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="8.5" cy="10" r="1" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none" />
+        <circle cx="15.5" cy="10" r="1" fill="currentColor" stroke="none" />
+        <path d="M12 21a2.5 2.5 0 0 1 0-5h2.5a4 4 0 0 0 4-4" strokeLinecap="round" />
+      </svg>
+    ),
+    'site-settings': (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className={cls}
+        aria-hidden
+      >
+        <path d="M4 7h10M18 7h2M4 17h4M12 17h8" strokeLinecap="round" />
+        <circle cx="16" cy="7" r="2" />
+        <circle cx="10" cy="17" r="2" />
+      </svg>
+    ),
+    'site-consent': (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className={cls}
+        aria-hidden
+      >
+        <path
+          d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"
+          strokeLinejoin="round"
+        />
+        <path d="M9 12l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+      'system-identity': (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className={cls}
+        aria-hidden
+      >
+        <circle cx="8" cy="8" r="4" />
+        <path d="M11 11l9 9" strokeLinecap="round" />
+        <path d="M16 16l3-3M13.5 18.5l2.5-2.5" strokeLinecap="round" />
+      </svg>
+    ),
+    'site-cdn': (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className={cls}
+        aria-hidden
+      >
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20M2 12h20"
+          strokeLinecap="round"
+        />
+        <circle cx="12" cy="12" r="10" />
+      </svg>
+    ),
+    'system-health': (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className={cls}
+        aria-hidden
+      >
+        <path d="M3 12h4l2.5-6 4 12L16 12h5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+    'system-api-token': (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className={cls}
+        aria-hidden
+      >
+        <circle cx="8" cy="15" r="4.5" />
+        <path d="M11.2 11.8L20 3" strokeLinecap="round" />
+        <path d="M16.5 6.5l3 3" strokeLinecap="round" />
+      </svg>
+    ),
+    'site-embed': (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className={cls}
+        aria-hidden
+      >
+        <path d="M8 6l-5 6 5 6M16 6l5 6-5 6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
   };
 }

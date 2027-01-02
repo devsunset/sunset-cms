@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.system.apitoken.mapper.ApiTokenMapper">
+
+    <sql id="requestColumns">
+        id,
+        applicant_name AS applicantName,
+        organization,
+        email,
+        purpose,
+        requested_scopes AS requestedScopes,
+        requested_expiry_days AS requestedExpiryDays,
+        status,
+        reviewed_by AS reviewedBy,
+        reviewed_at::timestamp AS reviewedAt,
+        review_note AS reviewNote,
+        issued_token_id AS issuedTokenId,
+        created_at::timestamp AS createdAt
+    </sql>
+
+    <sql id="tokenColumns">
+        id,
+        name,
+        organization,
+        email,
+        purpose,
+        scopes,
+        token_prefix AS tokenPrefix,
+        status,
+        expires_at::timestamp AS expiresAt,
+        revoked_at::timestamp AS revokedAt,
+        revoked_by AS revokedBy,
+        revoke_reason AS revokeReason,
+        usage_count AS usageCount,
+        last_used_at::timestamp AS lastUsedAt,
+        last_used_ip AS lastUsedIp,
+        created_by AS createdBy,
+        created_at::timestamp AS createdAt
+    </sql>
+
+    <select id="insertRequest" resultType="java.lang.Long">
+        INSERT INTO cms_api_token_request (
+            applicant_name, organization, email, purpose,
+            requested_scopes, requested_expiry_days, client_ip
+        )
+        VALUES (
+            #{applicantName}, #{organization}, #{email}, #{purpose},
+            #{requestedScopes}, #{requestedExpiryDays}, #{clientIp}
+        )
+        RETURNING id
+    </select>
+
+    <select id="selectRequests"
+            resultType="com.sunset.cms.author.system.apitoken.dto.response.ApiTokenRequestInternalResponse">
+        SELECT <include refid="requestColumns"/>
+        FROM cms_api_token_request
+        <where>
+            <if test="status != null and status != ''">
+                status = #{status}
+            </if>
+        </where>
+        ORDER BY CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END, created_at DESC, id DESC
+        LIMIT 200
+    </select>
+
+    <select id="selectRequestById"
+            resultType="com.sunset.cms.author.system.apitoken.dto.response.ApiTokenRequestInternalResponse">
+        SELECT <include refid="requestColumns"/>
+        FROM cms_api_token_request
+        WHERE id = #{id}
+    </select>
+
+    <select id="countPendingRequestByEmail" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM cms_api_token_request
+        WHERE LOWER(email) = LOWER(#{email}) AND status = 'PENDING'
+    </select>
+
+    <update id="updateRequestReview">
+        UPDATE cms_api_token_request
+        SET status = #{status},
+            reviewed_by = #{reviewedBy},
+            reviewed_at = NOW(),
+            review_note = #{reviewNote},
+            issued_token_id = #{issuedTokenId},
+            updated_at = NOW()
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <select id="insertToken" resultType="java.lang.Long">
+        INSERT INTO cms_api_token (
+            name, organization, email, purpose, scopes,
+            token_prefix, token_hash, expires_at, created_by
+        )
+        VALUES (
+            #{name}, #{organization}, #{email}, #{purpose}, #{scopes},
+            #{tokenPrefix}, #{tokenHash}, #{expiresAt}, #{createdBy}
+        )
+        RETURNING id
+    </select>
+
+    <select id="selectTokens"
+            resultType="com.sunset.cms.author.system.apitoken.dto.response.ApiTokenInternalResponse">
+        SELECT <include refid="tokenColumns"/>
+        FROM cms_api_token
+        <where>
+            <if test="status != null and status != ''">
+                <choose>
+                    <when test="status == 'EXPIRED'">
+                        status = 'ACTIVE' AND expires_at &lt; NOW()
+                    </when>
+                    <when test="status == 'ACTIVE'">
+                        status = 'ACTIVE' AND expires_at &gt;= NOW()
+                    </when>
+                    <otherwise>
+                        status = #{status}
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+        ORDER BY created_at DESC, id DESC
+        LIMIT 200
+    </select>
+
+    <select id="selectTokenById"
+            resultType="com.sunset.cms.author.system.apitoken.dto.response.ApiTokenInternalResponse">
+        SELECT <include refid="tokenColumns"/>
+        FROM cms_api_token
+        WHERE id = #{id}
+    </select>
+
+    <update id="updateTokenRevoke">
+        UPDATE cms_api_token
+        SET status = 'REVOKED',
+            revoked_at = NOW(),
+            revoked_by = #{revokedBy},
+            revoke_reason = #{revokeReason},
+            updated_at = NOW()
+        WHERE id = #{id} AND status = 'ACTIVE'
+    </update>
+
+    <select id="selectUsageDays"
+            resultType="com.sunset.cms.author.system.apitoken.dto.response.ApiTokenUsageDayInternalResponse">
+        SELECT usage_date AS usageDate,
+               request_count AS requestCount
+        FROM cms_api_token_usage_day
+        WHERE token_id = #{tokenId}
+        ORDER BY usage_date DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

@@ -42,6 +42,10 @@ public class PublicWriteRateLimitProperties {
     private int bannerEventLimit = 120;
     private int bannerEventWindowSeconds = 60;
 
+    /** 동의 기록(POST /api/site/consent): IP당 1분에 30건. 동의·거부·철회 반복 남용을 막는다. */
+    private int consentRecordLimit = 30;
+    private int consentRecordWindowSeconds = 60;
+
     /** 서명 URL 업로드(PUT 스토리지 콘텐츠 경로): IP당 10분에 60건. 서명 토큰이 있어도 대역폭 남용을 막는다. */
     private int storageUploadLimit = 60;
     private int storageUploadWindowSeconds = 600;

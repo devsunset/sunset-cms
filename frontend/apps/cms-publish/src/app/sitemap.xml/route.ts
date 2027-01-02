@@ -44,6 +44,10 @@ export async function GET(request: Request) {
     return xmlResponse(part ? EMPTY_SITEMAP_URLSET : EMPTY_SITEMAP_INDEX, 502, 'no-store');
   }
   const body = await upstream.text();
+  // 사이트 설정에서 사이트맵을 끈 경우 백엔드 404를 그대로 전달한다.
+  if (upstream.status === 404) {
+    return xmlResponse(body, 404, 'no-store');
+  }
   return xmlResponse(
     normalizeSitemapXml(body, publicOrigin(request), part),
     upstream.status,

@@ -7,7 +7,7 @@ import { CredentialsSignin } from 'next-auth';
 import type { JWT } from 'next-auth/jwt';
 import CredentialsProvider from 'next-auth/providers/credentials';
 
-import { login } from '@/features/auth/services/auth';
+import { login, loginWithSsoTicket } from '@/features/auth/services/auth';
 
 class SessionAlreadyActiveError extends CredentialsSignin {
   code = 'SESSION_ALREADY_ACTIVE';
@@ -75,16 +75,20 @@ export const authConfig: NextAuthConfig = {
         userId: { label: 'UserId', type: 'text' },
         password: { label: 'Password', type: 'password' },
         force: { label: 'Force', type: 'text' },
+        ssoTicket: { label: 'SsoTicket', type: 'text' },
       },
       async authorize(credentials): Promise<User | null> {
         try {
-          const { userId, password, force } = credentials as {
+          const { userId, password, force, ssoTicket } = credentials as {
             userId: string;
             password: string;
             force?: string | boolean;
+            ssoTicket?: string;
           };
           const forceBool = force === true || force === 'true' || force === '1';
-          const session = await login(userId, password, { force: forceBool });
+          const session = ssoTicket
+            ? await loginWithSsoTicket(ssoTicket)
+            : await login(userId, password, { force: forceBool });
           return {
             id: session.userId,
             name: session.displayName,

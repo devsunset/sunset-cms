@@ -6,6 +6,7 @@ import {
   getTopLevelModuleMenus,
 } from '@/features/content/services/content';
 import { BannerSlot } from '@/features/site/components/BannerSlot';
+import { ConsentBanner } from '@/features/site/components/ConsentBanner';
 import {
   CSS_THEME_LINK_ID,
   CssThemeLinkSync,
@@ -14,27 +15,33 @@ import { PopupModal } from '@/features/site/components/PopupModal';
 import { SiteFooter, SiteHeader } from '@/features/site/components/SiteChrome';
 import { resolveBranding } from '@/features/site/lib/branding';
 import { chromeStrings, localizedHref } from '@/features/site/lib/locale';
+import { featureEnabled, mergeBranding } from '@/features/site/lib/site-config';
 import { buildSiteMenuTree } from '@/features/site/lib/site-tree';
 import { resolveCssThemeUrlForPath } from '@/features/site/services/css-theme-server';
 import { getSiteLocale } from '@/features/site/services/locale-server';
+import { getSiteConfig } from '@/features/site/services/site-config-server';
 import { getSiteTree } from '@/features/site/services/site-server';
 import { BANNER_PLACEMENTS } from '@/features/site/types/site';
 
 import '../styles/globals.css';
 import { withPublicPathSuffix } from '@sunset/cms-pages';
 
-const branding = resolveBranding();
+const envBranding = resolveBranding();
 
-export const metadata: Metadata = {
-  title: { default: branding.name, template: `%s | ${branding.name}` },
-  description:
-    '작성부터 결재, 발행, 검색·AI 노출까지 콘텐츠 운영의 전 과정을 하나의 흐름으로 관리하는 SUNSET CMS 공개 사이트입니다.',
-  icons: {
-    icon: branding.faviconUrl,
-    shortcut: '/favicon.ico',
-    apple: '/apple-touch-icon.png',
-  },
-};
+/** 관리자 브랜딩 메뉴에서 저장한 이름·파비콘이 제목과 탭 아이콘에 반영된다. */
+export async function generateMetadata(): Promise<Metadata> {
+  const branding = mergeBranding(envBranding, await getSiteConfig());
+  return {
+    title: { default: branding.name, template: `%s | ${branding.name}` },
+    description:
+      '작성부터 결재, 발행, 검색·AI 노출까지 콘텐츠 운영의 전 과정을 하나의 흐름으로 관리하는 공개 사이트입니다.',
+    icons: {
+      icon: branding.faviconUrl,
+      shortcut: branding.faviconUrl,
+      apple: '/apple-touch-icon.png',
+    },
+  };
+}
 
 type RootLayoutProps = Readonly<{ children: React.ReactNode }>;
 
@@ -59,14 +66,25 @@ function firstSegment(path: string): string {
 }
 
 export default async function RootLayout({ children }: RootLayoutProps) {
-  const [{ menus }, { label: rootLabel }, siteTree, locale, headerList] =
+  const [{ menus }, { label: rootLabel }, siteTree, locale, headerList, siteConfig] =
     await Promise.all([
       getTopLevelModuleMenus(),
       getRootNodeLabel(),
       getSiteTree(),
       getSiteLocale(),
       headers(),
+      getSiteConfig(),
     ]);
+  // 관리자 브랜딩·사이트 설정 토글이 공개 화면에 반영된다(최대 5초 캐시).
+  const branding = mergeBranding(envBranding, siteConfig);
+  const showSearch = featureEnabled(siteConfig, 'SEARCH');
+  const showBanner = featureEnabled(siteConfig, 'BANNER');
+  const showPopup = featureEnabled(siteConfig, 'POPUP');
+  const showSitemap = featureEnabled(siteConfig, 'SITEMAP');
+  const consent = siteConfig?.consent;
+  const privacyHref = consent?.policyPublished
+    ? localizedHref(withPublicPathSuffix('/privacy'), locale)
+    : null;
   // 적용 CSS 테마(게시물 > 메뉴 > 메인 > 전체)를 해석해 링크로 삽입한다.
   // 실패하면 null이라 기본 디자인으로 렌더되고, 소프트 내비게이션에서는
   // CssThemeLinkSync가 경로마다 다시 해석한다.
@@ -151,14 +169,23 @@ export default async function RootLayout({ children }: RootLayoutProps) {
         ) : null}
       </head>
       <body className="h-screen overflow-hidden">
-        <div className="flex h-full flex-col">
+        <div
+          className="flex h-full flex-col"
+          style={
+            branding.primaryColor
+              ? ({ '--brand-primary': branding.primaryColor } as React.CSSProperties)
+              : undefined
+          }
+        >
           <a
             href="#main-content"
             className="focus:bg-card focus:text-card-foreground sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg"
           >
             {strings.skipToContent}
           </a>
-          <BannerSlot placement={BANNER_PLACEMENTS.topBar} variant="bar" />
+          {showBanner ? (
+            <BannerSlot placement={BANNER_PLACEMENTS.topBar} variant="bar" />
+          ) : null}
           <SiteHeader
             branding={branding}
             gnbItems={gnbItems}
@@ -167,19 +194,33 @@ export default async function RootLayout({ children }: RootLayoutProps) {
             menuTree={menuTree}
             sitemapHref={sitemapHref}
             locale={locale}
+            showSearch={showSearch}
+            showSitemap={showSitemap}
           />
           <div className="subtle-scrollbar bg-background min-h-0 flex-1 overflow-y-auto">
             <div className="flex min-h-full flex-col">
               <main id="main-content" className="sunset-region-main flex-1">
                 <div className={`${SHELL} pt-6 pb-8 sm:pt-8 sm:pb-12`}>
-                  <BannerSlot placement={BANNER_PLACEMENTS.commonTop} />
+                  {showBanner ? (
+                    <BannerSlot placement={BANNER_PLACEMENTS.commonTop} />
+                  ) : null}
                   {children}
-                  <div className="mt-16">
-                    <BannerSlot placement={BANNER_PLACEMENTS.commonBottom} />
-                  </div>
+                  {showBanner ? (
+                    <div className="mt-16">
+                      <BannerSlot placement={BANNER_PLACEMENTS.commonBottom} />
+                    </div>
+                  ) : null}
                 </div>
               </main>
-              <PopupModal />
+              {showPopup ? <PopupModal /> : null}
+              {consent?.bannerEnabled && privacyHref ? (
+                <ConsentBanner
+                  policyVersion={consent.policyVersion}
+                  bannerMessage={consent.bannerMessage}
+                  privacyHref={privacyHref}
+                  locale={locale}
+                />
+              ) : null}
               <CssThemeLinkSync initialCssUrl={cssThemeUrl} />
               <SiteFooter
                 branding={branding}
@@ -188,6 +229,10 @@ export default async function RootLayout({ children }: RootLayoutProps) {
                 searchHref={searchHref}
                 sitemapHref={sitemapHref}
                 locale={locale}
+                showSearch={showSearch}
+                showSitemap={showSitemap}
+                privacyHref={privacyHref}
+                showConsentWithdraw={privacyHref != null}
               />
             </div>
           </div>

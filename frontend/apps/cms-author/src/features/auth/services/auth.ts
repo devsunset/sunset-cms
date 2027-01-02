@@ -65,6 +65,28 @@ function extractSessionCookie(response: Response): string | null {
 /**
  * Author API 로그인 — 응답 Set-Cookie(SESSION)를 NextAuth 세션에 저장해 BFF가 Redis 세션을 대행한다.
  */
+/** SSO 일회용 티켓을 Author 세션으로 교환한다. 티켓은 60초 안에 한 번만 쓸 수 있다. */
+export async function loginWithSsoTicket(ticket: string): Promise<AuthorServerSession> {
+  const fwd = await forwardBrowserUa();
+  const res = await fetch(`${getAuthorApiOrigin()}/api/auth/sso/exchange`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...fwd },
+    body: JSON.stringify({ ticket }),
+  });
+  const cookie = extractSessionCookie(res);
+  const body = (await res.json().catch(() => ({}))) as ApiResponse<AuthorLoginProfile>;
+  if (!res.ok || !body.success || !cookie || !body.data) {
+    throw new Error(body.message ?? 'SSO 로그인에 실패했습니다. 다시 시도하세요.');
+  }
+  return {
+    sessionCookie: cookie,
+    userId: body.data.userId,
+    displayName: body.data.displayName,
+    role: normalizeRole(body.data.role),
+    mustChangePassword: body.data.mustChangePassword === true,
+  };
+}
+
 export async function login(
   userId: string,
   password: string,

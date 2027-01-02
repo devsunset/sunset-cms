@@ -146,6 +146,10 @@ public class SecurityConfiguration {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(loginMatcher, loginProbeMatcher, logoutMatcher, RegexRequestMatcher.regexMatcher("^/actuator/health(/liveness|/readiness)?$"))
                         .permitAll()
+                        // SSO(OIDC)는 설정이 꺼져 있으면 서비스가 거부하고, SCIM은 Bearer 토큰을
+                        // 서비스가 검증한다. 경로만 열어 두고 인증 판정은 각 서비스가 강제한다.
+                        .requestMatchers("/api/auth/sso/**", "/scim/v2/**")
+                        .permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")
                         .access((authenticationSupplier, context) -> new AuthorizationDecision(swaggerEnabled))
                         .requestMatchers("/actuator/prometheus").hasRole("SUPER_ADMIN")
@@ -153,6 +157,17 @@ public class SecurityConfiguration {
                         // 키 미설정·불일치는 401이며, 경로만 열어 둔다.
                         // Publish: allow-public-content-read=true 시 GET /api/content/contents·/api/search·POST /api/content/contents/hits 인증 없이 허용
                         .requestMatchers(HttpMethod.GET, "/api/external/v1/contents", "/api/external/v1/contents/**")
+                        .permitAll()
+                        // 헤드리스 JSON은 HEADLESS_READ 범위 토큰을 서비스가 검증한다.
+                        .requestMatchers(HttpMethod.GET, "/api/external/v1/headless/**")
+                        .permitAll()
+                        // 임베드 스크립트·JSON은 허용 도메인 검사를 서비스가 강제한다.
+                        .requestMatchers(HttpMethod.GET, "/api/embed/v1/**")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.OPTIONS, "/api/embed/v1/**")
+                        .permitAll()
+                        // 비로그인 API 사용 신청 접수(승인 전 토큰 미발급, IP 제한은 서비스가 강제)
+                        .requestMatchers(HttpMethod.POST, "/api/public/api-token-requests")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/content/contents", "/api/content/contents/**")
                         .access((authenticationSupplier, context) ->
@@ -163,6 +178,17 @@ public class SecurityConfiguration {
                                 new AuthorizationDecision(allowPublicContentRead || isAuthenticated(authenticationSupplier))
                         )
                         .requestMatchers(HttpMethod.GET, "/api/search", "/api/search/**")
+                        .access((authenticationSupplier, context) ->
+                                new AuthorizationDecision(allowPublicContentRead || isAuthenticated(authenticationSupplier))
+                        )
+                        // Publish: 브랜딩·기능 토글·동의 배너 정보, 브랜딩 파일, 처리방침은 공개 화면 렌더에 필요해 동일 규칙
+                        .requestMatchers(HttpMethod.GET, "/api/site/config", "/api/site/branding/logo",
+                                "/api/site/branding/favicon", "/api/site/privacy-policy")
+                        .access((authenticationSupplier, context) ->
+                                new AuthorizationDecision(allowPublicContentRead || isAuthenticated(authenticationSupplier))
+                        )
+                        // Publish: 동의·거부·철회 기록은 비로그인 방문자가 남긴다(rate limit 대상)
+                        .requestMatchers(HttpMethod.POST, "/api/site/consent")
                         .access((authenticationSupplier, context) ->
                                 new AuthorizationDecision(allowPublicContentRead || isAuthenticated(authenticationSupplier))
                         )

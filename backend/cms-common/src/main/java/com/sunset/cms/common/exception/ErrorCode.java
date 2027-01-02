@@ -48,6 +48,14 @@ public enum ErrorCode {
     // Backup
     BACKUP_FILE_INVALID(HttpStatus.BAD_REQUEST, "BACKUP-001", "백업 파일 형식이 올바르지 않습니다."),
 
+    // Site (브랜딩·사이트 설정 토글·동의/개인정보)
+    /** 사이트 설정에서 해당 기능을 꺼 두었을 때(403). 공개 API가 실제로 막힌다. */
+    SITE_FEATURE_DISABLED(HttpStatus.FORBIDDEN, "SITE-001", "현재 사용할 수 없는 기능입니다."),
+    /** 로고·파비콘 업로드 파일이 형식·크기 검증을 통과하지 못했을 때(400). */
+    SITE_BRANDING_FILE_INVALID(HttpStatus.BAD_REQUEST, "SITE-002", "업로드 파일이 올바르지 않습니다."),
+    /** 알 수 없는 기능 코드로 토글을 바꾸려 할 때(400). */
+    SITE_FEATURE_UNKNOWN(HttpStatus.BAD_REQUEST, "SITE-003", "알 수 없는 기능 코드입니다."),
+
     // Storage
     STORAGE_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE-001", "파일 업로드에 실패했습니다."),
     STORAGE_FILE_NOT_FOUND(HttpStatus.NOT_FOUND, "STORAGE-002", "파일을 찾을 수 없습니다."),

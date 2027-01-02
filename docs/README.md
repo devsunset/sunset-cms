@@ -45,6 +45,9 @@
 - [모니터링과 알림](operations/monitoring-alerting.md)
 - [성능 측정과 캐시 정책](operations/performance.md)
 - [GEO 운영 가이드](operations/geo-guide.md)
+- [SSO·SCIM 운영 가이드](operations/identity-sso-scim.md)
+- [CDN 캐시 무효화](operations/cdn-purge.md)
+- [동영상 자산 처리](operations/video-assets.md)
 - [RBAC 최고 관리자 권한 판정](operations/rbac-super-admin.md)
 - [의존성 업데이트 정책](operations/dependency-updates.md)
 

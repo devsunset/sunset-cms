@@ -26,7 +26,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * 공개(비로그인) 쓰기 엔드포인트의 IP 기준 rate limit 필터.
  *
  * <p><b>대상</b>(SecurityConfig의 permitAll·공개 허용 쓰기 경로와 일치해야 한다):
- * 공개 계정 신청, 로그인/사전 점검, 콘텐츠 조회수 기록, 배너 이벤트 기록, 서명 URL 업로드(PUT).
+ * 공개 계정 신청, 로그인/사전 점검, 콘텐츠 조회수 기록, 배너 이벤트 기록, 동의 기록, 서명 URL 업로드(PUT).
  * 로그아웃은 멱등하고 세션 무효화만 하므로 제한하면 오히려 세션을 못 끊는 부작용이 있어 제외한다.</p>
  *
  * <p><b>저장소</b>: Redis가 있으면 Lua 스크립트로 INCR+만료를 원자적으로 수행해 다중 인스턴스에서도
@@ -117,6 +117,10 @@ public class PublicWriteRateLimitFilter extends OncePerRequestFilter {
             if ("/api/content/contents/hits".equals(path)) {
                 return new Bucket("content-hit",
                         properties.getContentHitLimit(), properties.getContentHitWindowSeconds());
+            }
+            if ("/api/site/consent".equals(path)) {
+                return new Bucket("consent-record",
+                        properties.getConsentRecordLimit(), properties.getConsentRecordWindowSeconds());
             }
             if (BANNER_EVENT_PATH.matcher(path).matches()) {
                 return new Bucket("banner-event",

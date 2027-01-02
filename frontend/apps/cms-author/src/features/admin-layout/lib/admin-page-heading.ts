@@ -46,6 +46,31 @@ const STATIC_HEADINGS_FULL: readonly { href: string; label: string; description:
   },
   { href: '/admin/system/users', label: '사용자 관리', description: '사용자를 관리합니다.' },
   {
+    href: '/admin/system/identity',
+    label: 'SSO·SCIM 설정',
+    description: 'OIDC 싱글사인온과 SCIM 사용자 프로비저닝을 설정합니다. 설정했을 때만 동작합니다.',
+  },
+  {
+    href: '/admin/site/cdn',
+    label: 'CDN 캐시 무효화',
+    description: '발행 시 CDN purge 웹훅을 발송하고 발송 이력을 확인합니다.',
+  },
+  {
+    href: '/admin/system/health',
+    label: '사이트 상태 점검',
+    description: 'DB·Redis·검색·스토리지·worker·공개/관리자 응답을 실제로 점검합니다.',
+  },
+  {
+    href: '/admin/system/api-tokens',
+    label: 'API 신청·토큰',
+    description: '외부 API 사용 신청을 승인하고 토큰 발급·회수·사용량을 관리합니다.',
+  },
+  {
+    href: '/admin/site/embed',
+    label: '외부 임베드',
+    description: '발행 콘텐츠를 외부 사이트에 임베드하는 코드와 헤드리스 JSON을 제공합니다.',
+  },
+  {
     href: '/admin/system/backup',
     label: '백업·복원',
     description: '콘텐츠와 자산 메타데이터를 파일로 백업하고 검증·미리보기 후 복원합니다.',

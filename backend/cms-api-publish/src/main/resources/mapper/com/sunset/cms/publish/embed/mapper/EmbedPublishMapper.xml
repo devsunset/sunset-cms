@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.publish.embed.mapper.EmbedPublishMapper">
+
+    <select id="selectEmbedByKey"
+            resultType="com.sunset.cms.publish.embed.dto.response.EmbedDefinitionInternalResponse">
+        SELECT id,
+               name,
+               content_slug AS contentSlug,
+               embed_key AS embedKey,
+               allowed_domains AS allowedDomains,
+               theme,
+               max_width_px AS maxWidthPx,
+               show_title AS showTitle,
+               enabled
+        FROM cms_content_embed
+        WHERE embed_key = #{embedKey}
+    </select>
+
+    <update id="updateEmbedView">
+        UPDATE cms_content_embed
+        SET view_count = view_count + 1,
+            last_viewed_at = NOW(),
+            updated_at = NOW()
+        WHERE id = #{embedId}
+    </update>
+
+</mapper>

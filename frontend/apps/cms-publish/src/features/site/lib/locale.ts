@@ -139,6 +139,8 @@ export const CHROME_STRINGS = {
     carouselNext: '다음 배너',
     play: '재생',
     pause: '일시정지',
+    privacyPolicy: '개인정보 처리방침',
+    consentWithdraw: '쿠키·개인정보 동의 철회',
   },
   en: {
     allContents: 'All contents',
@@ -175,6 +177,8 @@ export const CHROME_STRINGS = {
     carouselNext: 'Next banner',
     play: 'Play',
     pause: 'Pause',
+    privacyPolicy: 'Privacy policy',
+    consentWithdraw: 'Withdraw cookie consent',
   },
 } as const;
 

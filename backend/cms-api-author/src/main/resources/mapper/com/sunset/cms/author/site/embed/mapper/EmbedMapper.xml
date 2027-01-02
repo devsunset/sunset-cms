@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.site.embed.mapper.EmbedMapper">
+
+    <sql id="embedColumns">
+        e.id,
+        e.name,
+        e.content_slug AS contentSlug,
+        e.embed_key AS embedKey,
+        e.allowed_domains AS allowedDomains,
+        e.theme,
+        e.max_width_px AS maxWidthPx,
+        e.show_title AS showTitle,
+        e.enabled,
+        e.view_count AS viewCount,
+        e.last_viewed_at::timestamp AS lastViewedAt,
+        (SELECT c.title FROM cms_content c
+          WHERE c.slug = e.content_slug
+          ORDER BY (c.site_node_id IS NULL) DESC, c.id ASC LIMIT 1) AS contentTitle,
+        EXISTS (
+            SELECT 1 FROM cms_content c
+            WHERE c.slug = e.content_slug
+              AND c.service_status = 'PUBLISHED'
+              AND c.deleted_at IS NULL
+              AND (c.expires_at IS NULL OR c.expires_at > NOW())
+        ) AS contentPublished,
+        e.created_at::timestamp AS createdAt,
+        e.updated_at::timestamp AS updatedAt
+    </sql>
+
+    <select id="selectEmbeds"
+            resultType="com.sunset.cms.author.site.embed.dto.response.EmbedInternalResponse">
+        SELECT <include refid="embedColumns"/>
+        FROM cms_content_embed e
+        ORDER BY e.created_at DESC, e.id DESC
+        LIMIT 200
+    </select>
+
+    <select id="selectEmbedById"
+            resultType="com.sunset.cms.author.site.embed.dto.response.EmbedInternalResponse">
+        SELECT <include refid="embedColumns"/>
+        FROM cms_content_embed e
+        WHERE e.id = #{id}
+    </select>
+
+    <select id="countPublishedContentBySlug" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM cms_content
+        WHERE slug = #{slug}
+          AND service_status = 'PUBLISHED'
+          AND deleted_at IS NULL
+          AND (expires_at IS NULL OR expires_at > NOW())
+    </select>
+
+    <select id="insertEmbed" resultType="java.lang.Long">
+        INSERT INTO cms_content_embed (
+            name, content_slug, embed_key, allowed_domains, theme,
+            max_width_px, show_title, enabled, created_by
+        )
+        VALUES (
+            #{name}, #{contentSlug}, #{embedKey}, #{allowedDomains}, #{theme},
+            #{maxWidthPx}, #{showTitle}, #{enabled}, #{actorUserId}
+        )
+        RETURNING id
+    </select>
+
+    <update id="updateEmbed">
+        UPDATE cms_content_embed
+        SET name = #{name},
+            content_slug = #{contentSlug},
+            allowed_domains = #{allowedDomains},
+            theme = #{theme},
+            max_width_px = #{maxWidthPx},
+            show_title = #{showTitle},
+            enabled = #{enabled},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteEmbed">
+        DELETE FROM cms_content_embed WHERE id = #{id}
+    </delete>
+
+</mapper>

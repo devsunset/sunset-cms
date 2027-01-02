@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -63,6 +63,30 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
     defaultCallbackUrl ?? safeSearchParams.get('callbackUrl'),
   );
   const [loading, setLoading] = useState(false);
+  const [sso, setSso] = useState<Readonly<{ enabled: boolean; displayName: string | null }> | null>(null);
+  const ssoErrorShown = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/auth/sso-status', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((body: { data?: { enabled?: boolean; displayName?: string | null } }) => {
+        if (!cancelled && body.data?.enabled) {
+          setSso({ enabled: true, displayName: body.data.displayName ?? null });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const ssoError = safeSearchParams.get('ssoError');
+    if (!ssoError || ssoErrorShown.current) return;
+    ssoErrorShown.current = true;
+    toast({ title: 'SSO 로그인 실패', description: ssoError, variant: 'destructive' });
+  }, [safeSearchParams, toast]);
 
   const runForceLoginFlow = async (
     trySignIn: (force: boolean) => Promise<unknown>,
@@ -379,6 +403,19 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
                   </Button>
                 </div>
               </div>
+              {sso?.enabled ? (
+                <div className="mt-4 w-full max-w-[20rem] shrink-0">
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="h-10 w-full rounded-md px-5 text-sm font-medium"
+                  >
+                    <a href="/api/auth/sso-login" className="inline-flex items-center justify-center no-underline">
+                      {sso.displayName ?? 'SSO 로그인'}
+                    </a>
+                  </Button>
+                </div>
+              ) : null}
               <div className="mt-6 w-full max-w-[20rem] shrink-0 border-t border-border pt-5">
                 <Button
                   asChild

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 
 import { getTopLevelModuleMenus } from '@/features/content/services/content';
 import {
@@ -7,16 +8,18 @@ import {
   localizedHref,
   pageStrings,
 } from '@/features/site/lib/locale';
+import { featureEnabled } from '@/features/site/lib/site-config';
 import {
   buildSiteMenuTree,
   type SiteMenuNode,
 } from '@/features/site/lib/site-tree';
 import { getSiteLocale } from '@/features/site/services/locale-server';
+import { getSiteConfig } from '@/features/site/services/site-config-server';
 import { getSiteTree } from '@/features/site/services/site-server';
 
 import { Breadcrumb, withPublicPathSuffix } from '@sunset/cms-pages';
 
-export const revalidate = 120;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: '사이트맵',
@@ -50,6 +53,10 @@ function SitemapChildren({
 
 /** HTML 사이트맵: 메뉴 트리 전체를 한 화면에서 탐색한다. */
 export default async function SitemapPage() {
+  // 사이트 설정에서 사이트맵을 끄면 페이지 자체를 404로 막는다.
+  if (!featureEnabled(await getSiteConfig(), 'SITEMAP')) {
+    notFound();
+  }
   const [siteTree, { menus }, locale] = await Promise.all([
     getSiteTree(),
     getTopLevelModuleMenus(),
