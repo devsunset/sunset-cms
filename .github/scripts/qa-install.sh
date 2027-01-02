@@ -313,11 +313,14 @@ if [ "$(env_val POSTGRES_PASSWORD)" = "$OLD_POSTGRES_PW" ]; then pass "유지 �
 if log_has " down -v"; then fail "유지 배포인데 down -v 실행됨"; else pass "유지 배포 시 down -v 미실행"; fi
 snapshot_env
 
-# --- 4) 대화형 잘못된 답: 중단, 유지 / 대화형 N: 유지 배포 ---
+# --- 4) 대화형 잘못된 답: 재질문 후 기본값 N 유지 / 대화형 N: 유지 배포 ---
 run_setup_pty "x"
-check_code 9 "대화형 잘못된 답 중단"
-check_contains "잘못된 답 안내" "Y 또는 N으로 답해 주세요"
-if env_unchanged; then pass "잘못된 답 후 .env 불변"; else fail "잘못된 답 후 .env가 바뀜"; fi
+check_code 0 "대화형 잘못된 답 재질문 후 기본값 진행"
+check_contains "잘못된 답 재질문 안내" "Y 또는 N으로 입력해 주세요"
+check_contains "선택 요약 출력" "설치 선택 요약"
+if [ "$(env_val POSTGRES_PASSWORD)" = "$OLD_POSTGRES_PW" ]; then pass "재질문 기본값 N 후 비밀값 유지"; else fail "재질문 기본값 N인데 비밀값이 바뀜"; fi
+if log_has " down -v"; then fail "재질문 기본값 N인데 down -v 실행됨"; else pass "재질문 기본값 N 시 down -v 미실행"; fi
+snapshot_env
 run_setup_pty "n"
 check_code 0 "대화형 N 유지 배포"
 check_contains "대화형 N 안내" "기존 데이터 처리: N"

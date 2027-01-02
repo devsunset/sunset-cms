@@ -1083,10 +1083,7 @@ if (-not $script:ResetData) {
         Write-Host "`n기존 데이터를 지우고 전체 설치하시겠습니까?"
         Write-Host '  Y = 위 항목을 모두 삭제하고 전체 설치 (복구 불가)'
         Write-Host '  N = 기존 데이터 유지, 갱신된 소스만 빌드·배포 (기본값)'
-        $answer = Read-Host '선택 [y/N]'
-        if ($answer -match '^(y|yes)$') { $script:ResetData = 'Y' }
-        elseif ($answer -match '^(n|no)?$') { $script:ResetData = 'N' }
-        else { Die 9 'Y 또는 N으로 답해 주세요. 기존 데이터는 그대로입니다.' }
+        $script:ResetData = Read-YesNo 'N'
     } else {
         $script:ResetData = 'N'
     }

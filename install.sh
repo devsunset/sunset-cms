@@ -674,14 +674,8 @@ if [ -z "$RESET_DATA" ]; then
     printf '\n기존 데이터를 지우고 전체 설치하시겠습니까?\n'
     printf '  Y = 위 항목을 모두 삭제하고 전체 설치 (복구 불가)\n'
     printf '  N = 기존 데이터 유지, 갱신된 소스만 빌드·배포 (기본값)\n'
-    printf '선택 [y/N] '
-    answer=""
-    read -r answer || answer=""
-    case "$answer" in
-      y|Y|yes|YES|Yes) RESET_DATA="Y" ;;
-      n|N|no|NO|No|"") RESET_DATA="N" ;;
-      *) die 9 "Y 또는 N으로 답해 주세요. 기존 데이터는 그대로입니다." ;;
-    esac
+    ask_y_or_n N
+    RESET_DATA="$ASK_RESULT"
   else
     RESET_DATA="N"
   fi
