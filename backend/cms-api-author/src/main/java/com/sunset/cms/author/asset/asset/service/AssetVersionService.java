@@ -202,7 +202,9 @@ public class AssetVersionService {
         boolean wantUploadWebpDerivative =
                 Boolean.TRUE.equals(request.saveWebpDerivative())
                         && AssetUploadPolicy.requiresAsyncRendition(normalizedVersionMime);
-        String processingState = wantUploadWebpDerivative ? AssetSupport.STATE_PROCESSING : AssetSupport.STATE_PROCESSED;
+        boolean needsAsyncProcessing =
+                wantUploadWebpDerivative || AssetUploadPolicy.isVideoMime(normalizedVersionMime);
+        String processingState = needsAsyncProcessing ? AssetSupport.STATE_PROCESSING : AssetSupport.STATE_PROCESSED;
 
         java.time.LocalDateTime now = java.time.LocalDateTime.now(ZoneOffset.UTC);
         AssetVersionInternalResponse inserted = assetMapper.insertAssetVersionAndReturn(new AssetVersionInsertInternalRequest(

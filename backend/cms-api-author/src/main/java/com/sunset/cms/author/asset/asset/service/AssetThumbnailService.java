@@ -77,7 +77,7 @@ public class AssetThumbnailService {
         derivs.add(buildThumbnailDerivativeMap(stableThumbKey, preferWebpThumb ? "webp" : "jpg"));
         technical.put(AssetSupport.TECH_DERIVATIVES, derivs);
         AssetResponse updated = AssetResponse.from(assetMapper.updateRenditionsAndReturn(
-                new AssetRenditionUpdateInternalRequest(assetId, technical, processingState, lastModifiedBy)));
+                new AssetRenditionUpdateInternalRequest(assetId, technical, processingState, lastModifiedBy, null, null)));
         if (updated == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "썸네일 메타데이터 반영에 실패했습니다.");
         }

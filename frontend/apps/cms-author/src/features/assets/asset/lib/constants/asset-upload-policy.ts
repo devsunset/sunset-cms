@@ -58,6 +58,11 @@ export const ASSET_UPLOAD_TYPE_CATALOG: readonly AssetUploadTypeRule[] = [
   },
   { mime: 'text/plain', ext: ['txt'], category: 'document', maxBytes: 10 * 1024 * 1024, previewable: false },
   { mime: 'text/csv', ext: ['csv'], category: 'document', maxBytes: 10 * 1024 * 1024, previewable: false },
+
+  // videos (업로드 후 포스터 썸네일·재생용 MP4 사본을 비동기 생성한다)
+  { mime: 'video/mp4', ext: ['mp4', 'm4v'], category: 'video', maxBytes: 200 * 1024 * 1024, previewable: true },
+  { mime: 'video/webm', ext: ['webm'], category: 'video', maxBytes: 200 * 1024 * 1024, previewable: true },
+  { mime: 'video/quicktime', ext: ['mov'], category: 'video', maxBytes: 200 * 1024 * 1024, previewable: true },
 ] as const;
 
 const RULE_BY_MIME = new Map<string, AssetUploadTypeRule>(

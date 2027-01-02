@@ -16,6 +16,12 @@ import { type MouseEvent, useEffect, useState } from 'react';
 import { AssetSingleSelectionOverlay } from '@/features/assets/asset/components/AssetSingleSelectionOverlay';
 import { DocumentTypeIcon } from '@/features/assets/asset/components/DocumentTypeIcon';
 import { formatBytes } from '@/features/assets/asset/lib/constants/asset-upload-policy';
+import {
+  formatVideoDuration,
+  isVideoAsset,
+  videoAssetInfo,
+  videoProcessingLabel,
+} from '@/features/assets/asset/lib/video-asset';
 import { type AssetResponse } from '@/features/assets/asset/types/asset';
 
 import { ApprovalStatusBadge } from './AssetsPageBadges';
@@ -41,6 +47,9 @@ export function AssetCard({
 }>) {
   const mimeLower = (asset.mimeType ?? '').toLowerCase();
   const isImage = mimeLower.startsWith('image/');
+  const isVideo = isVideoAsset(asset);
+  const videoInfo = isVideo ? videoAssetInfo(asset) : null;
+  const videoDuration = formatVideoDuration(videoInfo?.durationSeconds ?? null);
   const [previewTier, setPreviewTier] = useState<
     'rendition' | 'original' | 'failed'
   >('rendition');
@@ -108,7 +117,7 @@ export function AssetCard({
         <div className="relative isolate overflow-hidden rounded-lg bg-slate-50">
           {/* 미디어는 z-0, 오버레이는 별도 층 — 선택/포커스 링이 있어도 배지 SVG가 이미지 아래로 깔리지 않게 함 */}
           <div className="relative z-0">
-            {isImage && previewTier !== 'failed' ? (
+            {(isImage || (isVideo && webpThumbUrl != null)) && previewTier !== 'failed' ? (
               <picture>
                 {webpThumbUrl == null ? null : (
                   <source
@@ -149,6 +158,11 @@ export function AssetCard({
             <div className="absolute right-2 top-2 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
               <ApprovalStatusBadge status={asset.approvalStatus} size="xs" />
             </div>
+            {isVideo ? (
+              <div className="absolute bottom-2 right-2 rounded-md bg-black/70 px-2 py-0.5 text-[11px] font-medium text-white">
+                {videoDuration ?? videoProcessingLabel(asset) ?? '동영상'}
+              </div>
+            ) : null}
           </div>
         </div>
 

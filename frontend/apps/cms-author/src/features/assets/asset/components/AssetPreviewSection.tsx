@@ -43,6 +43,10 @@ export function appendDerivativePreviewOptions(
     let label = last;
     if (kind === 'upload_webp') {
       label = 'WebP 사본';
+    } else if (kind === 'video_poster') {
+      label = '포스터 썸네일';
+    } else if (kind === 'video_playback') {
+      label = '재생용 MP4';
     } else if (typeof w === 'number' && typeof h === 'number') {
       label = `${w} × ${h}`;
     }
@@ -171,7 +175,7 @@ export function AssetPreviewSection({
       </div>
       {asset.processingState === 'PROCESSING' ? (
         <p className="mt-2 text-xs text-amber-700">
-          처리 중: 렌디션 생성이 끝나면 최적화 미리보기가 표시될 수 있습니다.
+          처리 중: 동영상 포스터·재생용 사본 또는 렌디션 생성이 끝나면 미리보기가 표시됩니다.
         </p>
       ) : null}
     </div>

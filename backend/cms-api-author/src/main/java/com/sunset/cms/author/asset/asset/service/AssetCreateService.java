@@ -81,7 +81,10 @@ public class AssetCreateService {
         boolean wantUploadWebpDerivative =
                 Boolean.TRUE.equals(request.saveWebpDerivative())
                         && AssetUploadPolicy.requiresAsyncRendition(normalizedMime);
-        String processingState = wantUploadWebpDerivative ? AssetSupport.STATE_PROCESSING : AssetSupport.STATE_PROCESSED;
+        // 동영상은 포스터·재생용 사본·메타데이터 추출이 필수라 옵션과 무관하게 처리한다.
+        boolean needsAsyncProcessing =
+                wantUploadWebpDerivative || AssetUploadPolicy.isVideoMime(normalizedMime);
+        String processingState = needsAsyncProcessing ? AssetSupport.STATE_PROCESSING : AssetSupport.STATE_PROCESSED;
 
         AssetResponse created =
                 insertNewAssetMaster(

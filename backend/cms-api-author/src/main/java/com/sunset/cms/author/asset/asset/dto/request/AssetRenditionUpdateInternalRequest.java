@@ -12,6 +12,8 @@ public record AssetRenditionUpdateInternalRequest(
         long id,
         Map<String, Object> technicalMetadata,
         String processingState,
-        String lastModifiedBy
+        String lastModifiedBy,
+        Integer width,
+        Integer height
 ) {
 }

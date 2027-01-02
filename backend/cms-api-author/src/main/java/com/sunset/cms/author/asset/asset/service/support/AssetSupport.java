@@ -46,6 +46,7 @@ public final class AssetSupport {
     public static final String TECH_RENDITIONS = "renditions";
     public static final String TECH_DERIVATIVES = "derivatives";
     public static final String TECH_PROCESSOR = "processor";
+    public static final String TECH_VIDEO = "video";
 
     public static final Pattern VERSION_ROOT_PATTERN =
             Pattern.compile("^(asset/[0-9a-fA-F]+)(/versions/.*)?$");

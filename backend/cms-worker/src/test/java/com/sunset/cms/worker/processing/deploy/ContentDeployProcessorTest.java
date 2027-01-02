@@ -107,7 +107,8 @@ class ContentDeployProcessorTest {
                 self,
                 cacheSearchService,
                 new ContentRevisionPublishSupport(contentDeployMapper, cacheSearchService),
-                lifecycleProcessor);
+                lifecycleProcessor,
+                org.mockito.Mockito.mock(com.sunset.cms.worker.processing.cdn.CdnPurgeProcessor.class));
         when(meterRegistryProvider.getIfAvailable()).thenReturn(meterRegistry);
     }
 

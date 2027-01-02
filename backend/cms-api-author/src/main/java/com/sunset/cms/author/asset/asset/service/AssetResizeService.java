@@ -98,7 +98,7 @@ public class AssetResizeService {
         AssetResponse updated =
                 AssetResponse.from(assetMapper.updateRenditionsAndReturn(
                         new AssetRenditionUpdateInternalRequest(
-                                id, technical, existing.processingState(), principal.userId())));
+                                id, technical, existing.processingState(), principal.userId(), null, null)));
         if (updated == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "리사이즈 메타데이터 반영에 실패했습니다.");
         }

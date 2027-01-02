@@ -14,6 +14,14 @@ import Image from 'next/image';
 import { AssetVersionPanelSection } from '@/features/assets/asset/components/AssetVersionPanelSection';
 import { useAssetMetadataSchema } from '@/features/assets/asset/hooks/useAssetMetadataSchema';
 import { useUpdateAsset } from '@/features/assets/asset/hooks/useUpdateAsset';
+import {
+  formatVideoDuration,
+  isVideoAsset,
+  videoAssetInfo,
+  videoPlaybackUrl,
+  videoPosterUrl,
+  videoProcessingLabel,
+} from '@/features/assets/asset/lib/video-asset';
 import { requestRenditionReprocess } from '@/features/assets/asset/services/assets';
 import { type AssetResponse } from '@/features/assets/asset/types/asset';
 import { fetchAssetCategories } from '@/features/assets/categories/services/asset-categories';
@@ -215,6 +223,8 @@ export function AssetDetailsPanel({
 
   const mimeLower = (asset.mimeType ?? '').toLowerCase();
   const canImagePreview = mimeLower.startsWith('image/');
+  const canVideoPreview = isVideoAsset(asset);
+  const videoInfo = canVideoPreview ? videoAssetInfo(asset) : null;
   const previewOptions = buildPreviewOptions(asset);
   const rightPreviewUrl =
     previewFocusVersionNo == null
@@ -300,7 +310,7 @@ export function AssetDetailsPanel({
           <div className="min-h-0 flex-1 overflow-y-auto">
             <AssetPreviewSection
               asset={asset}
-              canImagePreview={canImagePreview}
+              canImagePreview={canImagePreview || canVideoPreview}
               previewVariant={previewVariant}
               onSelectPreviewVariant={(v) => {
                 setPreviewVariant(v);
@@ -428,12 +438,38 @@ export function AssetDetailsPanel({
           ) : null}
         </section>
 
-        {canImagePreview ? (
+        {canImagePreview || canVideoPreview ? (
           <section className="flex min-h-[40vh] flex-1 flex-col border-t border-slate-200 bg-slate-950/95 text-white lg:min-h-0 lg:border-l lg:border-t-0">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <h3 className="text-sm font-medium">미리보기</h3>
-              <span className="text-xs text-slate-300">{previewRightLabel}</span>
+              <span className="text-xs text-slate-300">
+                {canVideoPreview ? (videoProcessingLabel(asset) ?? previewRightLabel) : previewRightLabel}
+              </span>
             </div>
+            {canVideoPreview && videoInfo ? (
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-auto p-4">
+                <video
+                  key={videoPlaybackUrl(asset)}
+                  src={videoPlaybackUrl(asset)}
+                  poster={videoPosterUrl(asset) ?? undefined}
+                  controls
+                  preload="metadata"
+                  className="max-h-full w-full max-w-3xl rounded-md bg-black"
+                  aria-label={title.trim() || asset.originalName}
+                />
+                <p className="text-center text-xs text-slate-300">
+                  {[
+                    formatVideoDuration(videoInfo.durationSeconds),
+                    videoInfo.width && videoInfo.height ? `${videoInfo.width} × ${videoInfo.height}` : null,
+                    videoInfo.videoCodec ? `비디오 ${videoInfo.videoCodec}` : null,
+                    videoInfo.hasAudio ? `오디오 ${videoInfo.audioCodec ?? ''}`.trim() : '오디오 없음',
+                    videoInfo.frameRate ? `${videoInfo.frameRate}fps` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || '동영상 메타데이터를 추출하는 중입니다.'}
+                </p>
+              </div>
+            ) : (
             <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-4">
               {previewFailed || rightPreviewUrl == null ? (
                 <p className="px-3 py-8 text-center text-sm text-slate-300">
@@ -452,6 +488,7 @@ export function AssetDetailsPanel({
                 />
               )}
             </div>
+            )}
           </section>
         ) : null}
       </dialog>

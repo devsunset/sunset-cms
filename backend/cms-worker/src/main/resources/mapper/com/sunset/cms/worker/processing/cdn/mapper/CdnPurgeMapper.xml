@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.worker.processing.cdn.mapper.CdnPurgeMapper">
+
+    <resultMap id="targetResult" type="com.sunset.cms.worker.processing.cdn.dto.response.CdnTargetInternalResponse">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="webhook_url" javaType="java.lang.String"/>
+            <arg column="public_base_url" javaType="java.lang.String"/>
+            <arg column="signing_secret_encrypted" javaType="java.lang.String"/>
+            <arg column="timeout_seconds" javaType="int"/>
+            <arg column="max_attempts" javaType="int"/>
+        </constructor>
+    </resultMap>
+
+    <select id="selectEnabledTargets" resultMap="targetResult">
+        SELECT id, name, webhook_url, public_base_url, signing_secret_encrypted,
+               timeout_seconds, max_attempts
+        FROM cms_cdn_target
+        WHERE enabled = TRUE
+        ORDER BY id
+    </select>
+
+    <select id="selectContentSlug" resultType="java.lang.String">
+        SELECT slug FROM cms_content WHERE id = #{contentId}
+    </select>
+
+    <insert id="insertPurgeLog">
+        INSERT INTO cms_cdn_purge_log (target_id, target_name, event_type, content_id, delivery_id,
+                                       urls, success, attempts, http_status, error_message,
+                                       elapsed_ms, requested_by)
+        VALUES (#{targetId}, #{targetName}, #{eventType}, #{contentId}, #{deliveryId},
+                CAST(#{urlsJson} AS JSONB), #{success}, #{attempts}, #{httpStatus}, #{errorMessage},
+                #{elapsedMs}, #{requestedBy})
+    </insert>
+</mapper>

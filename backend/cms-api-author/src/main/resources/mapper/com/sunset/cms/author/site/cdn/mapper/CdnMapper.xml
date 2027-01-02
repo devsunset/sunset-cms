@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.site.cdn.mapper.CdnMapper">
+
+    <resultMap id="targetResult" type="com.sunset.cms.author.site.cdn.dto.response.CdnTargetInternalResponse">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="provider" javaType="java.lang.String"/>
+            <arg column="webhook_url" javaType="java.lang.String"/>
+            <arg column="public_base_url" javaType="java.lang.String"/>
+            <arg column="signing_secret_encrypted" javaType="java.lang.String"/>
+            <arg column="enabled" javaType="boolean"/>
+            <arg column="timeout_seconds" javaType="int"/>
+            <arg column="max_attempts" javaType="int"/>
+            <arg column="created_by" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="updated_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="logResult" type="com.sunset.cms.author.site.cdn.dto.response.CdnPurgeLogInternalResponse">
+        <constructor>
+            <arg column="id" javaType="java.lang.Long"/>
+            <arg column="target_id" javaType="java.lang.Long"/>
+            <arg column="target_name" javaType="java.lang.String"/>
+            <arg column="event_type" javaType="java.lang.String"/>
+            <arg column="content_id" javaType="java.lang.Long"/>
+            <arg column="delivery_id" javaType="java.lang.String"/>
+            <arg column="urls_json" javaType="java.lang.String"/>
+            <arg column="success" javaType="boolean"/>
+            <arg column="attempts" javaType="int"/>
+            <arg column="http_status" javaType="java.lang.Integer"/>
+            <arg column="error_message" javaType="java.lang.String"/>
+            <arg column="elapsed_ms" javaType="long"/>
+            <arg column="requested_by" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="targetCols">
+        id, name, provider, webhook_url, public_base_url, signing_secret_encrypted, enabled,
+        timeout_seconds, max_attempts, created_by, created_at, updated_at
+    </sql>
+
+    <sql id="logCols">
+        id, target_id, target_name, event_type, content_id, delivery_id, urls::text AS urls_json,
+        success, attempts, http_status, error_message, elapsed_ms, requested_by, created_at
+    </sql>
+
+    <select id="selectTargets" resultMap="targetResult">
+        SELECT <include refid="targetCols"/> FROM cms_cdn_target ORDER BY id
+    </select>
+
+    <select id="selectTargetById" resultMap="targetResult">
+        SELECT <include refid="targetCols"/> FROM cms_cdn_target WHERE id = #{id}
+    </select>
+
+    <select id="insertTarget" resultType="java.lang.Long">
+        INSERT INTO cms_cdn_target (name, provider, webhook_url, public_base_url,
+                                    signing_secret_encrypted, enabled, timeout_seconds,
+                                    max_attempts, created_by)
+        VALUES (#{name}, #{provider}, #{webhookUrl}, #{publicBaseUrl},
+                #{signingSecretEncrypted}, #{enabled}, #{timeoutSeconds},
+                #{maxAttempts}, #{actorUserId})
+        RETURNING id
+    </select>
+
+    <update id="updateTarget">
+        UPDATE cms_cdn_target
+        SET name = #{name},
+            provider = #{provider},
+            webhook_url = #{webhookUrl},
+            public_base_url = #{publicBaseUrl},
+            signing_secret_encrypted = #{signingSecretEncrypted},
+            enabled = #{enabled},
+            timeout_seconds = #{timeoutSeconds},
+            max_attempts = #{maxAttempts},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteTarget">
+        DELETE FROM cms_cdn_target WHERE id = #{id}
+    </delete>
+
+    <insert id="insertPurgeLog">
+        INSERT INTO cms_cdn_purge_log (target_id, target_name, event_type, content_id, delivery_id,
+                                       urls, success, attempts, http_status, error_message,
+                                       elapsed_ms, requested_by)
+        VALUES (#{targetId}, #{targetName}, #{eventType}, #{contentId}, #{deliveryId},
+                CAST(#{urlsJson} AS JSONB), #{success}, #{attempts}, #{httpStatus}, #{errorMessage},
+                #{elapsedMs}, #{requestedBy})
+    </insert>
+
+    <select id="selectRecentPurgeLogs" resultMap="logResult">
+        SELECT <include refid="logCols"/> FROM cms_cdn_purge_log
+        ORDER BY created_at DESC, id DESC LIMIT #{limit}
+    </select>
+
+    <select id="selectPurgeLogById" resultMap="logResult">
+        SELECT <include refid="logCols"/> FROM cms_cdn_purge_log WHERE id = #{id}
+    </select>
+</mapper>

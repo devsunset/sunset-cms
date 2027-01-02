@@ -64,14 +64,29 @@ public class AssetRenditionCallbackService {
             technical.put(AssetSupport.TECH_DERIVATIVES, derivatives);
         }
         technical.put(AssetSupport.TECH_PROCESSOR, processor);
+        Integer width = null;
+        Integer height = null;
+        if (req.get(AssetSupport.TECH_VIDEO) instanceof Map<?, ?> rawVideo) {
+            Map<String, Object> video = AssetSupport.toStringKeyMap(rawVideo);
+            technical.put(AssetSupport.TECH_VIDEO, video);
+            width = positiveIntOrNull(video.get("width"));
+            height = positiveIntOrNull(video.get("height"));
+        }
 
         String lastModifiedBy = existing.lastModifiedBy();
         AssetResponse updated = AssetResponse.from(assetMapper.updateRenditionsAndReturn(
-                new AssetRenditionUpdateInternalRequest(assetId, technical, nextState, lastModifiedBy)));
+                new AssetRenditionUpdateInternalRequest(assetId, technical, nextState, lastModifiedBy, width, height)));
         if (updated == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "렌디션 상태 반영에 실패했습니다.");
         }
         return updated;
+    }
+
+    private static Integer positiveIntOrNull(Object value) {
+        if (value instanceof Number number && number.intValue() > 0) {
+            return number.intValue();
+        }
+        return null;
     }
 
     private static Map<String, Object> requireProcessorMap(Map<String, Object> req) {
@@ -109,7 +124,8 @@ public class AssetRenditionCallbackService {
         Map<String, Object> technical = AssetSupport.copyMapOrEmpty(existing.technicalMetadata());
         String lastModifiedBy = existing.lastModifiedBy();
         AssetResponse updated = AssetResponse.from(assetMapper.updateRenditionsAndReturn(
-                new AssetRenditionUpdateInternalRequest(id, technical, AssetSupport.STATE_PROCESSING, lastModifiedBy)));
+                new AssetRenditionUpdateInternalRequest(
+                        id, technical, AssetSupport.STATE_PROCESSING, lastModifiedBy, null, null)));
         if (updated == null) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "재처리 상태 변경에 실패했습니다.");
         }

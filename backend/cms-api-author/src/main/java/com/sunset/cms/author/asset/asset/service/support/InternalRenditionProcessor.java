@@ -1,6 +1,7 @@
 package com.sunset.cms.author.asset.asset.service.support;
 
 import com.sunset.cms.author.asset.asset.rendition.RenditionWebpEncoder;
+import com.sunset.cms.author.asset.asset.rendition.VideoProcessingSupport;
 import com.sunset.cms.author.asset.asset.service.AssetService;
 import com.sunset.cms.author.asset.asset.policy.AssetUploadPolicy;
 import com.sunset.cms.infra.storage.ObjectStorage;
@@ -53,6 +54,18 @@ public class InternalRenditionProcessor implements RenditionProcessor {
     @Value("${cms.assets.rendition.max-concurrency:2}")
     private int maxConcurrency;
 
+    @Value("${cms.assets.video.ffmpeg-path:${CMS_FFMPEG_PATH:ffmpeg}}")
+    private String ffmpegPath;
+
+    @Value("${cms.assets.video.ffprobe-path:${CMS_FFPROBE_PATH:ffprobe}}")
+    private String ffprobePath;
+
+    @Value("${cms.assets.video.timeout-seconds:600}")
+    private int videoTimeoutSeconds;
+
+    @Value("${cms.assets.video.max-duration-seconds:7200}")
+    private int videoMaxDurationSeconds;
+
     private final AtomicReference<Semaphore> semaphoreRef = new AtomicReference<>(new Semaphore(2));
     private final AtomicInteger configuredConcurrency = new AtomicInteger(2);
 
@@ -69,6 +82,10 @@ public class InternalRenditionProcessor implements RenditionProcessor {
                 return;
             }
 
+            if (AssetUploadPolicy.isVideoMime(mimeType)) {
+                processVideo(assetId, fileKey, mimeType, preset);
+                return;
+            }
             String fmt = normalizeInputFormat(mimeType);
             if ("svg".equals(fmt)) {
                 applyProcessed(assetId, List.of(), List.of(), preset, null, null);
@@ -96,6 +113,66 @@ public class InternalRenditionProcessor implements RenditionProcessor {
             if (acquired) {
                 semaphore.release();
             }
+        }
+    }
+
+    /**
+     * 동영상 처리: 포스터 썸네일(thumbnail.jpg)과 재생용 MP4(playback.mp4)를 원본과 같은
+     * 디렉터리에 두고, ffprobe 메타데이터를 technical_metadata.video에 남긴다.
+     * ffmpeg가 없거나 변환이 실패하면 FAILED로 기록한다(성공으로 위장하지 않는다).
+     */
+    private void processVideo(long assetId, String fileKey, String mimeType, String preset) {
+        byte[] original = objectStorage.getObjectBytes(fileKey);
+        long started = System.nanoTime();
+        VideoProcessingSupport support =
+                new VideoProcessingSupport(
+                        ffmpegPath, ffprobePath, videoTimeoutSeconds, videoMaxDurationSeconds);
+        VideoProcessingSupport.Result result = support.process(original, mimeType);
+        String dir = fileKey.substring(0, fileKey.lastIndexOf('/'));
+        String posterKey = dir + "/thumbnail.jpg";
+        String playbackKey = dir + "/playback.mp4";
+        objectStorage.putObject(posterKey, result.posterJpeg(), "image/jpeg");
+        objectStorage.putObject(playbackKey, result.playbackMp4(), "video/mp4");
+        String createdAt = Instant.now().toString();
+        Map<String, Object> poster = new HashMap<>();
+        poster.put("kind", "video_poster");
+        poster.put("format", "jpg");
+        poster.put("width", result.videoMetadata().get("width"));
+        poster.put("height", result.videoMetadata().get("height"));
+        poster.put("bytes", result.posterJpeg().length);
+        poster.put("key", posterKey);
+        poster.put("createdAt", createdAt);
+        Map<String, Object> playback = new HashMap<>();
+        playback.put("kind", "video_playback");
+        playback.put("format", "mp4");
+        playback.put("width", result.videoMetadata().get("width"));
+        playback.put("height", result.videoMetadata().get("height"));
+        playback.put("durationSeconds", result.videoMetadata().get("durationSeconds"));
+        playback.put("bytes", result.playbackMp4().length);
+        playback.put("key", playbackKey);
+        playback.put("createdAt", createdAt);
+        long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
+        applyVideoProcessed(assetId, List.of(poster, playback), result.videoMetadata(), preset, elapsedMs);
+    }
+
+    private void applyVideoProcessed(
+            long assetId,
+            List<Map<String, Object>> derivatives,
+            Map<String, Object> videoMetadata,
+            String preset,
+            long encodeDurationMs) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("status", STATUS_PROCESSED);
+        payload.put("renditions", List.of());
+        payload.put("derivatives", derivatives);
+        payload.put(AssetSupport.TECH_VIDEO, videoMetadata);
+        payload.put("processor", processorMeta(preset, null, encodeDurationMs));
+        try {
+            assetService.applyRenditionCallback(assetId, payload);
+            log.info("video rendition callback applied PROCESSED assetId={}", assetId);
+        } catch (RuntimeException e) {
+            log.warn("video rendition PROCESSED callback failed assetId={}: {}", assetId, e.getMessage());
+            applyFailure(assetId, preset, "동영상 처리 결과 반영 실패: " + e.getMessage());
         }
     }
 

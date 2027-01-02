@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.system.identity.mapper.IdentityMapper">
+
+    <resultMap id="configResult" type="com.sunset.cms.author.system.identity.dto.response.IdentityConfigInternalResponse">
+        <constructor>
+            <arg column="sso_enabled" javaType="boolean"/>
+            <arg column="display_name" javaType="java.lang.String"/>
+            <arg column="issuer" javaType="java.lang.String"/>
+            <arg column="client_id" javaType="java.lang.String"/>
+            <arg column="client_secret_encrypted" javaType="java.lang.String"/>
+            <arg column="scopes" javaType="java.lang.String"/>
+            <arg column="username_claim" javaType="java.lang.String"/>
+            <arg column="email_claim" javaType="java.lang.String"/>
+            <arg column="name_claim" javaType="java.lang.String"/>
+            <arg column="groups_claim" javaType="java.lang.String"/>
+            <arg column="role_mapping" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="default_role" javaType="java.lang.String"/>
+            <arg column="jit_provisioning" javaType="boolean"/>
+            <arg column="scim_enabled" javaType="boolean"/>
+            <arg column="scim_token_hash" javaType="java.lang.String"/>
+            <arg column="scim_token_created_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="updated_by" javaType="java.lang.String"/>
+            <arg column="updated_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="userResult" type="com.sunset.cms.author.system.identity.dto.response.IdentityUserInternalResponse">
+        <constructor>
+            <arg column="userid" javaType="java.lang.String"/>
+            <arg column="username" javaType="java.lang.String"/>
+            <arg column="email" javaType="java.lang.String"/>
+            <arg column="role_id" javaType="java.lang.String"/>
+            <arg column="account_status" javaType="java.lang.String"/>
+            <arg column="external_id" javaType="java.lang.String"/>
+            <arg column="identity_source" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="userCols">
+        userid, username, email, role_id, account_status, external_id, identity_source
+    </sql>
+
+    <select id="selectConfig" resultMap="configResult">
+        SELECT sso_enabled, display_name, issuer, client_id, client_secret_encrypted, scopes,
+               username_claim, email_claim, name_claim, groups_claim, role_mapping, default_role,
+               jit_provisioning, scim_enabled, scim_token_hash, scim_token_created_at,
+               updated_by, updated_at
+        FROM cms_identity_provider
+        WHERE id = 1
+    </select>
+
+    <update id="updateConfig">
+        UPDATE cms_identity_provider
+        SET sso_enabled = #{ssoEnabled},
+            display_name = #{displayName},
+            issuer = #{issuer},
+            client_id = #{clientId},
+            client_secret_encrypted = #{clientSecretEncrypted},
+            scopes = #{scopes},
+            username_claim = #{usernameClaim},
+            email_claim = #{emailClaim},
+            name_claim = #{nameClaim},
+            groups_claim = #{groupsClaim},
+            role_mapping = #{roleMapping, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            default_role = #{defaultRole},
+            jit_provisioning = #{jitProvisioning},
+            scim_enabled = #{scimEnabled},
+            updated_by = #{updatedBy},
+            updated_at = NOW()
+        WHERE id = 1
+    </update>
+
+    <update id="updateScimTokenHash">
+        UPDATE cms_identity_provider
+        SET scim_token_hash = #{tokenHash},
+            scim_token_created_at = NOW(),
+            updated_by = #{updatedBy},
+            updated_at = NOW()
+        WHERE id = 1
+    </update>
+
+    <select id="selectUserIdBySubject" resultType="java.lang.String">
+        SELECT userid FROM cms_user_identity_link WHERE provider = 'OIDC' AND subject = #{subject}
+    </select>
+
+    <insert id="upsertIdentityLink">
+        INSERT INTO cms_user_identity_link (userid, provider, subject, email, last_login_at)
+        VALUES (#{userId}, 'OIDC', #{subject}, #{email}, NOW())
+        ON CONFLICT (provider, subject) DO UPDATE
+        SET userid = EXCLUDED.userid, email = EXCLUDED.email, last_login_at = NOW()
+    </insert>
+
+    <update id="touchIdentityLinkLogin">
+        UPDATE cms_user_identity_link SET last_login_at = NOW()
+        WHERE provider = 'OIDC' AND subject = #{subject}
+    </update>
+
+    <select id="selectUserById" resultMap="userResult">
+        SELECT <include refid="userCols"/> FROM cms_user WHERE userid = #{userId}
+    </select>
+
+    <select id="selectUserByEmail" resultMap="userResult">
+        SELECT <include refid="userCols"/> FROM cms_user WHERE LOWER(email) = LOWER(#{email})
+    </select>
+
+    <select id="selectUserByExternalId" resultMap="userResult">
+        SELECT <include refid="userCols"/> FROM cms_user WHERE external_id = #{externalId}
+    </select>
+
+    <select id="selectUsers" resultMap="userResult">
+        SELECT <include refid="userCols"/> FROM cms_user
+        <where>
+            <if test="userName != null and userName != ''">
+                AND (userid = #{userName} OR LOWER(email) = LOWER(#{userName}))
+            </if>
+        </where>
+        ORDER BY userid
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countUsers" resultType="long">
+        SELECT COUNT(*) FROM cms_user
+        <where>
+            <if test="userName != null and userName != ''">
+                AND (userid = #{userName} OR LOWER(email) = LOWER(#{userName}))
+            </if>
+        </where>
+    </select>
+
+    <insert id="insertUser">
+        INSERT INTO cms_user (userid, username, password, email, account_status, role_id,
+                              external_id, identity_source, created_by, updated_by)
+        VALUES (#{userId}, #{displayName}, #{passwordHash}, #{email}, #{accountStatus}, #{roleId},
+                #{externalId}, #{identitySource}, #{actorUserId}, #{actorUserId})
+    </insert>
+
+    <update id="updateUserProfile">
+        UPDATE cms_user
+        SET username = COALESCE(#{displayName}, username),
+            email = COALESCE(#{email}, email),
+            role_id = COALESCE(#{roleId}, role_id),
+            account_status = COALESCE(#{accountStatus}, account_status),
+            external_id = COALESCE(#{externalId}, external_id),
+            updated_by = #{actorUserId},
+            updated_at = NOW()
+        WHERE userid = #{userId}
+    </update>
+
+    <update id="updateUserAccountStatus">
+        UPDATE cms_user SET account_status = #{accountStatus}, updated_at = NOW()
+        WHERE userid = #{userId}
+    </update>
+
+    <update id="updateUserRole">
+        UPDATE cms_user SET role_id = #{roleId}, updated_at = NOW() WHERE userid = #{userId}
+    </update>
+
+    <select id="selectUsersByRole" resultMap="userResult">
+        SELECT <include refid="userCols"/> FROM cms_user
+        WHERE role_id = #{roleId} ORDER BY userid LIMIT 500
+    </select>
+
+    <select id="countRoleById" resultType="long">
+        SELECT COUNT(*) FROM cms_role WHERE role_id = #{roleId}
+    </select>
+
+    <insert id="insertLoginTicket">
+        INSERT INTO cms_sso_login_ticket (ticket_hash, userid, expires_at)
+        VALUES (#{ticketHash}, #{userId}, #{expiresAt})
+    </insert>
+
+    <!-- 미사용·미만료 티켓만 원자적으로 소비한다(동시 교환 시 한 번만 성공). -->
+    <select id="consumeLoginTicket" resultType="java.lang.String">
+        UPDATE cms_sso_login_ticket SET used_at = NOW()
+        WHERE ticket_hash = #{ticketHash} AND used_at IS NULL AND expires_at &gt; NOW()
+        RETURNING userid
+    </select>
+
+    <delete id="deleteExpiredLoginTickets">
+        DELETE FROM cms_sso_login_ticket WHERE expires_at &lt;= NOW() OR used_at IS NOT NULL
+    </delete>
+</mapper>

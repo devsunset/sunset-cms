@@ -50,7 +50,12 @@ public final class AssetUploadPolicy {
             new Rule(MIME_XLSX, List.of("xlsx"), 50L * MB),
             new Rule(MIME_PPTX, List.of("pptx"), 50L * MB),
             new Rule("text/plain", List.of("txt"), 10L * MB),
-            new Rule("text/csv", List.of("csv"), 10L * MB)
+            new Rule("text/csv", List.of("csv"), 10L * MB),
+
+            // videos (업로드 후 포스터 썸네일·재생용 MP4 사본을 비동기 생성한다)
+            new Rule("video/mp4", List.of("mp4", "m4v"), 200L * MB),
+            new Rule("video/webm", List.of("webm"), 200L * MB),
+            new Rule("video/quicktime", List.of("mov"), 200L * MB)
     );
 
     private static final Map<String, Rule> RULE_BY_MIME = CATALOG.stream()
@@ -94,10 +99,17 @@ public final class AssetUploadPolicy {
         return m != null && m.startsWith("image/");
     }
 
+    /** video/ 로 시작하는지(동영상 처리 파이프라인 대상 판별). */
+    public static boolean isVideoMime(String mimeType) {
+        String m = normalizeMimeOrNull(mimeType);
+        return m != null && m.startsWith("video/");
+    }
+
     /**
      * 비동기 렌디션(WebP 변환 등) 파이프라인을 태울지 여부입니다.
-     * <p>Author API의 내부 렌디션 프로세서가 처리하는 MIME(jpeg/png/webp/svg)만 true입니다.
-     * GIF 등 그 외 허용 이미지는 등록 시 즉시 {@code PROCESSED}로 두고 렌디션은 생략합니다(불필요한 실패 상태 방지).</p>
+     * <p>Author API의 내부 렌디션 프로세서가 처리하는 MIME(jpeg/png/webp/svg와 동영상)만 true입니다.
+     * GIF 등 그 외 허용 이미지는 등록 시 즉시 {@code PROCESSED}로 두고 렌디션은 생략합니다(불필요한 실패 상태 방지).
+     * 동영상은 WebP 사본 옵션과 무관하게 항상 처리 대상입니다(포스터·재생용 사본·메타데이터).</p>
      */
     public static boolean requiresAsyncRendition(String mimeType) {
         String m = normalizeMimeOrNull(mimeType);
@@ -105,7 +117,8 @@ public final class AssetUploadPolicy {
             return false;
         }
         return switch (m) {
-            case "image/jpeg", "image/jpg", "image/png", "image/webp", "image/svg+xml" -> true;
+            case "image/jpeg", "image/jpg", "image/png", "image/webp", "image/svg+xml",
+                    "video/mp4", "video/webm", "video/quicktime" -> true;
             default -> false;
         };
     }
@@ -154,6 +167,9 @@ public final class AssetUploadPolicy {
                         java.nio.charset.StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
                 yield !head.contains("\u0000") && head.contains("<svg");
             }
+            case "video/mp4", "video/quicktime" -> bytes.length >= 12
+                    && "ftyp".equals(new String(bytes, 4, 4, java.nio.charset.StandardCharsets.US_ASCII));
+            case "video/webm" -> startsWith(bytes, 0x1A, 0x45, 0xDF, 0xA3);
             case "text/plain", "text/csv" -> {
                 boolean hasNul = false;
                 for (int i = 0; i < Math.min(bytes.length, 8192); i++) {

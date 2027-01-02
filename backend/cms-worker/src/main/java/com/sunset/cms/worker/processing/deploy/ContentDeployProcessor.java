@@ -7,6 +7,7 @@ import com.sunset.cms.worker.processing.deploy.dto.response.DeployRequestItemInt
 import com.sunset.cms.common.dto.response.ContentRevisionInternalResponse;
 import com.sunset.cms.common.exception.BusinessException;
 import com.sunset.cms.worker.processing.deploy.mapper.ContentDeployMapper;
+import com.sunset.cms.worker.processing.cdn.CdnPurgeProcessor;
 import com.sunset.cms.worker.processing.seo.SeoArtifactProcessor;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +78,7 @@ public class ContentDeployProcessor {
     private final ContentDeployCacheSearchService cacheSearchService;
     private final ContentRevisionPublishSupport revisionPublishSupport;
     private final ContentLifecycleProcessor lifecycleProcessor;
+    private final CdnPurgeProcessor cdnPurgeProcessor;
 
     public ContentDeployProcessor(
             ContentDeployMapper contentDeployMapper,
@@ -84,13 +86,15 @@ public class ContentDeployProcessor {
             @Lazy ContentDeployProcessor self,
             ContentDeployCacheSearchService cacheSearchService,
             ContentRevisionPublishSupport revisionPublishSupport,
-            ContentLifecycleProcessor lifecycleProcessor) {
+            ContentLifecycleProcessor lifecycleProcessor,
+            CdnPurgeProcessor cdnPurgeProcessor) {
         this.contentDeployMapper = contentDeployMapper;
         this.seoArtifactProcessor = seoArtifactProcessor;
         this.self = self;
         this.cacheSearchService = cacheSearchService;
         this.revisionPublishSupport = revisionPublishSupport;
         this.lifecycleProcessor = lifecycleProcessor;
+        this.cdnPurgeProcessor = cdnPurgeProcessor;
     }
 
     // -------------------------------------------------------------------------
@@ -403,6 +407,8 @@ public class ContentDeployProcessor {
                 row.id(), eventType, row.aggregateType(), row.aggregateId());
         if (PUBLISH_CACHE_EVICT_EVENT_TYPES.contains(eventType)) {
             cacheSearchService.evictPublishPublicCache(row);
+            // CDN purge 웹훅: 활성화된 대상이 있을 때만 발송하고 실패는 이력에 남긴다.
+            cdnPurgeProcessor.purgeForEvent(row);
         }
 
         if (EVENT_CONTENT_DELETED.equals(eventType) || EVENT_CONTENT_ARCHIVED.equals(eventType)) {
