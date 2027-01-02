@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-import { DEFAULT_BRAND_NAME, type Branding } from '../lib/branding';
+import { type Branding,DEFAULT_BRAND_NAME } from '../lib/branding';
 import { chromeStrings, type SiteLocale } from '../lib/locale';
 import {
   findCurrentSection,

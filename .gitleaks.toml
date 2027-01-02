@@ -29,3 +29,29 @@ commits = ["be397d401efac0bb87bcdd76d16991c32567a5d0"]
 paths = [
   '''^\.github/workflows/verify-b\.yml$''',
 ]
+
+# Historical findings in backup-branch history (pre-reset upgrade commits).
+# docs/operations/external-embed.md curl examples used placeholder API keys
+# in documentation, and AssetResourceKeyResolverTest used a test fixture value.
+# Neither is a real credential. Scoped to rule + commit + path only (AND).
+[[rules]]
+id = "curl-auth-header"
+
+[[rules.allowlists]]
+description = "Placeholder API key in historical external-embed doc examples (a41bb93)"
+condition = "AND"
+commits = ["a41bb933449bb8de9dd551f45ea2807c5c96a15c"]
+paths = [
+  '''^docs/operations/external-embed\.md$''',
+]
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Test fixture value in historical AssetResourceKeyResolverTest (03c02d9)"
+condition = "AND"
+commits = ["03c02d94072476f4a369a2e17792bab007601e66"]
+paths = [
+  '''^backend/cms-common/src/test/java/com/sunset/cms/common/asset/AssetResourceKeyResolverTest\.java$''',
+]

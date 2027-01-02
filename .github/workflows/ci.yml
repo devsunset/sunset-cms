@@ -512,6 +512,7 @@ jobs:
         run: |
           cat > /tmp/ci.env <<ENVEOF
           SPRING_PROFILES_ACTIVE=local
+          COMPOSE_PROFILES=redis,search,storage,nginx
           POSTGRES_PASSWORD=$POSTGRES_PASSWORD
           REDIS_PASSWORD=$REDIS_PASSWORD
           ES_PASSWORD=$ES_PASSWORD
@@ -841,6 +842,7 @@ jobs:
           done
           out="$(PATH="/tmp/fakebin:$PATH" podman-compose \
             -f deploy/compose/compose.yaml --env-file /tmp/ci-compose.env \
+            --profile nginx \
             build api-author fe-publish publish-proxy)"
           echo "$out"
           echo "$out" | grep -q "Containerfile.backend"
