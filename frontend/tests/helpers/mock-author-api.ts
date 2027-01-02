@@ -320,7 +320,7 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 
   // --- 이하 인증 필요 ---
   const user = sessionUser(req);
-  if (path.startsWith('/api/admin/') || path.startsWith('/api/content/')) {
+  if (path.startsWith('/api/admin/') || path.startsWith('/api/content/') || path.startsWith('/api/assets')) {
     if (!user) {
       fail(res, 401, 'AUTH-001', '인증이 필요합니다.');
       return;
@@ -352,14 +352,76 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   }
 
   if (path === '/api/admin/dashboard/overview') {
+    const daily = (base: number) =>
+      Array.from({ length: 7 }, (_, i) => ({
+        statDate: `2026-12-${27 + i > 31 ? '31' : 27 + i}`,
+        count: base + i,
+      }));
     ok(res, {
-      totalContents: 0,
-      publishedContents: 0,
-      draftContents: 0,
-      pendingApprovals: 0,
-      totalAssets: 0,
-      totalUsers: 0,
+      assetsOverview: {
+        totalAssets: 128,
+        facets: {
+          approvalStatus: [{ value: 'APPROVED', label: '승인', count: 120 }],
+          fileType: [
+            { value: 'IMAGES', label: '이미지', count: 86 },
+            { value: 'DOCUMENTS', label: '문서', count: 42 },
+          ],
+          mimeTypeTopN: [{ value: 'image/png', label: 'PNG', count: 54 }],
+          uploadedDateRangeBuckets: [],
+          fileExtensionTopN: [{ value: 'png', label: 'png', count: 54 }],
+        },
+      },
+      contentOverview: {
+        totalContents: 96,
+        pendingApprovals: 3,
+        serviceStatusCounts: { UNPUBLISHED: 12, PUBLISHED: 80, ARCHIVED: 4 },
+        workflowStatusCounts: { DRAFT: 5, EDITING_IN_PROGRESS: 7, APPLIED: 84 },
+      },
+      usersBreakdown: {
+        totalUsers: 24,
+        byAccountStatus: [{ key: 'ACTIVE', label: '활성', value: 24 }],
+        byRoleName: [
+          { key: 'SUPER_ADMIN', label: '최고 관리자', value: 2 },
+          { key: 'EDITOR', label: '편집자', value: 10 },
+          { key: 'AUTHOR', label: '작성자', value: 12 },
+        ],
+      },
+      deployQueueSummary: {
+        total: 3,
+        countByStatus: { PENDING: 3 },
+        slaOverdueCount: 0,
+        slaDueSoonCount: 1,
+      },
+      myDeployRequestsTotal: 1,
+      inboxUnreadCount: 2,
+      contentTemplateOverview: {
+        totalTemplates: 5, activeTemplates: 5, draftTemplates: 0, templatedContents: 96,
+      },
+      contentTaxonomyOverview: {
+        totalGroups: 2, enabledGroups: 2, totalNodes: 14, mappedContents: 70,
+      },
+      contentCreatedDaily: daily(2),
+      assetsRegisteredDaily: daily(4),
+      contentViewsDaily: daily(120),
     });
+    return;
+  }
+
+  // 자산 조회: 저장소·폴더·facet·목록 목 응답
+  if (path === '/api/assets/accessible-groups') {
+    ok(res, { codes: ['ALPHA'], viewAllAllowed: true, groups: [{ code: 'ALPHA', name: 'QA 그룹' }] });
+    return;
+  }
+  if (path === '/api/assets/folders') {
+    ok(res, []);
+    return;
+  }
+  if (path === '/api/assets/facets') {
+    ok(res, { approvalStatus: [], fileType: [], mimeTypeTopN: [], uploadedDateRangeBuckets: [] });
+    return;
+  }
+  if (path === '/api/assets' && method === 'GET') {
+    ok(res, { items: [], total: 0, page: 0, size: 20 });
     return;
   }
 
@@ -453,6 +515,58 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
       return;
     }
     ok(res, { id: 1 }, 201);
+    return;
+  }
+
+  // 사이트 상태 점검: 9개 항목(라이선스·메일 포함) 목 결과
+  if (path.startsWith('/api/admin/system/health')) {
+    const items = [
+      ['database', '데이터베이스', 'UP', 'DB 쿼리 응답 정상'],
+      ['redis', 'Redis 캐시', 'UP', 'Redis PING 응답 정상'],
+      ['search', '검색 엔진', 'UP', 'Elasticsearch 클러스터 상태 정상'],
+      ['storage', '스토리지', 'UP', '스토리지 쓰기·조회·삭제 정상'],
+      ['worker', 'worker 후처리 큐', 'UP', '후처리 큐 정상'],
+      ['publish', '공개 사이트 응답', 'UP', '공개 사이트 응답 200'],
+      ['author', '관리자 API 응답', 'UP', '관리자 API 응답 200'],
+      ['license', '라이선스', 'DISABLED', '라이선스가 설정되지 않았습니다.'],
+      ['mail', '메일 발송 설정', 'DISABLED', '메일 발송이 꺼져 있어 로그로만 남습니다.'],
+    ].map(([key, label, status, detail], i) => ({
+      key, label, status, detail, cause: null, action: null, latencyMs: 3 + i,
+    }));
+    const run = {
+      id: 1, overallStatus: 'UP', checkedBy: 'qa-super',
+      checkedAt: '2027-01-02T09:00:00', items,
+    };
+    if (path.endsWith('/history')) { ok(res, [run]); return; }
+    ok(res, run);
+    return;
+  }
+
+  // SSO·SCIM 설정: 연결 테스트 패널이 보이는 목 설정
+  if (path === '/api/admin/system/identity' && method === 'GET') {
+    ok(res, {
+      ssoEnabled: false,
+      displayName: '회사 계정으로 로그인',
+      issuer: 'https://idp.example.com/realms/cms',
+      clientId: 'sunset-cms',
+      clientSecretConfigured: false,
+      scopes: 'openid profile email',
+      usernameClaim: 'preferred_username',
+      emailClaim: 'email',
+      nameClaim: 'name',
+      groupsClaim: 'groups',
+      roleMapping: {},
+      defaultRole: 'VIEWER',
+      jitProvisioning: false,
+      scimEnabled: false,
+      scimTokenConfigured: false,
+      scimTokenCreatedAt: null,
+      secretEncryptionConfigured: true,
+      redirectUri: 'https://cms.example.com/api/auth/callback/oidc',
+      scimBasePath: '/api/scim/v2',
+      updatedBy: null,
+      updatedAt: null,
+    });
     return;
   }
 

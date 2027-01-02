@@ -43,7 +43,7 @@
 ## 운영 (`operations/`)
 
 - [운영 정책](operations/policy.md) — 자기 승인, 직접 발행 권한, 언어와 URL, 휴지통, 만료·승인 기한 알림, 콘텐츠 편집 잠금, CSS 테마 운영
-- [운영 기능 가이드](operations/site-operations.md) — 링크·접근성 점검, 브랜딩, 사이트 설정, 동의·개인정보, 사이트 상태 점검, API 신청·토큰, 외부 임베드, 백업·복원, 동영상 처리
+- [운영 기능 가이드](operations/site-operations.md) — 링크·접근성 점검, 브랜딩, 사이트 설정, 동의·개인정보, 사이트 상태 점검(9개 항목), API 신청·토큰, 외부 임베드, 백업·복원, 동영상 처리, 자산 대량 업로드 진행률, 미저장 이탈 가드
 - [보안 정책](operations/security.md) — 비밀값 취급, CSS 테마 검증 기준
 - [환경 변수](operations/environment-variables.md)
 - [설치 옵션](operations/install-options.md)

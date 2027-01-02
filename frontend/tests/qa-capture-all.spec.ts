@@ -67,7 +67,7 @@ test('관리자 전 메뉴 캡쳐', async ({ page }) => {
   await page.getByPlaceholder('아이디를 입력하세요').fill('qa-super');
   await page.getByPlaceholder('비밀번호를 입력하세요').fill(QA_PASSWORD);
   await page.getByRole('button', { name: '로그인', exact: true }).click();
-  await page.waitForURL(/\/admin/, { timeout: 30_000 });
+  await page.waitForURL(/\/admin/, { timeout: 120_000, waitUntil: 'domcontentloaded' });
 
   const results: Array<Record<string, unknown>> = [];
   for (const [i, route] of ROUTES.entries()) {

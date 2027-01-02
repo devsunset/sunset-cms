@@ -42,6 +42,7 @@ SUNSET CMS의 DB는 **최초 등록 기준선** 방식으로 관리한다. 빈 D
 | V33 | `V33__menu_access_for_health_api_token_embed.sql` — 사이트 상태 점검·API 신청·외부 임베드 메뉴 역할 접근/액션 부여 |
 | V34 | `V34__install_component_dev_content_node.sql` — 설치 설명서·컴포넌트 개발 가이드 콘텐츠를 각 메뉴 노드로 이동 |
 | V35 | `V35__excel_export_flag_alignment.sql` — 콘텐츠 작성·계정 신청 관리 엑셀 내보내기 플래그를 실제 기능과 일치 |
+| V36 | `V36__default_content_final_polish.sql` — 기본 콘텐츠 최종 현행화(자산 대량 업로드 진행률·실패 재시도, 미저장 이탈 가드·로컬 자동저장, 사이트 상태 점검 9개 항목, SSO 연결 테스트를 가이드·소개·FAQ 본문에 반영) |
 | 의존성 | `cms-infra`에 `org.flywaydb:flyway-core` + `flyway-database-postgresql`. 버전은 Spring Boot BOM이 관리한다 |
 | 이력 테이블 | `flyway_schema_history`(기본 스키마) |
 
