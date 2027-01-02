@@ -39,12 +39,15 @@ public class ContentTrashService {
     private final AuthorContentDeployEventMapper contentDeployEventMapper;
     private final ContentQueryService queryService;
     private final ContentSlugCacheSupport slugCacheSupport;
+    private final ContentLockService contentLockService;
 
     /** 휴지통으로 이동한다. 승인 대기·예약 작업본은 함께 취소해 복원 후 자동 발행되는 일을 막는다. */
     @Transactional
     @CacheEvict(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public void deleteToTrash(Long id, String actorUserId) {
         ContentResponse content = queryService.findById(id);
+        // 다른 사용자가 편집 중인 콘텐츠를 휴지통으로 보내지 않는다.
+        contentLockService.assertNotLockedByOther(id, actorUserId);
         ContentRevisionInternalResponse active = contentMapper.selectActiveRevisionByContentId(id);
         if (active != null && (ContentSupport.WORKFLOW_PENDING.equals(active.workflowStatus())
                 || ContentSupport.WORKFLOW_SCHEDULED.equals(active.workflowStatus()))) {

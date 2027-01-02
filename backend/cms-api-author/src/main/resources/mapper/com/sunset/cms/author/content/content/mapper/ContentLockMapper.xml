@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.content.content.mapper.ContentLockMapper">
+
+    <resultMap id="contentLockResult"
+               type="com.sunset.cms.author.content.content.dto.response.ContentLockInternalResponse">
+        <constructor>
+            <idArg column="content_id" javaType="java.lang.Long"/>
+            <arg column="locked_by" javaType="java.lang.String"/>
+            <arg column="holder_username" javaType="java.lang.String"/>
+            <arg column="lock_token_hash" javaType="java.lang.String"/>
+            <arg column="acquired_at" javaType="java.time.LocalDateTime"/>
+            <arg column="heartbeat_at" javaType="java.time.LocalDateTime"/>
+            <arg column="expires_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 획득·저장 판정의 직렬화 지점: 콘텐츠 행을 먼저 잠근다 -->
+    <select id="selectContentIdForUpdate" resultType="java.lang.Long">
+        SELECT id
+        FROM cms_content
+        WHERE id = #{contentId}
+          AND deleted_at IS NULL
+        FOR UPDATE
+    </select>
+
+    <select id="selectActiveByContentId" resultMap="contentLockResult">
+        SELECT l.content_id,
+               l.locked_by,
+               COALESCE(u.username, u.userid) AS holder_username,
+               l.lock_token_hash,
+               l.acquired_at::timestamp AS acquired_at,
+               l.heartbeat_at::timestamp AS heartbeat_at,
+               l.expires_at::timestamp AS expires_at
+        FROM cms_content_lock l
+                 LEFT JOIN cms_user u ON u.userid = l.locked_by
+        WHERE l.content_id = #{contentId}
+          AND l.expires_at &gt; NOW()
+    </select>
+
+    <insert id="insertLock">
+        INSERT INTO cms_content_lock (content_id, locked_by, lock_token_hash, acquired_at, heartbeat_at, expires_at)
+        VALUES (#{contentId}, #{lockedBy}, #{lockTokenHash}, NOW(), NOW(),
+                NOW() + make_interval(secs => #{ttlSeconds}))
+    </insert>
+
+    <update id="updateLockTakeover">
+        UPDATE cms_content_lock
+        SET locked_by       = #{lockedBy},
+            lock_token_hash = #{lockTokenHash},
+            acquired_at     = NOW(),
+            heartbeat_at    = NOW(),
+            expires_at      = NOW() + make_interval(secs => #{ttlSeconds})
+        WHERE content_id = #{contentId}
+          AND (expires_at &lt;= NOW() OR locked_by = #{lockedBy})
+    </update>
+
+    <update id="updateHeartbeat">
+        UPDATE cms_content_lock
+        SET heartbeat_at = NOW(),
+            expires_at   = NOW() + make_interval(secs => #{ttlSeconds})
+        WHERE content_id = #{contentId}
+          AND locked_by = #{lockedBy}
+          AND lock_token_hash = #{lockTokenHash}
+          AND expires_at &gt; NOW()
+    </update>
+
+    <delete id="deleteByContentIdAndToken">
+        DELETE FROM cms_content_lock
+        WHERE content_id = #{contentId}
+          AND locked_by = #{lockedBy}
+          AND lock_token_hash = #{lockTokenHash}
+    </delete>
+
+    <delete id="deleteByContentId">
+        DELETE FROM cms_content_lock
+        WHERE content_id = #{contentId}
+    </delete>
+</mapper>

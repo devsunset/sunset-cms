@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.system.backup.mapper.BackupMapper">
+
+    <resultMap id="backupContentResult"
+               type="com.sunset.cms.author.system.backup.dto.response.BackupContentInternalResponse">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="slug" javaType="java.lang.String"/>
+            <arg column="metadata" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="service_status" javaType="java.lang.String"/>
+            <arg column="version" javaType="java.lang.Integer"/>
+            <arg column="published_at" javaType="java.time.LocalDateTime"/>
+            <arg column="site_node_id" javaType="java.lang.Long"/>
+            <arg column="author_id" javaType="java.lang.String"/>
+            <arg column="content_type_id" javaType="java.lang.Long"/>
+            <arg column="active_revision_id" javaType="java.lang.Long"/>
+            <arg column="expires_at" javaType="java.time.LocalDateTime"/>
+            <arg column="deleted_at" javaType="java.time.LocalDateTime"/>
+            <arg column="deleted_by" javaType="java.lang.String"/>
+            <arg column="created_by" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="updated_by" javaType="java.lang.String"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="backupRevisionResult"
+               type="com.sunset.cms.author.system.backup.dto.response.BackupRevisionInternalResponse">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="content_id" javaType="java.lang.Long"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="slug" javaType="java.lang.String"/>
+            <arg column="metadata" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="content_type_id" javaType="java.lang.Long"/>
+            <arg column="workflow_status" javaType="java.lang.String"/>
+            <arg column="version" javaType="java.lang.Integer"/>
+            <arg column="scheduled_publish_at" javaType="java.time.LocalDateTime"/>
+            <arg column="expires_at" javaType="java.time.LocalDateTime"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="updated_by" javaType="java.lang.String"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="backupAssetResult"
+               type="com.sunset.cms.author.system.backup.dto.response.BackupAssetInternalResponse">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="group_id" javaType="java.lang.Long"/>
+            <arg column="category_id" javaType="java.lang.Long"/>
+            <arg column="dept_code" javaType="java.lang.String"/>
+            <arg column="file_key" javaType="java.lang.String"/>
+            <arg column="original_name" javaType="java.lang.String"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="description" javaType="java.lang.String"/>
+            <arg column="mime_type" javaType="java.lang.String"/>
+            <arg column="file_size" javaType="java.lang.Long"/>
+            <arg column="width" javaType="java.lang.Integer"/>
+            <arg column="height" javaType="java.lang.Integer"/>
+            <arg column="tags" javaType="java.util.List"
+                 typeHandler="com.sunset.cms.infra.mybatis.TextStringListTypeHandler"/>
+            <arg column="alt_text" javaType="java.lang.String"/>
+            <arg column="checksum_sha256" javaType="java.lang.String"/>
+            <arg column="technical_metadata" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="metadata_updated_at" javaType="java.time.LocalDateTime"/>
+            <arg column="creator_tool" javaType="java.lang.String"/>
+            <arg column="approval_status" javaType="java.lang.String"/>
+            <arg column="processing_state" javaType="java.lang.String"/>
+            <arg column="current_version_no" javaType="java.lang.Integer"/>
+            <arg column="last_modified_by" javaType="java.lang.String"/>
+            <arg column="custom_metadata" javaType="java.util.Map"
+                 typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
+            <arg column="uploaded_by" javaType="java.lang.String"/>
+            <arg column="uploaded_date" javaType="java.time.LocalDate"/>
+            <arg column="deleted" javaType="java.lang.Boolean"/>
+            <arg column="deleted_at" javaType="java.time.LocalDateTime"/>
+            <arg column="deleted_by" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="backupHistoryResult"
+               type="com.sunset.cms.author.system.backup.dto.response.BackupHistoryInternalResponse">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="action" javaType="java.lang.String"/>
+            <arg column="file_name" javaType="java.lang.String"/>
+            <arg column="content_count" javaType="java.lang.Integer"/>
+            <arg column="asset_count" javaType="java.lang.Integer"/>
+            <arg column="checksum_sha256" javaType="java.lang.String"/>
+            <arg column="success" javaType="java.lang.Boolean"/>
+            <arg column="message" javaType="java.lang.String"/>
+            <arg column="actor_user_id" javaType="java.lang.String"/>
+            <arg column="actor_username" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="backupContentKeyResult"
+               type="com.sunset.cms.author.system.backup.dto.response.BackupContentKeyInternalResponse">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="slug" javaType="java.lang.String"/>
+            <arg column="site_node_id" javaType="java.lang.Long"/>
+            <arg column="deleted" javaType="java.lang.Boolean"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="backupAssetKeyResult"
+               type="com.sunset.cms.author.system.backup.dto.response.BackupAssetKeyInternalResponse">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="file_key" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <!-- ── 내보내기 ─────────────────────────────────────────────── -->
+    <select id="selectAllContents" resultMap="backupContentResult">
+        SELECT id, title, slug, metadata, service_status, version,
+               published_at::timestamp AS published_at,
+               site_node_id, author_id, content_type_id, active_revision_id,
+               expires_at::timestamp AS expires_at,
+               deleted_at::timestamp AS deleted_at,
+               deleted_by, created_by,
+               created_at::timestamp AS created_at,
+               updated_by,
+               updated_at::timestamp AS updated_at
+        FROM cms_content
+        <if test="!includeTrashed">WHERE deleted_at IS NULL</if>
+        ORDER BY id
+    </select>
+
+    <select id="selectAllRevisions" resultMap="backupRevisionResult">
+        SELECT r.id, r.content_id, r.title, r.slug, r.metadata, r.content_type_id,
+               r.workflow_status, r.version,
+               r.scheduled_publish_at::timestamp AS scheduled_publish_at,
+               r.expires_at::timestamp AS expires_at,
+               r.created_at::timestamp AS created_at,
+               r.updated_by,
+               r.updated_at::timestamp AS updated_at
+        FROM cms_content_revision r
+                 INNER JOIN cms_content c ON c.id = r.content_id
+        <if test="!includeTrashed">WHERE c.deleted_at IS NULL</if>
+        ORDER BY r.content_id, r.version, r.id
+    </select>
+
+    <select id="selectAllAssets" resultMap="backupAssetResult">
+        SELECT id, group_id, category_id, dept_code, file_key, original_name, title,
+               description, mime_type, file_size, width, height, tags, alt_text,
+               checksum_sha256, technical_metadata,
+               metadata_updated_at::timestamp AS metadata_updated_at,
+               creator_tool, approval_status, processing_state, current_version_no,
+               last_modified_by, custom_metadata, uploaded_by, uploaded_date,
+               deleted, deleted_at::timestamp AS deleted_at, deleted_by,
+               created_at::timestamp AS created_at,
+               updated_at::timestamp AS updated_at
+        FROM cms_asset
+        ORDER BY id
+    </select>
+
+    <select id="countContents" resultType="long">
+        SELECT COUNT(*) FROM cms_content WHERE deleted_at IS NULL
+    </select>
+
+    <select id="countTrashedContents" resultType="long">
+        SELECT COUNT(*) FROM cms_content WHERE deleted_at IS NOT NULL
+    </select>
+
+    <select id="countAssets" resultType="long">
+        SELECT COUNT(*) FROM cms_asset
+    </select>
+
+    <!-- ── 이력 ─────────────────────────────────────────────────── -->
+    <select id="selectHistory" resultMap="backupHistoryResult">
+        SELECT h.id, h.action, h.file_name, h.content_count, h.asset_count,
+               h.checksum_sha256, h.success, h.message, h.actor_user_id,
+               COALESCE(u.username, u.userid) AS actor_username,
+               h.created_at::timestamp AS created_at
+        FROM cms_backup_history h
+                 LEFT JOIN cms_user u ON u.userid = h.actor_user_id
+        ORDER BY h.created_at DESC, h.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectLastHistoryAt" resultType="java.time.LocalDateTime">
+        SELECT MAX(created_at)::timestamp
+        FROM cms_backup_history
+        WHERE action = #{action} AND success = TRUE
+    </select>
+
+    <insert id="insertHistory">
+        INSERT INTO cms_backup_history
+            (action, file_name, content_count, asset_count, checksum_sha256, success, message, actor_user_id)
+        VALUES (#{req.action}, #{req.fileName}, #{req.contentCount}, #{req.assetCount},
+                #{req.checksumSha256}, #{req.success}, #{req.message}, #{req.actorUserId})
+    </insert>
+
+    <!-- ── 복원 계획용 기존 키 ──────────────────────────────────── -->
+    <select id="selectContentKeys" resultMap="backupContentKeyResult">
+        SELECT id, slug, site_node_id, (deleted_at IS NOT NULL) AS deleted
+        FROM cms_content
+    </select>
+
+    <select id="selectAssetKeys" resultMap="backupAssetKeyResult">
+        SELECT id, file_key FROM cms_asset
+    </select>
+
+    <select id="selectSiteNodeIds" resultType="java.lang.Long">
+        SELECT id FROM cms_site_node
+    </select>
+
+    <select id="selectContentTypeIds" resultType="java.lang.Long">
+        SELECT id FROM cms_content_type
+    </select>
+
+    <select id="selectUserIds" resultType="java.lang.String">
+        SELECT userid FROM cms_user
+    </select>
+
+    <select id="selectAssetGroupIds" resultType="java.lang.Long">
+        SELECT id FROM cms_common_code_item
+    </select>
+
+    <select id="selectAssetCategoryIds" resultType="java.lang.Long">
+        SELECT id FROM cms_asset_category
+    </select>
+
+    <select id="selectRevisionKeys" resultMap="backupRevisionResult">
+        SELECT id, content_id, title, slug, metadata, content_type_id,
+               workflow_status, version,
+               scheduled_publish_at::timestamp AS scheduled_publish_at,
+               expires_at::timestamp AS expires_at,
+               created_at::timestamp AS created_at,
+               updated_by, updated_at::timestamp AS updated_at
+        FROM cms_content_revision
+    </select>
+
+    <!-- ── 복원 쓰기 ────────────────────────────────────────────── -->
+    <insert id="insertContent">
+        INSERT INTO cms_content
+            (id, title, slug, metadata, service_status, version, published_at,
+             site_node_id, author_id, content_type_id, active_revision_id,
+             expires_at, deleted_at, deleted_by, created_by, created_at, updated_by, updated_at)
+        VALUES (#{req.id}, #{req.title}, #{req.slug},
+                #{req.metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+                #{req.serviceStatus}, #{req.version}, #{req.publishedAt},
+                #{req.siteNodeId}, #{req.authorId}, #{req.contentTypeId}, NULL,
+                #{req.expiresAt}, #{req.deletedAt}, #{req.deletedBy}, #{req.createdBy},
+                COALESCE(#{req.createdAt}, NOW()), #{req.updatedBy}, COALESCE(#{req.updatedAt}, NOW()))
+    </insert>
+
+    <update id="updateContent">
+        UPDATE cms_content
+        SET title           = #{req.title},
+            slug            = #{req.slug},
+            metadata        = #{req.metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            service_status  = #{req.serviceStatus},
+            version         = #{req.version},
+            published_at    = #{req.publishedAt},
+            site_node_id    = #{req.siteNodeId},
+            author_id       = #{req.authorId},
+            content_type_id = #{req.contentTypeId},
+            expires_at      = #{req.expiresAt},
+            deleted_at      = #{req.deletedAt},
+            deleted_by      = #{req.deletedBy},
+            updated_by      = #{req.updatedBy},
+            updated_at      = COALESCE(#{req.updatedAt}, NOW())
+        WHERE id = #{req.id}
+    </update>
+
+    <insert id="insertRevision">
+        INSERT INTO cms_content_revision
+            (id, content_id, title, slug, metadata, content_type_id, workflow_status,
+             version, scheduled_publish_at, expires_at, created_at, updated_by, updated_at)
+        VALUES (#{req.id}, #{req.contentId}, #{req.title}, #{req.slug},
+                #{req.metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+                #{req.contentTypeId}, #{req.workflowStatus}, #{req.version},
+                #{req.scheduledPublishAt}, #{req.expiresAt},
+                COALESCE(#{req.createdAt}, NOW()), #{req.updatedBy}, COALESCE(#{req.updatedAt}, NOW()))
+    </insert>
+
+    <update id="updateRevision">
+        UPDATE cms_content_revision
+        SET title                = #{req.title},
+            slug                 = #{req.slug},
+            metadata             = #{req.metadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            content_type_id      = #{req.contentTypeId},
+            workflow_status      = #{req.workflowStatus},
+            scheduled_publish_at = #{req.scheduledPublishAt},
+            expires_at           = #{req.expiresAt},
+            updated_by           = #{req.updatedBy},
+            updated_at           = COALESCE(#{req.updatedAt}, NOW())
+        WHERE id = #{req.id}
+    </update>
+
+    <update id="setActiveRevisionId">
+        UPDATE cms_content SET active_revision_id = #{activeRevisionId} WHERE id = #{contentId}
+    </update>
+
+    <insert id="insertAsset">
+        INSERT INTO cms_asset
+            (id, group_id, category_id, dept_code, file_key, original_name, title,
+             description, mime_type, file_size, width, height, tags, alt_text,
+             checksum_sha256, technical_metadata, metadata_updated_at, creator_tool,
+             approval_status, processing_state, current_version_no, last_modified_by,
+             custom_metadata, uploaded_by, uploaded_date, deleted, deleted_at,
+             deleted_by, created_at, updated_at)
+        VALUES (#{req.id}, #{req.groupId}, #{req.categoryId}, #{req.deptCode},
+                #{req.fileKey}, #{req.originalName}, #{req.title}, #{req.description},
+                #{req.mimeType}, #{req.fileSize}, #{req.width}, #{req.height},
+                #{req.tags, typeHandler=com.sunset.cms.infra.mybatis.TextStringListTypeHandler},
+                #{req.altText}, #{req.checksumSha256},
+                #{req.technicalMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+                #{req.metadataUpdatedAt}, #{req.creatorTool}, #{req.approvalStatus},
+                #{req.processingState}, #{req.currentVersionNo}, #{req.lastModifiedBy},
+                #{req.customMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+                #{req.uploadedBy}, COALESCE(#{req.uploadedDate}, CURRENT_DATE),
+                #{req.deleted}, #{req.deletedAt}, #{req.deletedBy},
+                COALESCE(#{req.createdAt}, NOW()), COALESCE(#{req.updatedAt}, NOW()))
+    </insert>
+
+    <update id="updateAsset">
+        UPDATE cms_asset
+        SET group_id            = #{req.groupId},
+            category_id         = #{req.categoryId},
+            dept_code           = #{req.deptCode},
+            file_key            = #{req.fileKey},
+            original_name       = #{req.originalName},
+            title               = #{req.title},
+            description         = #{req.description},
+            mime_type           = #{req.mimeType},
+            file_size           = #{req.fileSize},
+            width               = #{req.width},
+            height              = #{req.height},
+            tags                = #{req.tags, typeHandler=com.sunset.cms.infra.mybatis.TextStringListTypeHandler},
+            alt_text            = #{req.altText},
+            checksum_sha256     = #{req.checksumSha256},
+            technical_metadata  = #{req.technicalMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            metadata_updated_at = #{req.metadataUpdatedAt},
+            creator_tool        = #{req.creatorTool},
+            approval_status     = #{req.approvalStatus},
+            processing_state    = #{req.processingState},
+            current_version_no  = #{req.currentVersionNo},
+            last_modified_by    = #{req.lastModifiedBy},
+            custom_metadata     = #{req.customMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            uploaded_by         = #{req.uploadedBy},
+            uploaded_date       = COALESCE(#{req.uploadedDate}, uploaded_date),
+            deleted             = #{req.deleted},
+            deleted_at          = #{req.deletedAt},
+            deleted_by          = #{req.deletedBy},
+            updated_at          = COALESCE(#{req.updatedAt}, NOW())
+        WHERE id = #{req.id}
+    </update>
+
+    <select id="resetSequences" resultType="java.lang.Long">
+        SELECT setval(pg_get_serial_sequence('cms_content', 'id'),
+                      COALESCE((SELECT MAX(id) FROM cms_content), 1), true)
+        UNION ALL
+        SELECT setval(pg_get_serial_sequence('cms_content_revision', 'id'),
+                      COALESCE((SELECT MAX(id) FROM cms_content_revision), 1), true)
+        UNION ALL
+        SELECT setval(pg_get_serial_sequence('cms_asset', 'id'),
+                      COALESCE((SELECT MAX(id) FROM cms_asset), 1), true)
+    </select>
+</mapper>

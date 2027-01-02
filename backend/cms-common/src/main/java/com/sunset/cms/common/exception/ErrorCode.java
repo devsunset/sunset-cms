@@ -42,6 +42,11 @@ public enum ErrorCode {
     CONTENT_WORKFLOW_TRANSITION_INVALID(HttpStatus.BAD_REQUEST, "CONTENT-008", "허용되지 않은 상태 전이입니다."),
     CONTENT_APPROVAL_PENDING_NOT_FOUND(HttpStatus.NOT_FOUND, "CONTENT-009", "승인 대기 중인 리비전을 찾을 수 없습니다."),
     CONTENT_TYPE_NOT_FOUND(HttpStatus.NOT_FOUND, "CONTENT-010", "콘텐츠 유형을 찾을 수 없습니다."),
+    /** 다른 사용자가 편집 잠금을 보유 중이라 저장·상태 변경을 막을 때(409). */
+    CONTENT_LOCKED(HttpStatus.CONFLICT, "CONTENT-011", "다른 사용자가 편집 중입니다. 잠금이 해제된 뒤 다시 시도하세요."),
+
+    // Backup
+    BACKUP_FILE_INVALID(HttpStatus.BAD_REQUEST, "BACKUP-001", "백업 파일 형식이 올바르지 않습니다."),
 
     // Storage
     STORAGE_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE-001", "파일 업로드에 실패했습니다."),

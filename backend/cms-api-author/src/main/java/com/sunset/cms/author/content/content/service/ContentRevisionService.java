@@ -37,6 +37,7 @@ public class ContentRevisionService {
 
     private final ContentMapper contentMapper;
     private final ContentQueryService queryService;
+    private final ContentLockService contentLockService;
 
     @Transactional(readOnly = true)
     public SearchResultResponse<ContentRevisionResponse> listRevisions(Long contentId, int page, int size) {
@@ -69,7 +70,22 @@ public class ContentRevisionService {
     @Transactional
     @CacheEvict(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#contentId")
     public ContentResponse restoreRevision(Long contentId, Long revisionId, String actorUserId) {
+        return restoreRevision(contentId, revisionId, actorUserId, null);
+    }
+
+    /**
+     * 잠금 토큰을 함께 받는 복원. 편집 화면(잠금 보유)에서 호출하면 토큰 일치를 요구하고,
+     * 토큰이 없으면 다른 사용자 잠금만 거부한다.
+     */
+    @Transactional
+    @CacheEvict(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#contentId")
+    public ContentResponse restoreRevision(Long contentId, Long revisionId, String actorUserId, String lockToken) {
         ContentResponse existing = queryService.findById(contentId);
+        if (lockToken != null && !lockToken.isBlank()) {
+            contentLockService.assertSaveAllowed(contentId, actorUserId, lockToken);
+        } else {
+            contentLockService.assertNotLockedByOther(contentId, actorUserId);
+        }
         ContentRevisionInternalResponse source = requireRevision(contentId, revisionId);
         ContentRevisionInternalResponse active = contentMapper.selectActiveRevisionByContentId(contentId);
         if (active != null && (ContentSupport.WORKFLOW_PENDING.equals(active.workflowStatus())

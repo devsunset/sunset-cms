@@ -9,6 +9,7 @@ import type {
   ContentUpdateRequest,
 } from '@/features/content/types/types/content';
 import { getAuthorSessionCookie } from '@/shared/server/author-session-cookie';
+import { isCrossOriginRequest } from '@/shared/server/csrf-origin';
 
 import type { ApiResponse } from '@sunset/api-common';
 
@@ -616,11 +617,19 @@ export async function cancelContentSchedule(id: number) {
   );
 }
 
-export async function restoreContentRevision(id: number, revisionId: number) {
+export async function restoreContentRevision(
+  id: number,
+  revisionId: number,
+  lockToken?: string | null,
+) {
   const sessionCookie = await requireAuthorSessionCookie();
   const fwd = await forwardBrowserUaFromIncoming();
+  const qp =
+    lockToken != null && lockToken.length > 0
+      ? `?lockToken=${encodeURIComponent(lockToken)}`
+      : '';
   return fetchAndParse<ContentResponse>(
-    `${AUTHOR_API_URL}/api/content/contents/${id}/revisions/${revisionId}/restore`,
+    `${AUTHOR_API_URL}/api/content/contents/${id}/revisions/${revisionId}/restore${qp}`,
     {
       method: 'POST',
       headers: { Cookie: sessionCookie, ...fwd },
@@ -702,4 +711,68 @@ export async function getContentRevisionDiff(
     `/api/content/contents/${encodeURIComponent(id)}/revisions/diff?${upstream.toString()}`,
     'content.getContentRevisionDiff',
   );
+}
+
+// ── 편집 잠금 프록시 ────────────────────────────────────────────────
+
+const CONTENT_LOCK_ACTIONS = new Set([
+  'acquire',
+  'heartbeat',
+  'release',
+  'force-release',
+]);
+
+/**
+ * 편집 잠금 API 프록시. sendBeacon(text/plain)으로 오는 해제 요청도
+ * JSON으로 바꿔 전달한다.
+ */
+export async function proxyContentLock(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string; action: string }> },
+) {
+  if (req.method !== 'GET' && isCrossOriginRequest(req)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+  const authorSessionCookie = await getAuthorSessionCookie();
+  if (!authorSessionCookie)
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { id, action } = await params;
+  const isStatus = action === 'status';
+  if (!isStatus && !CONTENT_LOCK_ACTIONS.has(action)) {
+    return NextResponse.json(
+      { success: false, code: 'NOT_FOUND', message: '알 수 없는 잠금 동작입니다.', data: null },
+      { status: 404 },
+    );
+  }
+  if ((isStatus && req.method !== 'GET') || (!isStatus && req.method !== 'POST')) {
+    return NextResponse.json(
+      { success: false, code: 'METHOD_NOT_ALLOWED', message: '허용되지 않은 요청 방식입니다.', data: null },
+      { status: 405 },
+    );
+  }
+  const body = req.method === 'POST' ? await req.text() : '';
+  const upstreamPath = isStatus
+    ? `/api/content/contents/${encodeURIComponent(id)}/lock`
+    : `/api/content/contents/${encodeURIComponent(id)}/lock/${action}`;
+  let requestBody: string | undefined;
+  if (req.method === 'POST') {
+    requestBody = body.length > 0 ? body : '{}';
+  }
+  const res = await fetch(`${AUTHOR_API_URL}${upstreamPath}`, {
+    method: req.method,
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: authorSessionCookie,
+      ...forwardBrowserUaFromRequest(req),
+    },
+    body: requestBody,
+  });
+  const data = await parseRouteJson(res, 'content.proxyContentLock');
+  if (!res.ok) {
+    return NextResponse.json(toErrorPayload(data, res.status), { status: res.status });
+  }
+  if (data == null) {
+    return NextResponse.json(toErrorPayload(data, res.status), { status: 502 });
+  }
+  return NextResponse.json(data, { status: res.status });
 }

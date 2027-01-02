@@ -49,6 +49,7 @@ public class ContentService {
     private final ContentSlugCacheSupport slugCacheSupport;
     private final ContentWorkflowService contentWorkflowService;
     private final SelfApprovalGuard selfApprovalGuard;
+    private final ContentLockService contentLockService;
 
     /** {@code @Lazy}는 생성자 파라미터에 둬야 self-프록시 순환이 끊긴다(Lombok 필드만으로는 누락될 수 있음). */
     public ContentService(
@@ -60,7 +61,8 @@ public class ContentService {
             ContentQueryService queryService,
             ContentSlugCacheSupport slugCacheSupport,
             ContentWorkflowService contentWorkflowService,
-            SelfApprovalGuard selfApprovalGuard) {
+            SelfApprovalGuard selfApprovalGuard,
+            ContentLockService contentLockService) {
         this.contentMapper = contentMapper;
         this.contentTypesMapper = contentTypesMapper;
         this.contentDeployEventMapper = contentDeployEventMapper;
@@ -70,6 +72,7 @@ public class ContentService {
         this.slugCacheSupport = slugCacheSupport;
         this.contentWorkflowService = contentWorkflowService;
         this.selfApprovalGuard = selfApprovalGuard;
+        this.contentLockService = contentLockService;
     }
 
     @Transactional(readOnly = true)
@@ -289,6 +292,8 @@ public class ContentService {
     @CachePut(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse update(Long id, ContentUpdateRequest request, String actorUserId) {
         ContentResponse existing = self.findById(id);
+        // 편집 잠금: 다른 사용자 보유 시 저장 충돌을 막고, 본인 잠금이면 토큰 일치를 요구한다.
+        contentLockService.assertSaveAllowed(id, actorUserId, request.lockToken());
         ContentRevisionInternalResponse active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
         assertRevisionEditable(id, active, request);
 
@@ -356,6 +361,7 @@ public class ContentService {
     @CacheEvict(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse publish(Long id, String actorUserId) {
         ContentResponse existing = self.findById(id);
+        contentLockService.assertNotLockedByOther(id, actorUserId);
         ContentRevisionInternalResponse active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
         ContentSupport.assertSlugPresent(active.slug());
         // 작성자·수정자·상신자 본인의 직접 발행 우회를 막는다(상신 여부와 무관).
@@ -396,6 +402,7 @@ public class ContentService {
     @CachePut(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse schedule(Long id, LocalDateTime scheduledPublishAt, String actorUserId) {
         ContentResponse existing = self.findById(id);
+        contentLockService.assertNotLockedByOther(id, actorUserId);
         ContentRevisionInternalResponse active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
         contentWorkflowService.scheduleRevision(id, active.id(), scheduledPublishAt, actorUserId);
         return self.findById(id);
@@ -418,6 +425,7 @@ public class ContentService {
     @CachePut(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse submitForApproval(Long id, String actorUserId) {
         ContentResponse existing = self.findById(id);
+        contentLockService.assertNotLockedByOther(id, actorUserId);
         ContentRevisionInternalResponse active = contentWorkflowService.ensureActiveRevision(existing, actorUserId);
         contentWorkflowService.submitRevision(id, active.id(), actorUserId);
         return self.findById(id);
@@ -466,6 +474,7 @@ public class ContentService {
     @CacheEvict(cacheNames = RedisCacheConfiguration.CACHE_CONTENT, key = "#id")
     public ContentResponse archive(Long id, String actorUserId) {
         ContentResponse existing = self.findById(id);
+        contentLockService.assertNotLockedByOther(id, actorUserId);
         contentMapper.updateMasterServiceStatus(id, ContentSupport.SERVICE_ARCHIVED);
         ContentRevisionInternalResponse active = contentMapper.selectActiveRevisionByContentId(id);
         if (active != null && !ContentSupport.WORKFLOW_MERGED.equals(active.workflowStatus())) {

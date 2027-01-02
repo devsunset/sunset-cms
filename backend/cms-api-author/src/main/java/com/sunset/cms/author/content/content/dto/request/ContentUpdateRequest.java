@@ -44,5 +44,9 @@ public record ContentUpdateRequest(
         LocalDateTime expiresAt,
 
         // true이면 만료 시각을 해제한다(expiresAt보다 우선).
-        Boolean clearExpiresAt
+        Boolean clearExpiresAt,
+
+        // 편집 잠금 토큰. 본인 잠금이 걸려 있으면 일치해야 저장된다(잠금이 없으면 생략 가능).
+        @Size(max = 128, message = "잠금 토큰이 너무 깁니다.")
+        String lockToken
 ) {}

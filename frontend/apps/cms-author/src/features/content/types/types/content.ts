@@ -75,6 +75,8 @@ export interface ContentUpdateRequest {
   /** 발행 만료 시각. null·미전송이면 기존 값 유지, 해제는 clearExpiresAt. */
   expiresAt?: string | null;
   clearExpiresAt?: boolean;
+  /** 편집 잠금 토큰. 본인 잠금이 걸려 있으면 일치해야 저장된다. */
+  lockToken?: string | null;
 }
 
 /* eslint-disable security/detect-unsafe-regex -- 고정 앵커·길이 제한된 슬러그 패턴 */

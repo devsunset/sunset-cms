@@ -52,8 +52,8 @@ class ContentLifecycleAuthorTest {
         workflowService = new ContentWorkflowService(contentMapper, deployEventMapper,
                 mock(CacheManager.class), slugCacheSupport,
                 new SelfApprovalGuard(new ApprovalPolicyProperties()));
-        revisionService = new ContentRevisionService(contentMapper, queryService);
-        trashService = new ContentTrashService(contentMapper, deployEventMapper, queryService, slugCacheSupport);
+        revisionService = new ContentRevisionService(contentMapper, queryService, mock(ContentLockService.class));
+        trashService = new ContentTrashService(contentMapper, deployEventMapper, queryService, slugCacheSupport, mock(ContentLockService.class));
     }
 
     private ContentRevisionInternalResponse revision(long id, String workflow, LocalDateTime expiresAt) {

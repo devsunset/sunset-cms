@@ -2,6 +2,7 @@
 
 
 import { clearContentLocalDraft, saveContentLocalDraft } from '@/features/content/content/lib/content-local-draft';
+import { getContentLockToken } from '@/features/content/content/lib/content-lock';
 import { deleteContent, updateContent } from '@/features/content/content/services/content';
 import { buildMetadataFromForm, flattenMetadataForForm } from '@/features/content/content/services/content-form';
 import { parseCanvasBlocksExcludingStudio } from '@/features/content/studio/lib/map-studio-to-content-blocks';
@@ -68,6 +69,7 @@ export function buildEditContentStudioSubmitActions(model: EditContentStudioMode
             content.workflowStatus === 'PENDING_APPROVAL'
               ? undefined
               : 'EDITING_IN_PROGRESS',
+          lockToken: getContentLockToken(id),
         }),
       );
       if (!result.success) {

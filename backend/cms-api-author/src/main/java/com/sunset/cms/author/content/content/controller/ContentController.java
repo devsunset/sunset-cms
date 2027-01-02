@@ -340,9 +340,10 @@ public class ContentController {
     public ResponseEntity<ApiResponse<ContentResponse>> restoreRevision(
             @PathVariable @Positive Long id,
             @PathVariable @Positive Long revisionId,
+            @RequestParam(value = "lockToken", required = false) String lockToken,
             @AuthenticationPrincipal UserPrincipal principal) {
         return ResponseEntity.ok(ApiResponse.ok(
-                contentRevisionService.restoreRevision(id, revisionId, principal.userId()), "리비전이 복원되었습니다."));
+                contentRevisionService.restoreRevision(id, revisionId, principal.userId(), lockToken), "리비전이 복원되었습니다."));
     }
 
 }

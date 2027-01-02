@@ -15,6 +15,7 @@ import {
   validateExpiresValue,
   validateScheduleValue,
 } from '@/features/content/content/lib/content-lifecycle';
+import { getContentLockToken } from '@/features/content/content/lib/content-lock';
 import { workflowStatusLabel } from '@/features/content/content/lib/content-status';
 import {
   cancelContentSchedule,
@@ -210,8 +211,8 @@ export function ContentLifecycleModal({
         updateContent(
           content.id,
           expiresIso == null
-            ? { clearExpiresAt: true }
-            : { expiresAt: expiresIso },
+            ? { clearExpiresAt: true, lockToken: getContentLockToken(content.id) }
+            : { expiresAt: expiresIso, lockToken: getContentLockToken(content.id) },
         ),
       );
       if (!res.success) {
@@ -265,7 +266,7 @@ export function ContentLifecycleModal({
     if (!confirmed) return;
     startTransition(async () => {
       const res = await runWithGlobalLoading(() =>
-        restoreContentRevision(content.id, revision.id),
+        restoreContentRevision(content.id, revision.id, getContentLockToken(content.id)),
       );
       if (!res.success) {
         toast({

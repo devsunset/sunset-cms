@@ -177,7 +177,7 @@ describe('ContentLifecycleModal', () => {
     fireEvent.click(screen.getByRole('button', { name: '해제 입력' }));
     fireEvent.click(screen.getByRole('button', { name: '만료 시각 저장' }));
     await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(2));
-    expect(updateMock.mock.calls[1][1]).toEqual({ clearExpiresAt: true });
+    expect(updateMock.mock.calls[1][1]).toEqual({ clearExpiresAt: true, lockToken: null });
   });
 
   it('리비전 2건을 비교하고 복원한다', async () => {
@@ -194,7 +194,7 @@ describe('ContentLifecycleModal', () => {
     });
     fireEvent.click(restoreButtons[1]);
     await waitFor(() =>
-      expect(restoreRevisionMock).toHaveBeenCalledWith(10, 21),
+      expect(restoreRevisionMock).toHaveBeenCalledWith(10, 21, null),
     );
   });
 });
