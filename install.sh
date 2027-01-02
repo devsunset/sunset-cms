@@ -920,7 +920,33 @@ else
   info "Y: 아래 항목을 모두 삭제하고 전체 설치합니다:"
   print_existing_items
   if ! "${COMPOSE_BUILD_CMD[@]}" down -v --remove-orphans; then
-    die 10 "기존 스택 종료와 볼륨 삭제(down -v --remove-orphans)에 실패했습니다. $ENV_FILE 는 아직 삭제하지 않았습니다. 상태 확인: ${COMPOSE[*]} -f $COMPOSE_FILE --env-file $ENV_FILE ps / podman volume ls. 문제를 고친 뒤 다시 실행하세요."
+    # rootless netns 권한 오류 등으로 down이 실패해도 수동 정리를 요구하지 않는다.
+    # 컨테이너 강제 제거 -> 프로젝트 네트워크 정리 -> 볼륨 개별 삭제 -> down 재시도 순으로 자동 복구한다.
+    warn "기존 스택 종료(down)에 실패했습니다. 컨테이너·네트워크·볼륨을 직접 정리해 자동 복구합니다."
+    while IFS= read -r name; do
+      [ -n "$name" ] || continue
+      info "컨테이너 강제 제거: $name"
+      podman rm -f "$name" >/dev/null 2>&1 || true
+    done <<EOF2
+$(existing_container_names)
+EOF2
+    if command -v podman >/dev/null 2>&1; then
+      for net in $(podman network ls --format '{{.Name}}' 2>/dev/null | grep -E '^sunset-cms[-_]' || true); do
+        info "네트워크 정리: $net"
+        podman network rm -f "$net" >/dev/null 2>&1 || podman network rm "$net" >/dev/null 2>&1 || true
+      done
+      podman network prune -f >/dev/null 2>&1 || true
+    fi
+    while IFS= read -r name; do
+      [ -n "$name" ] || continue
+      info "볼륨 개별 삭제: $name"
+      podman volume rm -f "$name" >/dev/null 2>&1 || podman volume rm "$name" >/dev/null 2>&1 || true
+    done <<EOF2
+$(existing_volume_names)
+EOF2
+    if ! "${COMPOSE_BUILD_CMD[@]}" down -v --remove-orphans; then
+      warn "down 재시도도 실패했습니다. 남은 항목을 아래에서 확인해 계속 진행할 수 있는지 판단합니다."
+    fi
   fi
   # down -v 후에도 남은 프로젝트 컨테이너/볼륨은 개별 삭제한다.
   while IFS= read -r name; do
@@ -942,7 +968,7 @@ EOF
   if [ -n "$remaining_containers" ] || [ -n "$remaining_volumes" ]; then
     [ -n "$remaining_containers" ] && warn "삭제되지 않은 컨테이너: $(printf '%s' "$remaining_containers" | tr '\n' ' ')"
     [ -n "$remaining_volumes" ] && warn "삭제되지 않은 볼륨: $(printf '%s' "$remaining_volumes" | tr '\n' ' ')"
-    die 10 "기존 컨테이너/볼륨이 남아 있어 새 비밀값을 만들지 않고 중단합니다. $ENV_FILE 는 삭제하지 않았습니다. 수동 삭제 후 다시 실행하세요: podman rm -f <컨테이너> / podman volume rm <볼륨>"
+    die 10 "자동 복구 후에도 기존 컨테이너/볼륨이 남아 있어 새 비밀값을 만들지 않고 중단합니다. $ENV_FILE 는 삭제하지 않았습니다. 원인: rootless 네트워크 네임스페이스 권한 문제로 컨테이너를 종료하지 못한 상태일 수 있습니다. 다음 행동: 로그아웃 후 다시 로그인하거나 재부팅한 뒤 install.sh를 다시 실행하세요. 그래도 같으면 위 경고에 적힌 컨테이너 이름을 포함해 문의하세요."
   fi
   rm -f "$ENV_FILE" "$ADMIN_FILE"
   if [ -f "$ENV_FILE" ] || [ -f "$ADMIN_FILE" ]; then

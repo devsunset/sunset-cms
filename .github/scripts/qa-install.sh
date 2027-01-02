@@ -58,7 +58,7 @@ cat > "$WORK/bin/podman" <<'STUB'
 #!/usr/bin/env bash
 # QA 스텁. 볼륨/컨테이너 상태를 $QA_STUB_STATE 파일로 흉내 낸다.
 # QA_STUB_BUILD_FAIL / QA_STUB_UP_FAIL / QA_STUB_DOWN_KEEP_VOLUME /
-# QA_STUB_VOLUME_RM_FAIL 로 실패 경로를 강제한다.
+# QA_STUB_VOLUME_RM_FAIL / QA_STUB_DOWN_FAIL_ONCE 로 실패 경로를 강제한다.
 STATE="${QA_STUB_STATE:?}"
 echo "podman $* DOCKER_HOST=${DOCKER_HOST:-}" >> "$STATE/log"
 remove_line() { # <파일> <값>
@@ -72,7 +72,7 @@ case "${1:-}" in
       exists) grep -qx "${3:-}" "$STATE/volumes" ;;
       rm)
         [ "${QA_STUB_VOLUME_RM_FAIL:-0}" = "1" ] && { echo "stub: volume in use" >&2; exit 1; }
-        remove_line "$STATE/volumes" "${3:-}"
+        remove_line "$STATE/volumes" "${@: -1}"
         ;;
       ls) cat "$STATE/volumes" ;;
       *) exit 0 ;;
@@ -83,6 +83,12 @@ case "${1:-}" in
     [ "${QA_STUB_BUILD_FAIL:-0}" = "1" ] && { echo "stub: build failed" >&2; exit 1; }
     exit 0 ;;
   ps) cat "$STATE/containers"; exit 0 ;;
+  network)
+    case "${2:-}" in
+      ls) echo "sunset-cms_app"; echo "sunset-cms_data" ;;
+      *) exit 0 ;;
+    esac
+    exit 0 ;;
   rm) remove_line "$STATE/containers" "${@: -1}"; exit 0 ;;
   compose)
     shift
@@ -109,6 +115,11 @@ case "${1:-}" in
         exit 0 ;;
       pull) exit 0 ;;
       down)
+        if [ "${QA_STUB_DOWN_FAIL_ONCE:-0}" = "1" ] && [ ! -f "$STATE/down-failed" ]; then
+          : > "$STATE/down-failed"
+          echo "rootless netns: kill network process: permission denied" >&2
+          exit 1
+        fi
         : > "$STATE/containers"
         case " $* " in
           *" -v "*)
@@ -382,6 +393,13 @@ if [ "$(env_val CMS_BRAND_NAME)" = '"A & B | C \\ D"' ]; then
 else
   fail "브랜드명이 깨짐: $(env_val CMS_BRAND_NAME)"
 fi
+
+# --- 13) down 실패(rootless netns) 자동 복구 폴백 ---
+run_setup_env QA_STUB_DOWN_FAIL_ONCE=1 -- --yes
+check_code 0 "down 실패 후 자동 복구로 설치 계속"
+check_contains "자동 복구 안내" "자동 복구합니다"
+if log_has "network prune"; then pass "네트워크 정리 폴백 실행"; else fail "네트워크 정리 폴백 미실행"; fi
+if log_has "volume rm"; then pass "볼륨 개별 삭제 폴백 실행"; else fail "볼륨 개별 삭제 폴백 미실행"; fi
 
 echo "qa-install checks=$CHECKS failures=$FAILURES"
 [ "$FAILURES" -eq 0 ]
