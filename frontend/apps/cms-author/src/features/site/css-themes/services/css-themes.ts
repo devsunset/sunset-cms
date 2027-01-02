@@ -4,6 +4,7 @@ import type {
   CssThemeContentTarget,
   CssThemeItem,
   CssThemeMenuTarget,
+  CssThemePreviewPost,
   CssThemeScope,
   CssThemeSource,
   CssThemeVersionItem,
@@ -12,6 +13,7 @@ import type {
 import { normalizeApiResponse } from '@/shared/lib/normalize-api-response';
 
 import { apiFetchJson, isApiError } from '@sunset/api-common';
+import { buildPathPrefixContentHref } from '@sunset/cms-pages';
 
 const BASE = '/api/admin/site/css-themes';
 
@@ -45,6 +47,7 @@ type BackendTheme = Readonly<{
   /** 출처(SAMPLE/UPLOAD/MANUAL). 이름으로 추측하지 않고 백엔드 값을 쓴다. */
   source?: string | null;
   version?: number | null;
+  contentHash?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
 }>;
@@ -88,6 +91,7 @@ function toThemeItem(
     cssText: raw.cssBody ?? '',
     source: toSource(raw.source),
     versionNo: raw.version ?? 1,
+    contentHash: raw.contentHash ?? null,
     applications,
     createdAt: raw.createdAt ?? null,
     updatedAt: raw.updatedAt ?? null,
@@ -444,4 +448,43 @@ export async function fetchAppliedCssThemeCss(target: {
     cssText: typeof body.data?.cssBody === 'string' ? body.data.cssBody : '',
     themeName: body.data?.themeName?.trim() || body.data?.name?.trim() || null,
   };
+}
+
+/**
+ * 실제 사이트 미리보기 빠른 이동용 게시물 예시 한 건(발행된 게시물).
+ * 콘텐츠 조회 권한이 없거나 실패하면 null을 돌려 팝업이 기본 경로
+ * (전체 게시물)로 대신한다. 미리보기 자체를 막지 않는다.
+ */
+export async function fetchCssThemePreviewPost(): Promise<CssThemePreviewPost | null> {
+  try {
+    const body = normalizeApiResponse<unknown>(
+      await apiFetchJson<unknown>(
+        '/api/admin/content/contents?page=0&size=20&serviceStatus=PUBLISHED',
+      ),
+    );
+    if (!body.success) return null;
+    const data: unknown = body.data;
+    const rows: readonly Record<string, unknown>[] = Array.isArray(data)
+      ? (data as readonly Record<string, unknown>[])
+      : ((data as { content?: readonly Record<string, unknown>[] } | null)
+          ?.content ?? []);
+    for (const row of rows) {
+      const slug = typeof row.slug === 'string' ? row.slug.trim() : '';
+      if (slug.length === 0) continue;
+      const title =
+        typeof row.title === 'string' && row.title.trim().length > 0
+          ? row.title.trim()
+          : slug;
+      const siteNodePath =
+        typeof row.siteNodePath === 'string' ? row.siteNodePath : '';
+      return {
+        title,
+        slug,
+        path: buildPathPrefixContentHref(siteNodePath, slug),
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }

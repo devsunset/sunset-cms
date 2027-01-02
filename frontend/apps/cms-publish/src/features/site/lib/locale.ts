@@ -248,6 +248,8 @@ export const PAGE_STRINGS = {
     nextArticle: '다음 글',
     otherLanguages: '다른 언어로 보기',
     close: '닫기',
+    cssPreviewing: 'CSS 테마 미리보기 중',
+    cssPreviewStop: '미리보기 해제',
   },
   en: {
     breadcrumb: 'Breadcrumb',
@@ -299,6 +301,8 @@ export const PAGE_STRINGS = {
     nextArticle: 'Next article',
     otherLanguages: 'View in another language',
     close: 'Close',
+    cssPreviewing: 'Previewing CSS theme',
+    cssPreviewStop: 'Exit preview',
   },
 } as const;
 

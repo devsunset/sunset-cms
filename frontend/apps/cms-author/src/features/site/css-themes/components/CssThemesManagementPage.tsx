@@ -24,6 +24,10 @@ import {
 
 import { CssThemeGuideModal } from '@/features/site/css-themes/components/CssThemeGuideModal';
 import {
+  CssThemeLivePreviewModal,
+  type CssThemeLivePreviewTarget,
+} from '@/features/site/css-themes/components/CssThemeLivePreviewModal';
+import {
   CssThemePreview,
   PREVIEW_DEVICE_OPTIONS,
   type PreviewCompareMode,
@@ -240,6 +244,8 @@ export function CssThemesManagementPage() {
   const [versionsError, setVersionsError] = useState<string | null>(null);
   const [keyQuery, setKeyQuery] = useState('');
   const [guideOpen, setGuideOpen] = useState(false);
+  const [livePreview, setLivePreview] =
+    useState<CssThemeLivePreviewTarget | null>(null);
 
   const notifyError = useCallback(
     (error: unknown, fallback: string) => {
@@ -317,6 +323,31 @@ export function CssThemesManagementPage() {
   if (editorDirty) previewSourceLabel = '편집 중 · 저장 전 내용';
   else if (selectedTheme != null)
     previewSourceLabel = `선택한 등록 테마 v${selectedTheme.versionNo}`;
+
+  // 실제 사이트 미리보기: 저장된 등록 테마만 해시로 강제 적용해 연다.
+  const openLivePreview = () => {
+    if (selectedTheme == null) {
+      setLivePreview({
+        name: previewName || '샘플 테마',
+        hash: null,
+        unavailableReason:
+          '샘플 테마는 먼저 등록·저장해야 실제 사이트에서 미리 볼 수 있습니다.',
+      });
+      return;
+    }
+    setLivePreview({
+      name: selectedTheme.name,
+      versionNo: selectedTheme.versionNo,
+      hash: selectedTheme.contentHash ?? null,
+      unsavedNotice: editorDirty
+        ? '저장 전 변경은 반영되지 않고 저장된 버전 기준으로 엽니다.'
+        : null,
+      unavailableReason:
+        selectedTheme.contentHash == null
+          ? '저장된 테마 해시를 불러오지 못했습니다. 목록을 새로고침해 주세요.'
+          : null,
+    });
+  };
 
   /*
    * 적용 전 기준: 선택한 범위·대상에 지금 실제로 적용 중인 테마를
@@ -1313,6 +1344,16 @@ export function CssThemesManagementPage() {
                 {previewSourceLabel}
               </span>
             </h2>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-8 px-3"
+              onClick={openLivePreview}
+            >
+              <Eye className="h-3.5 w-3.5" aria-hidden />
+              실제 사이트 미리보기
+            </Button>
             <div
               className="border-border grid grid-cols-3 overflow-hidden rounded-md border"
               role="group"
@@ -1814,6 +1855,11 @@ export function CssThemesManagementPage() {
         </section>
       </div>
 
+      <CssThemeLivePreviewModal
+        target={livePreview}
+        menus={menuOptions}
+        onClose={() => setLivePreview(null)}
+      />
       <CssThemeGuideModal
         open={guideOpen}
         onClose={() => setGuideOpen(false)}

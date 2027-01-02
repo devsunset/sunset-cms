@@ -51,6 +51,8 @@ export type CssThemeItem = Readonly<{
   source: CssThemeSource;
   /** 현재 버전 번호(1부터). */
   versionNo: number;
+  /** 저장된 본문의 해시(64hex). 실제 사이트 미리보기 강제 적용에 쓴다. */
+  contentHash?: string | null;
   applications: readonly CssThemeApplication[];
   createdAt?: string | null;
   updatedAt?: string | null;
@@ -73,6 +75,14 @@ export type CssThemeMenuTarget = Readonly<{
   name: string;
   path: string;
   label: string;
+}>;
+
+/** 실제 사이트 미리보기 빠른 이동용 게시물 예시 한 건. */
+export type CssThemePreviewPost = Readonly<{
+  title: string;
+  slug: string;
+  /** 공개 사이트 내부 경로(메뉴 경로 + slug). */
+  path: string;
 }>;
 
 /** 게시물 범위 적용 대상(content-target 전용 엔드포인트). */
