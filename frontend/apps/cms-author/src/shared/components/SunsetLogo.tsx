@@ -16,7 +16,7 @@ export function SunsetMark({
       <rect x="40.96" y="10.24" width="12.8" height="12.8" rx="2.56" fill="currentColor" />
       <rect x="10.24" y="25.6" width="12.8" height="12.8" rx="2.56" fill="currentColor" />
       <rect x="25.6" y="25.6" width="12.8" height="12.8" rx="2.56" fill="#B08D57" />
-      <rect x="41.96" y="26.6" width="10.8" height="10.8" rx="2" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="2" />
+      <rect x="41.96" y="26.6" width="10.8" height="10.8" rx="2" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="2" />
       <rect x="10.24" y="40.96" width="12.8" height="12.8" rx="2.56" fill="currentColor" />
       <rect x="25.6" y="40.96" width="12.8" height="12.8" rx="2.56" fill="currentColor" />
       <rect x="40.96" y="40.96" width="12.8" height="12.8" rx="2.56" fill="currentColor" />
