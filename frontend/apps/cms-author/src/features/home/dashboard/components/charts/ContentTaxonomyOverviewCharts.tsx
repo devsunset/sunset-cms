@@ -20,13 +20,15 @@ export function ContentTaxonomyOverviewCharts(
   const enabled = props.data?.enabledGroups ?? 0;
   const totalNodes = props.data?.totalNodes ?? 0;
   const mappedContents = props.data?.mappedContents ?? 0;
+  // 범례 이름이 길면 두 줄로 접혀 가운데 총합 라벨과 겹치고 잘린다.
+  // 전체 이름은 아래 미니 카드에 그대로 있으므로 범례는 짧게 쓴다.
   const rows = useMemo(
     () => [
-      { name: '총 분류 그룹', value: totalGroups, color: chartColorAt(0) },
-      { name: '활성 분류 그룹', value: enabled, color: chartColorAt(2) },
-      { name: '총 분류 노드', value: totalNodes, color: chartColorAt(1) },
+      { name: '총 그룹', value: totalGroups, color: chartColorAt(0) },
+      { name: '활성 그룹', value: enabled, color: chartColorAt(2) },
+      { name: '총 노드', value: totalNodes, color: chartColorAt(1) },
       {
-        name: '분류 연결 콘텐츠',
+        name: '연결 콘텐츠',
         value: mappedContents,
         color: chartColorAt(4),
       },
@@ -39,7 +41,8 @@ export function ContentTaxonomyOverviewCharts(
       kind: 'donut',
       half: true,
       legend: 'bottom',
-      legendValues: true,
+      // 값은 바로 아래 미니 카드에 같은 항목으로 표시되므로 범례에서는
+      // 이름만 보여 한 줄에 들어가게 한다(값까지 붙이면 두 줄로 접혀 겹친다).
       valueSuffix: '건',
       centerText: `${visibleTotal.toLocaleString('ko-KR')}건`,
       slices:

@@ -44,6 +44,11 @@ export type CartesianChartSpec = Readonly<{
   showValues?: boolean;
   /** 카테고리 축 라벨 최대 길이(초과 시 말줄임, 툴팁은 원본 유지). */
   categoryLabelMax?: number;
+  /**
+   * 카테고리 라벨 자동 생략 여부(기본 켬). 가로 막대처럼 높이를 행 수에
+   * 맞춰 잡은 차트는 꺼야 모든 행 라벨이 보인다.
+   */
+  categoryAutoSkip?: boolean;
   maxBarThickness?: number;
 }>;
 

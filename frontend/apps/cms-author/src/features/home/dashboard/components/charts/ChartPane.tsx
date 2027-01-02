@@ -364,7 +364,7 @@ function buildCartesianConfig(
       color: tokens.muted,
       font: { family: CHART_FONT, size: 11 },
       maxRotation: 0,
-      autoSkip: true,
+      autoSkip: spec.categoryAutoSkip ?? true,
       autoSkipPadding: 14,
       padding: 6,
       callback: (value: string | number) => {
