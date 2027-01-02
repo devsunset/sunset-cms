@@ -43,3 +43,10 @@ CMS_LICENSE_PUBLIC_KEY=<PEM 본문 Base64>
 서명 대상은 `customer|expiresAt|maxUsers`이며 SHA256withRSA로 검증한다.
 미설정·만료·서명 불일치는 기동을 막지 않고 경고 로그와 상태 API로만
 알린다. 폐쇄망에서도 동작한다.
+
+## 제품 라이선스
+
+제품 코드는 Business Source License 1.1(BSL 1.1)입니다.
+비상업적·평가·개발·테스트 목적 사용은 허용되며, 상업적 운영 사용은
+별도 상용 라이선스가 필요합니다. 구성요소별 의무는
+[오픈소스 라이선스 의무](open-source-licenses.md)를 보세요.

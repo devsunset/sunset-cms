@@ -10,7 +10,7 @@ SUNSET CMS의 DB는 **최초 등록 기준선** 방식으로 관리한다. 빈 D
 | V1 | `V1__initial_baseline.sql` — 도메인·GEO·그룹 권한·자산 분류·Quartz 스키마와 기본 시드(역할·권한·메뉴·공개 메뉴·기본 템플릿 5종·기본 페이지 10건)를 담은 단일 파일 |
 | V2 | `V2__public_menu_content_binding.sql` — 전체 메뉴 하위 노드와 기본 콘텐츠 11건 연결, 운영 원칙 페이지 등록, 소개 페이지 블록 17종 완성 |
 | V3 | `V3__english_default_contents.sql` — 영어 기본 콘텐츠 5건(소개·공지·가이드·FAQ·자료실). 같은 슬러그가 있으면 건너뛴다 |
-| V4 | `V4__css_theme.sql` — CSS 테마·할당 테이블, 관리자 메뉴(사이트 관리 > CSS 테마, 메뉴 34종), `SITE_CSS_THEME` 권한(조회 전 역할·쓰기 편집자 이상), 샘플 테마 5종, CSS 테마 가이드 게시물(가이드 34건) |
+| V4 | `V4__css_theme.sql` — CSS 테마·할당 테이블, 관리자 메뉴(사이트 관리 > CSS 테마), `SITE_CSS_THEME` 권한(조회 전 역할·쓰기 편집자 이상), 샘플 테마 5종, CSS 테마 가이드 게시물 |
 | V5 | `V5__english_content_active_revision.sql` — 영어 기본 콘텐츠 활성 리비전 연결 보정, 영어 시작 가이드에 CSS 테마 안내 추가. 기존 DB에도 적용되며 이미 연결된 값은 덮어쓰지 않는다 |
 | V6 | `V6__css_theme_sample_contrast.sql` — 샘플 테마 히어로 대비·정렬 보정 |
 | V7 | `V7__css_theme_source_and_assignment_restrict.sql` — CSS 테마 출처(source) 컬럼과 할당 FK 강화 |
@@ -18,13 +18,26 @@ SUNSET CMS의 DB는 **최초 등록 기준선** 방식으로 관리한다. 빈 D
 | V9 | `V9__finance_blocks_default_content.sql` — 소개·블록 가이드·CSS 테마 가이드 기본 콘텐츠에 빠른 메뉴·지표 카드·공지 목록 블록과 금융형 샘플 안내 추가 |
 | V10 | `V10__finance_portal_samples.sql` — 금융형 샘플 2종을 대형 금융 포털·디지털 뱅킹 골격 수준으로 교체(운영자가 수정한 샘플은 보존), 홈 지표 밴드 기본값과 소개·CSS 테마 가이드 비교 블록(탭·금리표·FAQ·CTA) 추가 |
 | V11 | `V11__css_theme_finance_screen_fixes.sql` — 금융 샘플 테마 2종 화면 검수 보정(히어로 소식 링크·헤더 검색 입력·주 버튼 대비·지표 숫자 줄바꿈) |
-| V12 | `V12__manual_content_and_posts.sql` — 관리자 메뉴 가이드 34건에 화면 구성·작업 절차·자주 묻는 질문 보강, 게시물 그룹별 기본 게시물 10건과 태그·작성자 연결 시드, 브랜드명 일반화 |
+| V12 | `V12__manual_content_and_posts.sql` — 관리자 메뉴 가이드에 화면 구성·작업 절차·자주 묻는 질문 보강, 게시물 그룹별 기본 게시물 10건과 태그·작성자 연결 시드, 브랜드명 일반화 |
 | V13 | `V13__finance_samples_light.sql` — 금융형 샘플 2종을 밝은 배경·둥근 카드·넉넉한 여백·부드러운 타이포·빠른 메뉴 타일의 대형 금융 사이트 느낌으로 교체(운영자가 수정한 샘플은 보존) |
 | V14 | `V14__finance_samples_layout.sql` — 금융형 샘플 2종에 섹션 순서·전면 히어로·빠른 메뉴 겹침 같은 레이아웃 재배열 적용(운영자가 수정한 샘플은 보존) |
 | V15 | `V15__title_banner_block.sql` — 타이틀 배너 블록(TITLE_BANNER)과 게시물 타이틀 배너, 샘플 7종 타이틀 배너 규칙, 소개·블록 가이드 기본 콘텐츠 사용 |
 | V16 | `V16__css_theme_assignment_orphan_cleanup.sql` — 물리 삭제된 게시물·삭제된 메뉴를 가리키는 CSS 테마 할당 고아 행 정리(휴지통 게시물 할당은 유지) |
 | V17 | `V17__finance_samples_portal_skeleton.sql` — 금융형 샘플 2종을 대형 금융 포털·디지털 뱅킹 골격으로 교체(운영자가 수정한 샘플은 보존) |
 | V18 | `V18__digital_banking_navy_hero.sql` — 디지털 뱅킹형을 네이비 풀블리드 히어로·해시태그 칩·원형 카테고리 아이콘·가로 캐러셀·순위 목록 골격으로 교체(운영자가 수정한 샘플은 보존) |
+| V19 | `V19__expiry_approval_sla_alerts.sql` — 콘텐츠 만료·승인 기한 알림 |
+| V20 | `V20__site_quality_check.sql` — 링크·접근성 점검 실행·문제 목록, 관리자 메뉴 |
+| V21 | `V21__content_lock_and_backup.sql` — 콘텐츠 편집 잠금, 백업·복원 이력, 관리자 메뉴 |
+| V22 | `V22__site_branding.sql` — 브랜딩 설정, 관리자 메뉴 |
+| V23 | `V23__site_feature_settings.sql` — 사이트 설정 스위치, 관리자 메뉴 |
+| V24 | `V24__consent_and_privacy_policy.sql` — 동의·개인정보, 관리자 메뉴 |
+| V25 | `V25__site_health_check.sql` — 사이트 상태 점검, 관리자 메뉴 |
+| V26 | `V26__api_token_request.sql` — API 신청·토큰, 관리자 메뉴 |
+| V27 | `V27__content_embed.sql` — 외부 임베드, 관리자 메뉴 |
+| V28 | `V28__video_asset_processing.sql` — 동영상 자산 처리 상태·정보 |
+| V29 | `V29__sso_scim_identity.sql` — SSO·SCIM 설정, 관리자 메뉴 |
+| V30 | `V30__cdn_purge_webhook.sql` — CDN 캐시 무효화 대상·발송 이력, 관리자 메뉴 |
+| V31 | `V31__default_content_final.sql` — 기본 콘텐츠와 관리자 메뉴 가이드 최종 등록 |
 | 의존성 | `cms-infra`에 `org.flywaydb:flyway-core` + `flyway-database-postgresql`. 버전은 Spring Boot BOM이 관리한다 |
 | 이력 테이블 | `flyway_schema_history`(기본 스키마) |
 
@@ -34,9 +47,9 @@ SUNSET CMS의 DB는 **최초 등록 기준선** 방식으로 관리한다. 빈 D
 
 기준선은 빈 DB에 적용한다. Flyway 이력·체크섬이 기준선과 다른 DB에서는 author 기동이 검증 실패로 중단된다.
 
-- 초기화 설치는 볼륨(또는 DB)을 삭제하고 빈 DB에서 다시 등록하는 절차다. install 재실행이 이 절차를 수행한다.
+- install에서 기존 데이터 처리를 `Y`(전체 설치)로 고르면 볼륨(또는 DB)을 삭제하고 빈 DB에서 다시 등록한다. `N`(유지 배포)에서는 기존 DB에 후속 마이그레이션만 적용된다.
 - `baseline-on-migrate` 기본값은 `false`다. 비어 있지 않은 DB는 기준선 적용 대상이 아니다.
-- 데이터 보존이 필요한 환경에서는 초기화 전에 백업하고, 필요한 데이터만 별도 절차로 이관한다.
+- 데이터 보존이 필요한 환경에서는 전체 설치 전에 백업하고, 필요한 데이터만 별도 절차로 이관한다.
 
 ## 실행 주체
 

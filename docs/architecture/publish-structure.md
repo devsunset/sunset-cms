@@ -156,7 +156,7 @@ CSS 테마는 공개 사이트의 디자인을 코드 배포 없이 교체하는
 
 ### 영역 키 (`.sunset-region-*`)
 
-헤더(`.sunset-region-header`), 유틸리티 바(`.sunset-region-utility`), 마스헤드(`.sunset-region-masthead`), 주 메뉴(`.sunset-region-gnb`), 메가메뉴(`.sunset-region-megamenu`), 하위 메뉴(`.sunset-region-lnb`), 본문(`.sunset-region-main`), 게시물(`.sunset-region-article`), 게시물 타이틀 배너(`.sunset-region-article-header`), 배너(`.sunset-region-banner`), 팝업(`.sunset-region-popup`), 히어로(`.sunset-region-hero`), 최신 소식 패널(`.sunset-region-notice-panel`), 빠른 메뉴(`.sunset-region-quick-menu`), 지표 밴드(`.sunset-region-stat-band`), 최신 콘텐츠(`.sunset-region-latest`), 기능 소개(`.sunset-region-features`), 섹션 제목(`.sunset-region-section-header`), CTA 밴드(`.sunset-region-cta-band`), 브레드크럼(`.sunset-region-breadcrumb`), 푸터(`.sunset-region-footer`) 구역의 루트 클래스다.
+헤더(`.sunset-region-header`), 유틸리티 바(`.sunset-region-utility`), 마스헤드(`.sunset-region-masthead`), 주 메뉴(`.sunset-region-gnb`), 전체 메뉴 패널(`.sunset-region-megamenu`), 하위 메뉴(`.sunset-region-lnb`), 본문(`.sunset-region-main`), 게시물(`.sunset-region-article`), 게시물 타이틀 배너(`.sunset-region-article-header`), 배너(`.sunset-region-banner`), 팝업(`.sunset-region-popup`), 히어로(`.sunset-region-hero`), 최신 소식 패널(`.sunset-region-notice-panel`), 빠른 메뉴(`.sunset-region-quick-menu`), 지표 밴드(`.sunset-region-stat-band`), 최신 콘텐츠(`.sunset-region-latest`), 기능 소개(`.sunset-region-features`), 섹션 제목(`.sunset-region-section-header`), CTA 밴드(`.sunset-region-cta-band`), 브레드크럼(`.sunset-region-breadcrumb`), 푸터(`.sunset-region-footer`) 구역의 루트 클래스다.
 
 ### 화면 키 (`.sunset-screen-*`)
 

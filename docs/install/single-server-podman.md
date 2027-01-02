@@ -8,7 +8,7 @@
 
 - Linux 서버, Podman 4 이상, systemd 사용자 세션
 - `vm.max_map_count >= 262144` (Elasticsearch)
-- 공개 사이트 앞단에는 nginx 리버스 프록시(`sunset-publish-proxy`)가 기본 포함됩니다. 정적 자산·공개 페이지 캐시, gzip/brotli 압축, 보안 헤더를 맡고, 검색·개인화·A/B·API 응답은 캐시하지 않습니다. TLS는 인증서를 마운트하고 `NGINX_TLS_CERT`/`NGINX_TLS_KEY`를 둘 다 설정하면 켜지며(하나만 설정하면 기동 실패), 기본은 HTTP(3000) 기동입니다. TLS를 켜면 HTTP는 HTTPS로 리다이렉트됩니다(끄려면 `NGINX_TLS_REDIRECT=false`, 리다이렉트 URL에 호스트 포트 3443을 붙이려면 `NGINX_TLS_REDIRECT_PORT=3443`). 관리자 포털 TLS는 별도 리버스 프록시에서 종단하세요.
+- 공개 사이트 앞단에는 nginx 리버스 프록시(`sunset-publish-proxy`)가 기본 포함됩니다. 정적 자산·공개 페이지 캐시, gzip/brotli 압축, 보안 헤더를 맡고, 검색·API 응답은 캐시하지 않습니다. TLS는 인증서를 마운트하고 `NGINX_TLS_CERT`/`NGINX_TLS_KEY`를 둘 다 설정하면 켜지며(하나만 설정하면 기동 실패), 기본은 HTTP(3000) 기동입니다. TLS를 켜면 HTTP는 HTTPS로 리다이렉트됩니다(끄려면 `NGINX_TLS_REDIRECT=false`, 리다이렉트 URL에 호스트 포트 3443을 붙이려면 `NGINX_TLS_REDIRECT_PORT=3443`). 관리자 포털 TLS는 별도 리버스 프록시에서 종단하세요.
 - 도메인 2개(공개 사이트, 관리자 포털)와 DNS. 유닛이 여는 호스트 포트는 공개 사이트 3000(publish-proxy HTTP), 3443(publish-proxy HTTPS, TLS 설정 전에는 연결 거부), 관리자 포털 3001입니다. 방화벽은 이 포트들을 개방하거나, 앞단에 별도 로드밸런서/리버스 프록시를 두고 80/443을 그쪽에서 받아 3000/3001로 전달하세요. publish 프론트 자체는 호스트 포트를 열지 않습니다.
 
 ## 1. 이미지 빌드

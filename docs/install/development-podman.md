@@ -4,7 +4,13 @@
 
 ## 원클릭 설치 (권장)
 
-저장소 루트에서 스크립트 하나를 실행하면 Podman 설치 확인/설치, 이미지 빌드, 기존 데이터 초기화, 비밀값 자동 생성(`deploy/compose/.env`), 전체 스택 기동, DB 마이그레이션·최초 관리자 확인, 헬스체크까지 자동으로 수행됩니다.
+저장소 루트에서 스크립트 하나를 실행하면 처음에 설정 선택이 단계별로 나옵니다.
+기존 데이터 처리, 검색 방식, Redis 사용, 파일 저장 위치, nginx 사용,
+데이터베이스 이중화, 공개 화면 이름 순으로 고르며 기본값은 모두 사용입니다.
+선택이 끝나면 Podman 설치 확인/설치, 이미지 빌드, 비밀값 자동 생성
+(`deploy/compose/.env`), 전체 스택 기동, DB 마이그레이션·기본 콘텐츠
+등록·최초 관리자 확인, 헬스체크까지 자동으로 수행됩니다.
+설치 옵션의 상세는 [설치 옵션](../operations/install-options.md)을 보세요.
 
 ```bash
 git clone https://github.com/devsunset/sunset-cms.git
@@ -16,8 +22,8 @@ cd sunset-cms
 install.bat         :: Windows (winget으로 Podman 설치, WSL2 필요)
 ```
 
-- 공개 사이트 http://localhost:3000, 관리자 포털 http://localhost:3001 (같은 네트워크에서는 http://<PC의 LAN IP>:3000 과 http://<PC의 LAN IP>:3001 로도 접속 가능. Windows에서는 Podman(WSL2) 포트가 localhost에만 포워딩될 수 있어 install.bat이 방화벽 허용과 portproxy(LAN IP → 127.0.0.1)를 자동 설정하며, 관리자 권한이 없으면 실행할 명령을 안내한다. 외부 공개 시 HTTPS 프록시와 방화벽을 두고, 로컬 전용으로 제한하려면 `FE_AUTHOR_BIND=127.0.0.1`, `FE_PUBLISH_BIND=127.0.0.1` 설정) (최초 관리자 `admin`, 비밀번호는 실행할 때마다 새로 생성되어 1회 표시 + `deploy/compose/initial-admin.txt` 저장)
-- **초기화 설치**: 재실행하면 기존 데이터가 모두 삭제되고 새로 등록됩니다. 아래 "install 초기화 정책" 절을 먼저 보세요. `--dry-run`(Windows `-DryRun`)으로 단계와 삭제 계획만 확인 가능합니다.
+- 설치가 끝나면 완료 화면에 공개 사이트와 관리자 포털 주소가 표시됩니다. 같은 네트워크의 다른 기기에서도 그 주소로 접속할 수 있으며, Windows에서는 Podman(WSL2) 포트 포워딩과 방화벽 허용을 install.bat이 자동 설정합니다(관리자 권한이 없으면 실행할 명령을 안내합니다). 외부 공개 시 HTTPS 프록시와 방화벽을 두세요. 최초 관리자 아이디는 `admin`이고, 비밀번호는 실행할 때마다 새로 생성되어 한 번만 표시되며 `deploy/compose/initial-admin.txt`에 저장됩니다.
+- **기존 데이터 처리**: 설정 선택에서 `Y`를 고르면 기존 데이터를 모두 지우고 전체 설치하고, `N`을 고르면 기존 데이터를 유지한 채 갱신된 소스만 빌드해 배포합니다. 아래 "기존 데이터 처리 정책" 절을 먼저 보세요. `--dry-run`(Windows `-DryRun`)으로 단계와 계획만 확인 가능합니다.
 - 아래 수동 절차는 스크립트가 내부에서 수행하는 것과 동일합니다.
 
 ## 사전 요구사항
@@ -36,8 +42,7 @@ podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env up 
 podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env ps
 ```
 
-- 공개 사이트: http://localhost:3000
-- 관리자 포털: http://localhost:3001 (최초 관리자 ID `admin`, 비밀번호는 `CMS_BOOTSTRAP_ADMIN_PASSWORD`. 첫 로그인 시 강제 변경됩니다.)
+- 공개 사이트와 관리자 포털 주소는 기동 완료 안내에 표시됩니다. 최초 관리자 ID는 `admin`이고 비밀번호는 `CMS_BOOTSTRAP_ADMIN_PASSWORD`이며, 첫 로그인 시 강제 변경됩니다.
 - 백엔드/인프라 포트는 `127.0.0.1`에만 공개됩니다.
 
 ## 인프라만 실행하고 앱은 호스트에서 개발
@@ -51,36 +56,38 @@ cd backend && ./gradlew :cms-api-author:bootRun   # 별도 터미널에서 publi
 cd frontend && npm ci && npm run dev:author       # 별도 터미널에서 dev:publish
 ```
 
-## install 초기화 정책
+## 기존 데이터 처리 정책
 
-install(`install.sh` / `install.bat`)은 **초기화 설치**입니다. 실행할 때마다 기존 SUNSET CMS 상태를 모두 지우고 새로 등록합니다.
+install(`install.sh` / `install.bat`)을 실행하면 처음에 설정 선택이
+단계별로 나옵니다. 첫 선택이 기존 데이터 처리입니다.
 
-삭제되는 항목:
+| 선택 | 동작 |
+| --- | --- |
+| `Y` (전체 설치) | 기존 데이터(컨테이너, 볼륨, 비밀값 `.env`, 최초 관리자 파일)를 모두 지우고 새로 설치합니다. 배너 직후 삭제 경고를 보여 주고 확인을 받은 뒤에만 진행합니다. |
+| `N` (유지 배포) | 기존 데이터를 유지하고 갱신된 소스만 빌드해 배포합니다. 없는 부분은 새로 생성합니다. |
 
-- 프로젝트 컨테이너 전부
-- 볼륨 4개: `sunset-cms_postgres-data`(PostgreSQL), `sunset-cms_redis-data`(Redis), `sunset-cms_es-data`(Elasticsearch), `sunset-cms_minio-data`(파일 스토리지)
-- 비밀값 파일 `deploy/compose/.env`(비밀값 10키 전부 새로 생성)
-- 최초 관리자 파일 `deploy/compose/initial-admin.txt`(새 관리자 비밀번호로 재생성)
+- 설정 파일(`deploy/compose/install-options.env`)의
+  `CMS_RESET_EXISTING_DATA=Y|N`, 환경 변수, `--reset-data`(Y) /
+  `--keep-data`(N) 옵션으로도 같은 선택을 지정할 수 있습니다.
+  Windows는 `-ResetData` / `-KeepData`입니다.
+- `Y`를 지정하면 실행하자마자 기존 데이터가 모두 삭제된다는 경고를
+  보여 주고 확인을 받습니다. 비대화형 실행에서 삭제를 확정하려면
+  `--yes`(Windows `-Yes`)가 필요합니다.
+- 지정이 없으면 기존 데이터가 있을 때 실행 중 Y/N을 묻습니다.
+  기본값은 `N`이며, 비대화형 실행에서는 데이터를 지우지 않습니다.
+- 이미지 빌드가 실패하면 기존 데이터는 삭제하지 않습니다.
+- 계획만 보려면 `--dry-run`(Windows `-DryRun`)을 실행하세요.
+  아무것도 지우거나 만들지 않고 수행 단계만 출력합니다.
 
-안전장치와 순서:
-
-1. 시작 배너에 초기화 경고를 표시하고, 기존 상태를 감지해 삭제 항목을 열거합니다.
-2. 이미지 빌드와 인프라 이미지 준비를 먼저 수행합니다. 빌드가 실패하면 기존 데이터는 삭제하지 않습니다.
-3. 삭제 직전에 확인 프롬프트를 묻습니다(기본값: 취소, `y` 입력 시에만 진행). 비대화형 실행(파이프/CI 등)은 `--yes`(Windows `-Yes`) 없이는 종료 코드 9로 중단되며 기존 데이터는 그대로입니다. 최초 설치(기존 상태 없음)는 확인 없이 진행합니다.
-4. `down -v`로 컨테이너·볼륨을 지우고, 남은 컨테이너/볼륨은 개별 삭제합니다. 그래도 남으면 새 비밀값을 만들지 않고 종료 코드 10으로 중단합니다 (`.env`도 삭제하지 않으므로 볼륨과 비밀값 쌍이 깨지지 않습니다).
-5. `.env`와 `initial-admin.txt`를 삭제한 뒤 비밀값을 전부 새로 생성하고 전체 스택을 기동해 헬스체크와 최초 관리자 확인까지 수행합니다.
-
-보존되는 설정: `.env`의 비비밀 설정 중 허용목록(`POSTGRES_USER`, `CMS_BOOTSTRAP_ADMIN_USERID`, 포트 재정의 `*_PORT`, `IMAGE_TAG`, `STORAGE_CLOUD_BUCKET`, `STORAGE_CLOUD_PUBLIC_ENDPOINT`, `CORS_ALLOWED_ORIGINS`, `AUTH_URL`, publish-proxy TLS 설정 `NGINX_TLS_CERT`/`NGINX_TLS_KEY`/`NGINX_TLS_CERT_DIR`/`NGINX_TLS_REDIRECT`/`NGINX_TLS_REDIRECT_PORT`/`NGINX_TRUSTED_PROXIES`)만 새 `.env`로 이어집니다. `SPRING_PROFILES_ACTIVE`는 보존하지 않습니다(install은 로컬 프로필로 기동하는 개발용 설치입니다). 비밀값과 허용목록 밖 키는 버려집니다. 보존한 포트는 헬스체크와 완료 안내 주소에도 반영됩니다.
-
-삭제 계획만 보려면 `--dry-run`(Windows `-DryRun`)을 실행하세요. 아무것도 지우거나 만들지 않고 삭제 항목과 수행 단계만 출력합니다.
-
-데이터를 유지한 채 재기동만 하려면 install을 다시 실행하지 말고 아래 종료/기동 명령을 쓰세요.
+`Y`로 전체 설치하면 프로젝트 컨테이너와 볼륨(PostgreSQL, Redis,
+Elasticsearch, 파일 스토리지), 비밀값 파일, 최초 관리자 파일이 새로
+등록됩니다. 운영 중인 사이트를 갱신할 때는 `N`을 고르세요.
 
 ## 모듈별 반영 (git pull 후)
 
 구동 중인 스택을 내리지 않고, `git pull` 로 받은 변경을 모듈별로 반영합니다.
 데이터(볼륨)와 비밀값(`deploy/compose/.env`)은 건드리지 않으므로
-install 재실행과 달리 기존 콘텐츠·계정이 그대로 유지됩니다.
+기존 콘텐츠·계정이 그대로 유지됩니다.
 
 ```bash
 ./run_deploy/deploy-module.sh changed        # 직전 커밋 대비 변경 파일로 모듈 자동 판정
@@ -128,7 +135,7 @@ Windows는 같은 인자로 `run_deploy\deploy-module.bat` 를 실행합니다
 ```bash
 podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env down
 # 데이터까지 삭제 (주의: 복구 불가). .env 비밀값은 남으므로, 비밀값까지
-# 새로 등록하려면 install 재실행이 정식 경로입니다.
+# 새로 등록하려면 install을 Y(전체 설치)로 실행하세요.
 podman compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env down -v
 ```
 
