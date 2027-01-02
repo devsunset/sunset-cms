@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.sunset.cms.author.system.backup.service.BackupSnapshotService;
 
 /**
  * 복원 실행. 전체가 한 트랜잭션이라 중간에 실패하면 아무것도 적용되지 않는다(롤백).
