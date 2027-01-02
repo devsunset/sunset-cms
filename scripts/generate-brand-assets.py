@@ -49,26 +49,38 @@ def line(x1, y1, x2, y2, stroke=LINE, sw=1):
     return f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{stroke}" stroke-width="{sw}"/>'
 
 
-MARK_BG = "#111318"
+MARK_BG = "#171A1F"
+MARK_CELL = "#F2EFE9"
+MARK_CENTER = "#B08D57"
+MARK_OUTLINE = "#5B626B"
 
 
 def mark(x, y, size):
-    """브랜드 마크: 비대칭 지평선.
+    """브랜드 마크: 콘텐츠 그리드.
 
-    왼쪽으로 치우친 앰버 반원(지는 해), 그 아래 흰 지평선, 짧은
-    반영 줄과 발행 지점을 뜻하는 앰버 점으로 구성한다. 요소를
-    네 개로 줄여 16px 파비콘에서도 형태가 뭉개지지 않는다.
+    3x3 격자 셀 중 가운데 셀만 황동색으로 채우고 오른쪽 가운데
+    셀은 외곽선만 남긴다. 콘텐츠 블록을 조립하는 제품의 성격을
+    격자로 표현하며, 16px 파비콘에서도 형태가 뭉개지지 않는다.
+    좌표는 64 기준 격자(icon.svg와 동일)를 size에 맞춰 축소한다.
     """
     u = size / 64
     def p(v):
         return round(v * u, 2)
+    cells = []
+    for row, cy in enumerate((11, 24.5, 38)):
+        for col, cx in enumerate((11, 24.5, 38)):
+            if row == 1 and col == 2:
+                cells.append(
+                    f'<rect x="{p(38.75)}" y="{p(25.25)}" width="{p(9.5)}" '
+                    f'height="{p(9.5)}" rx="{p(1.8)}" fill="none" '
+                    f'stroke="{MARK_OUTLINE}" stroke-width="{p(1.5)}"/>')
+            else:
+                fill = MARK_CENTER if row == 1 and col == 1 else MARK_CELL
+                cells.append(rect(p(cx), p(cy), p(11), p(11), fill, rx=p(2.2)))
     return (
         f'<g transform="translate({x} {y})">'
-        + rect(p(2), p(2), p(60), p(60), MARK_BG, rx=p(14))
-        + f'<path d="M{p(15)} {p(29)}a{p(13)} {p(13)} 0 0 1 {p(26)} 0Z" fill="{AMBER_B}"/>'
-        + rect(p(12), p(41), p(40), p(3.5), WHITE, rx=p(1.75))
-        + rect(p(12), p(50), p(18), p(3), "#9498A3", rx=p(1.5))
-        + f'<circle cx="{p(46.5)}" cy="{p(51.5)}" r="{p(2.5)}" fill="{AMBER_B}"/>'
+        + rect(p(2), p(2), p(60), p(60), MARK_BG, rx=p(12))
+        + "".join(cells)
         + "</g>"
     )
 
@@ -254,7 +266,7 @@ def blocks():
     body += window(96, 80, 1408, 840, "sunset-cms / editor / blocks")
     body += sidebar(96, 124, 248, 796, NAV, 1)
     body += text(392, 186, "블록 컴포넌트", 34, INK, 800)
-    body += text(392, 222, "조립하듯 쌓는 본문 구성 — 블록 17종", 17, MUTE, 500)
+    body += text(392, 222, "조립하듯 쌓는 본문 구성 — 블록 21종", 17, MUTE, 500)
     for i, (name, glyph) in enumerate(BLOCKS):
         cx = 392 + (i % 4) * 272
         cy = 256 + (i // 4) * 200
@@ -357,16 +369,26 @@ def gallery(name):
 
 def avatar(letter, title):
     body = rect(0, 0, 240, 240, MARK_BG)
-    body += text(56, 104, letter, 64, WHITE, 800)
-    body += f'<path d="M150 104a34 34 0 0 1 68 0Z" fill="{AMBER_B}"/>'
-    body += rect(48, 146, 144, 8, WHITE, rx=4)
-    body += rect(48, 178, 64, 7, "#9498A3", rx=3.5)
-    body += f'<circle cx="176" cy="181.5" r="7" fill="{AMBER_B}"/>'
+    body += text(48, 116, letter, 72, WHITE, 800)
+    # 오른쪽 아래에 콘텐츠 그리드 마크를 작게 얹는다.
+    body += mark(140, 140, 64)
     return svg(240, 240, title, body)
 
 
 def logo_svg():
-    body = mark(1, 1, 38)
+    # 로고는 배경 타일 없이 격자 셀만 둔다(어두운 헤더 위에 직접 얹는 형태).
+    cells = []
+    for row, cy in enumerate((6.08, 15.2, 24.32)):
+        for col, cx in enumerate((6.08, 15.2, 24.32)):
+            if row == 1 and col == 2:
+                cells.append(
+                    f'<rect x="24.91" y="15.79" width="6.41" height="6.41" '
+                    f'rx="1.19" fill="none" stroke="{MARK_OUTLINE}" '
+                    f'stroke-width="1.19"/>')
+            else:
+                fill = MARK_CENTER if row == 1 and col == 1 else MARK_CELL
+                cells.append(rect(cx, cy, 7.6, 7.6, fill, rx=1.52))
+    body = '<g transform="translate(1 1)">' + "".join(cells) + "</g>"
     body += text(50, 27, "SUNSET", 17, WHITE, 700, spacing=2.5)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="168" height="40" '
             f'viewBox="0 0 168 40" fill="none">{body}</svg>\n')
@@ -384,11 +406,18 @@ def mark_png(size):
     img = Image.new("RGBA", (size * scale, size * scale), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     u = size * scale / 64
-    d.rounded_rectangle([2 * u, 2 * u, 62 * u, 62 * u], radius=14 * u, fill=(17, 19, 24, 255))
-    d.pieslice([15 * u, 16 * u, 41 * u, 42 * u], 180, 360, fill=(245, 158, 11, 255))
-    d.rounded_rectangle([12 * u, 41 * u, 52 * u, 44.5 * u], radius=1.75 * u, fill=(255, 255, 255, 255))
-    d.rounded_rectangle([12 * u, 50 * u, 30 * u, 53 * u], radius=1.5 * u, fill=(148, 152, 163, 255))
-    d.ellipse([44 * u, 49 * u, 49 * u, 54 * u], fill=(245, 158, 11, 255))
+    d.rounded_rectangle([2 * u, 2 * u, 62 * u, 62 * u], radius=12 * u, fill=(23, 26, 31, 255))
+    for row, cy in enumerate((11, 24.5, 38)):
+        for col, cx in enumerate((11, 24.5, 38)):
+            if row == 1 and col == 2:
+                d.rounded_rectangle(
+                    [38.75 * u, 25.25 * u, 48.25 * u, 34.75 * u],
+                    radius=1.8 * u, outline=(91, 98, 107, 255), width=max(1, round(1.5 * u)))
+            else:
+                fill = (176, 141, 87, 255) if row == 1 and col == 1 else (242, 239, 233, 255)
+                d.rounded_rectangle(
+                    [cx * u, cy * u, (cx + 11) * u, (cy + 11) * u],
+                    radius=2.2 * u, fill=fill)
     return img.resize((size, size), Image.LANCZOS)
 
 
