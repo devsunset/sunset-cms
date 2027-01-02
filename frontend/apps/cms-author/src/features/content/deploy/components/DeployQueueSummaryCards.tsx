@@ -239,7 +239,7 @@ export function DeployQueueSummaryCards({
     return null;
   }
 
-  const { total, countByStatus } = data;
+  const { total, countByStatus, slaOverdueCount, slaDueSoonCount } = data;
   const statusCodes = DEPLOY_QUEUE_STATUS_OPTIONS.filter(
     (o) => o.value !== '',
   ).map((o) => o.value);
@@ -250,9 +250,29 @@ export function DeployQueueSummaryCards({
     Object.entries(countByStatus),
   );
   const interactive = onStatusPick != null;
+  const slaOverdue = slaOverdueCount ?? 0;
+  const slaDueSoon = slaDueSoonCount ?? 0;
 
   return (
     <SummaryPanel>
+      {slaOverdue > 0 || slaDueSoon > 0 ? (
+        <div
+          role="alert"
+          className={cn(
+            'mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 text-sm font-medium',
+            slaOverdue > 0
+              ? 'border-rose-200 bg-rose-50 text-rose-900'
+              : 'border-amber-200 bg-amber-50 text-amber-900',
+          )}
+        >
+          <AlertOctagon className="h-4 w-4 shrink-0" aria-hidden />
+          {slaOverdue > 0 ? <span>결재 기한 초과 {slaOverdue}건</span> : null}
+          {slaDueSoon > 0 ? <span>결재 기한 임박 {slaDueSoon}건</span> : null}
+          <span className="font-normal text-slate-600">
+            기한 초과·임박 건은 결재자에게 알림이 발송됩니다.
+          </span>
+        </div>
+      ) : null}
       <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
         <SummaryMiniCard
           label="전체 (검색 조건)"

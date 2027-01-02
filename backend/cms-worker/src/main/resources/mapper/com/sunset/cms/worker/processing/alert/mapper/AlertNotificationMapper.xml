@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.worker.processing.alert.mapper.AlertNotificationMapper">
+
+    <select id="selectExpiringContents"
+            resultType="com.sunset.cms.worker.processing.alert.dto.response.ExpiringContentInternalResponse">
+        SELECT c.id AS contentId, c.title AS title, c.author_id AS authorId, c.expires_at AS expiresAt
+        FROM cms_content c
+        WHERE c.service_status = 'PUBLISHED'
+          AND c.deleted_at IS NULL
+          AND c.expires_at IS NOT NULL
+          <![CDATA[ AND c.expires_at > NOW() ]]>
+          AND c.expires_at &lt;= NOW() + make_interval(days =&gt; #{maxLeadDays})
+        ORDER BY c.expires_at ASC, c.id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectExpiredContents"
+            resultType="com.sunset.cms.worker.processing.alert.dto.response.ExpiringContentInternalResponse">
+        SELECT c.id AS contentId, c.title AS title, c.author_id AS authorId, c.expires_at AS expiresAt
+        FROM cms_content c
+        WHERE c.deleted_at IS NULL
+          AND c.expires_at IS NOT NULL
+          <![CDATA[ AND c.expires_at <= NOW() ]]>
+          AND c.expires_at &gt;= NOW() - make_interval(days =&gt; #{lookbackDays})
+          AND (
+              c.service_status = 'PUBLISHED'
+              OR (
+                  c.service_status = 'ARCHIVED'
+                  AND EXISTS (
+                      SELECT 1 FROM cms_content_approval_log l
+                      WHERE l.content_id = c.id AND l.action = 'EXPIRE'
+                  )
+              )
+          )
+        ORDER BY c.expires_at ASC, c.id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectPendingApprovals"
+            resultType="com.sunset.cms.worker.processing.alert.dto.response.PendingApprovalInternalResponse">
+        SELECT
+            r.id AS requestId,
+            r.priority AS priority,
+            r.status AS status,
+            r.requested_by AS requestedBy,
+            u.username AS requestedByUsername,
+            r.current_stage_no AS currentStageNo,
+            COALESCE(
+                (
+                    SELECT MAX(pa.decided_at)
+                    FROM cms_deploy_request_stage ps
+                    JOIN cms_deploy_request_stage_approver pa
+                      ON pa.deploy_request_stage_id = ps.id
+                    WHERE ps.deploy_request_id = r.id
+                      AND ps.stage_no = r.current_stage_no - 1
+                ),
+                r.requested_at
+            ) AS stageStartedAt,
+            (
+                SELECT c0.title
+                FROM cms_deploy_request_item i0
+                JOIN cms_content c0 ON c0.id = i0.content_id
+                WHERE i0.deploy_request_id = r.id
+                ORDER BY i0.id ASC
+                LIMIT 1
+            ) AS firstContentTitle,
+            (SELECT COUNT(*) FROM cms_deploy_request_item i WHERE i.deploy_request_id = r.id)::bigint AS itemCount
+        FROM cms_deploy_request r
+        JOIN cms_user u ON u.userid = r.requested_by
+        WHERE r.status IN ('SUBMITTED', 'IN_REVIEW')
+          AND EXISTS (
+              SELECT 1
+              FROM cms_deploy_request_stage st
+              JOIN cms_deploy_request_stage_approver a ON a.deploy_request_stage_id = st.id
+              WHERE st.deploy_request_id = r.id
+                AND st.stage_no = r.current_stage_no
+                AND st.status = 'PENDING'
+                AND a.decision = 'NONE'
+          )
+        ORDER BY r.requested_at ASC, r.id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectExpiryRecipientIds" resultType="string">
+        SELECT DISTINCT u.userid
+        FROM cms_user u
+        WHERE u.account_status = 'ACTIVE'
+          AND u.valid_from &lt;= NOW()
+          AND u.valid_until &gt; NOW()
+          AND (
+              (#{authorId} IS NOT NULL AND u.userid = #{authorId})
+              OR EXISTS (
+                  SELECT 1 FROM cms_role_permission rp
+                  WHERE rp.role_id = u.role_id
+                    AND rp.resource_code = 'CONTENT'
+                    AND rp.action = 'PUBLISH'
+              )
+          )
+        ORDER BY u.userid ASC
+    </select>
+
+    <select id="selectPendingApproverIds" resultType="string">
+        SELECT a.approver_user_id
+        FROM cms_deploy_request_stage st
+        JOIN cms_deploy_request_stage_approver a ON a.deploy_request_stage_id = st.id
+        JOIN cms_user u ON u.userid = a.approver_user_id
+        WHERE st.deploy_request_id = #{requestId}
+          AND st.stage_no = #{stageNo}
+          AND st.status = 'PENDING'
+          AND a.decision = 'NONE'
+          AND u.account_status = 'ACTIVE'
+          AND u.valid_from &lt;= NOW()
+          AND u.valid_until &gt; NOW()
+        ORDER BY a.sort_order ASC, a.id ASC
+    </select>
+
+    <select id="selectTemplateByCode"
+            resultType="com.sunset.cms.worker.processing.alert.dto.response.AlertTemplateInternalResponse">
+        SELECT template_code AS templateCode, title_tpl AS titleTpl, body_tpl AS bodyTpl,
+               email_title_tpl AS emailTitleTpl, email_body_tpl AS emailBodyTpl
+        FROM cms_notification_template
+        WHERE template_code = #{templateCode}
+          AND deleted_at IS NULL
+    </select>
+
+    <insert id="claimDispatch">
+        INSERT INTO cms_alert_dispatch (alert_key, alert_type)
+        VALUES (#{alertKey}, #{alertType})
+        ON CONFLICT (alert_key) DO NOTHING
+    </insert>
+
+    <update id="linkDispatchNotification">
+        UPDATE cms_alert_dispatch
+        SET notification_id = #{notificationId}
+        WHERE alert_key = #{alertKey}
+    </update>
+
+    <select id="insertNotification" resultType="long">
+        INSERT INTO cms_notification (
+            type, sender_user_id, sender_username, template_code,
+            title, body, route_key, route_params, created_by
+        )
+        VALUES (
+            #{type}, NULL, '시스템', #{templateCode},
+            #{title}, #{body}, #{routeKey},
+            #{routeParams, jdbcType=OTHER, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
+            NULL
+        )
+        RETURNING id
+    </select>
+
+    <insert id="insertRecipients">
+        INSERT INTO cms_notification_recipient (notification_id, receiver_user_id, delivered_at)
+        VALUES
+        <foreach collection="receiverUserIds" item="uid" separator=",">
+            (#{notificationId}, #{uid}, NOW())
+        </foreach>
+        ON CONFLICT (notification_id, receiver_user_id) DO NOTHING
+    </insert>
+
+    <select id="selectEmailsByUserIds"
+            resultType="com.sunset.cms.worker.processing.alert.dto.response.AlertRecipientEmailInternalResponse">
+        SELECT userid AS userId, email AS email
+        FROM cms_user
+        WHERE userid IN
+        <foreach collection="userIds" item="uid" open="(" separator="," close=")">
+            #{uid}
+        </foreach>
+    </select>
+
+    <insert id="insertDeliveryLog">
+        INSERT INTO cms_notification_delivery_log (notification_id, channel, status, error_message)
+        VALUES (#{notificationId}, #{channel}, #{status}, #{errorMessage, jdbcType=VARCHAR})
+    </insert>
+</mapper>

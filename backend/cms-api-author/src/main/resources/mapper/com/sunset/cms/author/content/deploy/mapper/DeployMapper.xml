@@ -203,7 +203,18 @@
                       AND stc.stage_no = r.current_stage_no
                 ),
                 0
-            ) AS currentStageApproverCount
+            ) AS currentStageApproverCount,
+            COALESCE(
+                (
+                    SELECT MAX(pa.decided_at)
+                    FROM cms_deploy_request_stage ps
+                    JOIN cms_deploy_request_stage_approver pa
+                      ON pa.deploy_request_stage_id = ps.id
+                    WHERE ps.deploy_request_id = r.id
+                      AND ps.stage_no = r.current_stage_no - 1
+                ),
+                r.requested_at
+            ) AS currentStageStartedAt
         FROM cms_deploy_request r
         JOIN cms_user u ON u.userid = r.requested_by
         <include refid="requestedWhere"/>
@@ -317,7 +328,18 @@
                       AND stc.stage_no = r.current_stage_no
                 ),
                 0
-            ) AS currentStageApproverCount
+            ) AS currentStageApproverCount,
+            COALESCE(
+                (
+                    SELECT MAX(pa.decided_at)
+                    FROM cms_deploy_request_stage ps
+                    JOIN cms_deploy_request_stage_approver pa
+                      ON pa.deploy_request_stage_id = ps.id
+                    WHERE ps.deploy_request_id = r.id
+                      AND ps.stage_no = r.current_stage_no - 1
+                ),
+                r.requested_at
+            ) AS currentStageStartedAt
         FROM cms_deploy_request r
         JOIN cms_user u ON u.userid = r.requested_by
         <where>
@@ -369,6 +391,41 @@
         </where>
         GROUP BY r.status
         ORDER BY r.status ASC
+    </select>
+
+    <!-- 결재 기한(SLA) 초과·임박 집계: 상태 필터 없이 공통 필터만 적용, 대기 건만 판정 -->
+    <select id="selectQueueSlaCounts"
+            resultType="com.sunset.cms.author.content.deploy.dto.response.DeployQueueSlaCountInternalResponse">
+        SELECT
+            COUNT(*) FILTER (WHERE sla.due_at &lt;= NOW())::bigint AS overdueCount,
+            COUNT(*) FILTER (
+                WHERE sla.due_at &gt; NOW()
+                  AND sla.due_at &lt;= NOW() + make_interval(hours =&gt; sla.due_soon_window)
+            )::bigint AS dueSoonCount
+        FROM (
+            SELECT
+                COALESCE(
+                    (
+                        SELECT MAX(pa.decided_at)
+                        FROM cms_deploy_request_stage ps
+                        JOIN cms_deploy_request_stage_approver pa
+                          ON pa.deploy_request_stage_id = ps.id
+                        WHERE ps.deploy_request_id = r.id
+                          AND ps.stage_no = r.current_stage_no - 1
+                    ),
+                    r.requested_at
+                ) + make_interval(hours =&gt; CASE WHEN r.priority = 'URGENT'
+                    THEN #{slaHoursUrgent} ELSE #{slaHoursNormal} END) AS due_at,
+                LEAST(#{dueSoonHours},
+                      GREATEST(1, (CASE WHEN r.priority = 'URGENT'
+                          THEN #{slaHoursUrgent} ELSE #{slaHoursNormal} END) / 2)) AS due_soon_window
+            FROM cms_deploy_request r
+            JOIN cms_user u ON u.userid = r.requested_by
+            <where>
+                <include refid="queueBaseFilters"/>
+                AND r.status IN ('SUBMITTED', 'IN_REVIEW')
+            </where>
+        ) sla
     </select>
 
     <select id="countRequestedList" resultType="long">

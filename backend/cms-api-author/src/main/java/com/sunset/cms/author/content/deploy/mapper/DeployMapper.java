@@ -8,6 +8,7 @@ import com.sunset.cms.author.content.deploy.dto.response.DeployDetailHeaderInter
 import com.sunset.cms.author.content.deploy.dto.response.DeployDetailItemInternalResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployLatestRequestByContentInternalResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployListInternalResponse;
+import com.sunset.cms.author.content.deploy.dto.response.DeployQueueSlaCountInternalResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployStageApproverFlatInternalResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployStageApproverStatsInternalResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployStatusCountInternalResponse;
@@ -93,6 +94,13 @@ public interface DeployMapper {
     long countQueueList(@Param("q") DeployQueueScopedFilterInternalRequest q);
 
     List<DeployStatusCountInternalResponse> selectQueueStatusCounts(@Param("q") DeployQueueScopedFilterInternalRequest q);
+
+    /** 결재 기한(SLA) 초과·임박 집계(공통 필터 기준, 대기 건만). */
+    DeployQueueSlaCountInternalResponse selectQueueSlaCounts(
+            @Param("q") DeployQueueScopedFilterInternalRequest q,
+            @Param("slaHoursNormal") int slaHoursNormal,
+            @Param("slaHoursUrgent") int slaHoursUrgent,
+            @Param("dueSoonHours") int dueSoonHours);
 
     DeployStatusInternalResponse selectStatusForUpdate(@Param("deployRequestId") long deployRequestId);
 

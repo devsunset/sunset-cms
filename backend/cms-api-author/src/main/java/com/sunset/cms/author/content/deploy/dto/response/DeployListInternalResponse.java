@@ -25,6 +25,8 @@ public record DeployListInternalResponse(
         // 현재 결재 단계의 첫 승인자 표시명({@code cms_user.username}, {@code sort_order}·id 순).
         String firstApproverUsername,
         // 현재 결재 단계에 배정된 승인자 수.
-        long currentStageApproverCount
+        long currentStageApproverCount,
+        // 현재 결재 단계 시작 시각(이전 단계 최종 결정 시각, 1단계는 요청 시각). SLA 기한 계산용.
+        OffsetDateTime currentStageStartedAt
 ) {
 }

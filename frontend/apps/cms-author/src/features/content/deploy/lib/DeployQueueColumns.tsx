@@ -67,6 +67,28 @@ function priorityPill(code: string) {
   return <Pill label={label} className={klass} title={code} />;
 }
 
+function slaPill(row: DeployQueueResponse) {
+  if (row.slaStatus === 'OVERDUE') {
+    return (
+      <Pill
+        label="기한 초과"
+        className="bg-rose-50 text-rose-800 ring-rose-200"
+        title={`결재 기한 ${formatDateTimeDisplay(row.approvalDueAt)} 초과`}
+      />
+    );
+  }
+  if (row.slaStatus === 'DUE_SOON') {
+    return (
+      <Pill
+        label="기한 임박"
+        className="bg-amber-50 text-amber-800 ring-amber-200"
+        title={`결재 기한 ${formatDateTimeDisplay(row.approvalDueAt)} 임박`}
+      />
+    );
+  }
+  return null;
+}
+
 function statusPill(code: string) {
   const label = deployStatusLabel(code);
   const klass = deployStatusPillClassName(code);
@@ -216,6 +238,28 @@ export function buildDeployQueueColumns(
       minSize: 72,
       maxSize: 120,
       cell: ({ row }) => <TableCellText value={String(row.original.itemCount)} />,
+    },
+    {
+      id: 'approvalDueAt',
+      accessorFn: (r) => r.approvalDueAt ?? '',
+      header: '결재 기한',
+      size: 196,
+      minSize: 168,
+      maxSize: 260,
+      cell: ({ row }) => {
+        if (!row.original.approvalDueAt) {
+          return <TableCellText value="" />;
+        }
+        const pill = slaPill(row.original);
+        return (
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="tabular-nums text-sm text-foreground">
+              {formatDateTimeDisplay(row.original.approvalDueAt)}
+            </span>
+            {pill}
+          </span>
+        );
+      },
     },
     {
       accessorKey: 'requestedAt',

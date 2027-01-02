@@ -61,11 +61,19 @@ export type DeployQueueResponse = Readonly<{
   firstContentTitle: string | null;
   firstApproverUsername: string | null;
   currentStageApproverCount: number;
+  /** 결재 기한(SLA) 시각. 결재 대기 상태가 아니면 null. */
+  approvalDueAt: string | null;
+  /** NONE(대기 아님) | OK | DUE_SOON(임박) | OVERDUE(초과) */
+  slaStatus: string;
 }>;
 
 export type DeployQueueSummaryResponse = Readonly<{
   total: number;
   countByStatus: Record<string, number>;
+  /** 결재 기한 초과 건수. 집계하지 않은 경로(대시보드)는 null. */
+  slaOverdueCount: number | null;
+  /** 결재 기한 임박 건수. 집계하지 않은 경로는 null. */
+  slaDueSoonCount: number | null;
 }>;
 
 export type DeployQueueFilterState = Readonly<{

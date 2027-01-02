@@ -24,6 +24,19 @@ server:
     client-auth: none
 
 cms:
+  alert:
+    # 만료·승인 기한(SLA) 알림(worker 발송·author 결재 큐 표시가 같은 값을 봐야 한다).
+    enabled: ${CMS_ALERT_ENABLED:true}
+    expiry:
+      # 만료 임박 알림 리드 일수(쉼표 구분). 각 구간 진입 시 1회씩 알린다.
+      lead-days: ${CMS_ALERT_EXPIRY_LEAD_DAYS:7,1}
+      # 만료 알림 대상 범위(일). 도입 전 옛 만료 건 일괄 발송 방지.
+      expired-lookback-days: ${CMS_ALERT_EXPIRY_EXPIRED_LOOKBACK_DAYS:7}
+    approval:
+      # 결재 단계별 허용 시간. 임박 구간은 due-soon-hours와 허용 시간 절반 중 작은 쪽.
+      sla-hours-normal: ${CMS_ALERT_APPROVAL_SLA_HOURS_NORMAL:48}
+      sla-hours-urgent: ${CMS_ALERT_APPROVAL_SLA_HOURS_URGENT:8}
+      due-soon-hours: ${CMS_ALERT_APPROVAL_DUE_SOON_HOURS:4}
   banner:
     # A/B 승자 자동 적용(worker 실행·author 상태 표시가 같은 값을 봐야 한다).
     # 기본 활성: 전 변형이 최소 노출 수에 도달하면 CTR 최고 변형을 가중치 100으로 고정한다.
@@ -40,6 +53,8 @@ cms:
       url: ${CMS_PUBLISH_FRONTEND_URL:http://fe-publish:3000}
       revalidate-secret: ${CMS_REVALIDATE_SECRET:}
     daemon:
+      alert-notification:
+        cron: "0 0/10 * * * ?"
       content-deploy:
         cron: "0/5 * * * * ?"
         batch-size: 50

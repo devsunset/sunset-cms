@@ -9,6 +9,8 @@ import com.sunset.cms.author.content.deploy.dto.response.DeployQueueSummaryRespo
 import com.sunset.cms.author.content.deploy.dto.response.DeployListInternalResponse;
 import com.sunset.cms.author.content.deploy.dto.response.DeployStatusCountInternalResponse;
 import com.sunset.cms.author.content.deploy.mapper.DeployMapper;
+import com.sunset.cms.author.content.deploy.dto.response.DeployQueueSlaCountInternalResponse;
+import com.sunset.cms.common.alert.ApprovalSlaPolicy;
 import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.util.CommonUtil;
 import java.util.LinkedHashMap;
@@ -17,7 +19,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.time.OffsetDateTime;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +38,16 @@ public class DeployQueueQueryService {
 
     private final DeployMapper deployMapper;
 
+    /** 결재 기한(SLA) 기준. worker 알림 발송과 같은 설정 키를 쓴다. */
+    @Value("${cms.alert.approval.sla-hours-normal:48}")
+    private int slaHoursNormal;
+
+    @Value("${cms.alert.approval.sla-hours-urgent:8}")
+    private int slaHoursUrgent;
+
+    @Value("${cms.alert.approval.due-soon-hours:4}")
+    private int dueSoonHours;
+
     @Transactional(readOnly = true)
     public SearchResultResponse<DeployListResponse> listMyRequested(String actorUserId, int page, int size, String status) {
         int p = CommonUtil.normalizePage(page);
@@ -43,7 +57,7 @@ public class DeployQueueQueryService {
                 deployMapper.selectRequestedList(actorUserId, CommonUtil.blankToNull(status), offset, s),
                 List.of());
         long total = deployMapper.countRequestedList(actorUserId, CommonUtil.blankToNull(status));
-        return SearchResultResponse.of(total, p, s, DeployListResponse.fromList(items));
+        return SearchResultResponse.of(total, p, s, toResponses(items));
     }
 
     @Transactional(readOnly = true)
@@ -71,7 +85,7 @@ public class DeployQueueQueryService {
                 raw.sortDir());
         List<DeployListInternalResponse> items = listQueue(query);
         long total = countQueue(query);
-        return SearchResultResponse.of(total, page, size, DeployListResponse.fromList(items));
+        return SearchResultResponse.of(total, page, size, toResponses(items));
     }
 
     private List<DeployListInternalResponse> listQueue(DeployQueueListInternalRequest query) {
@@ -107,7 +121,31 @@ public class DeployQueueQueryService {
                 total += row.cnt();
             }
         }
-        return new DeployQueueSummaryResponse(total, countByStatus);
+        DeployQueueSlaCountInternalResponse sla = deployMapper.selectQueueSlaCounts(
+                q,
+                ApprovalSlaPolicy.sanitizeHours(slaHoursNormal, ApprovalSlaPolicy.DEFAULT_SLA_HOURS_NORMAL),
+                ApprovalSlaPolicy.sanitizeHours(slaHoursUrgent, ApprovalSlaPolicy.DEFAULT_SLA_HOURS_URGENT),
+                ApprovalSlaPolicy.sanitizeHours(dueSoonHours, ApprovalSlaPolicy.DEFAULT_DUE_SOON_HOURS));
+        return new DeployQueueSummaryResponse(
+                total, countByStatus,
+                sla == null ? 0L : sla.overdueCount(),
+                sla == null ? 0L : sla.dueSoonCount());
+    }
+
+    /** 목록 행에 결재 기한·SLA 상태를 채워 변환한다. 대기 상태가 아니면 기한 없음(NONE). */
+    private List<DeployListResponse> toResponses(List<DeployListInternalResponse> items) {
+        OffsetDateTime now = OffsetDateTime.now();
+        return items.stream().map(row -> {
+            if (!ApprovalSlaPolicy.isPendingStatus(row.status())) {
+                return DeployListResponse.from(row);
+            }
+            OffsetDateTime dueAt = ApprovalSlaPolicy.dueAt(
+                    row.currentStageStartedAt(), row.priority(), slaHoursNormal, slaHoursUrgent);
+            String slaStatus = ApprovalSlaPolicy.status(
+                    now, row.currentStageStartedAt(), row.priority(),
+                    slaHoursNormal, slaHoursUrgent, dueSoonHours);
+            return DeployListResponse.from(row, dueAt, slaStatus);
+        }).toList();
     }
 
     private static String normalizeEnum(String raw) {
