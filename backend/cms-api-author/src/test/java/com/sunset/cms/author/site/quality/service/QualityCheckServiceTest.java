@@ -42,7 +42,7 @@ class QualityCheckServiceTest {
     void setUp() {
         mapper = mock(QualityCheckMapper.class);
         externalChecker = mock(ExternalLinkChecker.class);
-        service = new QualityCheckService(mapper, externalChecker, 500, 4, 2, 30);
+        service = new QualityCheckService(mapper, new com.sunset.cms.author.site.quality.service.support.ExternalUrlBatchChecker(externalChecker, 4, 2, 30), 500);
         authentication = new UsernamePasswordAuthenticationToken(
                 new UserPrincipal("editor1", "편집자", "EDITOR", "EDITOR", false), null, List.of());
         when(mapper.countRunningRuns(anyString())).thenReturn(0);

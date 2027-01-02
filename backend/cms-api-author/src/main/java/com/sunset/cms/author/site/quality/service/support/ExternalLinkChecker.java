@@ -11,6 +11,7 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -50,6 +51,7 @@ public class ExternalLinkChecker {
     private final Transport transport;
     private final HostResolver resolver;
 
+    @Autowired
     public ExternalLinkChecker(
             @Value("${cms.quality-check.external.connect-timeout-seconds:3}") int connectTimeoutSeconds,
             @Value("${cms.quality-check.external.request-timeout-seconds:5}") int requestTimeoutSeconds) {
