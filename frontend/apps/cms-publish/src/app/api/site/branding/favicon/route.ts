@@ -22,6 +22,11 @@ export async function GET() {
       const value = res.headers.get(name);
       if (value) headers.set(name, value);
     }
+    // 자산 라우트와 같은 폴백: upstream이 빠뜨려도 보안 헤더는 항상 붙인다.
+    if (!headers.has('content-security-policy')) {
+      headers.set('content-security-policy', 'sandbox');
+    }
+    headers.set('x-content-type-options', 'nosniff');
     return new NextResponse(res.body, { status: res.status, headers });
   } catch {
     return NextResponse.json(

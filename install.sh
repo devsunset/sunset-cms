@@ -263,6 +263,32 @@ if [ "$RESET_DATA" = "Y" ] && [ "$RESET_DATA_SOURCE" != "옵션" ]; then
 fi
 printf '[안내] 설치 설정은 지금 처음에 모두 고릅니다. (설치 단계는 전체 9단계입니다)\n'
 [ "$DRY_RUN" = "1" ] && printf '  (드라이런이라 지금은 질문하지 않고 기본값으로 계획만 보여 줍니다.)\n'
+
+# 잘못 입력하면 기본값으로 진행하지 않고 다시 묻는다. 결과는 ASK_RESULT에 담는다.
+ask_1_or_2() {
+  while true; do
+    printf '  입력 [1/2] : '
+    read -r answer || answer=""
+    case "$answer" in
+      ""|1) ASK_RESULT="1"; return 0 ;;
+      2) ASK_RESULT="2"; return 0 ;;
+      *) printf '  [주의] 1 또는 2로 입력해 주세요. (입력값: %s)\n' "$answer" ;;
+    esac
+  done
+}
+ask_y_or_n() { # ask_y_or_n <기본값 Y|N> : ASK_RESULT=Y|N
+  local default_answer="$1"
+  while true; do
+    if [ "$default_answer" = "Y" ]; then printf '  입력 [Y/n] : '; else printf '  입력 [y/N] : '; fi
+    read -r answer || answer=""
+    case "$answer" in
+      "") ASK_RESULT="$default_answer"; return 0 ;;
+      y|Y|yes|YES|Yes) ASK_RESULT="Y"; return 0 ;;
+      n|N|no|NO|No) ASK_RESULT="N"; return 0 ;;
+      *) printf '  [주의] Y 또는 N으로 입력해 주세요. (입력값: %s)\n' "$answer" ;;
+    esac
+  done
+}
 # 설정 선택은 Podman 확인보다 먼저, 배너 직후에 전부 묻는다.
 # 이미 지정된 값(명령행·환경변수·설정파일·기존 .env)은 다시 묻지 않는다.
 if [ "$DRY_RUN" != "1" ] && [ "$ASSUME_YES" != "1" ] && [ -t 0 ]; then
@@ -273,13 +299,8 @@ if [ "$DRY_RUN" != "1" ] && [ "$ASSUME_YES" != "1" ] && [ -t 0 ]; then
     printf '     기존 콘텐츠·계정·파일이 삭제되며 복구할 수 없습니다.\n'
     printf '  N  기존 데이터를 그대로 두고, 바뀐 프로그램만 새로 배포합니다. [기본값]\n'
     printf '     처음 설치라면 없는 항목만 새로 만듭니다.\n'
-    printf '  입력 [y/N] : '
-    read -r answer || answer=""
-    case "$answer" in
-      y|Y|yes|YES|Yes) RESET_DATA="Y" ;;
-      n|N|no|NO|No|"") RESET_DATA="N" ;;
-      *) die 9 "Y 또는 N으로 답해 주세요. 기존 데이터는 그대로입니다." ;;
-    esac
+    ask_y_or_n N
+    RESET_DATA="$ASK_RESULT"
     if [ "$RESET_DATA" = "Y" ]; then
       printf '  -> 선택: Y (모두 지우고 새로 설치)\n'
     else
@@ -292,36 +313,32 @@ if [ "$DRY_RUN" != "1" ] && [ "$ASSUME_YES" != "1" ] && [ -t 0 ]; then
     printf '     검색이 빠르고 정확합니다. 메모리를 조금 더 씁니다.\n'
     printf '  2  PostgreSQL — 별도 서버 없이 데이터베이스로 검색합니다.\n'
     printf '     가볍게 시작할 때 좋고, 콘텐츠가 많아지면 1번이 유리합니다.\n'
-    printf '  입력 [1/2] : '
-    read -r answer || answer=""
-    case "$answer" in 2) SEARCH_ENGINE_OPT="postgres" ;; *) SEARCH_ENGINE_OPT="elasticsearch" ;; esac
+    ask_1_or_2
+    case "$ASK_RESULT" in 2) SEARCH_ENGINE_OPT="postgres" ;; *) SEARCH_ENGINE_OPT="elasticsearch" ;; esac
     printf '  -> 선택: %s\n' "$([ "$SEARCH_ENGINE_OPT" = "postgres" ] && echo '2 PostgreSQL' || echo '1 Elasticsearch')"
   fi
   if [ -z "$REDIS_OPT" ] && [ -z "$(env_get CMS_REDIS_ENABLED)" ]; then
     printf '\n[설정 3/7] Redis 캐시를 사용할까요?\n'
     printf '  Y  사용합니다. 공개 페이지가 더 빠르게 열립니다. [기본값·권장]\n'
     printf '  N  사용하지 않습니다. 메모리를 아낄 수 있지만 페이지가 느려질 수 있습니다.\n'
-    printf '  입력 [Y/n] : '
-    read -r answer || answer=""
-    case "$answer" in n|N|no|NO) REDIS_OPT="false" ;; *) REDIS_OPT="true" ;; esac
+    ask_y_or_n Y
+    case "$ASK_RESULT" in N) REDIS_OPT="false" ;; *) REDIS_OPT="true" ;; esac
     printf '  -> 선택: %s\n' "$([ "$REDIS_OPT" = "true" ] && echo 'Y 사용' || echo 'N 사용 안 함')"
   fi
   if [ -z "$STORAGE_OPT" ] && [ -z "$(env_get CMS_STORAGE_TYPE)" ]; then
     printf '\n[설정 4/7] 이미지·첨부 파일은 어디에 저장할까요?\n'
     printf '  1  S3 호환 스토리지 — 파일 전용 저장 서버를 함께 실행합니다. [기본값·권장]\n'
     printf '  2  서버 폴더 — 이 서버의 폴더(공유 볼륨)에 저장합니다. 구성이 단순합니다.\n'
-    printf '  입력 [1/2] : '
-    read -r answer || answer=""
-    case "$answer" in 2) STORAGE_OPT="server" ;; *) STORAGE_OPT="cloud" ;; esac
+    ask_1_or_2
+    case "$ASK_RESULT" in 2) STORAGE_OPT="server" ;; *) STORAGE_OPT="cloud" ;; esac
     printf '  -> 선택: %s\n' "$([ "$STORAGE_OPT" = "server" ] && echo '2 서버 폴더' || echo '1 S3 호환 스토리지')"
   fi
   if [ -z "$NGINX_OPT" ] && [ -z "$(env_get CMS_NGINX_ENABLED)" ]; then
     printf '\n[설정 5/7] 공개 사이트 앞단에 nginx를 둘까요?\n'
     printf '  Y  둡니다. 페이지 캐시와 압축으로 방문자에게 더 빠르게 보여 줍니다. [기본값·권장]\n'
     printf '  N  두지 않습니다. 공개 사이트가 직접 응답합니다.\n'
-    printf '  입력 [Y/n] : '
-    read -r answer || answer=""
-    case "$answer" in n|N|no|NO) NGINX_OPT="false" ;; *) NGINX_OPT="true" ;; esac
+    ask_y_or_n Y
+    case "$ASK_RESULT" in N) NGINX_OPT="false" ;; *) NGINX_OPT="true" ;; esac
     printf '  -> 선택: %s\n' "$([ "$NGINX_OPT" = "true" ] && echo 'Y 사용' || echo 'N 사용 안 함')"
   fi
   if [ -z "$DB_HA_OPT" ] && [ -z "$(env_get CMS_DB_HA_ENABLED)" ]; then
@@ -330,9 +347,8 @@ if [ "$DRY_RUN" != "1" ] && [ "$ASSUME_YES" != "1" ] && [ -t 0 ]; then
     printf '     대부분의 사이트는 이 선택이면 충분합니다.\n'
     printf '  Y  합니다. 복제본을 두고 장애 시 자동으로 전환합니다.\n'
     printf '     방문자가 아주 많은 대용량 사이트용입니다.\n'
-    printf '  입력 [y/N] : '
-    read -r answer || answer=""
-    case "$answer" in y|Y|yes|YES) DB_HA_OPT="true" ;; *) DB_HA_OPT="false" ;; esac
+    ask_y_or_n N
+    case "$ASK_RESULT" in Y) DB_HA_OPT="true" ;; *) DB_HA_OPT="false" ;; esac
     printf '  -> 선택: %s\n' "$([ "$DB_HA_OPT" = "true" ] && echo 'Y 이중화' || echo 'N 단일 데이터베이스')"
   fi
   # 브랜딩은 명칭을 바꿀 때만 로고·파비콘까지 이어서 묻는다.
@@ -371,6 +387,49 @@ if [ "$DRY_RUN" != "1" ] && [ "$ASSUME_YES" != "1" ] && [ -t 0 ]; then
   printf '============================================================\n'
   info "이제 Podman 확인부터 설치를 진행합니다."
 fi
+
+# 건너뛴 항목(이미 지정된 값·기존 .env·기본값)까지 현재 선택을 한 번에 보여 준다.
+print_install_selection_summary() {
+  local reset_label search_label redis_label storage_label nginx_label dbha_label brand_label
+  case "${RESET_DATA:-N}" in
+    Y) reset_label="Y (모두 지우고 새로 설치)" ;;
+    *) reset_label="N (기존 데이터 유지)" ;;
+  esac
+  case "${SEARCH_ENGINE_OPT:-$(env_get CMS_SEARCH_ENGINE)}" in
+    postgres|postgresql) search_label="PostgreSQL" ;;
+    *) search_label="Elasticsearch" ;;
+  esac
+  case "${REDIS_OPT:-$(env_get CMS_REDIS_ENABLED)}" in
+    false|0|no|NO) redis_label="사용 안 함" ;;
+    *) redis_label="사용" ;;
+  esac
+  case "${STORAGE_OPT:-$(env_get CMS_STORAGE_TYPE)}" in
+    server) storage_label="서버 폴더" ;;
+    *) storage_label="S3 호환 스토리지" ;;
+  esac
+  case "${NGINX_OPT:-$(env_get CMS_NGINX_ENABLED)}" in
+    false|0|no|NO) nginx_label="사용 안 함" ;;
+    *) nginx_label="사용" ;;
+  esac
+  case "${DB_HA_OPT:-$(env_get CMS_DB_HA_ENABLED)}" in
+    true|1|yes|YES) dbha_label="이중화" ;;
+    *) dbha_label="단일 데이터베이스" ;;
+  esac
+  brand_label="${BRAND_NAME_OPT:-$(env_get CMS_BRAND_NAME)}"
+  [ -n "$brand_label" ] || brand_label="SUNSET CMS (기본)"
+  printf '\n============================================================\n'
+  printf '  설치 선택 요약\n'
+  printf '============================================================\n'
+  printf '  기존 데이터 처리 : %s\n' "$reset_label"
+  printf '  검색 방식        : %s\n' "$search_label"
+  printf '  Redis 캐시       : %s\n' "$redis_label"
+  printf '  파일 저장 위치   : %s\n' "$storage_label"
+  printf '  nginx 앞단       : %s\n' "$nginx_label"
+  printf '  데이터베이스     : %s\n' "$dbha_label"
+  printf '  공개 화면 이름   : %s\n' "$brand_label"
+  printf '============================================================\n'
+}
+print_install_selection_summary
 [ "$DRY_RUN" = "1" ] && info "드라이런 모드: 실제 설치/변경 없이 단계와 삭제 계획만 출력합니다."
 
 # ---------------------------------------------------------------- Podman 설치
@@ -677,29 +736,29 @@ STORAGE_TYPE="${STORAGE_OPT:-${PRESERVED[CMS_STORAGE_TYPE]:-}}"
 NGINX_ENABLED="${NGINX_OPT:-${PRESERVED[CMS_NGINX_ENABLED]:-}}"
 if [ "$DRY_RUN" != "1" ] && [ "$ASSUME_YES" != "1" ] && [ -t 0 ]; then
   if [ -z "$SEARCH_ENGINE" ]; then
-    printf '\n[설정] 검색 방식\n  1  Elasticsearch [기본값·권장]\n  2  PostgreSQL (가볍게 시작)\n  입력 [1/2] : '
-    read -r answer || answer=""
-    case "$answer" in 2) SEARCH_ENGINE="postgres" ;; *) SEARCH_ENGINE="elasticsearch" ;; esac
+    printf '\n[설정] 검색 방식\n  1  Elasticsearch [기본값·권장]\n  2  PostgreSQL (가볍게 시작)\n'
+    ask_1_or_2
+    case "$ASK_RESULT" in 2) SEARCH_ENGINE="postgres" ;; *) SEARCH_ENGINE="elasticsearch" ;; esac
   fi
   if [ -z "$REDIS_ENABLED" ]; then
-    printf '\n[설정] Redis 캐시\n  Y  사용 [기본값·권장]\n  N  사용 안 함\n  입력 [Y/n] : '
-    read -r answer || answer=""
-    case "$answer" in n|N|no|NO) REDIS_ENABLED="false" ;; *) REDIS_ENABLED="true" ;; esac
+    printf '\n[설정] Redis 캐시\n  Y  사용 [기본값·권장]\n  N  사용 안 함\n'
+    ask_y_or_n Y
+    case "$ASK_RESULT" in N) REDIS_ENABLED="false" ;; *) REDIS_ENABLED="true" ;; esac
   fi
   if [ -z "$STORAGE_TYPE" ]; then
-    printf '\n[설정] 이미지·첨부 파일 저장 위치\n  1  S3 호환 스토리지 [기본값·권장]\n  2  서버 폴더\n  입력 [1/2] : '
-    read -r answer || answer=""
-    case "$answer" in 2) STORAGE_TYPE="server" ;; *) STORAGE_TYPE="cloud" ;; esac
+    printf '\n[설정] 이미지·첨부 파일 저장 위치\n  1  S3 호환 스토리지 [기본값·권장]\n  2  서버 폴더\n'
+    ask_1_or_2
+    case "$ASK_RESULT" in 2) STORAGE_TYPE="server" ;; *) STORAGE_TYPE="cloud" ;; esac
   fi
   if [ -z "$NGINX_ENABLED" ]; then
-    printf '\n[설정] 공개 사이트 앞단 nginx\n  Y  사용 [기본값·권장]\n  N  사용 안 함\n  입력 [Y/n] : '
-    read -r answer || answer=""
-    case "$answer" in n|N|no|NO) NGINX_ENABLED="false" ;; *) NGINX_ENABLED="true" ;; esac
+    printf '\n[설정] 공개 사이트 앞단 nginx\n  Y  사용 [기본값·권장]\n  N  사용 안 함\n'
+    ask_y_or_n Y
+    case "$ASK_RESULT" in N) NGINX_ENABLED="false" ;; *) NGINX_ENABLED="true" ;; esac
   fi
   if [ -z "$DB_HA_ENABLED" ]; then
-    printf '\n[설정] 데이터베이스 이중화\n  N  단일 데이터베이스 [기본값]\n  Y  이중화 (대용량 사이트용)\n  입력 [y/N] : '
-    read -r answer || answer=""
-    case "$answer" in y|Y|yes|YES) DB_HA_ENABLED="true" ;; *) DB_HA_ENABLED="false" ;; esac
+    printf '\n[설정] 데이터베이스 이중화\n  N  단일 데이터베이스 [기본값]\n  Y  이중화 (대용량 사이트용)\n'
+    ask_y_or_n N
+    case "$ASK_RESULT" in Y) DB_HA_ENABLED="true" ;; *) DB_HA_ENABLED="false" ;; esac
   fi
 fi
 case "$(printf '%s' "${SEARCH_ENGINE:-elasticsearch}" | tr '[:upper:]' '[:lower:]')" in

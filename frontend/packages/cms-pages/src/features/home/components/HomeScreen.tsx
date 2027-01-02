@@ -469,7 +469,7 @@ export function HomeScreen(props: ScreenProps) {
             '최근에 발행된 안내와 공지를 한눈에 확인하세요.',
             'See recently published guides and notices at a glance.',
           )}
-          href="/contents"
+          href={withPublicPathSuffix('/contents')}
           linkLabel={t('전체 보기', 'View all')}
           locale={locale}
         />

@@ -1,5 +1,6 @@
 import { parseBindingParams } from '../../../lib/binding-params';
 import { screenText } from '../../../lib/locale';
+import { withPublicPathSuffix } from '../../../lib/public-path-suffix';
 import type { ScreenProps } from '../../../types';
 import { Breadcrumb } from '../../shared/components/Breadcrumb';
 import {
@@ -88,7 +89,7 @@ export function LandingScreen(props: ScreenProps) {
           }
           imageUrl={params.heroImageUrl || undefined}
           ctaLabel={params.ctaLabel || t('처음 시작하기', 'Get started')}
-          ctaHref={params.ctaHref || '/contents'}
+          ctaHref={params.ctaHref || withPublicPathSuffix('/contents')}
           secondaryLabel={params.secondaryLabel || t('소개 보기', 'View about')}
           secondaryHref={params.secondaryHref || '/search'}
           locale={locale}
@@ -123,9 +124,9 @@ export function LandingScreen(props: ScreenProps) {
           'Step-by-step from sign-in to your first publish.',
         )}
         ctaLabel={params.ctaLabel || t('처음 시작하기', 'Get started')}
-        ctaHref={params.ctaHref || '/contents'}
+        ctaHref={params.ctaHref || withPublicPathSuffix('/contents')}
         secondaryLabel={t('자주 묻는 질문', 'Frequently asked questions')}
-        secondaryHref="/search"
+        secondaryHref={withPublicPathSuffix('/search')}
         locale={locale}
       />
     </div>

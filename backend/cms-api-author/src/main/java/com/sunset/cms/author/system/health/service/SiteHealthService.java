@@ -12,6 +12,9 @@ import com.sunset.cms.author.system.health.dto.response.SiteHealthRunInternalRes
 import com.sunset.cms.author.system.health.dto.response.SiteHealthRunResponse;
 import com.sunset.cms.author.system.health.dto.response.SiteHealthWorkerInternalResponse;
 import com.sunset.cms.author.system.health.mapper.SiteHealthMapper;
+import com.sunset.cms.author.system.license.dto.response.LicenseStatusResponse;
+import com.sunset.cms.author.system.license.service.LicenseService;
+import com.sunset.cms.common.mail.config.CmsMailProperties;
 import com.sunset.cms.infra.security.UserPrincipal;
 import com.sunset.cms.infra.storage.ObjectStorage;
 import java.net.URI;
@@ -30,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 /**
@@ -54,6 +58,9 @@ public class SiteHealthService {
     private final ObjectProvider<ElasticsearchClient> elasticsearchClientProvider;
     private final ObjectStorage objectStorage;
     private final ObjectMapper objectMapper;
+    private final LicenseService licenseService;
+    private final CmsMailProperties mailProperties;
+    private final ObjectProvider<JavaMailSender> javaMailSenderProvider;
 
     @Value("${cms.search.engine:${CMS_SEARCH_ENGINE:elasticsearch}}")
     private String searchEngine;
@@ -63,6 +70,12 @@ public class SiteHealthService {
 
     @Value("${cms.health.author-base-url:${CMS_HEALTH_AUTHOR_BASE_URL:http://127.0.0.1:8081}}")
     private String authorBaseUrl;
+
+    @Value("${spring.mail.username:}")
+    private String springMailUsername;
+
+    @Value("${spring.mail.host:}")
+    private String springMailHost;
 
     /** 점검을 실행하고 이력에 저장한 뒤 결과를 반환한다. */
     public SiteHealthRunResponse runCheck(UserPrincipal principal) {
@@ -78,6 +91,8 @@ public class SiteHealthService {
         items.add(probe("author", "관리자 API 응답", () -> checkHttp("author", authorBaseUrl,
                 "관리자 API(cms-api-author)가 응답하지 않습니다.",
                 "author 컨테이너/프로세스 상태와 CMS_HEALTH_AUTHOR_BASE_URL 설정을 확인하세요.")));
+        items.add(probe("license", "라이선스", this::checkLicense));
+        items.add(probe("mail", "메일 발송 설정", this::checkMail));
         String overall = overallStatus(items);
         String checkedBy = principal != null ? principal.userId() : null;
         SiteHealthRunCreateInternalRequest params = new SiteHealthRunCreateInternalRequest(
@@ -274,6 +289,59 @@ public class SiteHealthService {
             }
             return item(DOWN, url + " 호출 실패", cause + " (" + safeMessage(e) + ")", action);
         }
+    }
+
+
+    private SiteHealthItemResponse checkLicense() {
+        LicenseStatusResponse status = licenseService.status();
+        String detail = status.message() == null || status.message().isBlank()
+                ? "라이선스 상태 " + status.status()
+                : status.message();
+        if (status.customer() != null && !status.customer().isBlank()) {
+            detail += " (고객 " + status.customer()
+                    + (status.expiresAt() != null ? ", 만료 " + status.expiresAt() : "")
+                    + ", 사용자 " + status.userCount()
+                    + (status.maxUsers() != null ? "/" + status.maxUsers() : "")
+                    + ")";
+        }
+        return switch (status.status()) {
+            case "VALID" -> item(UP, detail, null, null);
+            case "NOT_CONFIGURED" -> item(DISABLED, detail,
+                    "라이선스 파일·공개키가 설정되지 않았습니다.",
+                    "상용 운영이면 CMS_LICENSE_FILE과 CMS_LICENSE_PUBLIC_KEY를 설정하세요.");
+            case "EXPIRED" -> item(DEGRADED, detail,
+                    "라이선스가 만료됐습니다. 서비스는 계속 동작합니다.",
+                    "라이선스를 갱신해 파일을 교체하세요.");
+            default -> item(DEGRADED, detail,
+                    "라이선스 검증에 실패했습니다. 서비스는 계속 동작합니다.",
+                    "라이선스 파일 형식·서명과 공개키 설정을 확인하세요.");
+        };
+    }
+
+    /** 실제 메일을 보내지 않고 발송 설정이 갖춰졌는지만 확인한다. */
+    private SiteHealthItemResponse checkMail() {
+        if (!mailProperties.isEnabled()) {
+            return item(DISABLED, "메일 발송이 꺼져 있어 로그로만 남습니다.",
+                    "cms.mail.enabled가 false입니다.",
+                    "실제 발송이 필요하면 메일 설정을 켜고 SMTP 정보를 넣으세요.");
+        }
+        String from = mailProperties.getFrom() != null && !mailProperties.getFrom().isBlank()
+                ? mailProperties.getFrom().trim()
+                : (springMailUsername == null ? "" : springMailUsername.trim());
+        boolean senderReady = javaMailSenderProvider.getIfAvailable() != null;
+        if (!senderReady || from.isBlank()) {
+            String missing = !senderReady && from.isBlank()
+                    ? "SMTP 연결 정보와 발신 주소가 없습니다."
+                    : (!senderReady ? "SMTP 연결 정보(spring.mail.host 등)가 없습니다."
+                            : "발신 주소(cms.mail.from 또는 spring.mail.username)가 없습니다.");
+            return item(DEGRADED, "메일 발송이 켜져 있지만 설정이 갖춰지지 않았습니다: " + missing,
+                    "설정이 갖춰지지 않아 메일이 로그로만 남습니다.",
+                    "SMTP 호스트·계정과 발신 주소를 설정한 뒤 다시 점검하세요.");
+        }
+        String host = springMailHost == null || springMailHost.isBlank()
+                ? "SMTP" : "SMTP " + springMailHost.trim();
+        return item(UP, host + " 발송 설정 정상, 발신 주소 " + from
+                + " (설정 확인만 하며 실제 메일은 보내지 않습니다)", null, null);
     }
 
     private SiteHealthItemResponse item(String status, String detail, String cause, String action) {

@@ -34,12 +34,17 @@
 .PARAMETER SearchEngine
   검색 엔진 선택: elasticsearch(기본) 또는 postgres. postgres면 Elasticsearch
   컨테이너를 띄우지 않고 PostgreSQL 직접 검색으로 동작합니다.
+.PARAMETER Redis
+  Redis를 사용합니다(기본값). 설정 파일·환경변수에서 꺼 둔 경우에도 켭니다.
 .PARAMETER NoRedis
   Redis를 사용하지 않습니다(기본은 사용). Redis 컨테이너를 띄우지 않고
   캐시 없이 동작합니다(세션은 DB 저장).
 .PARAMETER Storage
   자산 스토리지 선택: cloud(기본, S3 호환 Silo) 또는 server(물리 디렉토리).
   server면 Silo 컨테이너를 띄우지 않고 공유 볼륨을 씁니다.
+.PARAMETER Nginx
+  nginx(공개 앞단 캐시·압축)를 사용합니다(기본값). 설정 파일·환경변수에서
+  꺼 둔 경우에도 켭니다.
 .PARAMETER NoNginx
   nginx(공개 앞단 캐시·압축)를 사용하지 않습니다(기본은 사용).
   fe-publish가 공개 포트를 직접 받습니다.
@@ -54,6 +59,9 @@
 .PARAMETER DbHa
   PostgreSQL 이중화(복제본+자동 전환 프록시)를 사용합니다(기본은 단일 DB).
   대용량 사이트용이며 deploy/compose/compose.ha.yaml 을 함께 씁니다.
+.PARAMETER NoDbHa
+  PostgreSQL 이중화를 사용하지 않습니다(기본값). 설정 파일·환경변수에서
+  켜 둔 경우에도 끕니다.
   환경변수 CMS_RESET_EXISTING_DATA(Y/N) / CMS_SEARCH_ENGINE /
   CMS_REDIS_ENABLED / CMS_DB_HA_ENABLED 로도
   같은 선택을 할 수 있고, 대화형 실행에서는 설치 중 물어봅니다.
@@ -68,7 +76,7 @@
   관리자 PowerShell에서 'wsl --install' 후 재부팅이 필요합니다.
 #>
 [CmdletBinding()]
-param([switch]$DryRun, [switch]$Yes, [switch]$ResetData, [switch]$KeepData, [string]$SearchEngine, [switch]$NoRedis, [string]$Storage, [switch]$NoNginx, [string]$BrandName, [string]$BrandLogo, [string]$BrandFavicon, [switch]$DbHa)
+param([switch]$DryRun, [switch]$Yes, [switch]$ResetData, [switch]$KeepData, [string]$SearchEngine, [switch]$Redis, [switch]$NoRedis, [string]$Storage, [switch]$Nginx, [switch]$NoNginx, [string]$BrandName, [string]$BrandLogo, [string]$BrandFavicon, [switch]$DbHa, [switch]$NoDbHa)
 
 $ErrorActionPreference = 'Continue'
 if ($env:INSTALL_DRY_RUN -eq '1') { $DryRun = $true }
@@ -80,6 +88,12 @@ $script:ResetDataSource = ''
 if ($env:CMS_RESET_EXISTING_DATA) { $script:ResetDataOpt = $env:CMS_RESET_EXISTING_DATA; $script:ResetDataSource = '환경변수' }
 if ($Yes -or $ResetData) { $script:ResetDataOpt = 'Y'; $script:ResetDataSource = '옵션' }
 if ($KeepData) { $script:ResetDataOpt = 'N'; $script:ResetDataSource = '옵션' }
+if ($Redis -and $NoRedis) { Write-Host '[실패] -Redis와 -NoRedis를 함께 쓸 수 없습니다.' -ForegroundColor Red; exit 2 }
+if ($Nginx -and $NoNginx) { Write-Host '[실패] -Nginx와 -NoNginx를 함께 쓸 수 없습니다.' -ForegroundColor Red; exit 2 }
+if ($DbHa -and $NoDbHa) { Write-Host '[실패] -DbHa와 -NoDbHa를 함께 쓸 수 없습니다.' -ForegroundColor Red; exit 2 }
+if ($Redis) { $env:CMS_REDIS_ENABLED = 'true' }
+if ($Nginx) { $env:CMS_NGINX_ENABLED = 'true' }
+if ($NoDbHa) { $env:CMS_DB_HA_ENABLED = 'false' }
 $script:ResetData = ''
 
 $RootDir = Split-Path -Parent $PSScriptRoot
@@ -315,6 +329,25 @@ if ($script:ResetDataOpt -match '^(?i:y|yes|true|1)$' -and $script:ResetDataSour
 }
 Write-Host '[안내] 설치 설정은 지금 처음에 모두 고릅니다. (설치 단계는 전체 10단계입니다)'
 if ($DryRun) { Write-Host '  (드라이런이라 지금은 질문하지 않고 기본값으로 계획만 보여 줍니다.)' }
+
+# 잘못 입력하면 기본값으로 진행하지 않고 다시 묻는다.
+function Read-Choice12 {
+    while ($true) {
+        $answer = Read-Host '  입력 [1/2]'
+        if ($answer -eq '' -or $answer -eq '1') { return '1' }
+        if ($answer -eq '2') { return '2' }
+        Write-Host "  [주의] 1 또는 2로 입력해 주세요. (입력값: $answer)"
+    }
+}
+function Read-YesNo($Default) {
+    while ($true) {
+        if ($Default -eq 'Y') { $answer = Read-Host '  입력 [Y/n]' } else { $answer = Read-Host '  입력 [y/N]' }
+        if ($answer -eq '') { return $Default }
+        if ($answer -match '^(y|yes)$') { return 'Y' }
+        if ($answer -match '^(n|no)$') { return 'N' }
+        Write-Host "  [주의] Y 또는 N으로 입력해 주세요. (입력값: $answer)"
+    }
+}
 # 설정 선택은 WSL2·Podman 확인보다 먼저, 배너 직후에 전부 묻는다.
 # 이미 지정된 값(명령행·환경변수·설정파일·기존 .env)은 다시 묻지 않는다.
 $script:EarlyOptions = @{}
@@ -340,10 +373,7 @@ if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [C
         Write-Host '     기존 콘텐츠·계정·파일이 삭제되며 복구할 수 없습니다.'
         Write-Host '  N  기존 데이터를 그대로 두고, 바뀐 프로그램만 새로 배포합니다. [기본값]'
         Write-Host '     처음 설치라면 없는 항목만 새로 만듭니다.'
-        $answer = Read-Host '  입력 [y/N]'
-        if ($answer -match '^(y|yes)$') { $script:ResetDataOpt = 'Y'; $script:ResetDataSource = '설정 선택' }
-        elseif ($answer -match '^(n|no)?$') { $script:ResetDataOpt = 'N'; $script:ResetDataSource = '설정 선택' }
-        else { Die 9 'Y 또는 N으로 답해 주세요. 기존 데이터는 그대로입니다.' }
+        $script:ResetDataOpt = Read-YesNo 'N'; $script:ResetDataSource = '설정 선택'
         if ($script:ResetDataOpt -eq 'Y') { Write-Host '  -> 선택: Y (모두 지우고 새로 설치)' } else { Write-Host '  -> 선택: N (기존 데이터 유지)' }
     }
     if (-not (Test-EarlySpecified 'CMS_SEARCH_ENGINE' $SearchEngine)) {
@@ -353,8 +383,7 @@ if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [C
         Write-Host '     검색이 빠르고 정확합니다. 메모리를 조금 더 씁니다.'
         Write-Host '  2  PostgreSQL — 별도 서버 없이 데이터베이스로 검색합니다.'
         Write-Host '     가볍게 시작할 때 좋고, 콘텐츠가 많아지면 1번이 유리합니다.'
-        $answer = Read-Host '  입력 [1/2]'
-        if ($answer -eq '2') { $SearchEngine = 'postgres' } else { $SearchEngine = 'elasticsearch' }
+        if ((Read-Choice12) -eq '2') { $SearchEngine = 'postgres' } else { $SearchEngine = 'elasticsearch' }
         if ($SearchEngine -eq 'postgres') { Write-Host '  -> 선택: 2 PostgreSQL' } else { Write-Host '  -> 선택: 1 Elasticsearch' }
     }
     if (-not $NoRedis -and -not (Test-EarlySpecified 'CMS_REDIS_ENABLED' '')) {
@@ -362,8 +391,7 @@ if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [C
         Write-Host '[설정 3/7] Redis 캐시를 사용할까요?'
         Write-Host '  Y  사용합니다. 공개 페이지가 더 빠르게 열립니다. [기본값·권장]'
         Write-Host '  N  사용하지 않습니다. 메모리를 아낄 수 있지만 페이지가 느려질 수 있습니다.'
-        $answer = Read-Host '  입력 [Y/n]'
-        if ($answer -match '^(n|no)$') { $env:CMS_REDIS_ENABLED = 'false' } else { $env:CMS_REDIS_ENABLED = 'true' }
+        if ((Read-YesNo 'Y') -eq 'N') { $env:CMS_REDIS_ENABLED = 'false' } else { $env:CMS_REDIS_ENABLED = 'true' }
         if ($env:CMS_REDIS_ENABLED -eq 'true') { Write-Host '  -> 선택: Y 사용' } else { Write-Host '  -> 선택: N 사용 안 함' }
     }
     if (-not (Test-EarlySpecified 'CMS_STORAGE_TYPE' $Storage)) {
@@ -371,8 +399,7 @@ if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [C
         Write-Host '[설정 4/7] 이미지·첨부 파일은 어디에 저장할까요?'
         Write-Host '  1  S3 호환 스토리지 — 파일 전용 저장 서버를 함께 실행합니다. [기본값·권장]'
         Write-Host '  2  서버 폴더 — 이 서버의 폴더(공유 볼륨)에 저장합니다. 구성이 단순합니다.'
-        $answer = Read-Host '  입력 [1/2]'
-        if ($answer -eq '2') { $Storage = 'server' } else { $Storage = 'cloud' }
+        if ((Read-Choice12) -eq '2') { $Storage = 'server' } else { $Storage = 'cloud' }
         if ($Storage -eq 'server') { Write-Host '  -> 선택: 2 서버 폴더' } else { Write-Host '  -> 선택: 1 S3 호환 스토리지' }
     }
     if (-not $NoNginx -and -not (Test-EarlySpecified 'CMS_NGINX_ENABLED' '')) {
@@ -380,8 +407,7 @@ if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [C
         Write-Host '[설정 5/7] 공개 사이트 앞단에 nginx를 둘까요?'
         Write-Host '  Y  둡니다. 페이지 캐시와 압축으로 방문자에게 더 빠르게 보여 줍니다. [기본값·권장]'
         Write-Host '  N  두지 않습니다. 공개 사이트가 직접 응답합니다.'
-        $answer = Read-Host '  입력 [Y/n]'
-        if ($answer -match '^(n|no)$') { $env:CMS_NGINX_ENABLED = 'false' } else { $env:CMS_NGINX_ENABLED = 'true' }
+        if ((Read-YesNo 'Y') -eq 'N') { $env:CMS_NGINX_ENABLED = 'false' } else { $env:CMS_NGINX_ENABLED = 'true' }
         if ($env:CMS_NGINX_ENABLED -eq 'true') { Write-Host '  -> 선택: Y 사용' } else { Write-Host '  -> 선택: N 사용 안 함' }
     }
     if (-not $DbHa -and -not (Test-EarlySpecified 'CMS_DB_HA_ENABLED' '')) {
@@ -391,8 +417,7 @@ if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [C
         Write-Host '     대부분의 사이트는 이 선택이면 충분합니다.'
         Write-Host '  Y  합니다. 복제본을 두고 장애 시 자동으로 전환합니다.'
         Write-Host '     방문자가 아주 많은 대용량 사이트용입니다.'
-        $answer = Read-Host '  입력 [y/N]'
-        if ($answer -match '^(y|yes)$') { $env:CMS_DB_HA_ENABLED = 'true' } else { $env:CMS_DB_HA_ENABLED = 'false' }
+        if ((Read-YesNo 'N') -eq 'Y') { $env:CMS_DB_HA_ENABLED = 'true' } else { $env:CMS_DB_HA_ENABLED = 'false' }
         if ($env:CMS_DB_HA_ENABLED -eq 'true') { Write-Host '  -> 선택: Y 이중화' } else { Write-Host '  -> 선택: N 단일 데이터베이스' }
     }
     # 브랜딩은 명칭을 바꿀 때만 로고·파비콘까지 이어서 묻는다.
@@ -431,6 +456,37 @@ if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [C
     Write-Host '============================================================'
     Info '이제 WSL2·Podman 확인부터 설치를 진행합니다.'
 }
+
+# 건너뛴 항목(이미 지정된 값·기존 .env·기본값)까지 현재 선택을 한 번에 보여 준다.
+function Get-SummaryValue($Key, $Current) {
+    if ($Current) { return $Current }
+    $fromEnv = [Environment]::GetEnvironmentVariable($Key)
+    if ($fromEnv) { return $fromEnv }
+    if ($script:EarlyOptions.ContainsKey($Key) -and $script:EarlyOptions[$Key]) { return $script:EarlyOptions[$Key] }
+    $fromDotEnv = Get-EnvValue $script:EarlyEnvText $Key
+    if ($fromDotEnv) { return $fromDotEnv }
+    return ''
+}
+$summaryReset = if ($script:ResetDataOpt -match '^(?i:y|yes|true|1)$') { 'Y (모두 지우고 새로 설치)' } else { 'N (기존 데이터 유지)' }
+$summarySearch = if ((Get-SummaryValue 'CMS_SEARCH_ENGINE' $SearchEngine) -match '^(?i:postgres|postgresql)$') { 'PostgreSQL' } else { 'Elasticsearch' }
+$summaryRedis = if ($NoRedis -or (Get-SummaryValue 'CMS_REDIS_ENABLED' '') -match '^(?i:false|0|no)$') { '사용 안 함' } else { '사용' }
+$summaryStorage = if ((Get-SummaryValue 'CMS_STORAGE_TYPE' $Storage) -eq 'server') { '서버 폴더' } else { 'S3 호환 스토리지' }
+$summaryNginx = if ($NoNginx -or (Get-SummaryValue 'CMS_NGINX_ENABLED' '') -match '^(?i:false|0|no)$') { '사용 안 함' } else { '사용' }
+$summaryDbHa = if (-not $NoDbHa -and ($DbHa -or (Get-SummaryValue 'CMS_DB_HA_ENABLED' '') -match '^(?i:true|1|yes)$')) { '이중화' } else { '단일 데이터베이스' }
+$summaryBrand = Get-SummaryValue 'CMS_BRAND_NAME' $BrandName
+if (-not $summaryBrand) { $summaryBrand = 'SUNSET CMS (기본)' }
+Write-Host ''
+Write-Host '============================================================'
+Write-Host '  설치 선택 요약'
+Write-Host '============================================================'
+Write-Host "  기존 데이터 처리 : $summaryReset"
+Write-Host "  검색 방식        : $summarySearch"
+Write-Host "  Redis 캐시       : $summaryRedis"
+Write-Host "  파일 저장 위치   : $summaryStorage"
+Write-Host "  nginx 앞단       : $summaryNginx"
+Write-Host "  데이터베이스     : $summaryDbHa"
+Write-Host "  공개 화면 이름   : $summaryBrand"
+Write-Host '============================================================'
 if ($DryRun) { Info '드라이런 모드: 실제 설치/변경 없이 단계와 기존 데이터 처리 계획만 출력합니다.' }
 
 # ------------------------------------------------------------------ WSL2 확인
@@ -1075,6 +1131,7 @@ if (-not $script:SearchEngineChoice -and $Preserved.Contains('CMS_SEARCH_ENGINE'
     $script:SearchEngineChoice = $Preserved['CMS_SEARCH_ENGINE']
 }
 $script:RedisChoice = ''
+if ($Redis) { $script:RedisChoice = 'true' }
 if ($NoRedis) { $script:RedisChoice = 'false' }
 if (-not $script:RedisChoice) { $script:RedisChoice = $env:CMS_REDIS_ENABLED }
 if (-not $script:RedisChoice -and $Preserved.Contains('CMS_REDIS_ENABLED')) {
@@ -1082,6 +1139,7 @@ if (-not $script:RedisChoice -and $Preserved.Contains('CMS_REDIS_ENABLED')) {
 }
 $script:DbHaChoice = ''
 if ($DbHa) { $script:DbHaChoice = 'true' }
+if ($NoDbHa) { $script:DbHaChoice = 'false' }
 if (-not $script:DbHaChoice) { $script:DbHaChoice = $env:CMS_DB_HA_ENABLED }
 if (-not $script:DbHaChoice -and $Preserved.Contains('CMS_DB_HA_ENABLED')) {
     $script:DbHaChoice = $Preserved['CMS_DB_HA_ENABLED']
@@ -1092,6 +1150,7 @@ if (-not $script:StorageChoice -and $Preserved.Contains('CMS_STORAGE_TYPE')) {
     $script:StorageChoice = $Preserved['CMS_STORAGE_TYPE']
 }
 $script:NginxChoice = ''
+if ($Nginx) { $script:NginxChoice = 'true' }
 if ($NoNginx) { $script:NginxChoice = 'false' }
 if (-not $script:NginxChoice) { $script:NginxChoice = $env:CMS_NGINX_ENABLED }
 if (-not $script:NginxChoice -and $Preserved.Contains('CMS_NGINX_ENABLED')) {
@@ -1099,24 +1158,24 @@ if (-not $script:NginxChoice -and $Preserved.Contains('CMS_NGINX_ENABLED')) {
 }
 if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive) {
     if (-not $script:SearchEngineChoice) {
-        Write-Host ''; Write-Host '[설정] 검색 방식'; Write-Host '  1  Elasticsearch [기본값·권장]'; Write-Host '  2  PostgreSQL (가볍게 시작)'; $answer = Read-Host '  입력 [1/2]'
-        if ($answer -eq '2') { $script:SearchEngineChoice = 'postgres' } else { $script:SearchEngineChoice = 'elasticsearch' }
+        Write-Host ''; Write-Host '[설정] 검색 방식'; Write-Host '  1  Elasticsearch [기본값·권장]'; Write-Host '  2  PostgreSQL (가볍게 시작)'
+        if ((Read-Choice12) -eq '2') { $script:SearchEngineChoice = 'postgres' } else { $script:SearchEngineChoice = 'elasticsearch' }
     }
     if (-not $script:RedisChoice) {
-        Write-Host ''; Write-Host '[설정] Redis 캐시'; Write-Host '  Y  사용 [기본값·권장]'; Write-Host '  N  사용 안 함'; $answer = Read-Host '  입력 [Y/n]'
-        if ($answer -match '^(n|no)$') { $script:RedisChoice = 'false' } else { $script:RedisChoice = 'true' }
+        Write-Host ''; Write-Host '[설정] Redis 캐시'; Write-Host '  Y  사용 [기본값·권장]'; Write-Host '  N  사용 안 함'
+        if ((Read-YesNo 'Y') -eq 'N') { $script:RedisChoice = 'false' } else { $script:RedisChoice = 'true' }
     }
     if (-not $script:StorageChoice) {
-        Write-Host ''; Write-Host '[설정] 이미지·첨부 파일 저장 위치'; Write-Host '  1  S3 호환 스토리지 [기본값·권장]'; Write-Host '  2  서버 폴더'; $answer = Read-Host '  입력 [1/2]'
-        if ($answer -eq '2') { $script:StorageChoice = 'server' } else { $script:StorageChoice = 'cloud' }
+        Write-Host ''; Write-Host '[설정] 이미지·첨부 파일 저장 위치'; Write-Host '  1  S3 호환 스토리지 [기본값·권장]'; Write-Host '  2  서버 폴더'
+        if ((Read-Choice12) -eq '2') { $script:StorageChoice = 'server' } else { $script:StorageChoice = 'cloud' }
     }
     if (-not $script:NginxChoice) {
-        Write-Host ''; Write-Host '[설정] 공개 사이트 앞단 nginx'; Write-Host '  Y  사용 [기본값·권장]'; Write-Host '  N  사용 안 함'; $answer = Read-Host '  입력 [Y/n]'
-        if ($answer -match '^(n|no)$') { $script:NginxChoice = 'false' } else { $script:NginxChoice = 'true' }
+        Write-Host ''; Write-Host '[설정] 공개 사이트 앞단 nginx'; Write-Host '  Y  사용 [기본값·권장]'; Write-Host '  N  사용 안 함'
+        if ((Read-YesNo 'Y') -eq 'N') { $script:NginxChoice = 'false' } else { $script:NginxChoice = 'true' }
     }
     if (-not $script:DbHaChoice) {
-        Write-Host ''; Write-Host '[설정] 데이터베이스 이중화'; Write-Host '  N  단일 데이터베이스 [기본값]'; Write-Host '  Y  이중화 (대용량 사이트용)'; $answer = Read-Host '  입력 [y/N]'
-        if ($answer -match '^(y|yes)$') { $script:DbHaChoice = 'true' } else { $script:DbHaChoice = 'false' }
+        Write-Host ''; Write-Host '[설정] 데이터베이스 이중화'; Write-Host '  N  단일 데이터베이스 [기본값]'; Write-Host '  Y  이중화 (대용량 사이트용)'
+        if ((Read-YesNo 'N') -eq 'Y') { $script:DbHaChoice = 'true' } else { $script:DbHaChoice = 'false' }
     }
 }
 switch (("$($script:SearchEngineChoice)").ToLower()) {

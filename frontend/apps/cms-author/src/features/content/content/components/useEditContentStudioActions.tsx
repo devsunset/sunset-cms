@@ -1,11 +1,12 @@
 'use client';
 
-import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef } from 'react';
+import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react';
 
 import { type ContentLocalDraftPayload, hasContentLocalDraftStorageKey, isContentLocalDraftExpired, isLocalDraftSyncedWithServer, readContentLocalDraft, saveContentLocalDraft } from '@/features/content/content/lib/content-local-draft';
 import { buildMetadataFromForm } from '@/features/content/content/services/content-form';
 import { parseCanvasBlocksExcludingStudio } from '@/features/content/studio/lib/map-studio-to-content-blocks';
 import type { ContentFormValues, ContentResponse } from '@/features/content/types/types/content';
+import { useUnsavedChangesGuard } from '@/shared/hooks/useUnsavedChangesGuard';
 import { confirmAction } from '@/shared/lib/confirm-action';
 
 import { cloneMetadataRecord } from './edit-content-studio-helpers';
@@ -15,8 +16,11 @@ import type { ApiResponse } from '@sunset/api-common';
 import { parseStudioBlocksFromMetadata, type StudioBlock, studioBlocksToContentBlocksForPreview, withStudioBlocksInMetadata } from '@sunset/cms-blocks';
 
 export function useEditContentStudioActions(state: ReturnType<typeof useEditContentStudioState>) {
-  const { setLocalContentOverride, studioBlocks, setStudioBlocks, setFormRemountKey, localDraftUiGeneration, setLocalDraftUiGeneration, toast, id, queryClient, draftValuesRef, draftDebounceRef, studioBlocksRef, idRef, contentRef, allowLocalDraftFlushRef, content } = state;
+  const { setLocalContentOverride, studioBlocks, setStudioBlocks, setFormRemountKey, localDraftUiGeneration, setLocalDraftUiGeneration, toast, id, queryClient, draftValuesRef, draftDebounceRef, studioBlocksRef, idRef, contentRef, allowLocalDraftFlushRef, content, serverContent } = state;
+  /** 자동저장(로컬 초안) 반영 전 편집이 있는지. 이탈 가드 판정에 쓴다. */
+  const [hasPendingEdit, setHasPendingEdit] = useState(false);
   const flushDraftSave = useCallback(() => {
+    setHasPendingEdit(false);
     const getVals = draftValuesRef.current;
     const c = contentRef.current;
     const blocks = studioBlocksRef.current;
@@ -83,12 +87,14 @@ export function useEditContentStudioActions(state: ReturnType<typeof useEditCont
 
   /** 폼 필드 watch — allow 는 실제 제스처(이벤트 리스너)·저장·복구에서만 켠다. watch 는 LS flush 디바운스만 건다. */
   const scheduleDraftSaveFromUser = useCallback(() => {
+    setHasPendingEdit(true);
     scheduleDraftSave();
   }, [scheduleDraftSave]);
 
   /** 캔버스는 서버 동기화가 `setStudioBlocks` 만 쓰므로, 여기로 오는 변경은 사용자 조작뿐 → 즉시 flush 허용 */
   const setStudioBlocksFromUser = useCallback<Dispatch<SetStateAction<StudioBlock[]>>>((action) => {
     allowLocalDraftFlushRef.current = true;
+    setHasPendingEdit(true);
     setStudioBlocks(action);
   }, [allowLocalDraftFlushRef, setStudioBlocks]);
 
@@ -221,11 +227,24 @@ export function useEditContentStudioActions(state: ReturnType<typeof useEditCont
   );
 
   const localDraftForBadge = readContentLocalDraft(id);
+  /**
+   * 미저장 이탈 가드. 서버 저장본과 다른 로컬 초안(자동저장)이 있거나
+   * 자동저장 반영 전 편집이 있으면 dirty로 본다. 저장 후에는 초안이
+   * 서버본과 같아져 자동으로 풀린다.
+   */
+  const hasUnsavedChanges =
+    hasPendingEdit ||
+    (serverContent != null &&
+      localDraftForBadge != null &&
+      !isContentLocalDraftExpired(localDraftForBadge.savedAt) &&
+      !isLocalDraftSyncedWithServer(localDraftForBadge, serverContent));
+  useUnsavedChangesGuard(hasUnsavedChanges);
+
   const localDraftRestoreAvailable =
     localDraftUiGeneration >= 0 &&
     content != null &&
     hasContentLocalDraftStorageKey(id) &&
     localDraftForBadge != null &&
     !isContentLocalDraftExpired(localDraftForBadge.savedAt);
-  return { flushDraftSave, flushDraftSaveRef, scheduleDraftSave, scheduleDraftSaveFromUser, setStudioBlocksFromUser, applyLocalDraftToEditor, handleLocalDraftRestore, getSubmitBlocks, getPreviewBlocks, localDraftForBadge, localDraftRestoreAvailable };
+  return { flushDraftSave, flushDraftSaveRef, scheduleDraftSave, scheduleDraftSaveFromUser, setStudioBlocksFromUser, applyLocalDraftToEditor, handleLocalDraftRestore, getSubmitBlocks, getPreviewBlocks, localDraftForBadge, localDraftRestoreAvailable, hasUnsavedChanges };
 }

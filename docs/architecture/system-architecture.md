@@ -84,8 +84,8 @@ cms-api-interface   (외부 연동 API 계약 DTO)
 |------|------|------|
 | **cms-common** | 공유 DTO, 예외, 유틸리티 | `ApiResponse<T>`, `BusinessException`, `ErrorCode` |
 | **cms-infra** | 인프라 설정 (보안, DB, 캐시, 검색, 감사) | Spring Security, MyBatis, Redis, Elasticsearch |
-| **cms-api-author** | 관리자용 REST API (CRUD + 워크플로) | 48개 컨트롤러, 인증 필수. CSS 테마 관리 포함 |
-| **cms-api-publish** | 공개용 읽기 전용 API | 9개 컨트롤러, 콘텐츠 조회, 검색, 자산 다운로드, CSS 테마 해석·본문 |
+| **cms-api-author** | 관리자용 REST API (CRUD + 워크플로) | 62개 컨트롤러, 인증 필수. CSS 테마 관리 포함 |
+| **cms-api-publish** | 공개용 읽기 전용 API | 11개 컨트롤러, 콘텐츠 조회, 검색, 자산 다운로드, CSS 테마 해석·본문 |
 | **cms-api-interface** | 외부 연동 API 계약 DTO | 구현은 publish, X-API-Key 인증 필수 |
 | **cms-worker** | 백그라운드 작업 | Quartz 스케줄러, 배포/히트집계/메일 |
 
@@ -124,7 +124,7 @@ frontend/packages/
 | **프레임워크** | Spring Boot 4.2.1, Spring Security는 Boot BOM 관리 |
 | **데이터 접근** | MyBatis Spring Boot Starter 4.1.0 (JPA 미사용) |
 | **데이터베이스** | PostgreSQL 17 (JSONB, Array 활용) |
-| **검색 엔진** | Elasticsearch 9.6.0 |
+| **검색 엔진** | Elasticsearch 9.6.0 (기본) 또는 PostgreSQL 직접 검색(설치 옵션 `CMS_SEARCH_ENGINE=postgres`) |
 | **캐시/세션** | Redis 7.4 (Spring Cache + Spring Session) |
 | **스케줄링** | Quartz (PostgreSQL 잡 스토어) |
 | **API 문서** | springdoc-openapi 3.3.1 (Swagger UI) |
@@ -357,11 +357,11 @@ NEXTAUTH_SECRET: JWT 시크릿
 ### 12.2 Publish cache-aside
 
 - 대상 조회 API
-  - `/api/contents`
-  - `/api/contents/by-slug/{slug}`
-  - `/api/contents/by-path-prefix`
-  - `/api/contents/resolve`
-  - `/api/contents/modules/top-level`
+  - `/api/content/contents`
+  - `/api/content/contents/by-slug/{slug}`
+  - `/api/content/contents/by-path-prefix`
+  - `/api/content/contents/resolve`
+  - `/api/content/contents/modules/top-level`
 - 동작
   1) Redis 조회
   2) miss 시 DB 조회
@@ -402,7 +402,7 @@ NEXTAUTH_SECRET: JWT 시크릿
 - `/` 및 `/contents`: `revalidate=60`
 - `/[...slug]`: `revalidate=120`
 - `/contents/[slug]`: `revalidate=180`
-- 쓰기/수집 API(`/api/contents/hits`)는 동적 처리 유지
+- 쓰기/수집 API(`/api/content/contents/hits`)는 동적 처리 유지
 
 ---
 
@@ -410,7 +410,7 @@ NEXTAUTH_SECRET: JWT 시크릿
 
 ### 13.1 검색 데이터 흐름
 
-- 공개 검색 API(`/api/search`)는 PostgreSQL 직접 조회가 아니라 Elasticsearch 인덱스(`cms_content`)를 조회
+- 공개 검색 API(`/api/search`)는 기본 구성에서 Elasticsearch 인덱스(`cms_content`)를 조회하고, 설치 옵션에서 PostgreSQL 검색(`CMS_SEARCH_ENGINE=postgres`)을 고르면 Elasticsearch 없이 PostgreSQL을 직접 조회한다. 응답 형태는 두 경로가 같다
 - 인덱스 문서는 worker 발행 이벤트 후처리에서 upsert/delete하며, 색인·삭제는 refresh 완료를 기다려 검색에 즉시 반영된다
 - 기동 시 publish가 DB 발행 수와 색인 문서 수를 비교해 누락이 있으면 자동 재색인한다(기본 콘텐츠처럼 시드로 들어간 발행 콘텐츠 포함). `elasticsearch.startup-index.enabled=false`로 끌 수 있다
 - 검색 대상은 `status = PUBLISHED`로 필터링

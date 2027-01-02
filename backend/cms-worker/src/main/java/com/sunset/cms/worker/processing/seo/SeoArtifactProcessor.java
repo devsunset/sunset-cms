@@ -56,6 +56,10 @@ public class SeoArtifactProcessor {
     @Value("${cms.publish.site-url:}")
     private String siteUrl;
 
+    /** 공개 URL 접미사 — 프론트 NEXT_PUBLIC_PATH_SUFFIX와 같은 값으로 맞춘다. 빈 값이면 접미사 없음. */
+    @Value("${cms.publish.path-suffix:${CMS_PUBLIC_PATH_SUFFIX:.html}}")
+    private String publicPathSuffix = ".html";
+
     @Value("${cms.worker.daemon.seo-artifact.recent-content-limit:20}")
     private int recentContentLimit;
 
@@ -128,7 +132,7 @@ public class SeoArtifactProcessor {
         return new SitemapBuildResult(indexXml, partXmls);
     }
 
-    private static String buildSitemapPartXml(
+    private String buildSitemapPartXml(
             String base, List<PublishedUrlInternalResponse> rows, SitemapOptions options) {
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
@@ -266,7 +270,19 @@ public class SeoArtifactProcessor {
         persistArtifact(siteKey, artifactType, DEFAULT_ARTIFACT_KEY, content, sourceVersion);
     }
 
-    private static String normalizePublicPath(String siteNodePath, String slug) {
+    private String normalizePublicPath(String siteNodePath, String slug) {
+        return withPublicPathSuffix(publicPathWithoutSuffix(siteNodePath, slug));
+    }
+
+    private String withPublicPathSuffix(String path) {
+        String suffix = publicPathSuffix == null ? "" : publicPathSuffix.trim();
+        if (suffix.isEmpty() || "/".equals(path) || path.endsWith(suffix)) {
+            return path;
+        }
+        return path + suffix;
+    }
+
+    private static String publicPathWithoutSuffix(String siteNodePath, String slug) {
         String path = siteNodePath != null ? siteNodePath.trim() : "";
         while (path.startsWith("/")) {
             path = path.substring(1);

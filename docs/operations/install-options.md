@@ -1,6 +1,6 @@
 # 설치 옵션(기존 데이터 처리·검색·Redis·스토리지·nginx)
 
-설치 시 구성 요소를 선택할 수 있습니다. 기본값은 모두 사용입니다.
+설치 시 구성 요소를 선택할 수 있습니다. 기본값은 Elasticsearch 검색, Redis·nginx 사용, S3 호환 스토리지, 단일 데이터베이스입니다. 대화형 질문에서 잘못 입력하면 기본값으로 진행하지 않고 다시 묻고, 선택이 끝나면 건너뛴 항목의 현재 값까지 선택 요약을 보여 줍니다.
 제품 명칭·로고·파비콘 같은 브랜딩은 설치 옵션이 아니라 관리자
 **사이트 관리 > 브랜딩**에서 사이트별로 운영합니다. 이 문서의 브랜딩
 환경 변수 값이 공개 화면의 명칭·로고·파비콘에 적용됩니다.
@@ -35,6 +35,11 @@ cp deploy/compose/install-options.env.example deploy/compose/install-options.env
 
 # Windows
 install.bat -SearchEngine postgres -NoRedis -Storage server -NoNginx
+
+# 켜는 스위치도 있습니다(설정 파일·환경변수에서 꺼 둔 값을 명령행으로 되켤 때).
+# Linux: --redis / --nginx / --no-db-ha, Windows: -Redis / -Nginx / -NoDbHa
+./install.sh --redis --nginx --no-db-ha
+install.bat -Redis -Nginx -NoDbHa
 
 # 브랜딩 초기값(운영 중 변경은 관리자 사이트 관리 > 브랜딩에서)
 ./install.sh --brand-name="ACME Portal" --brand-logo=https://cdn.example.com/logo.svg

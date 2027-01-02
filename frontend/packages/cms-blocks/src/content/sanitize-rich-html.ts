@@ -1,5 +1,7 @@
 import sanitizeHtml from 'sanitize-html';
 
+import { withPublicHrefSuffix } from './public-href';
+
 /** Lexical 본문 + 기존 에디터 HTML 공통 (class/style 일부 허용). 퍼블리셔·Author 미리보기에서 동일 사용. */
 export function sanitizeRichTextHtml(bodyHtml = ''): string {
   const trimmed = bodyHtml.trim();
@@ -118,6 +120,9 @@ export function sanitizeRichTextHtml(bodyHtml = ''): string {
       // 임의 class는 에디터가 쓰는 접두사만 남긴다(UI 위장 방지).
       a: (tagName, attribs) => {
         const next = { ...attribs };
+        if (next.href) {
+          next.href = withPublicHrefSuffix(next.href);
+        }
         if (next.target === '_blank') {
           next.rel = 'noopener noreferrer';
         }

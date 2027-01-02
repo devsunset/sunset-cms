@@ -13,6 +13,9 @@ import com.sunset.cms.author.system.health.dto.response.SiteHealthItemResponse;
 import com.sunset.cms.author.system.health.dto.response.SiteHealthRunResponse;
 import com.sunset.cms.author.system.health.dto.response.SiteHealthWorkerInternalResponse;
 import com.sunset.cms.author.system.health.mapper.SiteHealthMapper;
+import com.sunset.cms.author.system.license.dto.response.LicenseStatusResponse;
+import com.sunset.cms.author.system.license.service.LicenseService;
+import com.sunset.cms.common.mail.config.CmsMailProperties;
 import com.sunset.cms.infra.security.UserPrincipal;
 import com.sunset.cms.infra.storage.ObjectStorage;
 import java.lang.reflect.Field;
@@ -22,6 +25,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.mail.javamail.JavaMailSender;
 
 /** 상태 점검 항목 판정(정상·꺼짐·장애·큐 적체)과 이력 저장 검증. */
 class SiteHealthServiceTest {
@@ -38,8 +42,14 @@ class SiteHealthServiceTest {
         ObjectProvider<StringRedisTemplate> redisProvider = mock(ObjectProvider.class);
         ObjectProvider<ElasticsearchClient> esProvider = mock(ObjectProvider.class);
         when(redisProvider.getIfAvailable()).thenReturn(null);
+        LicenseService licenseService = mock(LicenseService.class);
+        when(licenseService.status()).thenReturn(new LicenseStatusResponse(
+                "NOT_CONFIGURED", null, null, null, 1L, 2L, "라이선스가 설정되지 않았습니다."));
+        ObjectProvider<JavaMailSender> mailSenderProvider = mock(ObjectProvider.class);
+        when(mailSenderProvider.getIfAvailable()).thenReturn(null);
         service = new SiteHealthService(
-                mapper, redisProvider, esProvider, storage, new ObjectMapper());
+                mapper, redisProvider, esProvider, storage, new ObjectMapper(),
+                licenseService, new CmsMailProperties(), mailSenderProvider);
         setField("searchEngine", "postgres");
         setField("publishBaseUrl", "http://127.0.0.1:1");
         setField("authorBaseUrl", "http://127.0.0.1:1");
@@ -67,12 +77,14 @@ class SiteHealthServiceTest {
                 new UserPrincipal("admin", "관리자", "최고관리자", "SUPER_ADMIN", false));
 
         assertThat(run.id()).isEqualTo(11L);
-        assertThat(run.items()).hasSize(7);
+        assertThat(run.items()).hasSize(9);
         assertThat(item(run, "database").status()).isEqualTo("UP");
         assertThat(item(run, "redis").status()).isEqualTo("DISABLED");
         assertThat(item(run, "search").status()).isEqualTo("DISABLED");
         assertThat(item(run, "storage").status()).isEqualTo("UP");
         assertThat(item(run, "worker").status()).isEqualTo("UP");
+        assertThat(item(run, "license").status()).isEqualTo("DISABLED");
+        assertThat(item(run, "mail").status()).isEqualTo("DISABLED");
         assertThat(item(run, "publish").status()).isEqualTo("DOWN");
         assertThat(item(run, "publish").cause()).contains("공개 API");
         assertThat(item(run, "publish").action()).contains("CMS_HEALTH_PUBLISH_BASE_URL");

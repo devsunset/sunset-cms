@@ -1,5 +1,7 @@
 /** 단순 블록(갤러리·동영상·표·목록·CTA·카드·아코디언·탭·구분선·코드·파일·배너·빠른 메뉴·지표 카드·공지 목록·타이틀 배너)의 단일 정의.
  * 데이터는 문자열 필드 맵으로 통일해 편집·파싱·미리보기·공개 렌더링이 같은 규칙을 쓴다. */
+import { withPublicHrefSuffix } from '../../content/public-href';
+
 export type SimpleBlockData = Readonly<Record<string, string>>;
 export type SimpleBlockField = Readonly<{
   key: string;
@@ -154,7 +156,9 @@ export function safeHref(href: string): string | null {
   if (v.length === 0) return null;
   // 프로토콜 상대 주소(//evil.example, /\evil.example, 탭·개행 낀 형태)는 내부 경로 위장이라 차단한다.
   if (v.includes('\\') || v.startsWith('//')) return null;
-  if (v.startsWith('/') || v.startsWith('#')) return v;
+  if (v.startsWith('#')) return v;
+  // 내부 페이지 링크는 공개 URL 규칙(.html 접미사)에 맞춰 렌더링한다.
+  if (v.startsWith('/')) return withPublicHrefSuffix(v);
   if (/^https?:\/\//i.test(v) || /^mailto:/i.test(v) || /^tel:/i.test(v)) return v;
   return null;
 }

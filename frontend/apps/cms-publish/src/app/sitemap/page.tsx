@@ -54,9 +54,11 @@ function SitemapChildren({
 /** HTML 사이트맵: 메뉴 트리 전체를 한 화면에서 탐색한다. */
 export default async function SitemapPage() {
   // 사이트 설정에서 사이트맵을 끄면 페이지 자체를 404로 막는다.
-  if (!featureEnabled(await getSiteConfig(), 'SITEMAP')) {
+  const siteConfig = await getSiteConfig();
+  if (!featureEnabled(siteConfig, 'SITEMAP')) {
     notFound();
   }
+  const showSearch = featureEnabled(siteConfig, 'SEARCH');
   const [siteTree, { menus }, locale] = await Promise.all([
     getSiteTree(),
     getTopLevelModuleMenus(),
@@ -129,12 +131,14 @@ export default async function SitemapPage() {
         >
           {strings.allContents}
         </Link>
-        <Link
-          href={localizedHref(withPublicPathSuffix('/search'), locale)}
-          className="text-primary inline-flex min-h-11 items-center text-[15px] font-medium underline-offset-4 hover:underline"
-        >
-          {strings.search}
-        </Link>
+        {showSearch ? (
+          <Link
+            href={localizedHref(withPublicPathSuffix('/search'), locale)}
+            className="text-primary inline-flex min-h-11 items-center text-[15px] font-medium underline-offset-4 hover:underline"
+          >
+            {strings.search}
+          </Link>
+        ) : null}
         <Link
           href="/sitemap.xml"
           className="text-primary inline-flex min-h-11 items-center text-[15px] font-medium underline-offset-4 hover:underline"

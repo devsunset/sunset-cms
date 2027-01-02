@@ -9,6 +9,8 @@
  *   나누고, 게시물(콘텐츠)은 metadata.page.meta.language와
  *   metadata.page.i18n.alternate(hreflang·href)로 언어본을 연결한다.
  */
+import { withPublicPathSuffix } from '@sunset/cms-pages';
+
 export const SUPPORTED_LOCALES = ['ko', 'en'] as const;
 export type SiteLocale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: SiteLocale = 'ko';
@@ -41,7 +43,18 @@ export function localizedHref(href: string, _locale: SiteLocale): string {
   const tailIndex = href.search(/[?#]/);
   const rawPath = tailIndex >= 0 ? href.slice(0, tailIndex) : href;
   const suffix = tailIndex >= 0 ? href.slice(tailIndex) : '';
-  return `${stripLocalePrefix(rawPath)}${suffix}`;
+  const path = stripLocalePrefix(rawPath);
+  // 내부 페이지 링크는 공개 URL 규칙(.html 접미사)에 맞춘다.
+  // 자산·API·파일(확장자 있는 경로)과 루트는 그대로 둔다.
+  const lastSegment = path.slice(path.lastIndexOf('/') + 1);
+  const isPageLink =
+    path !== '/' &&
+    !path.startsWith('/assets/') &&
+    !path.startsWith('/asset/') &&
+    !path.startsWith('/api/') &&
+    !path.startsWith('/seed/') &&
+    !lastSegment.includes('.');
+  return `${isPageLink ? withPublicPathSuffix(path) : path}${suffix}`;
 }
 
 /** 언어 전환 목적지: 슬러그 URL·쿼리·해시를 그대로 유지한다. */

@@ -108,7 +108,7 @@ export function SiteHealthPage() {
           )}
         </div>
         <p className="text-sm text-muted-foreground">
-          DB·Redis·검색·스토리지·worker 후처리 큐·공개/관리자 응답을 실제로 호출해 확인합니다.
+          DB·Redis·검색·스토리지·worker 후처리 큐·공개/관리자 응답·라이선스·메일 발송 설정을 확인합니다.
           이상 항목은 원인과 조치 안내를 함께 보여줍니다.
         </p>
         {latest == null ? (

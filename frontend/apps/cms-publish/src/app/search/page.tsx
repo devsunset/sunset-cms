@@ -4,6 +4,8 @@ import { SearchPage } from '@/features/search/components/SearchPage';
 import { featureEnabled } from '@/features/site/lib/site-config';
 import { getSiteConfig } from '@/features/site/services/site-config-server';
 
+import { withPublicPathSuffix } from '@sunset/cms-pages';
+
 export const dynamic = 'force-dynamic';
 
 /**
@@ -22,7 +24,7 @@ export default async function SearchRoutePage() {
           사이트 운영 설정으로 검색 기능이 꺼져 있습니다. 메뉴에서 원하는 콘텐츠를 찾아보세요.
         </p>
         <Link
-          href="/contents"
+          href={withPublicPathSuffix('/contents')}
           className="border-border text-foreground hover:border-foreground mt-6 inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-medium transition-colors"
         >
           전체 콘텐츠 보기

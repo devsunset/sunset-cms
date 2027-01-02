@@ -39,7 +39,7 @@
   "title": "서비스",
   "subtitle": "홈 히어로 부제목 (HOME_MAIN 전용)",
   "description": "섹션 설명",
-  "heroImageUrl": "/seed/hero.jpg",
+  "heroImageUrl": "/assets/{storageUuid}/hero.jpg",
   "ctaLabel": "시작하기",
   "ctaHref": "/menu3",
   "secondaryLabel": "소개",
@@ -95,6 +95,8 @@
 | `COMMON_BOTTOM` | 모든 페이지 본문 하단 |
 
 팝업은 경로·채널(웹/모바일)·우선순위·다시 보지 않기 정책을 지원하고, 여러 개면 큐 순서로 하나씩 표시한다.
+
+배너 개인화는 유지 범위가 정해진 기능이다. 타게팅 조건은 신규/재방문(`visitor`), 기기 구간(`device`: 모바일·태블릿·데스크톱), 노출 시간대(`hourFrom`·`hourTo`), 요일(`weekdays`)과 언어, A/B 그룹·변형·가중치까지만 지원한다. 방문자 식별은 브라우저 로컬 키 기준이며, 회원 속성·행동 이력 기반 개인화나 페이지 단위 개인화는 제공하지 않는다. 조건 판정은 공개 화면에서 수행하므로 타게팅 배너가 있어도 공개 페이지 캐시는 방문자별로 나뉘지 않는다.
 
 ## 게시물 템플릿과 레이아웃
 
@@ -160,7 +162,7 @@ CSS 테마는 공개 사이트의 디자인을 코드 배포 없이 교체하는
 
 ### 화면 키 (`.sunset-screen-*`)
 
-홈(`.sunset-screen-home`), 목록(`.sunset-screen-list`), 게시판(`.sunset-screen-board`), 카드 목록(`.sunset-screen-card-list`), 갤러리 목록(`.sunset-screen-gallery-list`), 섹션 허브(`.sunset-screen-section-hub`), 랜딩(`.sunset-screen-landing`), 게시물 상세(`.sunset-screen-article`), 검색(`.sunset-screen-search`), 사이트맵(`.sunset-screen-sitemap`) 화면의 루트 클래스다. 화면 키와 블록·영역 키를 조합하면 같은 블록을 화면별로 다르게 꾸밀 수 있다.
+홈(`.sunset-screen-home`), 목록(`.sunset-screen-list`), 게시판(`.sunset-screen-board`), 카드 목록(`.sunset-screen-card-list`), 갤러리 목록(`.sunset-screen-gallery-list`), 섹션 허브(`.sunset-screen-section-hub`), 랜딩(`.sunset-screen-landing`), 게시물 상세(`.sunset-screen-article`), 검색(`.sunset-screen-search`), 사이트맵(`.sunset-screen-sitemap`), 찾을 수 없음(`.sunset-screen-not-found`), 오류(`.sunset-screen-error`) 화면의 루트 클래스다. 화면 키와 블록·영역 키를 조합하면 같은 블록을 화면별로 다르게 꾸밀 수 있다.
 
 ```css
 .sunset-region-header {

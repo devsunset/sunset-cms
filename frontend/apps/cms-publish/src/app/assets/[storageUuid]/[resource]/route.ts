@@ -20,10 +20,17 @@ export async function GET(
   });
 
   const headers = new Headers();
-  for (const key of ['content-type', 'cache-control', 'content-security-policy', 'x-content-type-options']) {
+  for (const key of ['content-type', 'cache-control']) {
     const v = upstream.headers.get(key);
     if (v) headers.set(key, v);
   }
+  // /api/asset 라우트와 같은 폴백: upstream이 보안 헤더를 빠뜨려도
+  // SVG 스크립트 격리(CSP sandbox)와 nosniff는 항상 붙인다.
+  headers.set(
+    'content-security-policy',
+    upstream.headers.get('content-security-policy') ?? 'sandbox',
+  );
+  headers.set('x-content-type-options', 'nosniff');
   return new Response(upstream.body, { status: upstream.status, headers });
 }
 

@@ -149,7 +149,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   ];
   const contentsHref = localizedHref(withPublicPathSuffix('/contents'), locale);
   const searchHref = localizedHref(withPublicPathSuffix('/search'), locale);
-  const sitemapHref = '/sitemap';
+  const sitemapHref = localizedHref(withPublicPathSuffix('/sitemap'), locale);
 
   return (
     <html lang={locale} suppressHydrationWarning className="h-full">

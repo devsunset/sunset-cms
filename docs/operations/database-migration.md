@@ -38,6 +38,10 @@ SUNSET CMS의 DB는 **최초 등록 기준선** 방식으로 관리한다. 빈 D
 | V29 | `V29__sso_scim_identity.sql` — SSO·SCIM 설정, 관리자 메뉴 |
 | V30 | `V30__cdn_purge_webhook.sql` — CDN 캐시 무효화 대상·발송 이력, 관리자 메뉴 |
 | V31 | `V31__default_content_final.sql` — 기본 콘텐츠와 관리자 메뉴 가이드 최종 등록 |
+| V32 | `V32__guide_active_revision.sql` — 발행 콘텐츠 활성 리비전 연결 보정 |
+| V33 | `V33__menu_access_for_health_api_token_embed.sql` — 사이트 상태 점검·API 신청·외부 임베드 메뉴 역할 접근/액션 부여 |
+| V34 | `V34__install_component_dev_content_node.sql` — 설치 설명서·컴포넌트 개발 가이드 콘텐츠를 각 메뉴 노드로 이동 |
+| V35 | `V35__excel_export_flag_alignment.sql` — 콘텐츠 작성·계정 신청 관리 엑셀 내보내기 플래그를 실제 기능과 일치 |
 | 의존성 | `cms-infra`에 `org.flywaydb:flyway-core` + `flyway-database-postgresql`. 버전은 Spring Boot BOM이 관리한다 |
 | 이력 테이블 | `flyway_schema_history`(기본 스키마) |
 

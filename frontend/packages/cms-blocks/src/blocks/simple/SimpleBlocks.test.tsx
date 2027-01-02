@@ -163,7 +163,7 @@ describe('단순 블록 컴포넌트', () => {
         })}
       />,
     );
-    expect(screen.getByRole('link', { name: /계좌 조회/ })).toHaveAttribute('href', '/accounts');
+    expect(screen.getByRole('link', { name: /계좌 조회/ })).toHaveAttribute('href', '/accounts.html');
     expect(screen.getByRole('link', { name: /외부 안내/ })).toHaveAttribute('target', '_blank');
     expect(screen.queryByRole('link', { name: /이체/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /위험/ })).toBeNull();
@@ -193,7 +193,7 @@ describe('단순 블록 컴포넌트', () => {
     expect(screen.getByText('1,240억 원')).toBeInTheDocument();
     expect(screen.getByText('전년 대비 +8.2%')).toBeInTheDocument();
     const noticeLink = screen.getByRole('link', { name: /시스템 점검 안내/ });
-    expect(noticeLink).toHaveAttribute('href', '/notice/1');
+    expect(noticeLink).toHaveAttribute('href', '/notice/1.html');
     // 점 구분 날짜도 ISO로 정규화해 표시한다.
     expect(screen.getByText('2026-12-30')).toHaveAttribute('datetime', '2026-12-30');
     expect(screen.queryByRole('link', { name: /약관 개정 안내/ })).toBeNull();
@@ -220,7 +220,7 @@ describe('단순 블록 컴포넌트', () => {
     expect(screen.getByText('예금 · 적금')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '상품 보기' })).toHaveAttribute(
       'href',
-      '/menu3/blocks',
+      '/menu3/blocks.html',
     );
     expect(container.querySelector('section > div')?.className).toContain(
       'text-center',
@@ -238,7 +238,7 @@ describe('단순 블록 컴포넌트', () => {
 
   it('위험한 링크 스킴을 차단한다', () => {
     expect(safeHref('javascript:alert(1)')).toBeNull();
-    expect(safeHref('/menu3')).toBe('/menu3');
+    expect(safeHref('/menu3')).toBe('/menu3.html');
     expect(safeHref('https://example.org')).toBe('https://example.org');
   });
 });

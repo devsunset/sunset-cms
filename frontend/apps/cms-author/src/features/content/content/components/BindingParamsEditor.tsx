@@ -451,7 +451,7 @@ export function BindingParamsEditor({
                     <TextField
                       label="히어로 이미지"
                       value={readBindingString(bindingParams, 'heroImageUrl')}
-                      placeholder="자산에서 선택하거나 /seed/hero.jpg, https://… 입력"
+                      placeholder="자산에서 선택하거나 /assets/{storageUuid}/hero.jpg, https://… 입력"
                       help="자산 관리(DAM)에서 고르면 공개 경로로 저장됩니다. 직접 입력은 내부 경로 또는 https 주소만 사용할 수 있습니다."
                       onChange={(value) => patchString('heroImageUrl', value)}
                     />
