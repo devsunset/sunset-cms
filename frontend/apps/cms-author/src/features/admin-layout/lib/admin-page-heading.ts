@@ -45,6 +45,11 @@ const STATIC_HEADINGS_FULL: readonly { href: string; label: string; description:
     description: '자산 버전을 확인합니다.',
   },
   { href: '/admin/system/users', label: '사용자 관리', description: '사용자를 관리합니다.' },
+  {
+    href: '/admin/system/backup',
+    label: '백업·복원',
+    description: '콘텐츠와 자산 메타데이터를 파일로 백업하고 검증·미리보기 후 복원합니다.',
+  },
   { href: '/admin/system/rbac/menus', label: '메뉴·권한 관리', description: '메뉴·권한을 관리합니다.' },
   {
     href: '/admin/logs/access',

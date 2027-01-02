@@ -21,6 +21,7 @@ const KNOWN_ICONS = [
   'site-authors',
   'site-posts',
   'site-css-themes',
+  'site-quality-check',
   'managements-authors',
   'managements-banners',
   'managements-popups',

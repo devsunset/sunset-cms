@@ -336,6 +336,28 @@ export function buildAdminNavIconsPrimary(cls: string): Partial<Record<MenuIconK
         />
       </svg>
     ),
+    'site-quality-check': (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        className={cls}
+        aria-hidden
+      >
+        <path
+          d="M10 14a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.5 5.43"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M14 10a5 5 0 0 0-7.07 0L4.1 12.83a5 5 0 0 0 7.07 7.07l1.33-1.33"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d="m15.5 15.5 2 2 3.5-3.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
     'managements-posts': (
       <svg
         viewBox="0 0 24 24"

@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.author.site.quality.mapper.QualityCheckMapper">
+    <select id="selectPublishedContents"
+            resultType="com.sunset.cms.author.site.quality.dto.response.PublishedContentInternalResponse">
+        SELECT c.id,
+               c.title,
+               c.slug,
+               n.path AS siteNodePath,
+               COALESCE(c.metadata, '{}'::jsonb)::text AS metadataJson
+        FROM cms_content c
+        LEFT JOIN cms_site_node n ON n.id = c.site_node_id
+        WHERE c.service_status = 'PUBLISHED'
+          AND c.deleted_at IS NULL
+          AND (c.expires_at IS NULL OR c.expires_at > NOW())
+        ORDER BY c.id ASC
+    </select>
+
+    <select id="selectSiteNodePaths" resultType="string">
+        SELECT path FROM cms_site_node
+    </select>
+
+    <select id="selectExistingAssetIds" resultType="long">
+        SELECT id
+        FROM cms_asset
+        WHERE deleted = FALSE
+          AND id IN
+        <foreach collection="assetIds" item="assetId" open="(" separator="," close=")">
+            #{assetId}
+        </foreach>
+    </select>
+
+    <select id="selectAssetFileKeysByUuids" resultType="string">
+        SELECT file_key
+        FROM cms_asset
+        WHERE deleted = FALSE
+          AND (
+        <foreach collection="assetUuids" item="assetUuid" separator=" OR ">
+            file_key LIKE CONCAT('%/', #{assetUuid}, '/%')
+        </foreach>
+          )
+    </select>
+
+    <update id="failStaleRunningRuns">
+        UPDATE cms_quality_check_run
+        SET status = 'FAILED', finished_at = NOW()
+        WHERE check_type = #{checkType}
+          AND status = 'RUNNING'
+          AND started_at &lt; NOW() - INTERVAL '30 minutes'
+    </update>
+
+    <select id="countRunningRuns" resultType="int">
+        SELECT COUNT(*)
+        FROM cms_quality_check_run
+        WHERE check_type = #{checkType}
+          AND status = 'RUNNING'
+    </select>
+
+    <insert id="insertRun" useGeneratedKeys="true" keyProperty="idHolder.id" keyColumn="id">
+        INSERT INTO cms_quality_check_run (check_type, status, include_external, created_by)
+        VALUES (#{checkType}, 'RUNNING', #{includeExternal}, #{createdBy})
+        RETURNING id
+    </insert>
+
+    <update id="completeRun">
+        UPDATE cms_quality_check_run
+        SET status = 'COMPLETED',
+            content_count = #{contentCount},
+            target_count = #{targetCount},
+            issue_count = #{issueCount},
+            error_count = #{errorCount},
+            warning_count = #{warningCount},
+            skipped_count = #{skippedCount},
+            finished_at = NOW()
+        WHERE id = #{runId}
+    </update>
+
+    <update id="failRun">
+        UPDATE cms_quality_check_run
+        SET status = 'FAILED', finished_at = NOW()
+        WHERE id = #{runId}
+    </update>
+
+    <insert id="insertIssues">
+        INSERT INTO cms_quality_check_issue (
+            run_id, content_id, content_title, public_path, block_id, block_type,
+            rule_code, severity, target, detail, guidance, http_status
+        )
+        VALUES
+        <foreach collection="issues" item="issue" separator=",">
+            (
+                #{runId},
+                #{issue.contentId},
+                #{issue.contentTitle},
+                #{issue.publicPath},
+                #{issue.blockId},
+                #{issue.blockType},
+                #{issue.ruleCode},
+                #{issue.severity},
+                #{issue.target},
+                #{issue.detail},
+                #{issue.guidance},
+                #{issue.httpStatus}
+            )
+        </foreach>
+    </insert>
+
+    <delete id="deleteOldRuns">
+        DELETE FROM cms_quality_check_run
+        WHERE check_type = #{checkType}
+          AND status != 'RUNNING'
+          AND id NOT IN (
+              SELECT id
+              FROM cms_quality_check_run
+              WHERE check_type = #{checkType}
+                AND status != 'RUNNING'
+              ORDER BY started_at DESC, id DESC
+              LIMIT #{keep}
+          )
+    </delete>
+
+    <select id="selectLatestCompletedRun"
+            resultType="com.sunset.cms.author.site.quality.dto.response.QualityCheckRunInternalResponse">
+        SELECT id,
+               check_type AS checkType,
+               status,
+               content_count AS contentCount,
+               target_count AS targetCount,
+               issue_count AS issueCount,
+               error_count AS errorCount,
+               warning_count AS warningCount,
+               skipped_count AS skippedCount,
+               include_external AS includeExternal,
+               started_at AS startedAt,
+               finished_at AS finishedAt,
+               created_by AS createdBy
+        FROM cms_quality_check_run
+        WHERE check_type = #{checkType}
+          AND status = 'COMPLETED'
+        ORDER BY started_at DESC, id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectIssuesByRunId"
+            resultType="com.sunset.cms.author.site.quality.dto.response.QualityCheckIssueInternalResponse">
+        SELECT id,
+               content_id AS contentId,
+               content_title AS contentTitle,
+               public_path AS publicPath,
+               block_id AS blockId,
+               block_type AS blockType,
+               rule_code AS ruleCode,
+               severity,
+               target,
+               detail,
+               guidance,
+               http_status AS httpStatus
+        FROM cms_quality_check_issue
+        WHERE run_id = #{runId}
+        ORDER BY content_id ASC, CASE severity WHEN 'ERROR' THEN 0 ELSE 1 END, id ASC
+    </select>
+</mapper>
