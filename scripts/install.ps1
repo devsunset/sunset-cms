@@ -331,10 +331,11 @@ Write-Host '[안내] 설치 설정은 지금 처음에 모두 고릅니다. (설
 if ($DryRun) { Write-Host '  (드라이런이라 지금은 질문하지 않고 기본값으로 계획만 보여 줍니다.)' }
 
 # 잘못 입력하면 기본값으로 진행하지 않고 다시 묻는다.
-function Read-Choice12 {
+function Read-Choice12($Default = '1') {
     while ($true) {
-        $answer = Read-Host '  입력 [1/2]'
-        if ($null -eq $answer -or $answer -eq '' -or $answer -eq '1') { return '1' }
+        if ($Default -eq '2') { $answer = Read-Host '  입력 [1/2, 기본값 2]' } else { $answer = Read-Host '  입력 [1/2]' }
+        if ($null -eq $answer -or $answer -eq '') { return $Default }
+        if ($answer -eq '1') { return '1' }
         if ($answer -eq '2') { return '2' }
         Write-Host "  [주의] 1 또는 2로 입력해 주세요. (입력값: $answer)"
     }
@@ -349,7 +350,9 @@ function Read-YesNo($Default) {
     }
 }
 # 설정 선택은 WSL2·Podman 확인보다 먼저, 배너 직후에 전부 묻는다.
-# 이미 지정된 값(명령행·환경변수·설정파일·기존 .env)은 다시 묻지 않는다.
+# 명령행·환경변수·설정파일로 명시한 값만 다시 묻지 않는다.
+# 기존 .env 값은 질문을 건너뛰는 근거가 아니다: Y(모두 지우고 새로 설치)면
+# 표준 기본값으로, N(유지)이면 기존값을 기본값으로 삼아 2~7번을 전부 다시 묻는다.
 $script:EarlyOptions = @{}
 if (Test-Path 'deploy/compose/install-options.env') {
     foreach ($line in [System.IO.File]::ReadAllLines((Join-Path $RootDir 'deploy/compose/install-options.env'))) {
@@ -361,7 +364,6 @@ function Test-EarlySpecified($Key, $Current) {
     if ($Current) { return $true }
     if ([Environment]::GetEnvironmentVariable($Key)) { return $true }
     if ($script:EarlyOptions.ContainsKey($Key) -and $script:EarlyOptions[$Key]) { return $true }
-    if (Get-EnvValue $script:EarlyEnvText $Key) { return $true }
     return $false
 }
 if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
@@ -376,6 +378,16 @@ if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [C
         $script:ResetDataOpt = Read-YesNo 'N'; $script:ResetDataSource = '설정 선택'
         if ($script:ResetDataOpt -eq 'Y') { Write-Host '  -> 선택: Y (모두 지우고 새로 설치)' } else { Write-Host '  -> 선택: N (기존 데이터 유지)' }
     }
+    if ($script:ResetDataOpt -eq 'Y') {
+        $searchDefault = '1'; $redisDefault = 'Y'; $storageDefault = '1'; $nginxDefault = 'Y'; $dbHaDefault = 'N'; $brandDefault = ''
+    } else {
+        $searchDefault = if ((Get-EnvValue $script:EarlyEnvText 'CMS_SEARCH_ENGINE') -match '^(?i:postgres|postgresql)$') { '2' } else { '1' }
+        $redisDefault = if ((Get-EnvValue $script:EarlyEnvText 'CMS_REDIS_ENABLED') -match '^(?i:false|0|no)$') { 'N' } else { 'Y' }
+        $storageDefault = if ((Get-EnvValue $script:EarlyEnvText 'CMS_STORAGE_TYPE') -eq 'server') { '2' } else { '1' }
+        $nginxDefault = if ((Get-EnvValue $script:EarlyEnvText 'CMS_NGINX_ENABLED') -match '^(?i:false|0|no)$') { 'N' } else { 'Y' }
+        $dbHaDefault = if ((Get-EnvValue $script:EarlyEnvText 'CMS_DB_HA_ENABLED') -match '^(?i:true|1|yes)$') { 'Y' } else { 'N' }
+        $brandDefault = Get-EnvValue $script:EarlyEnvText 'CMS_BRAND_NAME'
+    }
     if (-not (Test-EarlySpecified 'CMS_SEARCH_ENGINE' $SearchEngine)) {
         Write-Host ''
         Write-Host '[설정 2/7] 검색은 어떤 방식으로 할까요?'
@@ -383,7 +395,7 @@ if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [C
         Write-Host '     검색이 빠르고 정확합니다. 메모리를 조금 더 씁니다.'
         Write-Host '  2  PostgreSQL — 별도 서버 없이 데이터베이스로 검색합니다.'
         Write-Host '     가볍게 시작할 때 좋고, 콘텐츠가 많아지면 1번이 유리합니다.'
-        if ((Read-Choice12) -eq '2') { $SearchEngine = 'postgres' } else { $SearchEngine = 'elasticsearch' }
+        if ((Read-Choice12 $searchDefault) -eq '2') { $SearchEngine = 'postgres' } else { $SearchEngine = 'elasticsearch' }
         if ($SearchEngine -eq 'postgres') { Write-Host '  -> 선택: 2 PostgreSQL' } else { Write-Host '  -> 선택: 1 Elasticsearch' }
     }
     if (-not $NoRedis -and -not (Test-EarlySpecified 'CMS_REDIS_ENABLED' '')) {
@@ -391,7 +403,7 @@ if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [C
         Write-Host '[설정 3/7] Redis 캐시를 사용할까요?'
         Write-Host '  Y  사용합니다. 공개 페이지가 더 빠르게 열립니다. [기본값·권장]'
         Write-Host '  N  사용하지 않습니다. 메모리를 아낄 수 있지만 페이지가 느려질 수 있습니다.'
-        if ((Read-YesNo 'Y') -eq 'N') { $env:CMS_REDIS_ENABLED = 'false' } else { $env:CMS_REDIS_ENABLED = 'true' }
+        if ((Read-YesNo $redisDefault) -eq 'N') { $env:CMS_REDIS_ENABLED = 'false' } else { $env:CMS_REDIS_ENABLED = 'true' }
         if ($env:CMS_REDIS_ENABLED -eq 'true') { Write-Host '  -> 선택: Y 사용' } else { Write-Host '  -> 선택: N 사용 안 함' }
     }
     if (-not (Test-EarlySpecified 'CMS_STORAGE_TYPE' $Storage)) {
@@ -399,7 +411,7 @@ if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [C
         Write-Host '[설정 4/7] 이미지·첨부 파일은 어디에 저장할까요?'
         Write-Host '  1  S3 호환 스토리지 — 파일 전용 저장 서버를 함께 실행합니다. [기본값·권장]'
         Write-Host '  2  서버 폴더 — 이 서버의 폴더(공유 볼륨)에 저장합니다. 구성이 단순합니다.'
-        if ((Read-Choice12) -eq '2') { $Storage = 'server' } else { $Storage = 'cloud' }
+        if ((Read-Choice12 $storageDefault) -eq '2') { $Storage = 'server' } else { $Storage = 'cloud' }
         if ($Storage -eq 'server') { Write-Host '  -> 선택: 2 서버 폴더' } else { Write-Host '  -> 선택: 1 S3 호환 스토리지' }
     }
     if (-not $NoNginx -and -not (Test-EarlySpecified 'CMS_NGINX_ENABLED' '')) {
@@ -407,7 +419,7 @@ if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [C
         Write-Host '[설정 5/7] 공개 사이트 앞단에 nginx를 둘까요?'
         Write-Host '  Y  둡니다. 페이지 캐시와 압축으로 방문자에게 더 빠르게 보여 줍니다. [기본값·권장]'
         Write-Host '  N  두지 않습니다. 공개 사이트가 직접 응답합니다.'
-        if ((Read-YesNo 'Y') -eq 'N') { $env:CMS_NGINX_ENABLED = 'false' } else { $env:CMS_NGINX_ENABLED = 'true' }
+        if ((Read-YesNo $nginxDefault) -eq 'N') { $env:CMS_NGINX_ENABLED = 'false' } else { $env:CMS_NGINX_ENABLED = 'true' }
         if ($env:CMS_NGINX_ENABLED -eq 'true') { Write-Host '  -> 선택: Y 사용' } else { Write-Host '  -> 선택: N 사용 안 함' }
     }
     if (-not $DbHa -and -not (Test-EarlySpecified 'CMS_DB_HA_ENABLED' '')) {
@@ -417,17 +429,18 @@ if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [C
         Write-Host '     대부분의 사이트는 이 선택이면 충분합니다.'
         Write-Host '  Y  합니다. 복제본을 두고 장애 시 자동으로 전환합니다.'
         Write-Host '     방문자가 아주 많은 대용량 사이트용입니다.'
-        if ((Read-YesNo 'N') -eq 'Y') { $env:CMS_DB_HA_ENABLED = 'true' } else { $env:CMS_DB_HA_ENABLED = 'false' }
+        if ((Read-YesNo $dbHaDefault) -eq 'Y') { $env:CMS_DB_HA_ENABLED = 'true' } else { $env:CMS_DB_HA_ENABLED = 'false' }
         if ($env:CMS_DB_HA_ENABLED -eq 'true') { Write-Host '  -> 선택: Y 이중화' } else { Write-Host '  -> 선택: N 단일 데이터베이스' }
     }
     # 브랜딩은 명칭을 바꿀 때만 로고·파비콘까지 이어서 묻는다.
     if (-not $PSBoundParameters.ContainsKey('BrandName') -and -not (Test-EarlySpecified 'CMS_BRAND_NAME' '')) {
         Write-Host ''
         Write-Host '[설정 7/7] 공개 화면에 어떤 이름을 보여 줄까요?'
-        Write-Host '  Enter만 누르면 SUNSET CMS 로 표시합니다. [기본값]'
+        $brandLabel = if ($brandDefault) { $brandDefault } else { 'SUNSET CMS' }
+        Write-Host "  Enter만 누르면 $brandLabel 로 표시합니다. [기본값]"
         Write-Host '  다른 이름을 쓰려면 그대로 입력하세요. (예: 우리 회사 CMS)'
         Write-Host '  설치 후에도 관리자 > 사이트 관리 > 브랜딩에서 바꿀 수 있습니다.'
-        $answer = Read-Host '  이름 입력 [SUNSET CMS]'
+        $answer = Read-Host "  이름 입력 [$brandLabel]"
         if ($answer) {
             $env:CMS_BRAND_NAME = $answer
             Write-Host "  -> 선택: $answer"
@@ -447,7 +460,10 @@ if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [C
                 if ($answer) { $env:CMS_BRAND_FAVICON_URL = $answer; Write-Host "    -> 선택: $answer" } else { Write-Host '    -> 선택: 기본 아이콘' }
             }
         } else {
-            Write-Host '  -> 선택: SUNSET CMS (기본 이름·기본 로고)'
+            # Enter: N이면 기존 이름 유지, Y면 기본 이름으로 새로 시작(기존 로고·파비콘도 버린다)
+            $env:CMS_BRAND_NAME = $brandLabel
+            if ($script:ResetDataOpt -eq 'Y') { $env:CMS_BRAND_LOGO_URL = ''; $env:CMS_BRAND_FAVICON_URL = '' }
+            Write-Host "  -> 선택: $brandLabel"
         }
     }
     Write-Host ''

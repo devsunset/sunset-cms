@@ -265,12 +265,14 @@ printf '[안내] 설치 설정은 지금 처음에 모두 고릅니다. (설치 
 [ "$DRY_RUN" = "1" ] && printf '  (드라이런이라 지금은 질문하지 않고 기본값으로 계획만 보여 줍니다.)\n'
 
 # 잘못 입력하면 기본값으로 진행하지 않고 다시 묻는다. 결과는 ASK_RESULT에 담는다.
-ask_1_or_2() {
+ask_1_or_2() { # ask_1_or_2 [기본값 1|2]
+  local default_answer="${1:-1}"
   while true; do
-    printf '  입력 [1/2] : '
+    if [ "$default_answer" = "2" ]; then printf '  입력 [1/2, 기본값 2] : '; else printf '  입력 [1/2] : '; fi
     read -r answer || answer=""
     case "$answer" in
-      ""|1) ASK_RESULT="1"; return 0 ;;
+      "") ASK_RESULT="$default_answer"; return 0 ;;
+      1) ASK_RESULT="1"; return 0 ;;
       2) ASK_RESULT="2"; return 0 ;;
       *) printf '  [주의] 1 또는 2로 입력해 주세요. (입력값: %s)\n' "$answer" ;;
     esac
@@ -290,7 +292,9 @@ ask_y_or_n() { # ask_y_or_n <기본값 Y|N> : ASK_RESULT=Y|N
   done
 }
 # 설정 선택은 Podman 확인보다 먼저, 배너 직후에 전부 묻는다.
-# 이미 지정된 값(명령행·환경변수·설정파일·기존 .env)은 다시 묻지 않는다.
+# 명령행·환경변수·설정파일로 명시한 값만 다시 묻지 않는다.
+# 기존 .env 값은 질문을 건너뛰는 근거가 아니다: Y(모두 지우고 새로 설치)면
+# 표준 기본값으로, N(유지)이면 기존값을 기본값으로 삼아 2~7번을 전부 다시 묻는다.
 if [ "$DRY_RUN" != "1" ] && [ "$ASSUME_YES" != "1" ] && [ -t 0 ]; then
   # 항목마다 제목·선택지 설명·입력란을 나눠 보여 주고, 고른 값을 바로 확인시킨다.
   if [ -z "$RESET_DATA" ]; then
@@ -307,58 +311,69 @@ if [ "$DRY_RUN" != "1" ] && [ "$ASSUME_YES" != "1" ] && [ -t 0 ]; then
       printf '  -> 선택: N (기존 데이터 유지)\n'
     fi
   fi
-  if [ -z "$SEARCH_ENGINE_OPT" ] && [ -z "$(env_get CMS_SEARCH_ENGINE)" ]; then
+  # 기본값: Y면 표준 기본값, N이면 기존 .env 값(없으면 표준 기본값)
+  if [ "$RESET_DATA" = "Y" ]; then
+    SEARCH_DEFAULT=1; REDIS_DEFAULT=Y; STORAGE_DEFAULT=1; NGINX_DEFAULT=Y; DB_HA_DEFAULT=N; BRAND_DEFAULT=""
+  else
+    case "$(env_get CMS_SEARCH_ENGINE)" in postgres|postgresql) SEARCH_DEFAULT=2 ;; *) SEARCH_DEFAULT=1 ;; esac
+    case "$(env_get CMS_REDIS_ENABLED)" in false|0|no|NO) REDIS_DEFAULT=N ;; *) REDIS_DEFAULT=Y ;; esac
+    case "$(env_get CMS_STORAGE_TYPE)" in server) STORAGE_DEFAULT=2 ;; *) STORAGE_DEFAULT=1 ;; esac
+    case "$(env_get CMS_NGINX_ENABLED)" in false|0|no|NO) NGINX_DEFAULT=N ;; *) NGINX_DEFAULT=Y ;; esac
+    case "$(env_get CMS_DB_HA_ENABLED)" in true|1|yes|YES) DB_HA_DEFAULT=Y ;; *) DB_HA_DEFAULT=N ;; esac
+    BRAND_DEFAULT="$(env_get CMS_BRAND_NAME)"
+  fi
+  if [ -z "$SEARCH_ENGINE_OPT" ]; then
     printf '\n[설정 2/7] 검색은 어떤 방식으로 할까요?\n'
     printf '  1  Elasticsearch — 검색 전용 서버를 함께 실행합니다. [기본값·권장]\n'
     printf '     검색이 빠르고 정확합니다. 메모리를 조금 더 씁니다.\n'
     printf '  2  PostgreSQL — 별도 서버 없이 데이터베이스로 검색합니다.\n'
     printf '     가볍게 시작할 때 좋고, 콘텐츠가 많아지면 1번이 유리합니다.\n'
-    ask_1_or_2
+    ask_1_or_2 "$SEARCH_DEFAULT"
     case "$ASK_RESULT" in 2) SEARCH_ENGINE_OPT="postgres" ;; *) SEARCH_ENGINE_OPT="elasticsearch" ;; esac
     printf '  -> 선택: %s\n' "$([ "$SEARCH_ENGINE_OPT" = "postgres" ] && echo '2 PostgreSQL' || echo '1 Elasticsearch')"
   fi
-  if [ -z "$REDIS_OPT" ] && [ -z "$(env_get CMS_REDIS_ENABLED)" ]; then
+  if [ -z "$REDIS_OPT" ]; then
     printf '\n[설정 3/7] Redis 캐시를 사용할까요?\n'
     printf '  Y  사용합니다. 공개 페이지가 더 빠르게 열립니다. [기본값·권장]\n'
     printf '  N  사용하지 않습니다. 메모리를 아낄 수 있지만 페이지가 느려질 수 있습니다.\n'
-    ask_y_or_n Y
+    ask_y_or_n "$REDIS_DEFAULT"
     case "$ASK_RESULT" in N) REDIS_OPT="false" ;; *) REDIS_OPT="true" ;; esac
     printf '  -> 선택: %s\n' "$([ "$REDIS_OPT" = "true" ] && echo 'Y 사용' || echo 'N 사용 안 함')"
   fi
-  if [ -z "$STORAGE_OPT" ] && [ -z "$(env_get CMS_STORAGE_TYPE)" ]; then
+  if [ -z "$STORAGE_OPT" ]; then
     printf '\n[설정 4/7] 이미지·첨부 파일은 어디에 저장할까요?\n'
     printf '  1  S3 호환 스토리지 — 파일 전용 저장 서버를 함께 실행합니다. [기본값·권장]\n'
     printf '  2  서버 폴더 — 이 서버의 폴더(공유 볼륨)에 저장합니다. 구성이 단순합니다.\n'
-    ask_1_or_2
+    ask_1_or_2 "$STORAGE_DEFAULT"
     case "$ASK_RESULT" in 2) STORAGE_OPT="server" ;; *) STORAGE_OPT="cloud" ;; esac
     printf '  -> 선택: %s\n' "$([ "$STORAGE_OPT" = "server" ] && echo '2 서버 폴더' || echo '1 S3 호환 스토리지')"
   fi
-  if [ -z "$NGINX_OPT" ] && [ -z "$(env_get CMS_NGINX_ENABLED)" ]; then
+  if [ -z "$NGINX_OPT" ]; then
     printf '\n[설정 5/7] 공개 사이트 앞단에 nginx를 둘까요?\n'
     printf '  Y  둡니다. 페이지 캐시와 압축으로 방문자에게 더 빠르게 보여 줍니다. [기본값·권장]\n'
     printf '  N  두지 않습니다. 공개 사이트가 직접 응답합니다.\n'
-    ask_y_or_n Y
+    ask_y_or_n "$NGINX_DEFAULT"
     case "$ASK_RESULT" in N) NGINX_OPT="false" ;; *) NGINX_OPT="true" ;; esac
     printf '  -> 선택: %s\n' "$([ "$NGINX_OPT" = "true" ] && echo 'Y 사용' || echo 'N 사용 안 함')"
   fi
-  if [ -z "$DB_HA_OPT" ] && [ -z "$(env_get CMS_DB_HA_ENABLED)" ]; then
+  if [ -z "$DB_HA_OPT" ]; then
     printf '\n[설정 6/7] 데이터베이스를 이중화할까요?\n'
     printf '  N  하지 않습니다. 데이터베이스 1대로 운영합니다. [기본값]\n'
     printf '     대부분의 사이트는 이 선택이면 충분합니다.\n'
     printf '  Y  합니다. 복제본을 두고 장애 시 자동으로 전환합니다.\n'
     printf '     방문자가 아주 많은 대용량 사이트용입니다.\n'
-    ask_y_or_n N
+    ask_y_or_n "$DB_HA_DEFAULT"
     case "$ASK_RESULT" in Y) DB_HA_OPT="true" ;; *) DB_HA_OPT="false" ;; esac
     printf '  -> 선택: %s\n' "$([ "$DB_HA_OPT" = "true" ] && echo 'Y 이중화' || echo 'N 단일 데이터베이스')"
   fi
   # 브랜딩은 명칭을 바꿀 때만 로고·파비콘까지 이어서 묻는다.
   # 기본 명칭을 그대로 쓰면 기본 마크를 쓰므로 더 묻지 않는다.
-  if [ "$BRAND_NAME_SPECIFIED" != "1" ] && [ -z "$(env_get CMS_BRAND_NAME)" ]; then
+  if [ "$BRAND_NAME_SPECIFIED" != "1" ]; then
     printf '\n[설정 7/7] 공개 화면에 어떤 이름을 보여 줄까요?\n'
-    printf '  Enter만 누르면 SUNSET CMS 로 표시합니다. [기본값]\n'
+    printf '  Enter만 누르면 %s 로 표시합니다. [기본값]\n' "${BRAND_DEFAULT:-SUNSET CMS}"
     printf '  다른 이름을 쓰려면 그대로 입력하세요. (예: 우리 회사 CMS)\n'
     printf '  설치 후에도 관리자 > 사이트 관리 > 브랜딩에서 바꿀 수 있습니다.\n'
-    printf '  이름 입력 [SUNSET CMS] : '
+    printf '  이름 입력 [%s] : ' "${BRAND_DEFAULT:-SUNSET CMS}"
     read -r answer || answer=""
     if [ -n "$answer" ]; then
       BRAND_NAME_OPT="$answer"; BRAND_NAME_SPECIFIED=1
@@ -379,7 +394,13 @@ if [ "$DRY_RUN" != "1" ] && [ "$ASSUME_YES" != "1" ] && [ -t 0 ]; then
         if [ -n "$answer" ]; then BRAND_FAVICON_OPT="$answer"; BRAND_FAVICON_SPECIFIED=1; printf '    -> 선택: %s\n' "$BRAND_FAVICON_OPT"; else printf '    -> 선택: 기본 아이콘\n'; fi
       fi
     else
-      printf '  -> 선택: SUNSET CMS (기본 이름·기본 로고)\n'
+      # Enter: N이면 기존 이름 유지, Y면 기본 이름으로 새로 시작(기존 로고·파비콘도 버린다)
+      BRAND_NAME_OPT="${BRAND_DEFAULT:-SUNSET CMS}"; BRAND_NAME_SPECIFIED=1
+      if [ "$RESET_DATA" = "Y" ]; then
+        BRAND_LOGO_OPT=""; BRAND_LOGO_SPECIFIED=1
+        BRAND_FAVICON_OPT=""; BRAND_FAVICON_SPECIFIED=1
+      fi
+      printf '  -> 선택: %s\n' "${BRAND_DEFAULT:-SUNSET CMS (기본 이름·기본 로고)}"
     fi
   fi
   printf '\n============================================================\n'

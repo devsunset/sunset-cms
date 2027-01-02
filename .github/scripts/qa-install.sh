@@ -202,7 +202,8 @@ run_setup_env() { # <env 대입...> -- <install 인자...>
 }
 run_setup_pty() { # <입력 한 줄> : 대화형(pty)으로 실행
   : > "$WORK/state/log"
-  OUT="$(printf '%s\n' "$1" | script -qec "cd '$WORK/repo' && bash install.sh" /dev/null 2>&1)"
+  # 설정 1~7번 질문에 답할 만큼 빈 줄(기본값)을 함께 준다.
+  OUT="$(printf '%s\n\n\n\n\n\n\n\n\n' "$1" | script -qec "cd '$WORK/repo' && bash install.sh" /dev/null 2>&1)"
   CODE=$?
 }
 env_val() { sed -n "s/^$1=//p" "$WORK/repo/deploy/compose/.env" | tail -1; }
@@ -323,6 +324,7 @@ if log_has " down -v"; then fail "재질문 기본값 N인데 down -v 실행됨"
 snapshot_env
 run_setup_pty "n"
 check_code 0 "대화형 N 유지 배포"
+for n in 2 3 4 5 6 7; do check_contains "대화형 N이어도 [설정 $n/7] 질문" "[설정 $n/7]"; done
 check_contains "대화형 N 안내" "기존 데이터 처리: N"
 if [ "$(env_val POSTGRES_PASSWORD)" = "$OLD_POSTGRES_PW" ]; then pass "대화형 N 후 비밀값 유지"; else fail "대화형 N인데 비밀값이 바뀜"; fi
 if log_has " down -v"; then fail "대화형 N인데 down -v 실행됨"; else pass "대화형 N 시 down -v 미실행"; fi
@@ -384,6 +386,7 @@ snapshot_env
 OLD_POSTGRES_PW="$(env_val POSTGRES_PASSWORD)"
 run_setup_pty "y"
 check_code 0 "대화형 확인(y) 초기화"
+for n in 2 3 4 5 6 7; do check_contains "대화형 Y면 [설정 $n/7] 다시 질문" "[설정 $n/7]"; done
 if [ "$(env_val POSTGRES_PASSWORD)" != "$OLD_POSTGRES_PW" ]; then pass "대화형 확인 후 비밀값 교체"; else fail "대화형 확인 후에도 비밀값이 그대로"; fi
 check_not_contains "기존 비밀번호 유지 안내 없음" "기존 값 유지"
 

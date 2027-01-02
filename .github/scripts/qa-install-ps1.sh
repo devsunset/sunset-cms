@@ -489,5 +489,12 @@ else
   fail "브랜드명이 깨짐: $(grep '^CMS_BRAND_NAME=' "$WORK/repo/deploy/compose/.env")"
 fi
 
+# 기존 .env 값이 있어도 설정 2~7번 질문을 건너뛰면 안 된다(Y/N 공통).
+if grep -A5 'function Test-EarlySpecified' "$ROOT/scripts/install.ps1" | grep -q 'EarlyEnvText'; then
+  fail "Test-EarlySpecified가 기존 .env로 질문을 건너뜀"
+else
+  pass "기존 .env 값으로 설정 질문을 건너뛰지 않음"
+fi
+
 echo "qa-install-ps1 checks=$CHECKS failures=$FAILURES"
 [ "$FAILURES" -eq 0 ]
