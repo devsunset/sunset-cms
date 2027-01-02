@@ -1,0 +1,37 @@
+# 물리 디렉토리 스토리지 오버라이드.
+#
+# 기본 설치는 S3 호환 스토리지(Silo/MinIO)다. install --storage=server 로
+# 고르면 Silo 컨테이너를 띄우지 않고, author·publish·worker가 공유 볼륨
+# (cms-storage)의 같은 디렉토리를 자산 저장소로 쓴다.
+#   podman compose -f deploy/compose/compose.yaml \
+#     -f deploy/compose/compose.storage-server.yaml \
+#     --env-file deploy/compose/.env up -d
+# .env에는 CMS_STORAGE_TYPE=server 와 COMPOSE_PROFILES에서 storage 제외가 필요하다.
+#
+# 운영 중 전환 주의: 기존 자산 파일은 자동으로 옮겨지지 않는다. 전환 전에
+# 버킷 객체를 공유 볼륨 경로로 복사하고, 전환 후 자산 조회·다운로드를
+# 확인한 뒤에야 옛 스토리지를 정리한다(docs/operations/install-options.md).
+services:
+  api-author:
+    environment:
+      CMS_STORAGE_TYPE: server
+      CMS_STORAGE_SERVER_BUCKET: /sunset-cms/data/cms-storage
+    volumes:
+      - cms-storage:/sunset-cms/data/cms-storage
+
+  api-publish:
+    environment:
+      CMS_STORAGE_TYPE: server
+      CMS_STORAGE_SERVER_BUCKET: /sunset-cms/data/cms-storage
+    volumes:
+      - cms-storage:/sunset-cms/data/cms-storage
+
+  worker:
+    environment:
+      CMS_STORAGE_TYPE: server
+      CMS_STORAGE_SERVER_BUCKET: /sunset-cms/data/cms-storage
+    volumes:
+      - cms-storage:/sunset-cms/data/cms-storage
+
+volumes:
+  cms-storage:

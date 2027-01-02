@@ -1,12 +1,17 @@
 @echo off
 rem SUNSET CMS one-click install (Windows)
-rem Usage: double-click this file, or run: install.bat [-Yes] [-DryRun]
-rem WARNING: every run deletes existing SUNSET CMS data (containers,
-rem volumes, secret .env, initial-admin file) and registers it fresh.
-rem Existing data asks for confirmation first (default: cancel);
-rem non-interactive runs abort unless -Yes is given.
+rem Usage: double-click this file, or run:
+rem   install.bat [-ResetData|-KeepData|-Yes] [-DryRun]
+rem Existing data handling is chosen with Y/N (same concept as the
+rem CMS_RESET_EXISTING_DATA=Y|N value in deploy\compose\install-options.env):
+rem   Y (-ResetData, or -Yes): delete existing SUNSET CMS data (containers,
+rem     volumes, secret .env, initial-admin file) and install everything fresh.
+rem   N (-KeepData): keep existing data, build and deploy updated source only;
+rem     anything not created yet is created.
+rem With no choice given, existing data prompts Y/N at run time (default N);
+rem non-interactive runs default to N and never delete data.
 rem Installs Podman via winget, starts the Podman machine (WSL2),
-rem builds images, resets data, generates secrets, starts the stack.
+rem builds images, applies the Y/N choice, prepares secrets, starts the stack.
 rem See scripts\install.ps1 for details and exit codes.
 setlocal
 cd /d "%~dp0"
@@ -21,7 +26,7 @@ if "%EXIT_CODE%"=="0" if errorlevel 1 (
 )
 if "%EXIT_CODE%"=="9" (
   echo.
-  echo [install] Cancelled. Existing data was kept.
+  echo [install] Cancelled or invalid Y/N choice. Existing data was kept.
   pause
 ) else if not "%EXIT_CODE%"=="0" (
   echo.

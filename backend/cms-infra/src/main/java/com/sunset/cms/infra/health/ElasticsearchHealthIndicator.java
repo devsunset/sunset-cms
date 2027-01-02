@@ -4,6 +4,7 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.elasticsearch.cluster.HealthResponse;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.stereotype.Component;
@@ -19,8 +20,18 @@ public class ElasticsearchHealthIndicator implements HealthIndicator {
 
     private final ElasticsearchClient elasticsearchClient;
 
+    @Value("${cms.search.engine:${CMS_SEARCH_ENGINE:elasticsearch}}")
+    private String searchEngine;
+
     @Override
     public Health health() {
+        if ("postgres".equalsIgnoreCase(searchEngine)
+                || "postgresql".equalsIgnoreCase(searchEngine)) {
+            return Health.up()
+                    .withDetail("engine", "postgres")
+                    .withDetail("status", "disabled")
+                    .build();
+        }
         try {
             HealthResponse response = elasticsearchClient.cluster().health();
             String status = response.status().jsonValue();

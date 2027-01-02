@@ -1,0 +1,125 @@
+# SUNSET CMS PostgreSQL 이중화(복제·자동 전환) 오버라이드.
+#
+# 기본 설치는 단일 DB다. 대용량 사이트에서만 install --db-ha 로 켠다.
+#   podman compose -f deploy/compose/compose.yaml \
+#     -f deploy/compose/compose.ha.yaml --env-file deploy/compose/.env up -d
+#
+# 구성: postgres(주) -> postgres-replica(스트리밍 복제본, 핫 스탠바이)
+#       db-proxy(HAProxy, balance first+backup 순서로 라우팅.
+#                pgsql-check는 접속 가능 여부만 확인하고 스탠바이 여부는 보지 않는다)
+#       db-failover(주 서버 장애 감지 시 복제본 자동 승격)
+# 앱은 db-proxy를 바라보므로 전환 시 앱 설정 변경이 필요 없다.
+#
+# 주의: 한 호스트 안의 이중화는 호스트 장애를 막지 못한다. 진짜 고가용성은
+# 서로 다른 호스트/가용영역에 주·복제본을 두고(Helm postgresql.ha 참고)
+# 백업·복원 드릴을 함께 운영해야 한다. 절차는 docs/operations/database-ha.md.
+services:
+  postgres:
+    command:
+      - postgres
+      - -c
+      - wal_level=replica
+      - -c
+      - max_wal_senders=10
+      - -c
+      - max_replication_slots=10
+      - -c
+      - hot_standby=on
+      - -c
+      - wal_keep_size=1GB
+    volumes:
+      - ./ha/init-replication.sh:/docker-entrypoint-initdb.d/10-replication.sh:ro
+
+  postgres-replica:
+    image: docker.io/library/postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cms_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PRIMARY_HOST: postgres
+    # root로 시작해 데이터 소유권을 postgres로 넘긴 뒤 gosu로 권한을 내린다
+    # (replica-entrypoint.sh). PostgreSQL 서버 자체는 비특권으로 돈다.
+    entrypoint: ["sh", "/ha/replica-entrypoint.sh"]
+    volumes:
+      - postgres-replica-data:/var/lib/postgresql/data
+      - ./ha/replica-entrypoint.sh:/ha/replica-entrypoint.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cms_user} -d sunset-cms"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [data]
+    restart: unless-stopped
+
+  db-proxy:
+    image: docker.io/library/haproxy:3.0-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cms_user}
+    # pgsql-check 사용자를 POSTGRES_USER와 맞춘다. 정적 cfg에 cms_user를
+    # 박아 두면 POSTGRES_USER 변경 시 없는 사용자로 점검해 양쪽 다 죽은
+    # 것으로 판정된다. 사용자명은 식별자 문자만 허용해 sed 치환을 안전하게 한다.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        case "$$POSTGRES_USER" in
+          ''|*[!A-Za-z0-9_-]*)
+            echo "POSTGRES_USER must match [A-Za-z0-9_-]+: $$POSTGRES_USER" >&2; exit 1 ;;
+        esac
+        sed "s/__POSTGRES_USER__/$$POSTGRES_USER/g" \
+          /usr/local/etc/haproxy/haproxy.cfg > /tmp/haproxy.cfg
+        exec haproxy -db -f /tmp/haproxy.cfg
+    volumes:
+      - ./ha/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    healthcheck:
+      test: ["CMD-SHELL", "haproxy -c -f /tmp/haproxy.cfg"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [data]
+    restart: unless-stopped
+
+  db-failover:
+    image: docker.io/library/postgres:17-alpine
+    # psql 감시만 하므로 비특권으로 돈다(alpine postgres uid/gid 70).
+    user: "70:70"
+    environment:
+      POSTGRES_DB: sunset-cms
+      POSTGRES_USER: ${POSTGRES_USER:-cms_user}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PRIMARY_HOST: postgres
+      REPLICA_HOST: postgres-replica
+      FAILOVER_THRESHOLD: ${CMS_DB_FAILOVER_THRESHOLD:-3}
+      FAILOVER_INTERVAL_SECONDS: ${CMS_DB_FAILOVER_INTERVAL_SECONDS:-5}
+    entrypoint: ["sh", "/ha/failover-watch.sh"]
+    volumes:
+      - ./ha/failover-watch.sh:/ha/failover-watch.sh:ro
+    depends_on:
+      postgres-replica: { condition: service_started }
+    networks: [data]
+    restart: unless-stopped
+
+  api-author:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-proxy:5432/sunset-cms
+    depends_on:
+      db-proxy: { condition: service_healthy }
+
+  api-publish:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-proxy:5432/sunset-cms
+    depends_on:
+      db-proxy: { condition: service_healthy }
+
+  worker:
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-proxy:5432/sunset-cms
+    depends_on:
+      db-proxy: { condition: service_healthy }
+
+volumes:
+  postgres-replica-data:

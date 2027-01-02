@@ -1,0 +1,14 @@
+# nginx 미사용 오버라이드.
+#
+# 기본 설치는 nginx(publish-proxy)가 공개 사이트 앞단에서 캐시·압축·보안
+# 헤더를 담당한다. install --no-nginx 로 끄면 nginx 컨테이너를 띄우지 않고
+# fe-publish가 공개 포트를 직접 받는다. 캐시·압축·TLS는 앞단 LB/CDN이나
+# Ingress에서 담당해야 한다.
+#   podman compose -f deploy/compose/compose.yaml \
+#     -f deploy/compose/compose.no-nginx.yaml \
+#     --env-file deploy/compose/.env up -d
+# .env에는 CMS_NGINX_ENABLED=false 와 COMPOSE_PROFILES에서 nginx 제외가 필요하다.
+services:
+  fe-publish:
+    ports:
+      - "${FE_PUBLISH_BIND:-0.0.0.0}:${FE_PUBLISH_PORT:-3000}:3000"

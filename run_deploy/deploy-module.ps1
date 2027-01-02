@@ -79,9 +79,15 @@ $BuildSpecs = @{
 function Get-ChangedTargets {
     $files = & git diff --name-only 'HEAD@{1}' HEAD 2>$null
     if ($LASTEXITCODE -ne 0) {
-        Die 'changed 판정에 필요한 직전 커밋(HEAD@{1})이 없습니다. 모듈을 직접 지정하세요.'
+        $files = & git diff --name-only 'HEAD~1' HEAD 2>$null
     }
-    if (-not $files) { Die '직전 커밋 대비 변경 파일이 없습니다.' }
+    if ($LASTEXITCODE -ne 0) {
+        Die 'changed 판정에 필요한 직전 커밋이 없습니다. 모듈을 직접 지정하세요.'
+    }
+    if (-not $files) {
+        Info '직전 커밋 대비 변경 파일이 없습니다(changed 기여 없음).'
+        return @()
+    }
     $found = @()
     foreach ($f in $files) {
         switch -Wildcard ($f) {
@@ -100,10 +106,7 @@ function Get-ChangedTargets {
             default { } # 문서 등 런타임과 무관한 변경은 반영 대상이 아니다.
         }
     }
-    if ($found.Count -eq 0) {
-        Info '변경 파일 중 반영할 모듈이 없습니다(문서 등 런타임 무관 변경).'
-        exit 0
-    }
+    # changed가 기여한 대상이 없어도 명시 대상과의 합집합으로 진행한다.
     return $found
 }
 
@@ -114,6 +117,8 @@ if ($List) {
 }
 
 $expanded = @()
+$wantChanged = $false
+$explicitNginx = $false
 foreach ($target in @($Targets)) {
     switch ($target) {
         '-DryRun' { $script:DryRun = $true }
@@ -124,19 +129,38 @@ foreach ($target in @($Targets)) {
         }
         { $_ -in @('api-author', 'api-publish', 'worker', 'fe-author', 'fe-publish', 'publish-proxy', 'nginx') } {
             $expanded += $target
+            if ($target -in @('nginx', 'publish-proxy')) { $explicitNginx = $true }
         }
         'backend'  { $expanded += @('api-author', 'api-publish', 'worker') }
         'frontend' { $expanded += @('fe-author', 'fe-publish') }
         'all'      { $expanded += @('api-author', 'api-publish', 'worker', 'fe-author', 'fe-publish', 'nginx') }
-        'changed'  { $expanded += Get-ChangedTargets }
+        'changed'  { $wantChanged = $true }
         default    { Die "알 수 없는 모듈/옵션입니다: $target (-List 로 목록 확인)" }
     }
 }
 
-if ($expanded.Count -eq 0) {
+if ($expanded.Count -eq 0 -and -not $wantChanged) {
     Get-Content $PSCommandPath -TotalCount 31 |
         ForEach-Object { $_ -replace '^# ?', '' } | Write-Host
     exit 1
+}
+
+# -Pull이면 먼저 받아온 뒤 changed를 판정한다(합집합).
+$machinePathEarly = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+$userPathEarly = [Environment]::GetEnvironmentVariable('Path', 'User')
+$env:Path = "$env:Path;$machinePathEarly;$userPathEarly"
+if ($Pull) {
+    Info 'git pull --ff-only 실행'
+    if ((Invoke-Step @('git', 'pull', '--ff-only')) -ne 0) {
+        Die 'git pull에 실패했습니다. 로컬 변경·충돌을 먼저 해결하세요.'
+    }
+}
+if ($wantChanged) {
+    $expanded += @(Get-ChangedTargets)
+}
+if ($expanded.Count -eq 0) {
+    Info '변경 파일 중 반영할 모듈이 없습니다(문서 등 런타임 무관 변경).'
+    exit 0
 }
 
 # 중복 제거 + 반영 순서 정렬. publish-proxy를 재빌드하면 nginx reload는
@@ -151,13 +175,6 @@ if ($selected -contains 'publish-proxy') {
 $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 $env:Path = "$env:Path;$machinePath;$userPath"
-
-if ($Pull) {
-    Info 'git pull --ff-only 실행'
-    if ((Invoke-Step @('git', 'pull', '--ff-only')) -ne 0) {
-        Die 'git pull에 실패했습니다. 로컬 변경·충돌을 먼저 해결하세요.'
-    }
-}
 
 $imageTag = 'latest'
 if (Test-Path $EnvFile) {
@@ -188,12 +205,80 @@ if (-not $DryRun) {
     }
 }
 
+# install이 고른 구성(HA/스토리지/nginx)과 프로파일을 .env에서 읽어
+# 같은 compose 조합으로 교체한다.
+function Get-EnvValueLocal($Key) {
+    if (-not (Test-Path $EnvFile)) { return '' }
+    $lines = @(Get-Content $EnvFile | Where-Object { $_ -match "^$Key=" })
+    if ($lines.Count -eq 0) { return '' }
+    $value = ($lines[-1] -replace "^$Key=", '').Trim()
+    if ($value.Length -ge 2 -and
+        (($value.StartsWith('"') -and $value.EndsWith('"')) -or
+         ($value.StartsWith("'") -and $value.EndsWith("'")))) {
+        $value = $value.Substring(1, $value.Length - 2)
+    }
+    return $value
+}
+$script:ComposeFiles = @('-f', $ComposeFile)
+if ((Get-EnvValueLocal 'CMS_DB_HA_ENABLED') -eq 'true') {
+    $script:ComposeFiles += @('-f', 'deploy/compose/compose.ha.yaml')
+}
+if ((Get-EnvValueLocal 'CMS_STORAGE_TYPE') -eq 'server') {
+    $script:ComposeFiles += @('-f', 'deploy/compose/compose.storage-server.yaml')
+}
+$nginxEnabled = Get-EnvValueLocal 'CMS_NGINX_ENABLED'
+if ($nginxEnabled -eq 'false') {
+    $script:ComposeFiles += @('-f', 'deploy/compose/compose.no-nginx.yaml')
+}
+$script:ProfileArgs = @()
+$profilesCsv = Get-EnvValueLocal 'COMPOSE_PROFILES'
+if (-not $profilesCsv -and -not (Test-Path $EnvFile)) {
+    $profilesCsv = 'redis,search,storage,nginx'
+} elseif (-not $profilesCsv -and
+          -not (Get-Content $EnvFile | Where-Object { $_ -match '^COMPOSE_PROFILES=' })) {
+    $derived = @()
+    if ((Get-EnvValueLocal 'CMS_REDIS_ENABLED') -ne 'false') { $derived += 'redis' }
+    if ((Get-EnvValueLocal 'CMS_SEARCH_ENGINE') -ne 'postgres') { $derived += 'search' }
+    if ((Get-EnvValueLocal 'CMS_STORAGE_TYPE') -ne 'server') { $derived += 'storage' }
+    if ($nginxEnabled -ne 'false') { $derived += 'nginx' }
+    $profilesCsv = $derived -join ','
+}
+foreach ($profile in ($profilesCsv -split ',')) {
+    if ($profile) { $script:ProfileArgs += @('--profile', $profile) }
+}
+if ($nginxEnabled -eq 'false') {
+    if ($explicitNginx) {
+        Die '이 설치는 nginx를 쓰지 않습니다(CMS_NGINX_ENABLED=false). nginx/publish-proxy 반영 대상이 없습니다.'
+    }
+    $selected = @($selected | Where-Object { $_ -notin @('nginx', 'publish-proxy') })
+    if ($selected.Count -eq 0) {
+        Info '반영할 모듈이 없습니다.'
+        exit 0
+    }
+}
+
 Info "반영 대상: $($selected -join ' ') (이미지 태그: $imageTag, 데이터·비밀값 유지)"
+Info "compose 구성: $($script:ComposeFiles -join ' ') $($script:ProfileArgs -join ' ')"
 
 # 컨테이너가 정상 기동했는지 기다린다. 헬스체크가 없는 모듈은
 # running 상태만 확인한다.
+function Get-ContainerName([string]$Service) {
+    # compose 제공자마다 이름이 다르다(docker: sunset-cms-<svc>-1,
+    # podman-compose: sunset-cms_<svc>_1). 라벨로 먼저 찾는다.
+    if (-not $DryRun -and (Get-Command 'podman' -ErrorAction SilentlyContinue)) {
+        $name = & podman ps -a --filter 'label=com.docker.compose.project=sunset-cms' `
+            --filter "label=com.docker.compose.service=$Service" `
+            --format '{{.Names}}' 2>$null | Select-Object -First 1
+        if ($name) { return "$name".Trim() }
+        foreach ($candidate in @("sunset-cms-$Service-1", "sunset-cms_${Service}_1")) {
+            & podman container exists $candidate 2>$null
+            if ($LASTEXITCODE -eq 0) { return $candidate }
+        }
+    }
+    return "sunset-cms-$Service-1"
+}
 function Wait-Healthy([string]$Service) {
-    $container = "sunset-cms-$Service-1"
+    $container = Get-ContainerName $Service
     if ($DryRun) {
         Write-Host "[dry-run] $container 기동·헬스 확인 (최대 240초)"
         return
@@ -230,17 +315,17 @@ function Deploy-Module([string]$Service) {
     }
 
     Info "$Service 컨테이너 교체 (다른 모듈·데이터는 유지)"
-    $upCmd = @($script:Compose) + @('-f', $ComposeFile, '--env-file', $EnvFile,
-        'up', '-d', '--no-deps', '--force-recreate', $Service)
+    $upCmd = @($script:Compose) + $script:ComposeFiles + @('--env-file', $EnvFile) +
+        $script:ProfileArgs + @('up', '-d', '--no-deps', '--force-recreate', $Service)
     if ((Invoke-Step $upCmd) -ne 0) {
-        Die "$Service 컨테이너 교체에 실패했습니다. 스택 상태 확인: $($script:Compose -join ' ') -f $ComposeFile --env-file $EnvFile ps"
+        Die "$Service 컨테이너 교체에 실패했습니다. 스택 상태 확인: $($script:Compose -join ' ') $($script:ComposeFiles -join ' ') --env-file $EnvFile ps"
     }
     Wait-Healthy $Service
 }
 
 # nginx 설정만 무중단 reload로 반영한다.
 function Reload-Nginx {
-    $container = 'sunset-cms-publish-proxy-1'
+    $container = Get-ContainerName 'publish-proxy'
     Info 'nginx 설정 반영 (reload, 무중단)'
     if ($DryRun) {
         Write-Host "[dry-run] $container 설정 백업 -> deploy/nginx 파일 복사 -> 렌더링·검증 -> nginx -s reload -> 헬스 확인"

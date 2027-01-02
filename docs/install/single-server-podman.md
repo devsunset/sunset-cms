@@ -2,6 +2,8 @@
 
 단일 서버 운영은 루트리스 Podman과 systemd 사용자 유닛(Quadlet)으로 합니다. 서버 재부팅 후 자동 기동되고, 로그는 journald로 수집됩니다.
 
+설치 스크립트(`install.sh`/`install.bat`)의 설정 선택(기존 데이터 유지·삭제, 검색 방식, Redis, 파일 저장 위치, nginx, DB 이중화, 공개 화면 이름·로고·파비콘)은 [설치 옵션](../operations/install-options.md)을 참고하세요.
+
 ## 사전 요구사항
 
 - Linux 서버, Podman 4 이상, systemd 사용자 세션

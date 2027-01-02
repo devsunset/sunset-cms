@@ -29,7 +29,16 @@ public class SearchAdminService {
     @Value("${elasticsearch.reindex.batch-size:500}")
     private int configuredBatchSize;
 
+    @Value("${cms.search.engine:${CMS_SEARCH_ENGINE:elasticsearch}}")
+    private String searchEngine;
+
     public SearchReindexRunResponse reindexAllPublished(boolean recreateIndex, String requestedBy) {
+        if (isPostgresEngine()) {
+            throw new com.sunset.cms.common.exception.BusinessException(
+                    com.sunset.cms.common.exception.ErrorCode.INVALID_INPUT,
+                    "PostgreSQL 검색으로 설치되어 재색인이 필요 없습니다. "
+                            + "Elasticsearch를 쓰려면 설치 설정에서 검색 엔진을 바꾸세요.");
+        }
         long startedAt = System.currentTimeMillis();
         int batchSize = resolveBatchSize(configuredBatchSize);
         long totalPublished = searchAdminMapper.countPublishedContents();
@@ -128,5 +137,10 @@ public class SearchAdminService {
     private static final class ReindexCounter {
         private long indexedCount;
         private long failedCount;
+    }
+
+    private boolean isPostgresEngine() {
+        return "postgres".equalsIgnoreCase(searchEngine)
+                || "postgresql".equalsIgnoreCase(searchEngine);
     }
 }

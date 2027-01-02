@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { DEFAULT_BRAND_NAME, type Branding } from '../lib/branding';
 import { chromeStrings, type SiteLocale } from '../lib/locale';
 import {
   findCurrentSection,
@@ -41,7 +42,7 @@ export type SiteMenuItem = Readonly<{
   segment: string;
 }>;
 
-/** 브랜드 심볼: 비대칭 지평선(지는 해·지평선·발행 지점). 파비콘(icon.svg)·새 로고와 같은 도형이다. */
+/** 브랜드 심볼: 콘텐츠 그리드. 파비콘(icon.svg)·새 로고와 같은 도형이다. */
 function BrandMark({
   className = 'h-11 w-11',
 }: Readonly<{ className?: string }>) {
@@ -52,11 +53,15 @@ function BrandMark({
       aria-hidden="true"
       focusable="false"
     >
-      <rect x="2" y="2" width="60" height="60" rx="14" fill="#111318" />
-      <path d="M15 29a13 13 0 0 1 26 0Z" fill="#F59E0B" />
-      <rect x="12" y="41" width="40" height="3.5" rx="1.75" fill="#FFFFFF" />
-      <rect x="12" y="50" width="18" height="3" rx="1.5" fill="#9498A3" />
-      <circle cx="46.5" cy="51.5" r="2.5" fill="#F59E0B" />
+      <rect x="10.24" y="10.24" width="12.8" height="12.8" rx="2.56" fill="currentColor" />
+      <rect x="25.6" y="10.24" width="12.8" height="12.8" rx="2.56" fill="currentColor" />
+      <rect x="40.96" y="10.24" width="12.8" height="12.8" rx="2.56" fill="currentColor" />
+      <rect x="10.24" y="25.6" width="12.8" height="12.8" rx="2.56" fill="currentColor" />
+      <rect x="25.6" y="25.6" width="12.8" height="12.8" rx="2.56" fill="#B08D57" />
+      <rect x="41.96" y="26.6" width="10.8" height="10.8" rx="2" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="2" />
+      <rect x="10.24" y="40.96" width="12.8" height="12.8" rx="2.56" fill="currentColor" />
+      <rect x="25.6" y="40.96" width="12.8" height="12.8" rx="2.56" fill="currentColor" />
+      <rect x="40.96" y="40.96" width="12.8" height="12.8" rx="2.56" fill="currentColor" />
     </svg>
   );
 }
@@ -97,7 +102,9 @@ export function SiteHeader({
   menuTree = [],
   sitemapHref = '/sitemap',
   locale = 'ko',
+  branding,
 }: Readonly<{
+  branding?: Branding;
   gnbItems: readonly SiteMenuItem[];
   contentsHref: string;
   searchHref: string;
@@ -198,10 +205,15 @@ export function SiteHeader({
           className="flex min-h-11 shrink-0 items-center gap-3"
           aria-label={strings.homeAria}
         >
-          <BrandMark className="h-9 w-9 lg:h-10 lg:w-10" />
+          {branding?.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={branding.logoUrl} alt="" className="h-9 w-9 object-contain lg:h-10 lg:w-10" />
+          ) : (
+            <BrandMark className="h-9 w-9 lg:h-10 lg:w-10" />
+          )}
           <span className="leading-none">
             <span className="text-foreground block text-xl font-semibold tracking-tight lg:text-2xl">
-              SUNSET CMS
+              {branding?.name ?? DEFAULT_BRAND_NAME}
             </span>
           </span>
         </Link>
@@ -509,7 +521,9 @@ export function SiteFooter({
   searchHref,
   sitemapHref = '/sitemap',
   locale = 'ko',
+  branding,
 }: Readonly<{
+  branding?: Branding;
   year: number;
   contentsHref: string;
   searchHref: string;
@@ -528,9 +542,14 @@ export function SiteFooter({
               className="flex min-h-11 items-center gap-3"
               aria-label={strings.homeAria}
             >
-              <BrandMark className="h-9 w-9" />
+              {branding?.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={branding.logoUrl} alt="" className="h-9 w-9 object-contain" />
+              ) : (
+                <BrandMark className="h-9 w-9" />
+              )}
               <span className="text-foreground text-xl font-semibold tracking-tight">
-                SUNSET CMS
+                {branding?.name ?? DEFAULT_BRAND_NAME}
               </span>
             </Link>
             <p className="text-muted-foreground mt-3 max-w-xs text-sm leading-relaxed break-keep">
@@ -564,7 +583,7 @@ export function SiteFooter({
           </nav>
         </div>
         <div className="border-border text-muted-foreground flex flex-col items-start justify-between gap-2 border-t py-6 text-xs sm:flex-row sm:items-center">
-          <p>&copy; {year} SUNSET CMS. All rights reserved.</p>
+          <p>&copy; {year} {branding?.name ?? DEFAULT_BRAND_NAME}. All rights reserved.</p>
           <p>{strings.copyrightNote}</p>
         </div>
       </div>

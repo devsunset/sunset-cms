@@ -29,6 +29,9 @@ public class SearchIndexStartupService implements ApplicationRunner {
     @Value("${elasticsearch.startup-index.enabled:true}")
     private boolean enabled;
 
+    @Value("${cms.search.engine:${CMS_SEARCH_ENGINE:elasticsearch}}")
+    private String searchEngine;
+
     @Value("${elasticsearch.startup-index.max-attempts:10}")
     private int maxAttempts;
 
@@ -37,7 +40,9 @@ public class SearchIndexStartupService implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (!enabled) {
+        if (!enabled || "postgres".equalsIgnoreCase(searchEngine)
+                || "postgresql".equalsIgnoreCase(searchEngine)) {
+            // PostgreSQL 검색 설치는 색인이 필요 없다.
             return;
         }
         int attempts = Math.max(1, maxAttempts);

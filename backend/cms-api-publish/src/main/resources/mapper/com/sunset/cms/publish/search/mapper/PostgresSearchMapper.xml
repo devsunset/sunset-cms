@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.publish.search.mapper.PostgresSearchMapper">
+    <!-- Elasticsearch를 끈 설치용 직접 검색. 제목·slug·메타데이터를 부분 일치로 찾고
+         제목 일치를 앞에 둔다. 발행·미삭제·미만료 콘텐츠만 대상이다. -->
+    <sql id="escapedQuery">replace(replace(replace(#{query}, '\', '\\'), '%', '\%'), '_', '\_')</sql>
+    <sql id="searchWhere">
+        c.service_status = 'PUBLISHED'
+        AND c.deleted_at IS NULL
+        AND (c.expires_at IS NULL OR c.expires_at > NOW())
+        AND (
+            c.title ILIKE '%' || <include refid="escapedQuery"/> || '%' ESCAPE '\'
+            OR c.slug ILIKE '%' || <include refid="escapedQuery"/> || '%' ESCAPE '\'
+            OR COALESCE(c.metadata::text, '') ILIKE '%' || <include refid="escapedQuery"/> || '%' ESCAPE '\')
+    </sql>
+
+    <select id="search"
+            resultType="com.sunset.cms.publish.search.dto.response.PostgresSearchInternalResponse">
+        SELECT c.id, c.title, c.slug,
+               c.metadata->>'summary' AS summary,
+               c.service_status AS status,
+               c.created_at AS createdAt
+        FROM cms_content c
+        WHERE <include refid="searchWhere"/>
+        ORDER BY (CASE WHEN c.title ILIKE '%' || <include refid="escapedQuery"/> || '%' ESCAPE '\'
+                       THEN 0 ELSE 1 END),
+                 c.published_at DESC NULLS LAST, c.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_content c
+        WHERE <include refid="searchWhere"/>
+    </select>
+</mapper>

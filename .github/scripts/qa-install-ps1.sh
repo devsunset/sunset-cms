@@ -20,6 +20,8 @@
 #      PATH와 podman-compose --podman-path로 전달 -> 우회 기동 성공.
 #   8) docker-compose가 PATH에 없어 podman compose 실패 -> winget이
 #      "already installed"로 응답 -> WinGet Links에서 다시 탐색해 성공.
+#   9) 잘못된 관리자 아이디 서식 -> 종료 코드 5, 빌드·삭제 없이 .env 유지.
+#  10) 브랜드명에 $&, $$가 있어도 유지 배포의 .env 교체(-replace)가 깨지지 않음.
 set -u
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -37,8 +39,10 @@ log_has() { grep -q "$1" "$WORK/state/log"; }
 log_line() { grep -n "$1" "$WORK/state/log" | head -1 | cut -d: -f1; }
 
 if ! command -v pwsh >/dev/null 2>&1; then
-  echo "pwsh 없음: install.ps1 스텁 검증 건너뜀"
-  exit 0
+  # 건너뛰고 성공으로 보고하면 install.ps1 회귀를 놓친다. pwsh가 없는
+  # 환경에서는 검증이 안 된 것이므로 실패로 처리한다.
+  echo "FAIL: pwsh 없음: install.ps1 스텁 검증을 실행할 수 없습니다(PowerShell 설치 필요)"
+  exit 1
 fi
 
 WORK="$(mktemp -d)"
@@ -111,7 +115,7 @@ case "${1:-}" in
     sub=""
     while [ $# -gt 0 ]; do
       case "$1" in
-        -f|--env-file) shift 2 ;;
+        -f|--env-file|--profile) shift 2 ;;
         *) sub="$1"; shift; break ;;
       esac
     done
@@ -151,7 +155,7 @@ echo "podman-compose $*" >> "$STATE/log"
 sub=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    -f|--env-file|--podman-path) shift 2 ;;
+    -f|--env-file|--podman-path|--profile) shift 2 ;;
     *) sub="$1"; shift; break ;;
   esac
 done
@@ -452,6 +456,37 @@ if log_has "winget install --id Docker.DockerCompose"; then
   pass "제공자 없을 때 winget 설치 시도"
 else
   fail "winget 설치 시도 없음"
+fi
+
+# --- 9) 잘못된 관리자 아이디: .env 기록 전에 중단, 기존 데이터 유지 ---
+reset_state present
+printf "CMS_BOOTSTRAP_ADMIN_USERID=bad'id\n" >> "$WORK/repo/deploy/compose/.env"
+cp "$WORK/repo/deploy/compose/.env" "$WORK/env.before"
+run_ps1 0 ""
+check_code 5 "잘못된 관리자 아이디 서식 중단"
+check_contains "잘못된 관리자 아이디 안내" "관리자 아이디(CMS_BOOTSTRAP_ADMIN_USERID) 서식이 올바르지 않습니다"
+if cmp -s "$WORK/env.before" "$WORK/repo/deploy/compose/.env"; then
+  pass "잘못된 관리자 아이디 후 .env 불변"
+else
+  fail "잘못된 관리자 아이디 후 .env가 바뀜"
+fi
+if [ -s "$WORK/state/volumes" ]; then pass "잘못된 관리자 아이디 후 볼륨 유지"; else fail "잘못된 관리자 아이디 후 볼륨이 사라짐"; fi
+if log_has "podman build"; then fail "잘못된 관리자 아이디인데 빌드 실행됨"; else pass "잘못된 관리자 아이디 시 빌드 미실행"; fi
+
+# --- 10) 브랜드명 $ 이스케이프(유지 배포 .env 교체) ---
+reset_state present
+printf 'CMS_BRAND_NAME=Old Brand\n' >> "$WORK/repo/deploy/compose/.env"
+# shellcheck disable=SC2016 # $&/$$/$1는 리터럴 브랜드명이다
+OUT="$(cd "$WORK/repo" && QA_STUB_PIPE_RECOVER=0 QA_STUB_PIP_INSTALL=0 \
+  PATH="$WORK/bin:$PATH" \
+  pwsh -NoProfile -File ./scripts/install.ps1 -KeepData -BrandName 'A $& B $$ C $1' </dev/null 2>&1)"
+CODE=$?
+check_code 0 "브랜드명 $ 특수문자 유지 배포"
+# shellcheck disable=SC2016
+if grep -Fxq 'CMS_BRAND_NAME="A $$& B $$$$ C $$1"' "$WORK/repo/deploy/compose/.env"; then
+  pass '브랜드명 $&, $$, $1 리터럴 보존'
+else
+  fail "브랜드명이 깨짐: $(grep '^CMS_BRAND_NAME=' "$WORK/repo/deploy/compose/.env")"
 fi
 
 echo "qa-install-ps1 checks=$CHECKS failures=$FAILURES"

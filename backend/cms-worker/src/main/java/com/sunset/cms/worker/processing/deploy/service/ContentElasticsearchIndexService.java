@@ -62,6 +62,14 @@ public class ContentElasticsearchIndexService {
     @Value("${elasticsearch.content-index:cms_content}")
     private String contentIndex;
 
+    @Value("${cms.search.engine:${CMS_SEARCH_ENGINE:elasticsearch}}")
+    private String searchEngine;
+
+    private boolean postgresSearch() {
+        return "postgres".equalsIgnoreCase(searchEngine)
+                || "postgresql".equalsIgnoreCase(searchEngine);
+    }
+
     private final ElasticsearchClient esClient;
     private final ObjectMapper objectMapper;
 
@@ -70,6 +78,9 @@ public class ContentElasticsearchIndexService {
      */
     @PostConstruct
     public void ensureIndexExists() {
+        if (postgresSearch()) {
+            return;
+        }
         try {
             boolean exists = esClient.indices()
                     .exists(ExistsRequest.of(e -> e.index(contentIndex)))
@@ -250,6 +261,9 @@ public class ContentElasticsearchIndexService {
      * @throws BusinessException {@link ErrorCode#SEARCH_FAILED} 래핑 IOException
      */
     public void indexContent(Long contentId, Map<String, Object> document) {
+        if (postgresSearch()) {
+            return;
+        }
         try {
             esClient.index(IndexRequest.of(i -> i
                     .index(contentIndex)
@@ -274,6 +288,9 @@ public class ContentElasticsearchIndexService {
      * @throws BusinessException {@link ErrorCode#SEARCH_FAILED} 래핑 IOException
      */
     public void deleteContent(Long contentId) {
+        if (postgresSearch()) {
+            return;
+        }
         try {
             esClient.delete(DeleteRequest.of(d -> d
                     .index(contentIndex)
