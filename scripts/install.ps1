@@ -334,7 +334,7 @@ if ($DryRun) { Write-Host '  (드라이런이라 지금은 질문하지 않고 �
 function Read-Choice12 {
     while ($true) {
         $answer = Read-Host '  입력 [1/2]'
-        if ($answer -eq '' -or $answer -eq '1') { return '1' }
+        if ($null -eq $answer -or $answer -eq '' -or $answer -eq '1') { return '1' }
         if ($answer -eq '2') { return '2' }
         Write-Host "  [주의] 1 또는 2로 입력해 주세요. (입력값: $answer)"
     }
@@ -342,7 +342,7 @@ function Read-Choice12 {
 function Read-YesNo($Default) {
     while ($true) {
         if ($Default -eq 'Y') { $answer = Read-Host '  입력 [Y/n]' } else { $answer = Read-Host '  입력 [y/N]' }
-        if ($answer -eq '') { return $Default }
+        if ($null -eq $answer -or $answer -eq '') { return $Default }
         if ($answer -match '^(y|yes)$') { return 'Y' }
         if ($answer -match '^(n|no)$') { return 'N' }
         Write-Host "  [주의] Y 또는 N으로 입력해 주세요. (입력값: $answer)"
@@ -1153,7 +1153,7 @@ if (-not $script:NginxChoice) { $script:NginxChoice = $env:CMS_NGINX_ENABLED }
 if (-not $script:NginxChoice -and $Preserved.Contains('CMS_NGINX_ENABLED')) {
     $script:NginxChoice = $Preserved['CMS_NGINX_ENABLED']
 }
-if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive) {
+if (-not $DryRun -and -not $Yes -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
     if (-not $script:SearchEngineChoice) {
         Write-Host ''; Write-Host '[설정] 검색 방식'; Write-Host '  1  Elasticsearch [기본값·권장]'; Write-Host '  2  PostgreSQL (가볍게 시작)'
         if ((Read-Choice12) -eq '2') { $script:SearchEngineChoice = 'postgres' } else { $script:SearchEngineChoice = 'elasticsearch' }
