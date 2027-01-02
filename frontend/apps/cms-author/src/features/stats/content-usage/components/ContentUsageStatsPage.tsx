@@ -330,7 +330,7 @@ export function ContentUsageStatsPage() {
           <p className="text-muted-foreground mt-0.5 text-xs">
             브라우저 분포와 모바일/PC 비중을 함께 제공합니다.
           </p>
-          <div className="mt-3 grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <div className="mt-2 grid grid-cols-1 gap-2 xl:grid-cols-2">
             <div>
               <p className="text-muted-foreground mb-1 text-xs font-medium">
                 브라우저별 비중

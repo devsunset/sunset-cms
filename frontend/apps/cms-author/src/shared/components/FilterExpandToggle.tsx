@@ -19,8 +19,8 @@ export function FilterExpandToggle({
       <button
         type="button"
         className={cn(
-          'inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md border border-slate-200/90 bg-white/80 px-2 text-xs font-medium text-slate-600 shadow-sm transition-colors',
-          'hover:border-slate-300 hover:bg-white hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/35',
+          'inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground transition-colors',
+          'hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
         )}
         aria-expanded={expanded}
         aria-label={expanded ? '추가 검색 조건 접기' : '추가 검색 조건 펼치기'}

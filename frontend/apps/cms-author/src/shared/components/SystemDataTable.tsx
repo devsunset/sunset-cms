@@ -453,24 +453,6 @@ export function SystemDataTable<TData extends RowData>({
           </tbody>
         </table>
       </div>
-      {scrollHint.canLeft || scrollHint.canRight ? (
-        // 안내 알약은 마지막 행을 덮지 않도록 표 아래 전용 띠에 둔다.
-        // 끝까지 스크롤해도 띠 높이는 유지해 레이아웃이 튀지 않게 한다.
-        <div
-          className="border-border flex shrink-0 items-center justify-end border-t px-2 py-1.5"
-          aria-hidden={!scrollHint.canRight}
-        >
-          <span
-            className={cn(
-              'inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-muted-foreground',
-              !scrollHint.canRight && 'invisible',
-            )}
-          >
-            가로로 스크롤
-            <span aria-hidden>→</span>
-          </span>
-        </div>
-      ) : null}
     </div>
   );
 }

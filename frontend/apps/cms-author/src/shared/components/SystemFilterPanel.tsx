@@ -95,7 +95,7 @@ export function SystemFilterPanel({
       {hasTitle ? (
         <div
           className={cn(
-            'flex items-center justify-between gap-3 border-b border-border bg-card px-3.5 py-2 text-foreground',
+            'flex items-center justify-between gap-3 border-b border-border bg-muted/60 px-3 py-1.5 text-foreground',
             panelOpen ? 'rounded-t-lg' : 'rounded-lg',
           )}
         >
@@ -109,7 +109,7 @@ export function SystemFilterPanel({
             <button
               type="button"
               className={cn(
-                'inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground',
+                'inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-medium text-muted-foreground',
                 'transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40',
               )}
               aria-expanded={panelOpen}
@@ -133,7 +133,7 @@ export function SystemFilterPanel({
           ref={formRef}
           role="search"
           className={cn(
-            'bg-card p-3',
+            'bg-card p-2.5',
             !hasTitle && 'rounded-lg',
             hasTitle && panelOpen && 'rounded-b-lg',
           )}

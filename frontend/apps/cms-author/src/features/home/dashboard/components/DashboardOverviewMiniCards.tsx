@@ -33,18 +33,16 @@ export function DashboardOverviewMiniCards(
       {props.cards.map((c, i) => {
         const Icon = CARD_ICONS[i % CARD_ICONS.length];
         return (
-          <div key={c.label} className="bg-card px-3 py-1.5">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="break-keep text-xs font-medium leading-snug text-muted-foreground">{c.label}</p>
-                <p className="mt-0.5 text-lg font-semibold leading-none tabular-nums tracking-tight text-foreground">{c.value ?? 0}</p>
-              </div>
+          <div key={c.label} className="bg-card px-2.5 py-1">
+            <div className="flex h-6 items-center gap-2">
               <div
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-white"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-white"
                 style={{ backgroundColor: CARD_COLORS[i % CARD_COLORS.length] }}
               >
-                <Icon className="h-4 w-4" aria-hidden />
+                <Icon className="h-3.5 w-3.5" aria-hidden />
               </div>
+              <p className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">{c.label}</p>
+              <p className="shrink-0 text-base font-semibold leading-none tabular-nums tracking-tight text-foreground">{c.value ?? 0}</p>
             </div>
           </div>
         );

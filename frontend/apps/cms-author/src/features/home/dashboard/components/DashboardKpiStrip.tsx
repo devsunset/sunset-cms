@@ -27,32 +27,28 @@ function KpiCard(props: KpiCardProps) {
   return (
     <div
       className={cn(
-        'bg-card relative overflow-hidden p-2',
+        'bg-card relative overflow-hidden px-2.5 py-1.5',
         props.muted && 'opacity-70',
         props.className,
       )}
     >
-      <div className="flex items-center gap-2.5">
+      <div className="flex h-6 items-center gap-2">
         <span
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-white"
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-white"
           style={{ backgroundColor: props.accent }}
           aria-hidden
         >
-          <Icon className="h-4.5 w-4.5" />
+          <Icon className="h-3.5 w-3.5" />
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="break-keep text-xs font-medium leading-snug text-muted-foreground">{props.title}</p>
-          <div className="mt-0.5 flex h-6 items-center">
-            {props.loading ? (
-              <Skeleton className="h-6 w-16" />
-            ) : (
-              <p className="whitespace-nowrap text-xl font-bold leading-none tabular-nums tracking-tight text-foreground">{props.value}</p>
-            )}
-          </div>
-        </div>
+        <p className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">{props.title}</p>
+        {props.loading ? (
+          <Skeleton className="h-4 w-12 shrink-0" />
+        ) : (
+          <p className="shrink-0 whitespace-nowrap text-base font-bold leading-none tabular-nums tracking-tight text-foreground">{props.value}</p>
+        )}
       </div>
       <span
-        className="absolute inset-x-0 bottom-0 h-[3px]"
+        className="absolute inset-x-0 bottom-0 h-[2px]"
         style={{ backgroundColor: props.accent }}
         aria-hidden
       />

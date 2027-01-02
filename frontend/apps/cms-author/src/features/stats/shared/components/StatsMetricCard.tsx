@@ -32,18 +32,10 @@ export function StatsMetricCard({ card }: Readonly<{ card: StatsKpiCard }>) {
   const warning = card.iconKey === 'warning';
 
   return (
-    <div className="border-border bg-card flex items-start justify-between gap-3 rounded-lg border p-4">
-      <div className="min-w-0 flex-1">
-        <p className="text-muted-foreground text-xs leading-snug font-medium break-keep">
-          {card.title}
-        </p>
-        <p className="text-foreground mt-2 text-2xl leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums">
-          {card.value}
-        </p>
-      </div>
+    <div className="border-border bg-card flex h-9 items-center gap-2 rounded-lg border px-2.5">
       <Icon
         className={cn(
-          'mt-0.5 h-4 w-4 shrink-0',
+          'h-4 w-4 shrink-0',
           warning
             ? 'text-amber-700 dark:text-amber-500'
             : 'text-muted-foreground/70',
@@ -51,6 +43,12 @@ export function StatsMetricCard({ card }: Readonly<{ card: StatsKpiCard }>) {
         strokeWidth={2}
         aria-hidden
       />
+      <p className="text-muted-foreground min-w-0 flex-1 truncate text-xs font-medium">
+        {card.title}
+      </p>
+      <p className="text-foreground shrink-0 text-base leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums">
+        {card.value}
+      </p>
     </div>
   );
 }
