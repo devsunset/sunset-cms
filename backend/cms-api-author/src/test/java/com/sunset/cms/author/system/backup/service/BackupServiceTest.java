@@ -40,6 +40,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.cache.CacheManager;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.prepost.PreAuthorize;
+import com.sunset.cms.author.system.backup.service.support.BackupRestoreExecutor;
 
 /** 백업 내보내기·미리보기·복원 오케스트레이션과 이력 기록 테스트. */
 class BackupServiceTest {

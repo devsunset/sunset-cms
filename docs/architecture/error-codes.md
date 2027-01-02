@@ -29,6 +29,11 @@
 | CONTENT-008 | CONTENT_WORKFLOW_TRANSITION_INVALID | 400 | 허용되지 않은 상태 전이입니다. |
 | CONTENT-009 | CONTENT_APPROVAL_PENDING_NOT_FOUND | 404 | 승인 대기 중인 리비전을 찾을 수 없습니다. |
 | CONTENT-010 | CONTENT_TYPE_NOT_FOUND | 404 | 콘텐츠 유형을 찾을 수 없습니다. |
+| CONTENT-011 | CONTENT_LOCKED | 409 | 다른 사용자가 편집 중입니다. 잠금이 해제된 뒤 다시 시도하세요. |
+| BACKUP-001 | BACKUP_FILE_INVALID | 400 | 백업 파일 형식이 올바르지 않습니다. |
+| SITE-001 | SITE_FEATURE_DISABLED | 403 | 현재 사용할 수 없는 기능입니다. |
+| SITE-002 | SITE_BRANDING_FILE_INVALID | 400 | 업로드 파일이 올바르지 않습니다. |
+| SITE-003 | SITE_FEATURE_UNKNOWN | 400 | 알 수 없는 기능 코드입니다. |
 | STORAGE-001 | STORAGE_UPLOAD_FAILED | 500 | 파일 업로드에 실패했습니다. |
 | STORAGE-002 | STORAGE_FILE_NOT_FOUND | 404 | 파일을 찾을 수 없습니다. |
 | SEARCH-001 | SEARCH_FAILED | 500 | 검색 중 오류가 발생했습니다. |
