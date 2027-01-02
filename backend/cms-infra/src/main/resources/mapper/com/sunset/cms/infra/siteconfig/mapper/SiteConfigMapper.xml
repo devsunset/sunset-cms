@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sunset.cms.infra.siteconfig.mapper.SiteConfigMapper">
+
+    <select id="selectBranding"
+            resultType="com.sunset.cms.infra.siteconfig.dto.response.SiteBrandingInternalResponse">
+        SELECT site_name, logo_file_key, logo_content_type,
+               favicon_file_key, favicon_content_type, primary_color,
+               updated_by, updated_at
+        FROM cms_site_branding
+        WHERE id = 1
+    </select>
+
+    <insert id="upsertBrandingText">
+        INSERT INTO cms_site_branding (id, site_name, primary_color, updated_by, updated_at)
+        VALUES (1, #{siteName}, #{primaryColor}, #{updatedBy}, NOW())
+        ON CONFLICT (id) DO UPDATE
+        SET site_name = EXCLUDED.site_name,
+            primary_color = EXCLUDED.primary_color,
+            updated_by = EXCLUDED.updated_by,
+            updated_at = NOW()
+    </insert>
+
+    <insert id="upsertBrandingLogo">
+        INSERT INTO cms_site_branding (id, logo_file_key, logo_content_type, updated_by, updated_at)
+        VALUES (1, #{fileKey}, #{contentType}, #{updatedBy}, NOW())
+        ON CONFLICT (id) DO UPDATE
+        SET logo_file_key = EXCLUDED.logo_file_key,
+            logo_content_type = EXCLUDED.logo_content_type,
+            updated_by = EXCLUDED.updated_by,
+            updated_at = NOW()
+    </insert>
+
+    <insert id="upsertBrandingFavicon">
+        INSERT INTO cms_site_branding (id, favicon_file_key, favicon_content_type, updated_by, updated_at)
+        VALUES (1, #{fileKey}, #{contentType}, #{updatedBy}, NOW())
+        ON CONFLICT (id) DO UPDATE
+        SET favicon_file_key = EXCLUDED.favicon_file_key,
+            favicon_content_type = EXCLUDED.favicon_content_type,
+            updated_by = EXCLUDED.updated_by,
+            updated_at = NOW()
+    </insert>
+
+    <select id="selectFeatureSettings"
+            resultType="com.sunset.cms.infra.siteconfig.dto.response.SiteFeatureSettingInternalResponse">
+        SELECT feature_code, enabled, updated_by, updated_at
+        FROM cms_site_feature_setting
+        ORDER BY feature_code
+    </select>
+
+    <insert id="upsertFeatureSetting">
+        INSERT INTO cms_site_feature_setting (feature_code, enabled, updated_by, updated_at)
+        VALUES (#{featureCode}, #{enabled}, #{updatedBy}, NOW())
+        ON CONFLICT (feature_code) DO UPDATE
+        SET enabled = EXCLUDED.enabled,
+            updated_by = EXCLUDED.updated_by,
+            updated_at = NOW()
+    </insert>
+
+    <select id="selectPrivacyPolicy"
+            resultType="com.sunset.cms.infra.siteconfig.dto.response.PrivacyPolicyInternalResponse">
+        SELECT version, title, body, banner_message, effective_at, published,
+               updated_by, updated_at
+        FROM cms_privacy_policy
+        WHERE id = 1
+    </select>
+
+    <insert id="upsertPrivacyPolicy">
+        INSERT INTO cms_privacy_policy (
+            id, version, title, body, banner_message, effective_at, published, updated_by, updated_at)
+        VALUES (1, 1, #{title}, #{body}, #{bannerMessage}, #{effectiveAt}, #{published}, #{updatedBy}, NOW())
+        ON CONFLICT (id) DO UPDATE
+        SET version = cms_privacy_policy.version + 1,
+            title = EXCLUDED.title,
+            body = EXCLUDED.body,
+            banner_message = EXCLUDED.banner_message,
+            effective_at = EXCLUDED.effective_at,
+            published = EXCLUDED.published,
+            updated_by = EXCLUDED.updated_by,
+            updated_at = NOW()
+    </insert>
+
+    <insert id="insertConsentRecord">
+        INSERT INTO cms_consent_record (visitor_key_hash, action, policy_version, ip_hash, user_agent)
+        VALUES (#{req.visitorKeyHash}, #{req.action}, #{req.policyVersion}, #{req.ipHash}, #{req.userAgent})
+    </insert>
+
+    <select id="selectConsentRecords"
+            resultType="com.sunset.cms.infra.siteconfig.dto.response.ConsentRecordInternalResponse">
+        SELECT id, visitor_key_hash, action, policy_version, ip_hash, user_agent, created_at
+        FROM cms_consent_record
+        <where>
+            <if test="action != null">action = #{action}</if>
+        </where>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countConsentRecords" resultType="long">
+        SELECT COUNT(*)
+        FROM cms_consent_record
+        <where>
+            <if test="action != null">action = #{action}</if>
+        </where>
+    </select>
+
+    <select id="selectConsentStats"
+            resultType="com.sunset.cms.infra.siteconfig.dto.response.ConsentStatsInternalResponse">
+        SELECT COUNT(*) FILTER (WHERE action = 'GRANT') AS grant_count,
+               COUNT(*) FILTER (WHERE action = 'DENY') AS deny_count,
+               COUNT(*) FILTER (WHERE action = 'WITHDRAW') AS withdraw_count,
+               COUNT(*) AS total_count
+        FROM cms_consent_record
+    </select>
+</mapper>
