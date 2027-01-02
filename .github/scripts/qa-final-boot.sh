@@ -117,6 +117,7 @@ for name in "제품 소개" 공지사항 사용설명서 FAQ; do
   expect_contains "공개 홈에 기본 메뉴 '$name'" "$name"
 done
 expect_absent "공개 홈 MENU1 잔재 없음" "MENU1"
+expect_absent "공개 홈 자료실 잔재 없음" "자료실"
 expect_no_error_text "공개 홈"
 if [ "${#BODY}" -gt 2000 ]; then
   pass "공개 홈 본문 길이 ${#BODY}자 (빈 화면 아님)"
@@ -138,7 +139,8 @@ check_list menu2 공지사항 "SUNSET CMS 공개 사이트 오픈 안내"
 check_list menu3 사용설명서 "처음 시작하기"
 check_list menu4 FAQ "자주 묻는 질문"
 
-# 6) 기본 콘텐츠 11건 상세(전체 메뉴 하위 노드): 제목·게시일 표시, 게시됨 칩 없음, 오류 없음
+# 6) 기본 콘텐츠 상세(전체 메뉴 하위 노드 14건 + 관리자 메뉴 가이드 1건):
+#    제목·게시일 표시, 게시됨 칩 없음, 오류 없음
 check_detail() { # <path> <제목 일부>
   req GET "$FE_PUBLISH/$1" - -
   expect_code "공개 상세 화면 /$1 렌더링" "200"

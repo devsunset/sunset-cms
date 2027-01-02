@@ -78,6 +78,14 @@ expect_db "자료실 노드·그룹·게시물 없음" \
   "SELECT (SELECT count(*) FROM cms_site_node WHERE path = 'menu5' OR path LIKE 'menu5/%') + (SELECT count(*) FROM cms_post_group WHERE group_code = 'RESOURCE') + (SELECT count(*) FROM cms_content WHERE slug IN ('resource-library','brand-assets','resources-en'))" "0"
 expect_db "관리자 메뉴 가이드 44종 본문 기준(블록 11개 이상)" \
   "SELECT count(*) FROM cms_content c JOIN cms_menu m ON c.title = '관리자 메뉴 가이드 — ' || m.label WHERE jsonb_array_length(c.metadata->'blocks') >= 11 AND length(c.metadata::text) >= 4000" "44"
+expect_db "Flyway V38 가이드 목록 순서 보정 적용" \
+  "SELECT count(*) FROM flyway_schema_history WHERE version = '38' AND success" "1"
+# 공개 목록은 updated_at 내림차순이라 가이드 본문 교체가 updated_at을
+# 올리면 대표 페이지가 첫 페이지에서 밀려난다(V38 회귀 방지).
+expect_db "사용설명서 목록 첫 페이지에 처음 시작하기" \
+  "SELECT count(*) FROM (SELECT c.slug FROM cms_content c JOIN cms_site_node n ON n.id = c.site_node_id WHERE c.service_status = 'PUBLISHED' AND c.deleted_at IS NULL AND (n.path = 'menu3' OR n.path LIKE 'menu3/%') AND split_part(lower(COALESCE(c.metadata->'page'->'meta'->>'language', 'ko')), '-', 1) = 'ko' ORDER BY c.updated_at DESC LIMIT 10) first_page WHERE slug = 'getting-started'" "1"
+expect_db "전체 콘텐츠 첫 페이지에 SUNSET CMS 소개" \
+  "SELECT count(*) FROM (SELECT slug FROM cms_content WHERE service_status = 'PUBLISHED' AND deleted_at IS NULL AND split_part(lower(COALESCE(metadata->'page'->'meta'->>'language', 'ko')), '-', 1) = 'ko' ORDER BY updated_at DESC LIMIT 20) first_page WHERE slug = 'about-sunset-cms'" "1"
 expect_db "CSS 테마 샘플 7종 등록" \
   "SELECT count(*) FROM cms_css_theme WHERE name IN ('기본','딥 네이비 기업형','웜 페이퍼 매거진형','모노크롬 미니멀형','하이 콘트라스트 접근성형','프리미엄 금융 포털형','디지털 뱅킹형') AND source = 'SAMPLE'" "7"
 expect_db "Flyway V10 금융 포털 샘플 마이그레이션 적용" \

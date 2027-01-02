@@ -11,13 +11,15 @@ mkdirSync(outDir, { recursive: true });
 
 const widths = [390, 768, 1440];
 const pages = [
-  { name: 'home', path: '/', expect: ['소개', '공지사항', '가이드', 'FAQ', '자료실'] },
-  { name: 'list-intro', path: '/menu1', expect: ['소개', 'SUNSET CMS 소개', '운영 원칙'] },
+  { name: 'home', path: '/', expect: ['제품 소개', '공지사항', '사용설명서', 'FAQ'] },
+  { name: 'list-intro', path: '/menu1', expect: ['제품 소개', 'SUNSET CMS 소개', '아키텍처', '구현 기술', '운영 원칙'] },
   { name: 'list-notice', path: '/menu2', expect: ['공지사항', '공개 사이트 오픈 안내'] },
-  { name: 'list-guide', path: '/menu3', expect: ['가이드', '처음 시작하기'] },
+  { name: 'list-guide', path: '/menu3', expect: ['사용설명서', '처음 시작하기'] },
   { name: 'list-faq', path: '/menu4', expect: ['FAQ', '자주 묻는 질문'] },
-  { name: 'list-resource', path: '/menu5', expect: ['자료실', '자료실 이용 안내'] },
   { name: 'detail-intro', path: '/menu1/overview', expect: ['SUNSET CMS 소개', '게시일', '컴포넌트로 직접 확인하기', 'sunset-cms-brand-guide.md'], interact: true },
+  { name: 'detail-architecture', path: '/menu1/architecture', expect: ['아키텍처 — 작성과 발행을 나눈 구조', '게시일'] },
+  { name: 'detail-technology', path: '/menu1/technology', expect: ['구현 기술 — 한 사람이 짠 것처럼 통일된 코드', '게시일'] },
+  { name: 'detail-features', path: '/menu1/features', expect: ['기능 — 작성부터 검색·AI 인용까지', '게시일'] },
   { name: 'detail-principles', path: '/menu1/principles', expect: ['운영 원칙', '게시일', '네 가지 운영 원칙'] },
   { name: 'detail-notice', path: '/menu2/opening', expect: ['공개 사이트 오픈 안내', '게시일'] },
   { name: 'detail-guidelines', path: '/menu2/guidelines', expect: ['콘텐츠 작성·발행 운영 기준', '게시일'] },
@@ -25,10 +27,10 @@ const pages = [
   { name: 'detail-templates', path: '/menu3/templates', expect: ['기본 템플릿으로 글쓰기', '게시일'] },
   { name: 'detail-blocks', path: '/menu3/blocks', expect: ['블록 컴포넌트 사용 가이드', '게시일', '파일 다운로드 블록'], interact: true },
   { name: 'detail-menu-guide', path: '/menu3/operations', expect: ['메뉴별 사용 가이드', '게시일', '관리자 메뉴 전체 안내'] },
-  { name: 'detail-admin-guide', path: '/menu3/operations/admin-guide-01-dashboard', expect: ['관리자 메뉴 가이드 — 대시보드', '게시일', '사용 순서'] },
+  { name: 'detail-admin-guide', path: '/menu3/operations/admin-guide-01-dashboard', expect: ['관리자 메뉴 가이드 — 대시보드', '게시일', '화면 구성', '작업 절차', '주의 사항'] },
+  { name: 'detail-install', path: '/menu3/install', expect: ['설치 설명서 — 설치부터 첫 로그인까지', '게시일'] },
+  { name: 'detail-component-dev', path: '/menu3/component-dev', expect: ['컴포넌트 개발 가이드 — 블록 컴포넌트 만들기', '게시일'] },
   { name: 'detail-faq', path: '/menu4/faq', expect: ['자주 묻는 질문', '게시일'] },
-  { name: 'detail-library', path: '/menu5/library', expect: ['자료실 이용 안내', '게시일'] },
-  { name: 'detail-brand', path: '/menu5/brand', expect: ['브랜드 자산과 디자인 기준', '게시일'] },
   { name: 'contents', path: '/contents', expect: ['전체 콘텐츠', 'SUNSET CMS 소개'] },
   { name: 'search', path: '/search', expect: ['통합검색', '추천 검색어'] },
 ];

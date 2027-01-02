@@ -44,6 +44,7 @@ SUNSET CMS의 DB는 **최초 등록 기준선** 방식으로 관리한다. 빈 D
 | V35 | `V35__excel_export_flag_alignment.sql` — 엑셀 내보내기 플래그 정렬 |
 | V36 | `V36__default_content_final_polish.sql` — 기본 콘텐츠 세부 기능 안내 보강 |
 | V37 | `V37__default_content_rework.sql` — 기본 콘텐츠 전면 재작업: 자료실 제거, 제품 소개·아키텍처·구현 기술·기능·사용설명서·FAQ 체계, 관리자 메뉴 44종 가이드 화면 캡쳐·주의 사항 포함 본문 교체, 기본 게시물 재작성 |
+| V38 | `V38__guide_list_ordering.sql` — 관리자 메뉴 가이드 updated_at을 published_at으로 되돌려 사용설명서·전체 콘텐츠 목록 첫 페이지에 대표 기본 페이지가 보이도록 순서 보정 |
 | V32 | `V32__guide_active_revision.sql` — 발행 콘텐츠 활성 리비전 연결 보정 |
 | V33 | `V33__menu_access_for_health_api_token_embed.sql` — 사이트 상태 점검·API 신청·외부 임베드 메뉴 역할 접근/액션 부여 |
 | V34 | `V34__install_component_dev_content_node.sql` — 설치 설명서·컴포넌트 개발 가이드 콘텐츠를 각 메뉴 노드로 이동 |
