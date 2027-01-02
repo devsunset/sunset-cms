@@ -70,8 +70,8 @@ expect_db "기본 페이지 GEO 메타 충족" \
 
 expect_db "관리자 메뉴별 가이드 게시물 34건" \
   "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug LIKE 'admin-guide-%'" "34"
-expect_db "관리자 메뉴 34종(CSS 테마 포함)" \
-  "SELECT count(*) FROM cms_menu" "34"
+expect_db "관리자 메뉴 44종" \
+  "SELECT count(*) FROM cms_menu" "44"
 expect_db "CSS 테마 샘플 7종 등록" \
   "SELECT count(*) FROM cms_css_theme WHERE name IN ('기본','딥 네이비 기업형','웜 페이퍼 매거진형','모노크롬 미니멀형','하이 콘트라스트 접근성형','프리미엄 금융 포털형','디지털 뱅킹형') AND source = 'SAMPLE'" "7"
 expect_db "Flyway V10 금융 포털 샘플 마이그레이션 적용" \
