@@ -14,6 +14,7 @@ import co.elastic.clients.elasticsearch.indices.ExistsRequest;
 import co.elastic.clients.elasticsearch.indices.PutMappingRequest;
 import co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sunset.cms.infra.config.SearchEngineProperties;
 import com.sunset.cms.common.dto.response.ContentResponse;
 import com.sunset.cms.common.dto.response.SearchResultResponse;
 import com.sunset.cms.common.exception.BusinessException;
@@ -66,9 +67,14 @@ public class ElasticsearchIndexService {
 
     private final ElasticsearchClient esClient;
     private final ObjectMapper objectMapper;
+    private final SearchEngineProperties searchEngine;
 
     @PostConstruct
     public void ensureIndexExists() {
+        if (searchEngine.isPostgres()) {
+            // PostgreSQL 검색 설치에서는 Elasticsearch가 없으므로 인덱스 보장을 건너뛴다.
+            return;
+        }
         try {
             boolean exists = esClient.indices()
                     .exists(ExistsRequest.of(e -> e.index(contentIndex)))

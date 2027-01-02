@@ -1,5 +1,6 @@
 package com.sunset.cms.infra.elasticsearch;
 
+import com.sunset.cms.infra.config.SearchEngineProperties;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import co.elastic.clients.elasticsearch.core.SearchRequest;
@@ -23,7 +24,7 @@ class ElasticsearchIndexServiceExpiryTest {
 
     @Test
     void buildContentDocumentIncludesExpiresAt() {
-        var service = new ElasticsearchIndexService(null, new ObjectMapper());
+        var service = new ElasticsearchIndexService(null, new ObjectMapper(), new SearchEngineProperties("postgres"));
         LocalDateTime expiresAt = LocalDateTime.of(2027, 1, 15, 18, 30);
 
         assertThat(service.buildContentDocument(content(expiresAt)))

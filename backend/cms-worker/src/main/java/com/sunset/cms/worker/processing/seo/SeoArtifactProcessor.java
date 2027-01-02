@@ -250,7 +250,14 @@ public class SeoArtifactProcessor {
         seoArtifactMapper.upsertSeoArtifact(siteKey, artifactType, artifactKey, content, checksum, sourceVersion, "cms-worker");
         StringRedisTemplate template = stringRedisTemplateProvider.getIfAvailable();
         if (template != null) {
-            template.opsForValue().set(redisKey(siteKey, artifactType, artifactKey), content);
+            try {
+                template.opsForValue().set(redisKey(siteKey, artifactType, artifactKey), content);
+            } catch (RuntimeException e) {
+                // Redis는 캐시일 뿐이다. 실패가 DB 저장(같은 트랜잭션)까지 롤백시키면
+                // Redis 장애·끔 상태에서 사이트맵이 영원히 비게 된다.
+                log.warn("[SEO-ARTIFACT] redis cache set failed type={} key={}: {}",
+                        artifactType, artifactKey, e.getMessage());
+            }
         }
     }
 

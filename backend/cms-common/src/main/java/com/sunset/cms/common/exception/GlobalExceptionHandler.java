@@ -62,6 +62,12 @@ public class GlobalExceptionHandler {
                         fe -> fe.getDefaultMessage() != null ? fe.getDefaultMessage() : "유효하지 않은 값",
                         (a, b) -> a
                 ));
+        // 클래스 단위 제약(예: 비밀번호에 아이디 포함)은 필드 오류가 아니라 전역 오류라
+        // 위 수집에서 빠진다. 빠지면 클라이언트에 빈 오류 맵만 가서 이유를 알 수 없다.
+        ex.getBindingResult().getGlobalErrors().forEach(
+                ge -> errors.putIfAbsent(
+                        ge.getObjectName(),
+                        ge.getDefaultMessage() != null ? ge.getDefaultMessage() : "유효하지 않은 값"));
         log.warn("Validation exception: {}", maskSensitive(errors));
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)

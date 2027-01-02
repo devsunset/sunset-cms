@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.connection.stream.StreamRecords;
 import org.springframework.data.redis.core.RedisCallback;
@@ -41,7 +42,7 @@ public class ContentHitService {
     private final PublishMapper publishMapper;
     private final CmsRedisProperties cmsRedisProperties;
     private final ContentHitEventMapper contentHitEventMapper;
-    private final StringRedisTemplate stringRedisTemplate;
+    private final ObjectProvider<StringRedisTemplate> stringRedisTemplateProvider;
     @Value("${cms.publish.hits.stream-retention.min-seconds:3600}")
     private long streamRetentionMinSeconds;
     @Value("${cms.publish.hits.stream-retention.maxlen:200000}")
@@ -54,8 +55,9 @@ public class ContentHitService {
             throw new BusinessException(ErrorCode.CONTENT_NOT_FOUND);
         }
         ContentHitEventInsertInternalRequest params = buildParams(contentId, request.referrer(), request.userAgent());
-        if (cmsRedisProperties.isEnabled()) {
-            publishToStream(params);
+        StringRedisTemplate template = stringRedisTemplateProvider.getIfAvailable();
+        if (cmsRedisProperties.isEnabled() && template != null) {
+            publishToStream(template, params);
             return;
         }
         insertDirect(params);
@@ -75,7 +77,7 @@ public class ContentHitService {
                 .build();
     }
 
-    private void publishToStream(ContentHitEventInsertInternalRequest params) {
+    private void publishToStream(StringRedisTemplate stringRedisTemplate, ContentHitEventInsertInternalRequest params) {
         try {
             Map<String, String> body = new LinkedHashMap<>();
             body.put("contentId", Long.toString(params.contentId()));
@@ -89,14 +91,14 @@ public class ContentHitService {
                 body.put("userAgent", params.userAgent());
             }
             stringRedisTemplate.opsForStream().add(StreamRecords.string(body).withStreamKey(STREAM_KEY));
-            applyStreamRetentionPolicy();
+            applyStreamRetentionPolicy(stringRedisTemplate);
         } catch (RuntimeException e) {
             // 수집 실패가 Publish 응답을 깨지 않도록 예외를 흡수한다.
             log.warn("content hit stream add failed contentId={}", params.contentId(), e);
         }
     }
 
-    private void applyStreamRetentionPolicy() {
+    private void applyStreamRetentionPolicy(StringRedisTemplate stringRedisTemplate) {
         if (streamRetentionMinSeconds <= 0L && streamRetentionMaxLen <= 0L) {
             return;
         }

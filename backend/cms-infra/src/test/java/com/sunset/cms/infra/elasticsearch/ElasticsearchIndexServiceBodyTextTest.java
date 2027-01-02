@@ -1,5 +1,6 @@
 package com.sunset.cms.infra.elasticsearch;
 
+import com.sunset.cms.infra.config.SearchEngineProperties;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -29,7 +30,7 @@ class ElasticsearchIndexServiceBodyTextTest {
                 null, null, null, null, null, null, null);
 
         Map<String, Object> doc =
-                new ElasticsearchIndexService(null, new ObjectMapper()).buildContentDocument(content);
+                new ElasticsearchIndexService(null, new ObjectMapper(), new SearchEngineProperties("postgres")).buildContentDocument(content);
 
         assertThat(doc.get("body")).isEqualTo("운영 원칙 검토를 거친 콘텐츠만 발행합니다.");
         assertThat(doc.get("contentText")).isEqualTo(doc.get("body"));

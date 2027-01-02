@@ -1,0 +1,4 @@
+# EnvironmentPostProcessor는 SpringFactoriesLoader가 spring.factories에서 읽는다.
+# (META-INF/spring/<인터페이스명> 파일은 자동설정 전용이라 읽히지 않는다.)
+org.springframework.boot.EnvironmentPostProcessor=\
+com.sunset.cms.common.config.CmsRedisOptionalEnvironmentPostProcessor
