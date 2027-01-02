@@ -220,6 +220,11 @@ public class PublishService {
                         content = ContentResponse.from(ref.isEmpty()
                                 ? publishMapper.selectPublishedBySiteNodeId(siteNodeId)
                                 : publishMapper.selectPublishedBySiteNodeIdAndSlug(siteNodeId, ref));
+                        if (content == null && !ref.isEmpty()) {
+                            // bindingRef가 지정한 글은 노드 연결이 어긋나 있어도
+                            // 슬러그로 찾는다(메뉴 링크가 404가 되지 않게).
+                            content = ContentResponse.from(publishMapper.selectPublishedBySlug(ref));
+                        }
                     }
                     return new ResolvedPathResponse(
                             node.name(),

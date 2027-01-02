@@ -5,7 +5,7 @@
 
     <resultMap id="configResult" type="com.sunset.cms.author.system.identity.dto.response.IdentityConfigInternalResponse">
         <constructor>
-            <arg column="sso_enabled" javaType="boolean"/>
+            <arg column="sso_enabled" javaType="java.lang.Boolean"/>
             <arg column="display_name" javaType="java.lang.String"/>
             <arg column="issuer" javaType="java.lang.String"/>
             <arg column="client_id" javaType="java.lang.String"/>
@@ -18,8 +18,8 @@
             <arg column="role_mapping" javaType="java.util.Map"
                  typeHandler="com.sunset.cms.common.mybatis.JsonbTypeHandler"/>
             <arg column="default_role" javaType="java.lang.String"/>
-            <arg column="jit_provisioning" javaType="boolean"/>
-            <arg column="scim_enabled" javaType="boolean"/>
+            <arg column="jit_provisioning" javaType="java.lang.Boolean"/>
+            <arg column="scim_enabled" javaType="java.lang.Boolean"/>
             <arg column="scim_token_hash" javaType="java.lang.String"/>
             <arg column="scim_token_created_at" javaType="java.time.OffsetDateTime"/>
             <arg column="updated_by" javaType="java.lang.String"/>

@@ -5,7 +5,7 @@ import java.util.Map;
 
 /** cms_identity_provider 단일 행 조회 전용 모델. 암호문·토큰 해시는 API 응답에 내보내지 않는다. */
 public record IdentityConfigInternalResponse(
-        boolean ssoEnabled,
+        Boolean ssoEnabled,
         String displayName,
         String issuer,
         String clientId,
@@ -17,8 +17,8 @@ public record IdentityConfigInternalResponse(
         String groupsClaim,
         Map<String, Object> roleMapping,
         String defaultRole,
-        boolean jitProvisioning,
-        boolean scimEnabled,
+        Boolean jitProvisioning,
+        Boolean scimEnabled,
         String scimTokenHash,
         OffsetDateTime scimTokenCreatedAt,
         String updatedBy,

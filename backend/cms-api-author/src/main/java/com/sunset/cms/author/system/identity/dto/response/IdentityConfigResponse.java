@@ -37,7 +37,7 @@ public record IdentityConfigResponse(
             String redirectUri,
             String scimBasePath) {
         return new IdentityConfigResponse(
-                row.ssoEnabled(),
+                Boolean.TRUE.equals(row.ssoEnabled()),
                 row.displayName(),
                 row.issuer(),
                 row.clientId(),
@@ -49,8 +49,8 @@ public record IdentityConfigResponse(
                 row.groupsClaim(),
                 row.roleMapping() == null ? Map.of() : row.roleMapping(),
                 row.defaultRole(),
-                row.jitProvisioning(),
-                row.scimEnabled(),
+                Boolean.TRUE.equals(row.jitProvisioning()),
+                Boolean.TRUE.equals(row.scimEnabled()),
                 row.scimTokenHash() != null && !row.scimTokenHash().isBlank(),
                 row.scimTokenCreatedAt(),
                 secretEncryptionConfigured,

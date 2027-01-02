@@ -110,6 +110,16 @@ export function SignInForm({ defaultCallbackUrl }: SignInFormProps = {}) {
     }
     clearSessionInvalidatedToastGate();
     runStaleDraftPurgeBestEffort();
+    const sess = await getSession();
+    if (
+      sess?.user != null &&
+      'mustChangePassword' in sess.user &&
+      sess.user.mustChangePassword === true
+    ) {
+      router.push('/login/change-password');
+      router.refresh();
+      return true;
+    }
     router.push(callbackUrl);
     router.refresh();
     return true;

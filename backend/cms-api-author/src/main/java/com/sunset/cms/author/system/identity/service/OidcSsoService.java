@@ -68,7 +68,7 @@ public class OidcSsoService {
     @Transactional(readOnly = true)
     public SsoStatusResponse status() {
         IdentityConfigInternalResponse config = identityMapper.selectConfig();
-        boolean enabled = config != null && config.ssoEnabled();
+        boolean enabled = config != null && Boolean.TRUE.equals(config.ssoEnabled());
         return new SsoStatusResponse(
                 enabled,
                 enabled ? config.displayName() : null,
@@ -207,7 +207,7 @@ public class OidcSsoService {
 
     private IdentityConfigInternalResponse requireEnabledConfig() {
         IdentityConfigInternalResponse config = identityMapper.selectConfig();
-        if (config == null || !config.ssoEnabled()) {
+        if (config == null || !Boolean.TRUE.equals(config.ssoEnabled())) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "SSO 로그인이 설정되지 않았습니다.");
         }
         return config;
@@ -244,7 +244,7 @@ public class OidcSsoService {
                 return byEmail.userId();
             }
         }
-        if (!config.jitProvisioning()) {
+        if (!Boolean.TRUE.equals(config.jitProvisioning())) {
             throw new BusinessException(
                     ErrorCode.UNAUTHORIZED,
                     "등록되지 않은 사용자입니다. 관리자에게 계정 생성 또는 자동 생성(JIT) 활성화를 요청하세요.");

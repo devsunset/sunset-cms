@@ -51,7 +51,7 @@ public class ScimProvisioningService {
     @Transactional(readOnly = true)
     public void authenticate(String authorizationHeader) {
         IdentityConfigInternalResponse config = identityMapper.selectConfig();
-        if (config == null || !config.scimEnabled()
+        if (config == null || !Boolean.TRUE.equals(config.scimEnabled())
                 || config.scimTokenHash() == null || config.scimTokenHash().isBlank()) {
             throw ScimException.unauthorized("SCIM 프로비저닝이 활성화되지 않았습니다.");
         }
