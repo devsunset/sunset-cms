@@ -135,15 +135,17 @@ else
   fail "공개 상세 resolve (HTTP $CODE) body=$(echo "$BODY" | head -c 300)"
 fi
 
-# 하위 메뉴 11개가 대표 콘텐츠를 열고, 소개 페이지가 블록 21종을 모두 쓴다
-expect_db "하위 메뉴 콘텐츠 연결 11건" \
-  "SELECT count(*) FROM cms_site_node n JOIN cms_content c ON c.slug = n.binding_ref AND c.site_node_id = n.id WHERE n.binding_type = 'CMS_CONTENT' AND c.service_status = 'PUBLISHED'" "11"
+# 하위 메뉴 13개(기본 페이지 11개 + 설치 설명서·컴포넌트 개발 가이드)가
+# 대표 콘텐츠를 열고, 소개 페이지가 블록 21종을 모두 쓴다
+expect_db "하위 메뉴 콘텐츠 연결 13건" \
+  "SELECT count(*) FROM cms_site_node n JOIN cms_content c ON c.slug = n.binding_ref AND c.site_node_id = n.id WHERE n.binding_type = 'CMS_CONTENT' AND c.service_status = 'PUBLISHED'" "13"
 expect_db "소개 페이지 블록 21종 실사용" \
   "SELECT count(*) FROM (VALUES ('HEADING'),('RICH_TEXT'),('IMAGE'),('LAYOUT_ROW'),('QUOTE'),('GALLERY'),('VIDEO'),('TABLE'),('LIST'),('CARD'),('ACCORDION'),('TABS'),('DIVIDER'),('CODE'),('FILE_DOWNLOAD'),('BANNER'),('CTA'),('QUICK_LINKS'),('STATS'),('NOTICE_LIST'),('TITLE_BANNER')) AS t(block_type) WHERE EXISTS (SELECT 1 FROM cms_content c WHERE c.slug = 'about-sunset-cms' AND c.metadata::text LIKE '%\"type\": \"' || t.block_type || '\"%')" "21"
 for pair in "menu1/overview about-sunset-cms" "menu1/principles operating-principles" \
             "menu2/opening service-opening" "menu2/guidelines content-guidelines" \
             "menu3/start getting-started" "menu3/templates writing-with-templates" \
             "menu3/blocks block-components-guide" "menu3/operations menu-guide" \
+            "menu3/install installation-guide" "menu3/component-dev component-development-guide" \
             "menu4/faq faq" "menu5/library resource-library" "menu5/brand brand-assets"; do
   pair_path="${pair%% *}"
   pair_slug="${pair#* }"

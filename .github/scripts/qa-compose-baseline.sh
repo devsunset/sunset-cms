@@ -78,13 +78,14 @@ if [ "$CODE" = "200" ] && echo "$BODY" | jq -e '[.data[].name] | contains(["소�
 else
   fail "공개 헤더 메뉴 기본형 표시 (HTTP $CODE)"
 fi
-# 기대값은 현재 기본 콘텐츠 시드(V1·V2·V3)의 실제 메뉴 구조와 같아야 한다.
+# 기대값은 현재 기본 콘텐츠 시드의 실제 메뉴 구조와 같아야 한다.
 # qa-baseline.sh(런타임 잡)와 같은 목록을 유지한다. 기본 콘텐츠 구조를 바꾸는
 # 마이그레이션이 들어오면 두 스크립트를 함께 현행화한다.
 for pair in "menu1/overview about-sunset-cms" "menu1/principles operating-principles" \
             "menu2/opening service-opening" "menu2/guidelines content-guidelines" \
             "menu3/start getting-started" "menu3/templates writing-with-templates" \
             "menu3/blocks block-components-guide" "menu3/operations menu-guide" \
+            "menu3/install installation-guide" "menu3/component-dev component-development-guide" \
             "menu4/faq faq" "menu5/library resource-library" "menu5/brand brand-assets"; do
   pair_path="${pair%% *}"
   pair_slug="${pair#* }"
