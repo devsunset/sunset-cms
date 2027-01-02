@@ -8,6 +8,8 @@ type MiniCard = Readonly<{
   value: number | undefined;
 }>;
 
+const CARD_COLORS = ['#0969da', '#1f883d', '#bf8700', '#8250df', '#bc4c00', '#cf222e'];
+
 const CARD_ICONS: ReadonlyArray<ComponentType<{ className?: string }>> = [
   Files, BadgeCheck, CircleDot, FileStack, Shapes, ListTree, GitBranch, Network,
 ];
@@ -37,8 +39,11 @@ export function DashboardOverviewMiniCards(
                 <p className="break-keep text-xs font-medium leading-snug text-muted-foreground">{c.label}</p>
                 <p className="mt-0.5 text-lg font-semibold leading-none tabular-nums tracking-tight text-foreground">{c.value ?? 0}</p>
               </div>
-              <div className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted">
-                <Icon className="h-4 w-4 text-muted-foreground" aria-hidden />
+              <div
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-white"
+                style={{ backgroundColor: CARD_COLORS[i % CARD_COLORS.length] }}
+              >
+                <Icon className="h-4 w-4" aria-hidden />
               </div>
             </div>
           </div>

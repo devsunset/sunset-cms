@@ -17,14 +17,14 @@ import { DEPLOY_QUEUE_STATUS_OPTIONS, type DeployQueueSummaryResponse } from '@/
 
 type StatusTone = Readonly<{ dot: string; icon: ComponentType<{ className?: string }> }>;
 const STATUS_TONES: Readonly<Record<string, StatusTone>> = {
-  SUBMITTED: { dot: 'bg-zinc-400', icon: CircleDot },
-  IN_REVIEW: { dot: 'bg-zinc-500', icon: ShieldCheck },
-  APPROVED: { dot: 'bg-zinc-900 dark:bg-zinc-100', icon: CheckCircle2 },
-  REJECTED: { dot: 'bg-amber-600', icon: ShieldX },
-  CANCELLED: { dot: 'bg-zinc-300 dark:bg-zinc-600', icon: XCircle },
-  PROCESSING: { dot: 'bg-amber-600', icon: PlayCircle },
-  DONE: { dot: 'bg-zinc-900 dark:bg-zinc-100', icon: ShieldCheck },
-  FAILED: { dot: 'bg-amber-600', icon: AlertTriangle },
+  SUBMITTED: { dot: '#0969da', icon: CircleDot },
+  IN_REVIEW: { dot: '#bf8700', icon: ShieldCheck },
+  APPROVED: { dot: '#1f883d', icon: CheckCircle2 },
+  REJECTED: { dot: '#cf222e', icon: ShieldX },
+  CANCELLED: { dot: '#6e7781', icon: XCircle },
+  PROCESSING: { dot: '#8250df', icon: PlayCircle },
+  DONE: { dot: '#116329', icon: ShieldCheck },
+  FAILED: { dot: '#bc4c00', icon: AlertTriangle },
 };
 
 export function DeployQueueChart(
@@ -48,7 +48,7 @@ export function DeployQueueChart(
     <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {statuses.map((s) => {
         const tone = STATUS_TONES[s.value] ?? {
-          dot: 'bg-zinc-300 dark:bg-zinc-600',
+          dot: '#6e7781',
           icon: ShieldAlert,
         };
         const Icon = tone.icon;
@@ -57,11 +57,14 @@ export function DeployQueueChart(
           <div key={s.value} className="bg-card px-3 py-1.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="break-keep flex items-center gap-1.5 text-xs font-medium leading-snug text-muted-foreground"><span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${tone.dot}`} />{s.label}</p>
+                <p className="break-keep flex items-center gap-1.5 text-xs font-medium leading-snug text-muted-foreground"><span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: tone.dot }} />{s.label}</p>
                 <p className="mt-0.5 text-lg font-semibold leading-none tabular-nums text-foreground">{value}</p>
               </div>
-              <div className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted">
-                <Icon className="h-4 w-4 text-muted-foreground" aria-hidden />
+              <div
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-white"
+                style={{ backgroundColor: tone.dot }}
+              >
+                <Icon className="h-4 w-4" aria-hidden />
               </div>
             </div>
           </div>
