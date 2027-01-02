@@ -60,7 +60,7 @@ public class BackupSnapshotService {
         return loadExistence(backupMapper);
     }
 
-    static Existence loadExistence(BackupMapper mapper) {
+    public static Existence loadExistence(BackupMapper mapper) {
         return new Existence(
                 mapper.selectContentKeys(),
                 mapper.selectAssetKeys(),
