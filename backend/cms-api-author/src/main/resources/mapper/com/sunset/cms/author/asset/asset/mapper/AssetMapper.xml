@@ -1176,8 +1176,6 @@
                 creator_tool = #{params.creatorTool},
                 approval_status = #{params.approvalStatus},
                 processing_state = #{params.processingState},
-                width = COALESCE(#{params.width}, width),
-                height = COALESCE(#{params.height}, height),
                 last_modified_by = #{params.lastModifiedBy},
                 custom_metadata = #{params.customMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
                 category_id = #{params.categoryId},
@@ -1389,6 +1387,8 @@
                 technical_metadata = #{params.technicalMetadata, typeHandler=com.sunset.cms.common.mybatis.JsonbTypeHandler},
                 metadata_updated_at = NOW(),
                 processing_state = #{params.processingState},
+                width = COALESCE(#{params.width}, width),
+                height = COALESCE(#{params.height}, height),
                 last_modified_by = #{params.lastModifiedBy},
                 updated_at = NOW()
             WHERE id = #{params.id}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # compose 스택 기준선 검사: 고객 여정(qa-customer-journey) 뒤에 실행해
-# 기본 템플릿 5종·기본 페이지 7건·GEO 점수·JSON-LD 유효성이 여정 이후에도
+# 기본 템플릿 5종·기본 페이지 11건·GEO 점수·JSON-LD 유효성이 여정 이후에도
 # 유지되는지 확인한다. 기존 qa-baseline.sh는 런타임 통합 잡(호스트 psql)
 # 전용이라, compose 잡에서는 컨테이너 exec로 DB를 읽는 이 스크립트를 쓴다.
 #
@@ -48,13 +48,13 @@ if [ -z "${QA_PG_CONTAINER:-}" ]; then
   exit 1
 fi
 
-# 1) DB 기준선: 템플릿 5종 ACTIVE, 기본 페이지 7건 발행 유지
+# 1) DB 기준선: 템플릿 5종 ACTIVE, 기본 페이지 11건 발행 유지
 expect_db "기본 템플릿 5종 ACTIVE" \
   "SELECT count(*) FROM cms_content_type WHERE status = 'ACTIVE' AND code IN ('tpl-article','tpl-page','tpl-notice','tpl-faq','tpl-guide')" "5"
-expect_db "기본 페이지 7건 발행·활성 리비전 연결" \
-  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms','operating-principles','getting-started','writing-with-templates','block-components-guide','menu-guide','faq')" "7"
-expect_db "영어 기본 콘텐츠 3건 발행·활성 리비전 연결" \
-  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms-en','getting-started-en','faq-en')" "3"
+expect_db "기본 페이지 11건 발행·활성 리비전 연결" \
+  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets')" "11"
+expect_db "영어 기본 콘텐츠 5건 발행·활성 리비전 연결" \
+  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms-en','service-opening-en','getting-started-en','faq-en','resources-en')" "5"
 
 # 2) 관리자 로그인(여정에서 변경한 비밀번호) 후 템플릿 API
 req POST "$AUTHOR/api/auth/login" "$JAR" \
@@ -73,19 +73,19 @@ fi
 
 # 3) 공개 메뉴·기본 페이지 resolve
 req GET "$PUBLISH/api/content/contents/modules/top-level" - -
-if [ "$CODE" = "200" ] && echo "$BODY" | jq -e '[.data[].name] | contains(["제품 소개","전체 아키텍처","구현 기술","기능","사용설명서","FAQ"])' >/dev/null 2>&1; then
+if [ "$CODE" = "200" ] && echo "$BODY" | jq -e '[.data[].name] | contains(["소개","공지사항","가이드","FAQ","자료실"])' >/dev/null 2>&1; then
   pass "공개 헤더 메뉴 기본형 표시"
 else
   fail "공개 헤더 메뉴 기본형 표시 (HTTP $CODE)"
 fi
+# 기대값은 현재 기본 콘텐츠 시드(V1·V2·V3)의 실제 메뉴 구조와 같아야 한다.
+# qa-baseline.sh(런타임 잡)와 같은 목록을 유지한다. 기본 콘텐츠 구조를 바꾸는
+# 마이그레이션이 들어오면 두 스크립트를 함께 현행화한다.
 for pair in "menu1/overview about-sunset-cms" "menu1/principles operating-principles" \
-            "menu2/architecture architecture-overview" "menu2/deployment deployment-architecture" \
-            "menu6/tech-stack tech-stack" "menu6/integration integration-technology" \
-            "menu5/features feature-overview" "menu5/content-features content-features" \
-            "menu5/site-features site-features" "menu5/platform-features platform-features" \
+            "menu2/opening service-opening" "menu2/guidelines content-guidelines" \
             "menu3/start getting-started" "menu3/templates writing-with-templates" \
             "menu3/blocks block-components-guide" "menu3/operations menu-guide" \
-            "menu4/faq faq"; do
+            "menu4/faq faq" "menu5/library resource-library" "menu5/brand brand-assets"; do
   pair_path="${pair%% *}"
   pair_slug="${pair#* }"
   req GET "$PUBLISH/api/content/contents/resolve?path=%2F${pair_path%/*}%2F${pair_path#*/}" - -
