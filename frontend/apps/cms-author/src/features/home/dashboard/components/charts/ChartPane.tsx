@@ -234,12 +234,12 @@ function legendPluginOptions<TType extends ChartType>(
     align: position === 'top' ? 'end' : 'center',
     labels: {
       color: tokens.muted,
-      font: { family: CHART_FONT, size: 12 },
+      font: { family: CHART_FONT, size: 11 },
       usePointStyle: true,
       pointStyle: 'circle',
       boxWidth: 8,
       boxHeight: 8,
-      padding: position === 'right' ? 10 : 16,
+      padding: position === 'right' ? 10 : 8,
       filter: (item) => (item.text ?? '').length > 0,
       generateLabels: (chart) =>
         chart.data.datasets.flatMap((dataset, datasetIndex) => {
@@ -362,7 +362,7 @@ function buildCartesianConfig(
     border: { color: tokens.border },
     ticks: {
       color: tokens.muted,
-      font: { family: CHART_FONT, size: 12 },
+      font: { family: CHART_FONT, size: 11 },
       maxRotation: 0,
       autoSkip: true,
       autoSkipPadding: 14,
@@ -383,7 +383,7 @@ function buildCartesianConfig(
     border: { display: false },
     ticks: {
       color: tokens.muted,
-      font: { family: CHART_FONT, size: 12 },
+      font: { family: CHART_FONT, size: 11 },
       maxTicksLimit: 5,
       padding: 8,
       callback: (value: string | number) => formatValue(Number(value)),

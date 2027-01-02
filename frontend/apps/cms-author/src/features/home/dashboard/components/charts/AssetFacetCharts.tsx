@@ -65,13 +65,13 @@ export function AssetFacetCharts(
         <p className="text-foreground px-1 text-[13px] font-semibold">
           파일 유형별 등록 현황
         </p>
-        <ChartPane spec={fileTypeSpec} heightPx={112} />
+        <ChartPane spec={fileTypeSpec} heightPx={92} />
       </div>
       <div className="border-border bg-card rounded-lg border p-3">
         <p className="text-foreground px-1 text-[13px] font-semibold">
           파일 확장자별 등록 현황
         </p>
-        <ChartPane spec={extensionSpec} heightPx={112} />
+        <ChartPane spec={extensionSpec} heightPx={92} />
       </div>
     </div>
   );

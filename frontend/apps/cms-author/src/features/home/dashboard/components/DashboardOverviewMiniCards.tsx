@@ -31,11 +31,11 @@ export function DashboardOverviewMiniCards(
       {props.cards.map((c, i) => {
         const Icon = CARD_ICONS[i % CARD_ICONS.length];
         return (
-          <div key={c.label} className="bg-card px-3 py-2.5">
+          <div key={c.label} className="bg-card px-3 py-1.5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="break-keep text-xs font-medium leading-snug text-muted-foreground">{c.label}</p>
-                <p className="mt-1.5 text-xl font-semibold leading-none tabular-nums tracking-tight text-foreground">{c.value ?? 0}</p>
+                <p className="mt-0.5 text-lg font-semibold leading-none tabular-nums tracking-tight text-foreground">{c.value ?? 0}</p>
               </div>
               <div className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted">
                 <Icon className="h-4 w-4 text-muted-foreground" aria-hidden />

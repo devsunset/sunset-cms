@@ -60,5 +60,5 @@ export function ContentViewsTrendChart(
     );
   }
 
-  return <ChartPane spec={spec} heightPx={124} />;
+  return <ChartPane spec={spec} heightPx={104} />;
 }
