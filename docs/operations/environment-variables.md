@@ -36,9 +36,11 @@
 | `STORAGE_CLOUD_BUCKET` | 아니오 | 기본 `cms-files` |
 | `STORAGE_CLOUD_PRESIGNED_URL_EXPIRY` | 아니오 | presigned URL 만료(초), 기본 3600 |
 | `CORS_ALLOWED_ORIGINS` | prod 필수 | 허용 origin 목록. local/dev는 `*` |
-| `SERVER_SSL_KEY_STORE_PASSWORD` | prod 필수 | TLS 키스토어 비밀번호. `SERVER_SSL_ENABLED=false`여도 prod 프로필이 기본값 없이 요구하므로 주입 필요 |
-| `SERVER_SSL_TRUST_STORE_PASSWORD` | prod 필수 | TLS 트러스트스토어 비밀번호. 위와 동일 |
-| `SERVER_SSL_ENABLED` | 아니오 | 백엔드 자체 TLS 사용 여부. Quadlet/Helm 기본값은 `false`(프록시/Ingress에서 TLS 종단) |
+| `SERVER_SSL_ENABLED` | 아니오 | 백엔드 자체 TLS 사용 여부, 기본 `false`(프록시/Ingress에서 TLS 종단). prod 프로필 기본값도 `false`이며 저장소에 없는 classpath 인증서를 가리키지 않는다 |
+| `SERVER_SSL_KEY_STORE` | TLS 사용 시 필수 | 키스토어(PKCS12) 경로. Helm은 `config.serverSslKeystoreSecretName` Secret의 `keystore.p12`를 마운트해 자동 주입 |
+| `SERVER_SSL_KEY_STORE_PASSWORD` | TLS 사용 시 필수 | TLS 키스토어 비밀번호. TLS를 끈 상태에서는 주입하지 않아도 기동된다 |
+| `SERVER_SSL_CLIENT_AUTH` | 아니오 | 클라이언트 인증서 요구 수준, 기본 `none`. Helm 차트는 `none`만 지원한다(프로브·프론트엔드가 클라이언트 인증서를 제시할 수 없음) |
+| `SERVER_SSL_TRUST_STORE` / `SERVER_SSL_TRUST_STORE_PASSWORD` | mTLS 사용 시 | 트러스트스토어 경로/비밀번호. 기본값은 비어 있으며, 차트 밖에서 `SERVER_SSL_CLIENT_AUTH=need`를 직접 켤 때만 함께 주입한다 |
 | `CMS_STORAGE_PUBLIC_BASE_URL` | 아니오 | 자산 공개 URL 베이스. 비우면 상대 경로 사용 |
 | `CMS_STORAGE_SERVER_BUCKET` | 아니오 | `CMS_STORAGE_TYPE=server`일 때 로컬 저장 경로. 기본 `/sunset-cms/data/cms-storage` |
 
@@ -136,7 +138,7 @@
 ## 배포 형태별 주입
 
 - Quadlet 유닛에는 `CORS_ALLOWED_ORIGINS` 기본값과 `CMS_AI_*`/`CMS_GEO_*` 빈 자리표시자가 있다. 운영 값으로 교체한다.
-- Helm 차트는 `config.ai*`/`config.geoCitation*` 값과 existingSecret의 API 키로 AI/GEO를 주입한다. 백엔드 TLS 키스토어는 `config.serverSslKeystoreSecretName`으로 마운트한다. `config.corsAllowedOrigins`는 운영 도메인으로 반드시 교체한다.
+- Helm 차트는 `config.ai*`/`config.geoCitation*` 값과 existingSecret의 API 키로 AI/GEO를 주입한다. 백엔드 TLS를 켜려면 `config.serverSslEnabled=true`와 키스토어 Secret(`config.serverSslKeystoreSecretName`), CA Secret(`config.serverSslCaSecretName`)을 함께 지정해야 하며, 하나라도 빠지면 렌더링이 실패한다. `config.corsAllowedOrigins`는 운영 도메인으로 반드시 교체한다.
 
 ## 외부 연동·라이선스
 

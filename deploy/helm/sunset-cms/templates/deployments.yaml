@@ -1,4 +1,7 @@
+{{- include "sunset.validateBackendTls" . -}}
 {{- $root := . -}}
+{{- $backendTls := eq (include "sunset.backendTlsEnabled" .) "true" -}}
+{{- $apiScheme := ternary "https" "http" $backendTls -}}
 {{- $services := dict
   "api-author" (dict "svc" .Values.services.apiAuthor "kind" "backend" "health" "/actuator/health/liveness" "ready" "/actuator/health/readiness")
   "api-publish" (dict "svc" .Values.services.apiPublish "kind" "backend" "health" "/actuator/health/liveness" "ready" "/actuator/health/readiness")
@@ -11,6 +14,14 @@
        `helm upgrade` does not reset the HPA-managed count to values. */ -}}
 {{- $autoscaled := list "api-publish" "fe-publish" "publish-proxy" "fe-author" -}}
 {{- range $name, $def := $services }}
+{{- $isBackend := eq $def.kind "backend" }}
+{{- $isFrontend := eq $def.kind "frontend" }}
+{{- /* Backend pods serve HTTPS on their port when backend TLS is on;
+       frontends and the proxy HTTP port stay plain HTTP. The port name
+       and probe scheme must follow, or kubelet speaks plain HTTP to a
+       TLS port and the pod never becomes Ready. */}}
+{{- $portName := ternary "https" "http" (and $backendTls $isBackend) }}
+{{- $probeScheme := ternary "HTTPS" "HTTP" (and $backendTls $isBackend) }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -46,6 +57,13 @@ spec:
         secret.reloader.stakater.com/reload: {{ $def.svc.tlsSecretName | quote }}
         checksum/tls-secret-version: {{ $def.svc.tlsSecretVersion | default "" | sha256sum }}
         {{- end }}
+        {{- if and $backendTls (or $isBackend $isFrontend) }}
+        # Backend-TLS material rotation: Tomcat and Node load the
+        # keystore/CA only at startup, so roll these pods when the
+        # Secrets change (Reloader) or serverSslSecretVersion is bumped.
+        secret.reloader.stakater.com/reload: {{ if $isBackend }}{{ $root.Values.config.serverSslKeystoreSecretName | quote }}{{ else }}{{ $root.Values.config.serverSslCaSecretName | quote }}{{ end }}
+        checksum/backend-tls-secret-version: {{ printf "%s/%s/%s" $root.Values.config.serverSslKeystoreSecretName $root.Values.config.serverSslCaSecretName ($root.Values.config.serverSslSecretVersion | default "") | sha256sum }}
+        {{- end }}
     spec:
       serviceAccountName: {{ include "sunset.serviceAccountName" $root }}
       automountServiceAccountToken: false
@@ -69,7 +87,7 @@ spec:
           image: {{ include "sunset.image" (list $root $def.svc) }}
           imagePullPolicy: {{ $root.Values.image.pullPolicy }}
           ports:
-            - name: http
+            - name: {{ $portName }}
               containerPort: {{ $def.svc.port }}
             {{- if and (eq $name "publish-proxy") $def.svc.tlsSecretName }}
             - name: https
@@ -99,7 +117,11 @@ spec:
             - name: PORT
               value: {{ $def.svc.port | quote }}
             - name: AUTHOR_API_URL
-              value: http://{{ include "sunset.fullname" $root }}-api-author:{{ $root.Values.services.apiAuthor.port }}
+              value: {{ $apiScheme }}://{{ include "sunset.fullname" $root }}-api-author:{{ $root.Values.services.apiAuthor.port }}
+            {{- if $backendTls }}
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/sunset/backend-ca/ca.crt
+            {{- end }}
             - name: AUTH_URL
               valueFrom: { configMapKeyRef: { name: {{ include "sunset.fullname" $root }}-config, key: AUTH_URL } }
             - name: AUTH_SECRET
@@ -130,19 +152,23 @@ spec:
             - name: PORT
               value: {{ $def.svc.port | quote }}
             - name: PUBLISH_API_URL
-              value: http://{{ include "sunset.fullname" $root }}-api-publish:{{ $root.Values.services.apiPublish.port }}
+              value: {{ $apiScheme }}://{{ include "sunset.fullname" $root }}-api-publish:{{ $root.Values.services.apiPublish.port }}
+            {{- if $backendTls }}
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/sunset/backend-ca/ca.crt
+            {{- end }}
             - name: CMS_REVALIDATE_SECRET
               valueFrom: { secretKeyRef: { name: {{ $root.Values.existingSecret }}, key: CMS_REVALIDATE_SECRET } }
             {{- end }}
           startupProbe:
-            httpGet: { path: {{ $def.health }}, port: http }
+            httpGet: { path: {{ $def.health }}, port: {{ $portName }}, scheme: {{ $probeScheme }} }
             periodSeconds: 5
             failureThreshold: 36
           readinessProbe:
-            httpGet: { path: {{ $def.ready }}, port: http }
+            httpGet: { path: {{ $def.ready }}, port: {{ $portName }}, scheme: {{ $probeScheme }} }
             periodSeconds: 10
           livenessProbe:
-            httpGet: { path: {{ $def.health }}, port: http }
+            httpGet: { path: {{ $def.health }}, port: {{ $portName }}, scheme: {{ $probeScheme }} }
             periodSeconds: 20
           resources:
             {{- toYaml $def.svc.resources | nindent 12 }}
@@ -155,9 +181,14 @@ spec:
               mountPath: /etc/nginx/certs
               readOnly: true
             {{- end }}
-            {{- if and (eq $def.kind "backend") $root.Values.config.serverSslKeystoreSecretName }}
+            {{- if and $backendTls $isBackend }}
             - name: keystore
               mountPath: /etc/sunset/keystore
+              readOnly: true
+            {{- end }}
+            {{- if and $backendTls $isFrontend }}
+            - name: backend-ca
+              mountPath: /etc/sunset/backend-ca
               readOnly: true
             {{- end }}
       volumes:
@@ -166,10 +197,15 @@ spec:
             # The proxy cache alone may use 512m under /tmp; give the proxy
             # headroom so temp files do not evict/fail against the limit.
             sizeLimit: {{ if eq $name "publish-proxy" }}1Gi{{ else }}512Mi{{ end }}
-        {{- if and (eq $def.kind "backend") $root.Values.config.serverSslKeystoreSecretName }}
+        {{- if and $backendTls $isBackend }}
         - name: keystore
           secret:
             secretName: {{ $root.Values.config.serverSslKeystoreSecretName }}
+        {{- end }}
+        {{- if and $backendTls $isFrontend }}
+        - name: backend-ca
+          secret:
+            secretName: {{ $root.Values.config.serverSslCaSecretName }}
         {{- end }}
         {{- if and (eq $name "publish-proxy") $def.svc.tlsSecretName }}
         - name: tls

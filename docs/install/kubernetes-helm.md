@@ -61,7 +61,13 @@ ingress:
 
 - 최초 관리자 ID는 차트에서 바꿀 수 없어 기본값 `admin`이다. 비밀번호는 Secret의 `CMS_BOOTSTRAP_ADMIN_PASSWORD`(12자 이상)로 주입하고, 관리자 생성 후 Secret에서 제거한다(선택 키라 제거해도 기동된다).
 - GEO AI 글쓰기·인용 추적은 values의 `config.ai*`/`config.geoCitation*` 값과 Secret의 API 키(`CMS_AI_API_KEY`, `CMS_GEO_CITATION_<ENGINE>_API_KEY`)로 설정한다. 설정하지 않으면 해당 기능은 비활성 상태다.
-- TLS는 Ingress에서 종단하는 구성이 기본이다. 백엔드 자체 TLS가 필요하면 `config.serverSslEnabled=true`와 `config.serverSslKeystoreSecretName`(키스토어 Secret)을 설정하고, Secret에 `SERVER_SSL_KEY_STORE_PASSWORD`/`SERVER_SSL_TRUST_STORE_PASSWORD`를 넣는다.
+- TLS는 Ingress에서 종단하는 구성이 기본이며, 이 구성에서도 HSTS는 붙습니다. 공개 사이트는 publish-proxy가 `X-Forwarded-Proto: https`를 보고 `Strict-Transport-Security`를 내보내고, 관리자 포털은 프론트엔드가 운영 모드에서 직접 내보냅니다. Ingress 컨트롤러의 HSTS 어노테이션을 추가로 켜면 헤더가 중복되므로 켜지 마세요.
+- 백엔드 자체 TLS(클러스터 내부 구간 암호화)가 필요하면 아래 세 가지를 함께 설정합니다. 하나라도 빠지면 차트가 렌더링 단계에서 실패합니다.
+  - `config.serverSslEnabled=true`
+  - `config.serverSslKeystoreSecretName`: `keystore.p12`(PKCS12) 키를 가진 Secret. 인증서 SAN에 이 릴리스의 api-author·api-publish Service 이름(예: 릴리스 `sunset`이면 `sunset-sunset-cms-api-author`, `sunset-sunset-cms-api-publish`)이 모두 들어가야 합니다. 키스토어 비밀번호는 기존 Secret의 `SERVER_SSL_KEY_STORE_PASSWORD`에 넣으며, TLS를 켠 상태에서는 필수입니다.
+  - `config.serverSslCaSecretName`: 발급 CA의 PEM을 `ca.crt` 키로 가진 Secret. 프론트엔드에 `NODE_EXTRA_CA_CERTS`로 마운트되어 백엔드 인증서를 검증합니다.
+  - 켜면 백엔드 프로브가 HTTPS로 바뀌고 프론트→API 주소가 `https://`로 바뀝니다. 인증서·CA를 교체할 때는 `config.serverSslSecretVersion` 값을 바꿔 `helm upgrade`하거나 Reloader를 설치하세요(Tomcat·Node 모두 기동 시점에만 읽습니다).
+  - mTLS(`client-auth: need`)는 차트가 지원하지 않습니다. kubelet 프로브와 프론트엔드가 클라이언트 인증서를 제시할 수 없어 프로브가 깨지기 때문이며, `config.serverSslClientAuth`에 `none` 외의 값을 넣으면 렌더링이 실패합니다. 트러스트스토어 비밀번호도 필요하지 않습니다.
 
 
 ```bash
@@ -79,7 +85,7 @@ kubectl -n sunset-customer1 get pods,svc,ingress
 - 이중화: api-publish/fe-publish/publish-proxy는 기본 2 replica + HPA + PDB로 뜨고, fe-author를 포함해 노드 분산(topology spread)이 적용됩니다. publish-proxy는 fe-publish의 headless Service를 DNS로 주기적으로 다시 해석해 replica IP 전부를 업스트림 피어로 갖고, 연결 오류/타임아웃 시 다른 replica로 우회합니다(멱등 요청만 재전송되며 배너 이벤트·조회수 같은 POST는 재전송하지 않습니다). 스탠드얼론 compose/Quadlet은 각 1개 단일 구성이라 우회 대상이 없고, 헬스체크와 자동 재시작으로 복구합니다.
 - NetworkPolicy: edge(publish-proxy/fe-author)는 Ingress 네임스페이스와 릴리스 내부에서, internal(api/worker/fe-publish/migration)은 릴리스 내부에서만 접근할 수 있습니다. 운영에서는 `networkPolicy.ingressNamespaceLabels`를 Ingress 컨트롤러 네임스페이스 라벨로, `networkPolicy.dataEgressCidrs`를 실제 데이터 서비스 대역으로 좁히세요(기본값은 edge 전체 네임스페이스 허용 + egress 0.0.0.0/0이나 포트는 데이터 서비스 포트로 제한됩니다).
 - readiness 프로브는 각 Pod 자체 상태만 봅니다(백엔드 actuator readiness, 프론트 `/api/health`, 프록시 `/nginx-health`). 하위 의존성 장애는 Pod Ready 상태에 반영되지 않으므로, 각 백엔드의 health와 로그로 확인하세요.
-- TLS는 Ingress에서 종단합니다. nginx 자체 TLS가 필요하면 `services.publishProxy.tlsSecretName`에 인증서 Secret을 지정하세요(Service에 https 포트가 열립니다). Ingress 트래픽까지 nginx HTTPS 포트로 보내려면 `ingress.publish.useProxyTls=true`와 함께 컨트롤러가 백엔드에 HTTPS로 접속하도록 어노테이션을 추가하세요(예: ingress-nginx `nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"`). 인증서 교체 시에는 Reloader가 있으면 자동 롤아웃되고, 없으면 `services.publishProxy.tlsSecretVersion` 값을 바꿔 `helm upgrade`하세요. Ingress 뒤에서 실제 클라이언트 IP가 필요하면 `services.publishProxy.trustedProxies`에 Ingress 컨트롤러 Pod 대역 CIDR을 지정하세요(`X-Forwarded-Proto`는 항상 보존됩니다). 백엔드 자체 TLS가 필요하면 키스토어를 마운트하고 `config.serverSslEnabled=true`와 포트 설정을 조정하세요.
+- TLS는 Ingress에서 종단합니다. nginx 자체 TLS가 필요하면 `services.publishProxy.tlsSecretName`에 인증서 Secret을 지정하세요(Service에 https 포트가 열립니다). Ingress 트래픽까지 nginx HTTPS 포트로 보내려면 `ingress.publish.useProxyTls=true`와 함께 컨트롤러가 백엔드에 HTTPS로 접속하도록 어노테이션을 추가하세요(예: ingress-nginx `nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"`). 인증서 교체 시에는 Reloader가 있으면 자동 롤아웃되고, 없으면 `services.publishProxy.tlsSecretVersion` 값을 바꿔 `helm upgrade`하세요. Ingress 뒤에서 실제 클라이언트 IP가 필요하면 `services.publishProxy.trustedProxies`에 Ingress 컨트롤러 Pod 대역 CIDR을 지정하세요(`X-Forwarded-Proto`는 항상 보존되며, Ingress에서 TLS를 종단한 경우 publish-proxy가 이 값을 보고 HSTS를 붙입니다). 백엔드 자체 TLS는 위 주의 항목의 세 가지 설정(`serverSslEnabled`·키스토어 Secret·CA Secret)을 함께 지정하세요. 포트는 그대로 두고 프로브 scheme과 프론트→API 주소가 차트에서 함께 바뀝니다.
 
 ## 업그레이드와 롤백
 

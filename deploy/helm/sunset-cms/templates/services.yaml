@@ -1,4 +1,5 @@
 {{- $root := . -}}
+{{- $backendTls := eq (include "sunset.backendTlsEnabled" .) "true" -}}
 {{- $services := dict
   "api-author" .Values.services.apiAuthor
   "api-publish" .Values.services.apiPublish
@@ -7,6 +8,9 @@
   "publish-proxy" .Values.services.publishProxy
 -}}
 {{- range $name, $svc := $services }}
+{{- /* Backend Service ports are named https when backend TLS is on so
+       the name matches the wire protocol (targetPort follows). */}}
+{{- $portName := ternary "https" "http" (and $backendTls (has $name (list "api-author" "api-publish"))) }}
 ---
 apiVersion: v1
 kind: Service
@@ -21,9 +25,9 @@ spec:
     app.kubernetes.io/instance: {{ $root.Release.Name }}
     app.kubernetes.io/component: {{ $name }}
   ports:
-    - name: http
+    - name: {{ $portName }}
       port: {{ $svc.port }}
-      targetPort: http
+      targetPort: {{ $portName }}
     {{- if and (eq $name "publish-proxy") $svc.tlsSecretName }}
     - name: https
       port: {{ $svc.tlsPort | default 8443 }}

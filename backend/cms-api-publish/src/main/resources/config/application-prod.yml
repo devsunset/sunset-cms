@@ -68,14 +68,20 @@ server:
       force-request: true
       force-response: true
   ssl:
-    enabled: true
-    key-store: classpath:certs/server-keystore.p12
+    # 기본은 TLS 종단 프록시/Ingress 뒤 평문 HTTP다. 백엔드 자체 TLS를
+    # 켤 때만 SERVER_SSL_ENABLED=true와 키스토어 경로/비밀번호를 함께
+    # 주입한다. 저장소에 없는 classpath 인증서를 기본값으로 가리키지
+    # 않으며, mTLS(client-auth need)는 클라이언트 인증서를 제시할 수
+    # 있는 호출자(프론트/프로브 포함)가 준비된 배포에서만 명시적으로
+    # 켠다. Helm 차트는 client-auth=none만 지원한다.
+    enabled: ${SERVER_SSL_ENABLED:false}
+    key-store: ${SERVER_SSL_KEY_STORE:}
     key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD:}
     key-store-type: PKCS12
-    trust-store: classpath:certs/truststore.p12
+    trust-store: ${SERVER_SSL_TRUST_STORE:}
     trust-store-password: ${SERVER_SSL_TRUST_STORE_PASSWORD:}
     trust-store-type: PKCS12
-    client-auth: need
+    client-auth: ${SERVER_SSL_CLIENT_AUTH:none}
 
 spring:
   application:

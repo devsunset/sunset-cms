@@ -57,7 +57,15 @@ __REAL_IP__
         default $scheme;
         "~^(https?)(,.*)?$" $1;
     }
-    map $scheme $hsts_value {
+    # HSTS follows the scheme the client actually used, not this
+    # server's scheme: when an Ingress/load balancer terminates TLS and
+    # forwards plain HTTP with X-Forwarded-Proto: https, the response
+    # must still carry HSTS, and when this proxy terminates TLS itself
+    # $forwarded_proto falls back to $scheme (https). On plain HTTP the
+    # value is empty and no header is sent (browsers ignore HSTS over
+    # insecure transport anyway, so a spoofed forwarded header on a
+    # plain-HTTP request cannot pin anything).
+    map $forwarded_proto $hsts_value {
         https   "max-age=31536000; includeSubDomains";
         default "";
     }
@@ -158,6 +166,9 @@ __REAL_IP__
         add_header Referrer-Policy strict-origin-when-cross-origin always;
         add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
         add_header X-Proxy-Cache $upstream_cache_status always;
+        # Empty on plain HTTP (sends no header); set when the client
+        # reached an Ingress over HTTPS. See $hsts_value above.
+        add_header Strict-Transport-Security $hsts_value always;
 
 __HTTP_LOCATIONS__
     }

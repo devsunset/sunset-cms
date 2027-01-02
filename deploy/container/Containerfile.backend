@@ -46,8 +46,11 @@ ENV PORT=${PORT} \
 EXPOSE ${PORT}
 # \$SERVER_PORT/\$PORT expand in the shell at runtime, so a port override
 # (Helm values) keeps the healthcheck on the port the app actually uses.
+# With backend TLS on (SERVER_SSL_ENABLED=true) the probe must speak
+# HTTPS; the certificate is for the service name, not 127.0.0.1, so
+# verification is skipped for this loopback liveness check only.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
-  CMD sh -c 'wget -qO- "http://127.0.0.1:\${SERVER_PORT:-$PORT}/actuator/health/liveness" | grep -q UP'
+  CMD sh -c 'if [ "$SERVER_SSL_ENABLED" = "true" ]; then wget -qO- --no-check-certificate "https://127.0.0.1:\${SERVER_PORT:-$PORT}/actuator/health/liveness"; else wget -qO- "http://127.0.0.1:\${SERVER_PORT:-$PORT}/actuator/health/liveness"; fi | grep -q UP'
 # "$@" forwards container args (e.g. the Helm migration Job's
 # --cms.migration.only=true) to the JVM instead of silently dropping them.
 ENTRYPOINT ["sh","-c","exec java -Dfile.encoding=UTF-8 -jar /app/app.jar \"$@\"","sunset-cms"]

@@ -600,6 +600,12 @@ jobs:
           # brotli 압축
           br_headers=$(curl -s -o /dev/null -D - -H 'Accept-Encoding: br' http://localhost:3000/)
           echo "$br_headers" | grep -qi 'content-encoding: br'
+          # HSTS: Ingress에서 TLS를 종단한 경우(X-Forwarded-Proto: https,
+          # 프록시 자체는 평문)에도 정확히 1개 붙고, 평문 HTTP에서는 없다
+          hsts_headers=$(curl -s -o /dev/null -D - -H 'X-Forwarded-Proto: https' http://localhost:3000/)
+          test "$(echo "$hsts_headers" | grep -ci '^strict-transport-security:')" = "1"
+          echo "$hsts_headers" | grep -qi '^strict-transport-security: max-age=31536000; includeSubDomains'
+          test "$(echo "$headers" | grep -ci '^strict-transport-security:')" = "0"
           # TLS: 자체 서명 인증서로 HTTPS 기동 + HTTP 리다이렉트 검증 후 원복
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' \
             -keyout deploy/compose/nginx-certs/tls.key \
@@ -724,6 +730,37 @@ jobs:
             --set ingress.publish.useProxyTls=true > /tmp/rendered-tls.yaml
           kubeconform -strict -summary -ignore-missing-schemas /tmp/rendered-tls.yaml
           grep -q "name: https" /tmp/rendered-tls.yaml
+          # 백엔드 자체 TLS: 프로브 HTTPS, 프론트→API https, CA 마운트까지
+          # 함께 렌더링되어야 한다 (백엔드 3종 x 프로브 3개 = 9)
+          helm template sunset deploy/helm/sunset-cms \
+            --set config.serverSslEnabled=true \
+            --set config.serverSslKeystoreSecretName=backend-keystore \
+            --set config.serverSslCaSecretName=backend-ca > /tmp/rendered-backend-tls.yaml
+          kubeconform -strict -summary -ignore-missing-schemas /tmp/rendered-backend-tls.yaml
+          test "$(grep -c 'scheme: HTTPS }' /tmp/rendered-backend-tls.yaml)" = "9"
+          grep -q 'value: https://sunset-sunset-cms-api-author:8081' /tmp/rendered-backend-tls.yaml
+          grep -q 'value: https://sunset-sunset-cms-api-publish:8082' /tmp/rendered-backend-tls.yaml
+          grep -q 'NODE_EXTRA_CA_CERTS' /tmp/rendered-backend-tls.yaml
+          grep -q 'secretName: backend-keystore' /tmp/rendered-backend-tls.yaml
+          grep -q 'secretName: backend-ca' /tmp/rendered-backend-tls.yaml
+          # 마이그레이션 Job은 웹 서버가 없고 키스토어 마운트도 없으므로
+          # 백엔드 TLS 설정을 상속하면 안 된다
+          awk '/kind: Job/,/^---/' /tmp/rendered-backend-tls.yaml > /tmp/migration-tls.yaml
+          ! grep -q 'backend-keystore' /tmp/migration-tls.yaml
+          grep -q 'value: "false"' /tmp/migration-tls.yaml
+          # 반쪽 구성과 mTLS는 렌더링 단계에서 실패해야 한다
+          ! helm template sunset deploy/helm/sunset-cms \
+            --set config.serverSslEnabled=true > /dev/null 2>&1
+          ! helm template sunset deploy/helm/sunset-cms \
+            --set config.serverSslEnabled=true \
+            --set config.serverSslKeystoreSecretName=backend-keystore > /dev/null 2>&1
+          ! helm template sunset deploy/helm/sunset-cms \
+            --set config.serverSslEnabled=true \
+            --set config.serverSslKeystoreSecretName=backend-keystore \
+            --set config.serverSslCaSecretName=backend-ca \
+            --set config.serverSslClientAuth=need > /dev/null 2>&1
+          ! helm template sunset deploy/helm/sunset-cms \
+            --set config.serverSslKeystoreSecretName=backend-keystore > /dev/null 2>&1
           helm template sunset deploy/helm/sunset-cms \
             --set externalSecrets.enabled=true \
             --set externalSecrets.secretStoreRef.name=store > /tmp/rendered-es.yaml

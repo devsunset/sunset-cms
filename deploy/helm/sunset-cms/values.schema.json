@@ -52,6 +52,33 @@
             },
             "type": "object"
         },
+        "config": {
+            "properties": {
+                "serverSslEnabled": {
+                    "type": [
+                        "string",
+                        "boolean"
+                    ]
+                },
+                "serverSslKeystoreSecretName": {
+                    "type": "string"
+                },
+                "serverSslCaSecretName": {
+                    "type": "string"
+                },
+                "serverSslClientAuth": {
+                    "enum": [
+                        "none",
+                        "want",
+                        "need"
+                    ]
+                },
+                "serverSslSecretVersion": {
+                    "type": "string"
+                }
+            },
+            "type": "object"
+        },
         "existingSecret": {
             "minLength": 1,
             "type": "string"

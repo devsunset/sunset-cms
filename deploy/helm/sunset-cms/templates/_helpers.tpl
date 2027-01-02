@@ -20,6 +20,41 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{- printf "%s:%s" $svc.image.repository $tag -}}
 {{- end -}}
 {{- end -}}
+{{- /* Backend (api-author/api-publish/worker) in-cluster TLS.
+       serverSslEnabled accepts the string "true"/"false" (values default)
+       and the boolean true/false (--set). Anything else is a typo and
+       must fail rendering instead of silently serving plain HTTP. */ -}}
+{{- define "sunset.backendTlsEnabled" -}}
+{{- eq (toString .Values.config.serverSslEnabled) "true" -}}
+{{- end -}}
+{{- /* Fail fast on every half-configured backend-TLS combination.
+       One-way TLS is fully wired by the chart (HTTPS probes, https://
+       frontend-to-API URLs, frontend CA verification); mTLS is not,
+       because neither the kubelet probes nor the frontends can present
+       a client certificate, so client-auth other than "none" is
+       rejected here rather than breaking probes after install. */ -}}
+{{- define "sunset.validateBackendTls" -}}
+{{- $enabled := toString .Values.config.serverSslEnabled -}}
+{{- if not (has $enabled (list "true" "false")) -}}
+{{- fail (printf "config.serverSslEnabled must be \"true\" or \"false\", got %q" $enabled) -}}
+{{- end -}}
+{{- $clientAuth := .Values.config.serverSslClientAuth | default "none" -}}
+{{- if ne $clientAuth "none" -}}
+{{- fail (printf "config.serverSslClientAuth=%q is not supported by this chart: mTLS would break the kubelet probes and frontends, which have no client certificate; keep \"none\"" $clientAuth) -}}
+{{- end -}}
+{{- if eq $enabled "true" -}}
+{{- if not .Values.config.serverSslKeystoreSecretName -}}
+{{- fail "config.serverSslEnabled=true requires config.serverSslKeystoreSecretName (Secret with key keystore.p12)" -}}
+{{- end -}}
+{{- if not .Values.config.serverSslCaSecretName -}}
+{{- fail "config.serverSslEnabled=true requires config.serverSslCaSecretName (Secret with key ca.crt) so the frontends can verify the backend certificate" -}}
+{{- end -}}
+{{- else -}}
+{{- if or .Values.config.serverSslKeystoreSecretName .Values.config.serverSslCaSecretName -}}
+{{- fail "config.serverSslKeystoreSecretName/serverSslCaSecretName are set but config.serverSslEnabled is false: enable backend TLS or remove the secret names" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
 {{- define "sunset.serviceAccountName" -}}
 {{- if .Values.serviceAccount.name -}}
 {{- .Values.serviceAccount.name -}}
@@ -29,19 +64,24 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{- fail "serviceAccount.create=false requires serviceAccount.name to name an existing ServiceAccount" -}}
 {{- end -}}
 {{- end -}}
-{{- /* Backend env. Takes dict "root" . "inline" bool.
+{{- /* Backend env. Takes dict "root" . "inline" bool "migration" bool.
        inline=false reads config from the chart ConfigMap (Deployments).
        inline=true embeds the values directly: the migration Job is a
        pre-install hook and runs before the ConfigMap exists, so it must
        not reference it. Secrets always come from the external Secret,
        which must exist before install (or be synced by the ExternalSecret
-       pre-install hook). */ -}}
+       pre-install hook). migration=true forces backend TLS off: the Job
+       runs with web-application-type=none and has no keystore mount, so
+       it must not inherit the serving TLS settings. */ -}}
 {{- define "sunset.backendEnv" -}}
 {{- $root := .root -}}
 {{- $inline := .inline -}}
+{{- $migration := .migration | default false -}}
+{{- $tls := and (not $migration) (eq (toString $root.Values.config.serverSslEnabled) "true") -}}
 {{- $cfg := list
   (dict "key" "SPRING_PROFILES_ACTIVE" "value" $root.Values.config.springProfile)
-  (dict "key" "SERVER_SSL_ENABLED" "value" $root.Values.config.serverSslEnabled)
+  (dict "key" "SERVER_SSL_ENABLED" "value" (ternary "true" "false" $tls))
+  (dict "key" "SERVER_SSL_CLIENT_AUTH" "value" "none")
   (dict "key" "SPRING_DATASOURCE_URL" "value" $root.Values.config.datasourceUrl)
   (dict "key" "SPRING_DATASOURCE_USERNAME" "value" $root.Values.config.datasourceUsername)
   (dict "key" "SPRING_DATA_REDIS_HOST" "value" $root.Values.config.redisHost)
@@ -75,15 +115,23 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 - name: {{ $key }}
   valueFrom: { secretKeyRef: { name: {{ $root.Values.existingSecret }}, key: {{ $key }} } }
 {{- end }}
-{{- range $key := list "CMS_EXTERNAL_API_KEY" "CMS_AI_API_KEY" "CMS_GEO_CITATION_CHATGPT_API_KEY" "CMS_GEO_CITATION_PERPLEXITY_API_KEY" "CMS_GEO_CITATION_GEMINI_API_KEY" "CMS_GEO_CITATION_CLAUDE_API_KEY" "SERVER_SSL_KEY_STORE_PASSWORD" "SERVER_SSL_TRUST_STORE_PASSWORD" }}
+{{- range $key := list "CMS_EXTERNAL_API_KEY" "CMS_AI_API_KEY" "CMS_GEO_CITATION_CHATGPT_API_KEY" "CMS_GEO_CITATION_PERPLEXITY_API_KEY" "CMS_GEO_CITATION_GEMINI_API_KEY" "CMS_GEO_CITATION_CLAUDE_API_KEY" }}
 - name: {{ $key }}
   valueFrom: { secretKeyRef: { name: {{ $root.Values.existingSecret }}, key: {{ $key }}, optional: true } }
 {{- end }}
-{{- if $root.Values.config.serverSslKeystoreSecretName }}
+{{- if $tls }}
+{{/* Keystore password is required (not optional) when TLS is on: a
+     missing key then fails pod creation with a clear message instead
+     of a Tomcat keystore-load error. No trust store is wired: the
+     chart supports one-way TLS only (client-auth none, validated). */}}
+- name: SERVER_SSL_KEY_STORE_PASSWORD
+  valueFrom: { secretKeyRef: { name: {{ $root.Values.existingSecret }}, key: SERVER_SSL_KEY_STORE_PASSWORD } }
 - name: SERVER_SSL_KEY_STORE
   value: /etc/sunset/keystore/keystore.p12
 - name: SERVER_SSL_KEY_STORE_TYPE
   value: PKCS12
+- name: SERVER_SSL_TRUST_STORE
+  value: ""
 {{- end }}
 {{- end -}}
 {{- define "sunset.podSecurity" -}}

@@ -69,7 +69,7 @@ systemctl --user restart sunset-api-author sunset-api-publish sunset-worker suns
 
 1. `sunset-fe-author.container`의 `AUTH_URL=http://localhost:3001`을 관리자 포털의 실제 공개 origin(예: `https://author.example.com`)으로 바꾼다. 바꾸지 않으면 로그인 쿠키·리다이렉트가 깨진다.
 2. 백엔드 3개 유닛(author/publish/worker)의 `CORS_ALLOWED_ORIGINS` 기본값은 `http://localhost:3000,http://localhost:3001`이다. 운영 도메인에서는 각 유닛 값을 실제 공개 origin(예: `https://www.example.com,https://author.example.com`)으로 교체한다.
-3. 백엔드 TLS는 유닛에서 `SERVER_SSL_ENABLED=false`로 꺼져 있고, prod 프로필의 `SERVER_SSL_KEY_STORE_PASSWORD`/`SERVER_SSL_TRUST_STORE_PASSWORD`는 빈 기본값이라 설정하지 않아도 기동된다. 백엔드 자체 TLS를 켤 때만 키스토어 마운트와 두 비밀번호 주입이 필요하다.
+3. 백엔드 TLS는 유닛에서 `SERVER_SSL_ENABLED=false`로 꺼져 있고, prod 프로필의 키스토어·트러스트스토어 설정은 빈 기본값이라 설정하지 않아도 기동된다. TLS 종단은 앞단 프록시(publish-proxy 자체 TLS 또는 외부 프록시)가 맡으며, 외부 프록시가 `X-Forwarded-Proto: https`를 전달하면 publish-proxy가 HSTS를 붙인다. 백엔드 자체 TLS를 직접 켜려면 키스토어 마운트와 `SERVER_SSL_KEY_STORE`/`SERVER_SSL_KEY_STORE_PASSWORD` 주입, 프론트→API 주소의 `https://` 전환과 CA 신뢰 설정까지 함께 바꿔야 하므로, 단일 서버 구성에서는 프록시 종단을 권고한다.
 4. GEO AI 글쓰기·인용 추적은 author/worker 유닛의 `CMS_AI_*`, `CMS_GEO_*` 자리표시자에 운영 값을 채운다(`docs/operations/geo-guide.md`). API 키는 podman secret으로 주입한다.
 5. 최초 관리자 ID는 author 유닛의 `CMS_BOOTSTRAP_ADMIN_USERID` 값으로 바꾼다(기본 `admin`).
 

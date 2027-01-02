@@ -17,8 +17,29 @@ externalSecrets:
 
 config:
   springProfile: prod
-  # TLS is terminated at Ingress/reverse proxy; backends serve plain HTTP in-cluster.
+  # Default: TLS is terminated at the Ingress/reverse proxy and backends
+  # serve plain HTTP in-cluster. Set serverSslEnabled to "true" only
+  # together with BOTH secrets below; the chart then wires HTTPS probes,
+  # https:// frontend-to-API URLs and CA verification, and refuses to
+  # render when either secret is missing (see docs/install/kubernetes-helm.md).
   serverSslEnabled: "false"
+  # Secret with key keystore.p12 (PKCS12). The certificate SANs must cover
+  # the api-author and api-publish Service names of this release.
+  # The keystore password comes from existingSecret key
+  # SERVER_SSL_KEY_STORE_PASSWORD (required when TLS is on).
+  serverSslKeystoreSecretName: ""
+  # Secret with key ca.crt: PEM of the CA that issued the backend
+  # certificate. Mounted into the frontends as NODE_EXTRA_CA_CERTS so
+  # they can verify the in-cluster HTTPS APIs.
+  serverSslCaSecretName: ""
+  # mTLS is not supported by this chart: the kubelet probes and the
+  # frontends have no client certificate to present, so anything other
+  # than "none" fails rendering instead of breaking probes at runtime.
+  serverSslClientAuth: "none"
+  # Bump when the keystore/CA Secret contents rotate so backend and
+  # frontend pods restart with the new material (or install Reloader,
+  # which the chart annotates for).
+  serverSslSecretVersion: ""
   datasourceUrl: "jdbc:postgresql://postgres:5432/sunset-cms"
   datasourceUsername: cms_user
   redisHost: redis
@@ -44,9 +65,6 @@ config:
   aiTimeoutSeconds: ""
   geoCitationCron: ""
   geoCitationSiteDomain: ""
-  # 백엔드 자체 TLS. keystoreSecretName을 지정하면 Secret의 keystore.p12를
-  # 마운트하고 비밀번호는 existingSecret의 SERVER_SSL_KEY_STORE_PASSWORD를 쓴다.
-  serverSslKeystoreSecretName: ""
 
 services:
   apiAuthor:
@@ -125,6 +143,11 @@ migration:
   enabled: true
   hookWeight: "-5"
 
+# HSTS needs no Ingress annotation in either TLS mode: when the Ingress
+# terminates TLS, publish-proxy emits Strict-Transport-Security from
+# X-Forwarded-Proto: https (and from its own TLS otherwise), while the
+# author frontend emits it itself in production. Do not also enable a
+# controller HSTS annotation, or clients receive the header twice.
 ingress:
   publish:
     enabled: true

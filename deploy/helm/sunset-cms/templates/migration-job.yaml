@@ -44,7 +44,7 @@ spec:
           env:
             - name: SERVER_PORT
               value: {{ .Values.services.apiAuthor.port | quote }}
-            {{- include "sunset.backendEnv" (dict "root" . "inline" true) | nindent 12 }}
+            {{- include "sunset.backendEnv" (dict "root" . "inline" true "migration" true) | nindent 12 }}
             - name: CMS_BOOTSTRAP_ADMIN_PASSWORD
               valueFrom:
                 secretKeyRef:
