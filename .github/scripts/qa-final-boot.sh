@@ -113,7 +113,7 @@ expect_code "로그아웃" "200 204"
 # 4) 공개 홈 렌더링: 기본 메뉴 이름 표시, MENU1~5 잔재 없음, 빈 화면 아님
 req GET "$FE_PUBLISH/" - -
 expect_code "공개 홈 렌더링" "200"
-for name in 소개 공지사항 가이드 FAQ 자료실; do
+for name in "제품 소개" 공지사항 사용설명서 FAQ; do
   expect_contains "공개 홈에 기본 메뉴 '$name'" "$name"
 done
 expect_absent "공개 홈 MENU1 잔재 없음" "MENU1"
@@ -133,11 +133,10 @@ check_list() { # <path> <메뉴명> <기본 페이지 제목>
   expect_absent "공개 목록 /$1 빈 목록 아님" "아직 게시된 콘텐츠가 없습니다"
   expect_no_error_text "공개 목록 /$1"
 }
-check_list menu1 소개 "SUNSET CMS 소개"
+check_list menu1 "제품 소개" "SUNSET CMS 소개"
 check_list menu2 공지사항 "SUNSET CMS 공개 사이트 오픈 안내"
-check_list menu3 가이드 "처음 시작하기"
+check_list menu3 사용설명서 "처음 시작하기"
 check_list menu4 FAQ "자주 묻는 질문"
-check_list menu5 자료실 "자료실 이용 안내"
 
 # 6) 기본 콘텐츠 11건 상세(전체 메뉴 하위 노드): 제목·게시일 표시, 게시됨 칩 없음, 오류 없음
 check_detail() { # <path> <제목 일부>
@@ -158,8 +157,11 @@ check_detail menu3/blocks "블록 컴포넌트 사용 가이드"
 check_detail menu3/operations "메뉴별 사용 가이드"
 check_detail menu3/operations/admin-guide-01-dashboard "관리자 메뉴 가이드 — 대시보드"
 check_detail menu4/faq "자주 묻는 질문"
-check_detail menu5/library "자료실 이용 안내"
-check_detail menu5/brand "브랜드 자산과 디자인 기준"
+check_detail menu1/architecture "아키텍처"
+check_detail menu1/technology "구현 기술"
+check_detail menu1/features "기능"
+check_detail menu3/install "설치 설명서"
+check_detail menu3/component-dev "컴포넌트 개발 가이드"
 # 소개 페이지는 블록 21종 실사용 흔적(카드·아코디언·코드·파일)이 보여야 한다
 req GET "$FE_PUBLISH/menu1/overview" - -
 for phrase in "컴포넌트로 직접 확인하기" "블록 컴포넌트 가이드" "소개 페이지는 어떤 블록으로 구성되나요" "install.sh" "sunset-cms-brand-guide.md"; do

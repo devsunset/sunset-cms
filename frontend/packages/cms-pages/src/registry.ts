@@ -19,8 +19,8 @@ const APP_SCREEN_DEFINITIONS: readonly AppScreenDefinition[] = [
   },
   {
     value: 'MENU1',
-    label: '소개 (/menu1)',
-    component: createMenuRegistryScreen({ label: '소개', path: '/menu1' }),
+    label: '제품 소개 (/menu1)',
+    component: createMenuRegistryScreen({ label: '제품 소개', path: '/menu1' }),
     visibleInSelect: true,
   },
   {
@@ -31,8 +31,8 @@ const APP_SCREEN_DEFINITIONS: readonly AppScreenDefinition[] = [
   },
   {
     value: 'MENU3',
-    label: '가이드 (/menu3)',
-    component: createMenuRegistryScreen({ label: '가이드', path: '/menu3' }),
+    label: '사용설명서 (/menu3)',
+    component: createMenuRegistryScreen({ label: '사용설명서', path: '/menu3' }),
     visibleInSelect: true,
   },
   {
@@ -43,8 +43,8 @@ const APP_SCREEN_DEFINITIONS: readonly AppScreenDefinition[] = [
   },
   {
     value: 'MENU5',
-    label: '자료실 (/menu5)',
-    component: createMenuRegistryScreen({ label: '자료실', path: '/menu5' }),
+    label: '메뉴 5 (/menu5)',
+    component: createMenuRegistryScreen({ label: '메뉴 5', path: '/menu5' }),
     visibleInSelect: true,
   },
   // 대형 사이트 템플릿. BOARD/CARD_LIST/GALLERY_LIST/SECTION_HUB는

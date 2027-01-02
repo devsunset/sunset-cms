@@ -96,7 +96,7 @@ export function PageHero({
           <img
             src={imageUrl}
             alt=""
-            className="aspect-[4/3] w-full rounded-xl object-cover"
+            className="aspect-[16/10] w-full rounded-xl object-cover"
           />
         ) : null}
       </div>

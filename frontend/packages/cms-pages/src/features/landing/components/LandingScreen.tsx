@@ -31,7 +31,7 @@ export function LandingScreen(props: ScreenProps) {
             'Start from a fit-for-purpose format and publish through approval.',
           ),
           href: '/contents',
-          label: t('가이드 보기', 'View guide'),
+          label: t('사용설명서 보기', 'View manual'),
         },
         {
           title: t('검색·AI 노출 최적화', 'Search and AI visibility'),

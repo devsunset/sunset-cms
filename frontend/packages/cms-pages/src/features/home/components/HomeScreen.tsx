@@ -25,18 +25,16 @@ function formatHomeDate(input: string | null | undefined): string {
 
 const MENU_DESCRIPTIONS: Record<ScreenLocale, Record<string, string>> = {
   ko: {
-    소개: 'SUNSET CMS의 기능과 이용 순서를 안내합니다.',
+    '제품 소개': '제품 소개·아키텍처·구현 기술·기능을 안내합니다.',
     공지사항: '운영 정책과 변경 사항을 게시합니다.',
-    가이드: '로그인부터 발행까지 단계별 사용법입니다.',
+    사용설명서: '설치부터 관리자 메뉴 44종 사용법까지 단계별로 안내합니다.',
     FAQ: '자주 묻는 질문과 답변을 모았습니다.',
-    자료실: '서식과 운영 문서를 확인할 수 있습니다.',
   },
   en: {
-    About: 'Learn what SUNSET CMS does and how to use it.',
+    Product: 'Product overview, architecture, technology, and features.',
     Notices: 'Policies and changes are posted here.',
-    Guide: 'Step-by-step guidance from sign-in to publishing.',
+    Manual: 'From installation to all 44 admin menu guides, step by step.',
     FAQ: 'Frequently asked questions and answers.',
-    Resources: 'Forms and operating documents.',
   },
 };
 
@@ -50,7 +48,7 @@ function defaultFeatures(locale: ScreenLocale) {
         'Start right away with formats for articles, pages, notices, FAQs, and guides.',
       ),
       slug: 'writing-with-templates',
-      fallbackMenu: '가이드',
+      fallbackMenu: '사용설명서',
       linkLabel: t('템플릿 안내 보기', 'About templates'),
     },
     {
@@ -60,7 +58,7 @@ function defaultFeatures(locale: ScreenLocale) {
         'Content is published after approval, and every edit leaves a revision history.',
       ),
       slug: 'getting-started',
-      fallbackMenu: '가이드',
+      fallbackMenu: '사용설명서',
       linkLabel: t('발행 절차 보기', 'Publishing workflow'),
     },
     {
@@ -70,8 +68,8 @@ function defaultFeatures(locale: ScreenLocale) {
         'SEO descriptions, AI summaries, and FAQ structured data improve search and AI citation.',
       ),
       slug: 'about-sunset-cms',
-      fallbackMenu: '소개',
-      linkLabel: t('소개에서 확인하기', 'See the overview'),
+      fallbackMenu: '제품 소개',
+      linkLabel: t('제품 소개에서 확인하기', 'See the overview'),
     },
     {
       title: t('통합검색으로 한 번에', 'Search everything at once'),
@@ -166,7 +164,7 @@ function ArticleRow({
           src={item.ogImage}
           alt=""
           loading="lazy"
-          className="aspect-[4/3] w-24 shrink-0 rounded-lg object-cover sm:w-40"
+          className="aspect-[16/10] w-24 shrink-0 rounded-lg object-cover sm:w-40"
         />
       ) : null}
     </Link>
@@ -243,8 +241,8 @@ export function HomeScreen(props: ScreenProps) {
   // 없을 때만 같은 이름의 메뉴, 그래도 없으면 전체 콘텐츠로 보낸다.
   const menuPathByName = (name: string): string => {
     const aliases = new Map<string, string[]>([
-      ['가이드', ['가이드', 'Guide']],
-      ['소개', ['소개', 'About']],
+      ['사용설명서', ['사용설명서', 'Manual', '가이드', 'Guide']],
+      ['제품 소개', ['제품 소개', 'Product', '소개', 'About']],
       ['공지사항', ['공지사항', 'Notices']],
       ['FAQ', ['FAQ']],
     ]);
@@ -282,14 +280,14 @@ export function HomeScreen(props: ScreenProps) {
     href:
       params.ctaLabel && params.ctaHref
         ? bindingHref(params.ctaHref)
-        : hrefForSlug('getting-started', '가이드'),
+        : hrefForSlug('getting-started', '사용설명서'),
   };
   const secondaryCta = {
     label: params.secondaryLabel || t('SUNSET CMS 소개', 'About SUNSET CMS'),
     href:
       params.secondaryLabel && params.secondaryHref
         ? bindingHref(params.secondaryHref)
-        : hrefForSlug('about-sunset-cms', '소개'),
+        : hrefForSlug('about-sunset-cms', '제품 소개'),
   };
   const featureHref = (feature: (typeof homeFeatures)[number]): string => {
     if (feature.href) {
@@ -355,7 +353,7 @@ export function HomeScreen(props: ScreenProps) {
               <img
                 src={params.heroImageUrl}
                 alt=""
-                className="mb-6 aspect-[4/3] w-full rounded-lg object-cover"
+                className="mb-6 aspect-[16/10] w-full rounded-lg object-cover"
               />
             ) : null}
             <div className="border-border flex items-center justify-between gap-3 border-b pb-3">
@@ -508,8 +506,8 @@ export function HomeScreen(props: ScreenProps) {
               '작성에서 노출까지, 단계마다 필요한 도구가 준비되어 있습니다.',
               'From authoring to visibility, the tools for every step.',
             )}
-            href={menuPathByName('가이드')}
-            linkLabel={t('가이드 보기', 'View guide')}
+            href={menuPathByName('사용설명서')}
+            linkLabel={t('사용설명서 보기', 'View manual')}
             locale={locale}
           />
           <div className="grid gap-x-8 gap-y-10 pt-8 sm:grid-cols-2 lg:grid-cols-4">
@@ -551,7 +549,7 @@ export function HomeScreen(props: ScreenProps) {
             </p>
             <h2 className="mt-4 text-3xl leading-tight font-semibold tracking-tight break-keep sm:text-4xl">
               {t(
-                '처음이신가요? 가이드부터 따라 해 보세요',
+                '처음이신가요? 사용설명서부터 따라 해 보세요',
                 'New here? Start with the guide',
               )}
             </h2>

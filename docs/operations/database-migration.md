@@ -9,7 +9,7 @@ SUNSET CMS의 DB는 **최초 등록 기준선** 방식으로 관리한다. 빈 D
 | 기준선 위치 | `backend/cms-infra/src/main/resources/db/migration/` |
 | V1 | `V1__initial_baseline.sql` — 도메인·GEO·그룹 권한·자산 분류·Quartz 스키마와 기본 시드(역할·권한·메뉴·공개 메뉴·기본 템플릿 5종·기본 페이지 10건)를 담은 단일 파일 |
 | V2 | `V2__public_menu_content_binding.sql` — 전체 메뉴 하위 노드와 기본 콘텐츠 11건 연결, 운영 원칙 페이지 등록, 소개 페이지 블록 17종 완성 |
-| V3 | `V3__english_default_contents.sql` — 영어 기본 콘텐츠 5건(소개·공지·가이드·FAQ·자료실). 같은 슬러그가 있으면 건너뛴다 |
+| V3 | `V3__english_default_contents.sql` — 영어 기본 콘텐츠 등록. 같은 슬러그가 있으면 건너뛴다 |
 | V4 | `V4__css_theme.sql` — CSS 테마·할당 테이블, 관리자 메뉴(사이트 관리 > CSS 테마), `SITE_CSS_THEME` 권한(조회 전 역할·쓰기 편집자 이상), 샘플 테마 5종, CSS 테마 가이드 게시물 |
 | V5 | `V5__english_content_active_revision.sql` — 영어 기본 콘텐츠 활성 리비전 연결 보정, 영어 시작 가이드에 CSS 테마 안내 추가. 기존 DB에도 적용되며 이미 연결된 값은 덮어쓰지 않는다 |
 | V6 | `V6__css_theme_sample_contrast.sql` — 샘플 테마 히어로 대비·정렬 보정 |
@@ -38,6 +38,12 @@ SUNSET CMS의 DB는 **최초 등록 기준선** 방식으로 관리한다. 빈 D
 | V29 | `V29__sso_scim_identity.sql` — SSO·SCIM 설정, 관리자 메뉴 |
 | V30 | `V30__cdn_purge_webhook.sql` — CDN 캐시 무효화 대상·발송 이력, 관리자 메뉴 |
 | V31 | `V31__default_content_final.sql` — 기본 콘텐츠와 관리자 메뉴 가이드 최종 등록 |
+| V32 | `V32__guide_active_revision.sql` — 가이드 활성 리비전 연결 보정 |
+| V33 | `V33__menu_access_for_health_api_token_embed.sql` — 상태 점검·API 토큰·임베드 메뉴 접근 권한 |
+| V34 | `V34__install_component_dev_content_node.sql` — 설치 설명서·컴포넌트 개발 가이드 노드 연결 보정 |
+| V35 | `V35__excel_export_flag_alignment.sql` — 엑셀 내보내기 플래그 정렬 |
+| V36 | `V36__default_content_final_polish.sql` — 기본 콘텐츠 세부 기능 안내 보강 |
+| V37 | `V37__default_content_rework.sql` — 기본 콘텐츠 전면 재작업: 자료실 제거, 제품 소개·아키텍처·구현 기술·기능·사용설명서·FAQ 체계, 관리자 메뉴 44종 가이드 화면 캡쳐·주의 사항 포함 본문 교체, 기본 게시물 재작성 |
 | V32 | `V32__guide_active_revision.sql` — 발행 콘텐츠 활성 리비전 연결 보정 |
 | V33 | `V33__menu_access_for_health_api_token_embed.sql` — 사이트 상태 점검·API 신청·외부 임베드 메뉴 역할 접근/액션 부여 |
 | V34 | `V34__install_component_dev_content_node.sql` — 설치 설명서·컴포넌트 개발 가이드 콘텐츠를 각 메뉴 노드로 이동 |
@@ -78,7 +84,7 @@ SUNSET CMS의 DB는 **최초 등록 기준선** 방식으로 관리한다. 빈 D
 ## 적용 절차 (빈 DB)
 
 1. 빈 PostgreSQL 데이터베이스를 준비한다(스키마 수동 적용 금지).
-2. author를 기동한다. Flyway가 V1 기준선과 후속 마이그레이션을 차례로 적용한다. 기본 템플릿 5종(tpl-article/tpl-page/tpl-notice/tpl-faq/tpl-guide)과 공개 메뉴(소개·공지사항·가이드·FAQ·자료실, 하위 메뉴 포함), 한국어 기본 페이지 11건과 영어 기본 콘텐츠 5건이 PUBLISHED 상태로 함께 등록된다.
+2. author를 기동한다. Flyway가 V1 기준선과 후속 마이그레이션을 차례로 적용한다. 기본 템플릿 5종(tpl-article/tpl-page/tpl-notice/tpl-faq/tpl-guide)과 공개 메뉴(제품 소개·공지사항·사용설명서·FAQ, 하위 메뉴 포함), 한국어 기본 페이지 14건과 영어 기본 콘텐츠 4건, 관리자 메뉴 44종 가이드가 PUBLISHED 상태로 함께 등록된다.
 3. `cms_user`가 비어 있으면 부트스트랩 관리자 생성이 필요하다. `CMS_BOOTSTRAP_ADMIN_PASSWORD`(12자 이상)를 주입해 author를 기동하고, 생성 후 환경에서 제거한다(`environment-variables.md` 참조). 기준선 시드에 계정은 없다.
 4. author 헬스 확인 후 publish/worker를 기동한다.
 

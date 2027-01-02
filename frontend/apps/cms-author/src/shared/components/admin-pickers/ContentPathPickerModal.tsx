@@ -181,7 +181,7 @@ export function ContentPathPickerModal({ open, onClose, onPick }: ContentPathPic
     <ModalShell open={open} onClose={onClose} innerClassName="w-[min(100vw-2rem,40rem)] max-w-[calc(100vw-2rem)]">
       <AdminScrollableModalCard title="콘텐츠에서 경로 선택" onClose={onClose} footer={footer} maxHeightClassName="max-h-[min(88dvh,36rem)]">
         <p className="mb-2 text-xs leading-snug text-slate-500">
-          전체 목록을 불러오지 않습니다. <strong>제목</strong> 또는 <strong>공개 URL 경로</strong>(예: /menu5/test) 일부로 검색하세요.
+          전체 목록을 불러오지 않습니다. <strong>제목</strong> 또는 <strong>공개 URL 경로</strong>(예: /menu3/test) 일부로 검색하세요.
         </p>
         <form
           className="flex flex-col gap-2 sm:flex-row sm:items-end"

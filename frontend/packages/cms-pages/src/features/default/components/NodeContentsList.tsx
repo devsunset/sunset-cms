@@ -15,18 +15,16 @@ import type { DefaultContentItem } from '../types/default-types';
 
 const MENU_DESCRIPTIONS: Record<ScreenLocale, Record<string, string>> = {
   ko: {
-    소개: 'SUNSET CMS의 기능과 이용 순서를 안내합니다.',
+    '제품 소개': '제품 소개·아키텍처·구현 기술·기능을 안내합니다.',
     공지사항: '운영 정책과 변경 사항을 게시합니다.',
-    가이드: '로그인부터 발행까지 단계별 사용법입니다.',
+    사용설명서: '설치부터 관리자 메뉴 44종 사용법까지 단계별로 안내합니다.',
     FAQ: '자주 묻는 질문과 답변을 모았습니다.',
-    자료실: '서식과 운영 문서를 확인할 수 있습니다.',
   },
   en: {
-    About: 'Learn what SUNSET CMS does and how to use it.',
+    Product: 'Product overview, architecture, technology, and features.',
     Notices: 'Policies and changes are posted here.',
-    Guide: 'Step-by-step guidance from sign-in to publishing.',
+    Manual: 'From installation to all 44 admin menu guides, step by step.',
     FAQ: 'Frequently asked questions and answers.',
-    Resources: 'Forms and operating documents.',
   },
 };
 
@@ -95,7 +93,7 @@ function ArticleRows({ path, title, contents, locale = 'ko' }: ListProps) {
                   src={item.ogImage}
                   alt=""
                   loading="lazy"
-                  className="aspect-[4/3] w-24 shrink-0 rounded-lg object-cover sm:w-40"
+                  className="aspect-[16/10] w-24 shrink-0 rounded-lg object-cover sm:w-40"
                 />
               ) : null}
             </Link>
@@ -106,7 +104,7 @@ function ArticleRows({ path, title, contents, locale = 'ko' }: ListProps) {
   );
 }
 
-/** 게시판형: 번호·구분·제목·게시일 한 줄 행. 공지·자료실 같은 대형 사이트 게시판용. */
+/** 게시판형: 번호·구분·제목·게시일 한 줄 행. 공지 같은 대형 사이트 게시판용. */
 function BoardRows({
   path,
   title,
@@ -253,12 +251,12 @@ function GalleryGrid({ path, title, contents, locale = 'ko' }: ListProps) {
                 src={item.ogImage}
                 alt=""
                 loading="lazy"
-                className="aspect-square w-full rounded-xl object-cover"
+                className="aspect-[16/10] w-full rounded-xl object-cover"
               />
             ) : (
               <span
                 aria-hidden="true"
-                className="bg-muted flex aspect-square w-full items-end rounded-xl p-4"
+                className="bg-muted flex aspect-[16/10] w-full items-end rounded-xl p-4"
               >
                 <span className="text-muted-foreground text-xs font-semibold tracking-[0.14em] uppercase">
                   {categoryOf(item, title)}

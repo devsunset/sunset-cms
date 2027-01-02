@@ -46,8 +46,8 @@ expect_db "Flyway V4 CSS 테마 마이그레이션 적용" \
   "SELECT count(*) FROM flyway_schema_history WHERE version = '4' AND success" "1"
 expect_db "Flyway V5 영어 콘텐츠 보정 적용" \
   "SELECT count(*) FROM flyway_schema_history WHERE version = '5' AND success" "1"
-expect_db "영어 기본 콘텐츠 5건 발행·활성 리비전 연결" \
-  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms-en','service-opening-en','getting-started-en','faq-en','resources-en')" "5"
+expect_db "영어 기본 콘텐츠 4건 발행·활성 리비전 연결" \
+  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms-en','service-opening-en','getting-started-en','faq-en')" "4"
 expect_db "영어 시작 가이드 CSS 테마 안내 포함" \
   "SELECT count(*) FROM cms_content WHERE slug = 'getting-started-en' AND metadata::text LIKE '%b-en-css-theme%'" "1"
 
@@ -62,16 +62,22 @@ expect_db "템플릿 블록 등록" \
 # 3) 공개 메뉴 이름과 기본 페이지 11건 PUBLISHED + MERGED 리비전 연결
 expect_db "공개 메뉴 기본형 이름" \
   "SELECT string_agg(name, ',' ORDER BY sort_order) FROM cms_site_node WHERE parent_id = (SELECT id FROM cms_site_node WHERE parent_id IS NULL)" \
-  "소개,공지사항,가이드,FAQ,자료실"
-expect_db "기본 페이지 11건 발행·활성 리비전 연결" \
-  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets')" "11"
+  "제품 소개,공지사항,사용설명서,FAQ"
+expect_db "기본 페이지 14건 발행·활성 리비전 연결" \
+  "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug IN ('about-sunset-cms','architecture','implementation-technology','product-features','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','installation-guide','component-development-guide','faq')" "14"
 expect_db "기본 페이지 GEO 메타 충족" \
-  "SELECT count(*) FROM cms_content WHERE slug IN ('about-sunset-cms','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq','resource-library','brand-assets') AND length(metadata->'page'->'geo'->>'aiSummary') >= 80 AND jsonb_array_length(metadata->'page'->'geo'->'faqSchema') >= 3 AND coalesce(metadata->'page'->'source'->>'name','') <> ''" "11"
+  "SELECT count(*) FROM cms_content WHERE slug IN ('about-sunset-cms','architecture','implementation-technology','product-features','operating-principles','service-opening','content-guidelines','getting-started','writing-with-templates','block-components-guide','menu-guide','faq') AND length(metadata->'page'->'geo'->>'aiSummary') >= 80 AND jsonb_array_length(metadata->'page'->'geo'->'faqSchema') >= 3 AND coalesce(metadata->'page'->'source'->>'name','') <> ''" "12"
 
 expect_db "관리자 메뉴별 가이드 게시물 47건" \
   "SELECT count(*) FROM cms_content WHERE service_status = 'PUBLISHED' AND active_revision_id IS NOT NULL AND slug LIKE 'admin-guide-%'" "47"
 expect_db "관리자 메뉴 44종" \
   "SELECT count(*) FROM cms_menu" "44"
+expect_db "Flyway V37 기본 콘텐츠 재작업 적용" \
+  "SELECT count(*) FROM flyway_schema_history WHERE version = '37' AND success" "1"
+expect_db "자료실 노드·그룹·게시물 없음" \
+  "SELECT (SELECT count(*) FROM cms_site_node WHERE path = 'menu5' OR path LIKE 'menu5/%') + (SELECT count(*) FROM cms_post_group WHERE group_code = 'RESOURCE') + (SELECT count(*) FROM cms_content WHERE slug IN ('resource-library','brand-assets','resources-en'))" "0"
+expect_db "관리자 메뉴 가이드 44종 본문 기준(블록 11개 이상)" \
+  "SELECT count(*) FROM cms_content c JOIN cms_menu m ON c.title = '관리자 메뉴 가이드 — ' || m.label WHERE jsonb_array_length(c.metadata->'blocks') >= 11 AND length(c.metadata::text) >= 4000" "44"
 expect_db "CSS 테마 샘플 7종 등록" \
   "SELECT count(*) FROM cms_css_theme WHERE name IN ('기본','딥 네이비 기업형','웜 페이퍼 매거진형','모노크롬 미니멀형','하이 콘트라스트 접근성형','프리미엄 금융 포털형','디지털 뱅킹형') AND source = 'SAMPLE'" "7"
 expect_db "Flyway V10 금융 포털 샘플 마이그레이션 적용" \
@@ -114,12 +120,12 @@ fi
 
 # 5) 공개 메뉴·목록·상세(resolve) 표시
 req GET "$PUBLISH/api/content/contents/modules/top-level" - -
-if [ "$CODE" = "200" ] && echo "$BODY" | jq -e '[.data[].name] | contains(["소개","공지사항","가이드","FAQ","자료실"])' >/dev/null 2>&1; then
+if [ "$CODE" = "200" ] && echo "$BODY" | jq -e '[.data[].name] | contains(["제품 소개","공지사항","사용설명서","FAQ"])' >/dev/null 2>&1; then
   pass "공개 헤더 메뉴 기본형 표시"
 else
   fail "공개 헤더 메뉴 기본형 표시 (HTTP $CODE) body=$(echo "$BODY" | head -c 300)"
 fi
-for path in menu1 menu2 menu3 menu4 menu5; do
+for path in menu1 menu2 menu3 menu4; do
   req GET "$PUBLISH/api/content/contents/by-path-prefix?path=/$path&page=0&size=30" - -
   total=$(echo "$BODY" | jq -r '.data.total // 0' 2>/dev/null)
   if [ "$CODE" = "200" ] && [ "${total:-0}" -ge 1 ] 2>/dev/null; then
@@ -135,18 +141,20 @@ else
   fail "공개 상세 resolve (HTTP $CODE) body=$(echo "$BODY" | head -c 300)"
 fi
 
-# 하위 메뉴 13개(기본 페이지 11개 + 설치 설명서·컴포넌트 개발 가이드)가
+# 하위 메뉴 14개(제품 소개 5개·공지 2개·사용설명서 6개·FAQ 1개)가
 # 대표 콘텐츠를 열고, 소개 페이지가 블록 21종을 모두 쓴다
-expect_db "하위 메뉴 콘텐츠 연결 13건" \
-  "SELECT count(*) FROM cms_site_node n JOIN cms_content c ON c.slug = n.binding_ref AND c.site_node_id = n.id WHERE n.binding_type = 'CMS_CONTENT' AND c.service_status = 'PUBLISHED'" "13"
+expect_db "하위 메뉴 콘텐츠 연결 14건" \
+  "SELECT count(*) FROM cms_site_node n JOIN cms_content c ON c.slug = n.binding_ref AND c.site_node_id = n.id WHERE n.binding_type = 'CMS_CONTENT' AND c.service_status = 'PUBLISHED'" "14"
 expect_db "소개 페이지 블록 21종 실사용" \
   "SELECT count(*) FROM (VALUES ('HEADING'),('RICH_TEXT'),('IMAGE'),('LAYOUT_ROW'),('QUOTE'),('GALLERY'),('VIDEO'),('TABLE'),('LIST'),('CARD'),('ACCORDION'),('TABS'),('DIVIDER'),('CODE'),('FILE_DOWNLOAD'),('BANNER'),('CTA'),('QUICK_LINKS'),('STATS'),('NOTICE_LIST'),('TITLE_BANNER')) AS t(block_type) WHERE EXISTS (SELECT 1 FROM cms_content c WHERE c.slug = 'about-sunset-cms' AND c.metadata::text LIKE '%\"type\": \"' || t.block_type || '\"%')" "21"
-for pair in "menu1/overview about-sunset-cms" "menu1/principles operating-principles" \
+for pair in "menu1/overview about-sunset-cms" "menu1/architecture architecture" \
+            "menu1/technology implementation-technology" "menu1/features product-features" \
+            "menu1/principles operating-principles" \
             "menu2/opening service-opening" "menu2/guidelines content-guidelines" \
             "menu3/start getting-started" "menu3/templates writing-with-templates" \
             "menu3/blocks block-components-guide" "menu3/operations menu-guide" \
             "menu3/install installation-guide" "menu3/component-dev component-development-guide" \
-            "menu4/faq faq" "menu5/library resource-library" "menu5/brand brand-assets"; do
+            "menu4/faq faq"; do
   pair_path="${pair%% *}"
   pair_slug="${pair#* }"
   req GET "$PUBLISH/api/content/contents/resolve?path=%2F${pair_path%/*}%2F${pair_path#*/}" - -

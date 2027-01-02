@@ -489,7 +489,7 @@ export function BindingParamsEditor({
                       readBindingString(bindingParams, 'heroImageUrl'),
                     )}
                     alt="히어로 이미지 미리보기"
-                    className="mt-2 aspect-[4/3] w-40 rounded-md border border-slate-200 object-cover"
+                    className="mt-2 aspect-[16/10] w-40 rounded-md border border-slate-200 object-cover"
                   />
                 ) : null}
               </div>

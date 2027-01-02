@@ -112,7 +112,7 @@ export async function HomePage() {
                       src={ogImage}
                       alt=""
                       loading="lazy"
-                      className="aspect-[4/3] w-24 shrink-0 rounded-lg object-cover sm:w-40"
+                      className="aspect-[16/10] w-24 shrink-0 rounded-lg object-cover sm:w-40"
                     />
                   ) : null}
                 </Link>

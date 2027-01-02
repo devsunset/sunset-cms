@@ -180,23 +180,22 @@ const BODY_HTML = `
     </div>
     <div class="gnb-row">
       <nav class="sunset-region-gnb shell" aria-label="주 메뉴" data-css-keys=".sunset-region-gnb --sunset-amber">
-        <span><a href="#" aria-current="page">소개</a></span>
+        <span><a href="#" aria-current="page">제품 소개</a></span>
         <span><a href="#">공지사항</a></span>
-        <span><a href="#">가이드</a></span>
+        <span><a href="#">사용설명서</a></span>
         <span><a href="#">FAQ</a></span>
-        <span><a href="#">자료실</a></span>
       </nav>
       <div class="sunset-region-megamenu" data-css-keys=".sunset-region-megamenu .sunset-region-lnb">
         <div class="shell">
-          <a href="#">가이드 전체 보기</a>
+          <a href="#">사용설명서 전체 보기</a>
           <ul>
-            <li><a href="#">시작 가이드</a>
+            <li><a href="#">시작하기</a>
               <ul class="sunset-region-lnb">
                 <li><a href="#">메뉴별 사용 가이드</a></li>
                 <li><a href="#">운영 정책</a></li>
               </ul>
             </li>
-            <li><a href="#">운영 가이드</a>
+            <li><a href="#">메뉴별 사용 가이드</a>
               <ul><li><a href="#">CSS 테마</a></li><li><a href="#">권한 관리</a></li></ul>
             </li>
           </ul>
@@ -233,18 +232,17 @@ const BODY_HTML = `
             </section>
             <section class="sunset-region-quick-menu" data-css-keys=".sunset-region-quick-menu" aria-label="빠른 메뉴">
               <ul>
-                <li><a href="#"><span>소개</span><span>기능과 이용 순서를 안내합니다.</span></a></li>
+                <li><a href="#"><span>제품 소개</span><span>제품 소개·아키텍처·구현 기술·기능을 안내합니다.</span></a></li>
                 <li><a href="#"><span>공지사항</span><span>운영 정책과 변경 사항을 게시합니다.</span></a></li>
-                <li><a href="#"><span>가이드</span><span>로그인부터 발행까지 단계별 사용법입니다.</span></a></li>
+                <li><a href="#"><span>사용설명서</span><span>설치부터 관리자 메뉴 44종 사용법까지 안내합니다.</span></a></li>
                 <li><a href="#"><span>FAQ</span><span>자주 묻는 질문과 답변을 모았습니다.</span></a></li>
-                <li><a href="#"><span>자료실</span><span>서식과 운영 문서를 확인할 수 있습니다.</span></a></li>
               </ul>
             </section>
             <section class="sunset-region-stat-band" data-css-keys=".sunset-region-stat-band" aria-label="주요 지표">
               <dl>
                 <div><dd>21종</dd><dt>콘텐츠 블록</dt></div>
-                <div><dd>10종</dd><dt>템플릿</dt></div>
-                <div><dd>34종</dd><dt>관리자 메뉴</dt></div>
+                <div><dd>5종</dd><dt>템플릿</dt></div>
+                <div><dd>44종</dd><dt>관리자 메뉴</dt></div>
                 <div><dd>7종</dd><dt>샘플 CSS 테마</dt></div>
               </dl>
             </section>
@@ -254,12 +252,12 @@ const BODY_HTML = `
                 <a href="#">전체 보기</a>
               </div>
               <div>
-                <a href="#"><span><span>가이드</span><span>메뉴별 사용 가이드</span><span>관리자 메뉴마다 사용 순서를 단계별로 안내합니다.</span><span>2026.12.30</span></span></a>
+                <a href="#"><span><span>사용설명서</span><span>메뉴별 사용 가이드</span><span>관리자 메뉴마다 사용 순서를 단계별로 안내합니다.</span><span>2026.12.30</span></span></a>
                 <a href="#"><span><span>공지사항</span><span>새 샘플 CSS 테마 안내</span><span>금융 포털형과 디지털 뱅킹형 샘플을 추가했습니다.</span><span>2026.12.30</span></span></a>
               </div>
             </section>
             <section class="sunset-region-features" data-css-keys=".sunset-region-features">
-              <div class="sunset-region-section-header"><div><h2>이렇게 운영합니다</h2><p>작성에서 노출까지 단계마다 필요한 도구가 준비되어 있습니다.</p></div><a href="#">가이드 보기</a></div>
+              <div class="sunset-region-section-header"><div><h2>이렇게 운영합니다</h2><p>작성에서 노출까지 단계마다 필요한 도구가 준비되어 있습니다.</p></div><a href="#">사용설명서 보기</a></div>
               <div>
                 <article><h3>템플릿으로 빠르게 작성</h3><p>목적에 맞는 서식으로 바로 시작합니다.</p><a href="#">템플릿 안내 보기</a></article>
                 <article><h3>결재를 거친 발행</h3><p>승인을 거쳐 발행되고 수정은 리비전으로 남습니다.</p><a href="#">발행 절차 보기</a></article>
@@ -277,22 +275,22 @@ const BODY_HTML = `
                 <div style="margin-top:16px"><a href="#">자세히 보기</a></div>
               </article>
               <article class="sunset-block-card" data-sunset-block="CARD" data-css-keys=".sunset-block-card --sunset-card --sunset-border --sunset-radius">
-                <h3>메뉴별 사용 가이드</h3><p>가이드 · 2026.12.30 · sunset</p>
+                <h3>메뉴별 사용 가이드</h3><p>사용설명서 · 2026.12.30 · sunset</p>
                 <div style="margin-top:16px"><a href="#">자세히 보기</a></div>
               </article>
               <article class="sunset-block-card" data-sunset-block="CARD" data-css-keys=".sunset-block-card --sunset-card --sunset-border --sunset-radius">
-                <h3>서식 모음</h3><p>자료실 · 2026.12.30 · sunset</p>
+                <h3>설치 설명서</h3><p>사용설명서 · 2026.12.30 · sunset</p>
                 <div style="margin-top:16px"><a href="#">자세히 보기</a></div>
               </article>
             </div>
           </div>
           <nav class="sunset-region-breadcrumb" aria-label="현재 위치" data-css-keys=".sunset-region-breadcrumb">
-            <a href="#">홈</a> › <a href="#">가이드</a> › <span aria-current="page">게시물 제목</span>
+            <a href="#">홈</a> › <a href="#">사용설명서</a> › <span aria-current="page">게시물 제목</span>
           </nav>
           <article class="sunset-screen-article sunset-region-article" data-css-keys=".sunset-screen-article .sunset-region-article --sunset-article-width">
             <header>
               <div class="sunset-region-article-header" data-css-keys=".sunset-region-article-header">
-                <p>가이드</p>
+                <p>사용설명서</p>
                 <h1>게시물 제목이 큰 배너로 보입니다</h1>
                 <p>제목 영역이 배너 모양 타이틀 컴포넌트라 CSS 테마마다 배너 색과 모양이 달라집니다.</p>
               </div>

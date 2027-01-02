@@ -25,11 +25,11 @@ const contents = [
 ];
 const nodeScreens = [DefaultNodeContentsScreen];
 const registryScreens = [
-  createMenuRegistryScreen({ label: '소개', path: '/menu1' }),
+  createMenuRegistryScreen({ label: '제품 소개', path: '/menu1' }),
   createMenuRegistryScreen({ label: '공지사항', path: '/menu2' }),
-  createMenuRegistryScreen({ label: '가이드', path: '/menu3' }),
+  createMenuRegistryScreen({ label: '사용설명서', path: '/menu3' }),
   createMenuRegistryScreen({ label: 'FAQ', path: '/menu4' }),
-  createMenuRegistryScreen({ label: '자료실', path: '/menu5' }),
+  createMenuRegistryScreen({ label: '메뉴 5', path: '/menu5' }),
 ];
 
 describe('cms-pages screens', () => {
@@ -37,9 +37,9 @@ describe('cms-pages screens', () => {
     '노드 목록 화면 %s: 목록·빈 상태·오류를 렌더링한다',
     (_i, Screen) => {
       const { rerender } = render(
-        <Screen path="/menu1" nodeName="소개" total={1} contents={contents} />,
+        <Screen path="/menu1" nodeName="제품 소개" total={1} contents={contents} />,
       );
-      expect(screen.getByRole('heading', { name: '소개' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: '제품 소개' })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /첫 글/ })).toHaveAttribute(
         'href',
         '/menu1/first%20post.html',
