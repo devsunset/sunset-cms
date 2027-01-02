@@ -26,7 +26,7 @@ function KpiCard(props: KpiCardProps) {
   return (
     <div
       className={cn(
-        'bg-card p-4',
+        'bg-card p-3',
         props.muted && 'opacity-70',
         props.className,
       )}
@@ -34,7 +34,7 @@ function KpiCard(props: KpiCardProps) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="break-keep text-xs font-medium leading-snug text-muted-foreground">{props.title}</p>
-          <div className="mt-2 flex h-7 items-center">
+          <div className="mt-1 flex h-7 items-center">
             {props.loading ? (
               <Skeleton className="h-6 w-16" />
             ) : (

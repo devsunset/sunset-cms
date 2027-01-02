@@ -175,7 +175,7 @@ export function AssetsStatsPage() {
   if (query.isLoading && data == null) {
     return (
       <div
-        className="flex w-full flex-col gap-4 pb-6"
+        className="flex w-full flex-col gap-3 pb-4"
         role="status"
         aria-busy
         aria-label="통계를 불러오는 중"
@@ -184,7 +184,7 @@ export function AssetsStatsPage() {
           {Array.from({ length: 6 }, (_, i) => (
             <div
               key={i}
-              className="border-border bg-card rounded-lg border p-4"
+              className="border-border bg-card rounded-lg border p-3"
             >
               <Skeleton className="h-3 w-16" />
               <Skeleton className="mt-2 h-6 w-20" />
@@ -211,7 +211,7 @@ export function AssetsStatsPage() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-4 pb-6">
+    <div className="flex w-full flex-col gap-3 pb-4">
       <StatsFilterPanel
         presetOptions={filter.presetOptions}
         preset={filter.draft.preset}
@@ -233,41 +233,41 @@ export function AssetsStatsPage() {
       </section>
 
       <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-        <div className="border-border bg-card rounded-lg border p-4">
+        <div className="border-border bg-card rounded-lg border p-3">
           <h2 className="text-foreground text-[13px] font-semibold">
             자산 추이
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs">
             업로드 / 휴지통 이동
           </p>
-          <ChartPane spec={trendSpec} className="mt-3" heightPx={260} />
+          <ChartPane spec={trendSpec} className="mt-3" heightPx={152} />
         </div>
-        <div className="border-border bg-card rounded-lg border p-4">
+        <div className="border-border bg-card rounded-lg border p-3">
           <h2 className="text-foreground text-[13px] font-semibold">
             MIME 분포
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs">
             기간 내 업로드 기준
           </p>
-          <ChartPane spec={donutSpec} className="mt-3" heightPx={260} />
+          <ChartPane spec={donutSpec} className="mt-3" heightPx={152} />
         </div>
-        <div className="border-border bg-card rounded-lg border p-4">
+        <div className="border-border bg-card rounded-lg border p-3">
           <h2 className="text-foreground text-[13px] font-semibold">
             콘텐츠 템플릿별 자산 사용 조회수
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs">
             metadata 자산 참조 콘텐츠의 기간 조회수 합계
           </p>
-          <ChartPane spec={templateUsageSpec} className="mt-3" heightPx={260} />
+          <ChartPane spec={templateUsageSpec} className="mt-3" heightPx={152} />
         </div>
-        <div className="border-border bg-card rounded-lg border p-4">
+        <div className="border-border bg-card rounded-lg border p-3">
           <h2 className="text-foreground text-[13px] font-semibold">
             콘텐츠 분류 그룹별 자산 사용 조회수
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs">
             자산 참조 콘텐츠 기준 분류 그룹별 조회수
           </p>
-          <ChartPane spec={taxonomyUsageSpec} className="mt-3" heightPx={260} />
+          <ChartPane spec={taxonomyUsageSpec} className="mt-3" heightPx={152} />
         </div>
       </section>
 

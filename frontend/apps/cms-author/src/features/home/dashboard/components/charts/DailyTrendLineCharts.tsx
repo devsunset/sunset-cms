@@ -96,5 +96,5 @@ export function DailyTrendLineCharts(
     );
   }
 
-  return <ChartPane spec={spec} heightPx={240} />;
+  return <ChartPane spec={spec} heightPx={124} />;
 }

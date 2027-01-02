@@ -141,9 +141,9 @@ h3 {
   --admin-sidebar-foreground: 210 10% 86%;
   --admin-sidebar-muted: 210 7% 60%;
   --admin-indicator: 36 92% 50%;
-  --admin-workspace: 210 29% 97%;
+  --admin-workspace: 210 29% 97%; /* #f6f8fa */
   --admin-surface: 0 0% 100%;
-  --admin-border: 210 14% 85%;
+  --admin-border: 212 12% 85%; /* #d1d9e0 */
   --admin-ink: 213 13% 14%;
   --admin-link: 212 92% 45%;
 }

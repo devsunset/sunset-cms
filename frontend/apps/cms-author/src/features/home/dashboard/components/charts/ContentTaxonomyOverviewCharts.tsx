@@ -62,7 +62,7 @@ export function ContentTaxonomyOverviewCharts(
 
   return (
     <div className="space-y-3">
-      <ChartPane spec={chartSpec} heightPx={180} />
+      <ChartPane spec={chartSpec} heightPx={104} />
       <DashboardOverviewMiniCards
         isLoading={props.isLoading}
         cards={[

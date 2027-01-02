@@ -355,7 +355,7 @@ export function ContentStatsPage() {
   if (query.isLoading && data == null) {
     return (
       <div
-        className="flex w-full flex-col gap-4 pb-6"
+        className="flex w-full flex-col gap-3 pb-4"
         role="status"
         aria-busy
         aria-label="통계를 불러오는 중"
@@ -364,7 +364,7 @@ export function ContentStatsPage() {
           {Array.from({ length: 6 }, (_, i) => (
             <div
               key={i}
-              className="border-border bg-card rounded-lg border p-4"
+              className="border-border bg-card rounded-lg border p-3"
             >
               <Skeleton className="h-3 w-16" />
               <Skeleton className="mt-2 h-6 w-20" />
@@ -391,7 +391,7 @@ export function ContentStatsPage() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-4 pb-6">
+    <div className="flex w-full flex-col gap-3 pb-4">
       <StatsFilterPanel
         presetOptions={filter.presetOptions}
         preset={filter.draft.preset}
@@ -413,16 +413,16 @@ export function ContentStatsPage() {
       </section>
 
       <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-        <div className="border-border bg-card rounded-lg border p-4">
+        <div className="border-border bg-card rounded-lg border p-3">
           <h2 className="text-foreground text-[13px] font-semibold">
             콘텐츠 추이
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs">
             일자별 생성/발행 건수
           </p>
-          <ChartPane spec={lineSpec} className="mt-3" heightPx={260} />
+          <ChartPane spec={lineSpec} className="mt-3" heightPx={152} />
         </div>
-        <div className="border-border bg-card rounded-lg border p-4">
+        <div className="border-border bg-card rounded-lg border p-3">
           <h2 className="text-foreground text-[13px] font-semibold">
             상태 분포
           </h2>
@@ -434,57 +434,57 @@ export function ContentStatsPage() {
               <p className="text-muted-foreground mb-1 text-xs font-medium">
                 발행 상태
               </p>
-              <ChartPane spec={donutSpec} heightPx={240} />
+              <ChartPane spec={donutSpec} heightPx={140} />
             </div>
             <div>
               <p className="text-muted-foreground mb-1 text-xs font-medium">
                 워크플로우 상태
               </p>
-              <ChartPane spec={workflowDonutSpec} heightPx={240} />
+              <ChartPane spec={workflowDonutSpec} heightPx={140} />
             </div>
           </div>
         </div>
       </section>
 
       <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-        <div className="border-border bg-card rounded-lg border p-4">
+        <div className="border-border bg-card rounded-lg border p-3">
           <h2 className="text-foreground text-[13px] font-semibold">
             미발행 잔량 추이
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs">
             일자별 생성 - 발행 차이
           </p>
-          <ChartPane spec={dailyGapSpec} className="mt-3" heightPx={260} />
+          <ChartPane spec={dailyGapSpec} className="mt-3" heightPx={152} />
         </div>
-        <div className="border-border bg-card rounded-lg border p-4">
+        <div className="border-border bg-card rounded-lg border p-3">
           <h2 className="text-foreground text-[13px] font-semibold">
             템플릿별 생성/발행/승인대기
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs">
             콘텐츠 템플릿별 운영 상태 비교
           </p>
-          <ChartPane spec={typeStackSpec} className="mt-3" heightPx={260} />
+          <ChartPane spec={typeStackSpec} className="mt-3" heightPx={152} />
         </div>
       </section>
 
       <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-        <div className="border-border bg-card rounded-lg border p-4">
+        <div className="border-border bg-card rounded-lg border p-3">
           <h2 className="text-foreground text-[13px] font-semibold">
             분류 그룹별 콘텐츠 비중
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs">
             택소노미 그룹 단위 생성 건수 비중
           </p>
-          <ChartPane spec={taxonomyGroupSpec} className="mt-3" heightPx={260} />
+          <ChartPane spec={taxonomyGroupSpec} className="mt-3" heightPx={152} />
         </div>
-        <div className="border-border bg-card rounded-lg border p-4">
+        <div className="border-border bg-card rounded-lg border p-3">
           <h2 className="text-foreground text-[13px] font-semibold">
             분류 경로 상위 건수 비교
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs">
             분류 경로별 생성/발행 Top 8
           </p>
-          <ChartPane spec={taxonomyPathSpec} className="mt-3" heightPx={260} />
+          <ChartPane spec={taxonomyPathSpec} className="mt-3" heightPx={152} />
         </div>
       </section>
 

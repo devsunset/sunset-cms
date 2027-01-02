@@ -247,7 +247,7 @@ export function ContentUsageStatsPage() {
   if (query.isLoading && data == null) {
     return (
       <div
-        className="flex w-full flex-col gap-4 pb-6"
+        className="flex w-full flex-col gap-3 pb-4"
         role="status"
         aria-busy
         aria-label="통계를 불러오는 중"
@@ -256,7 +256,7 @@ export function ContentUsageStatsPage() {
           {Array.from({ length: 6 }, (_, i) => (
             <div
               key={i}
-              className="border-border bg-card rounded-lg border p-4"
+              className="border-border bg-card rounded-lg border p-3"
             >
               <Skeleton className="h-3 w-16" />
               <Skeleton className="mt-2 h-6 w-20" />
@@ -283,7 +283,7 @@ export function ContentUsageStatsPage() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-4 pb-6">
+    <div className="flex w-full flex-col gap-3 pb-4">
       <StatsFilterPanel
         presetOptions={filter.presetOptions}
         preset={filter.draft.preset}
@@ -305,23 +305,23 @@ export function ContentUsageStatsPage() {
       </section>
 
       <section className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-        <div className="border-border bg-card rounded-lg border p-4">
+        <div className="border-border bg-card rounded-lg border p-3">
           <h2 className="text-foreground text-[13px] font-semibold">
             콘텐츠 조회 추이
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs">
             선택 기간의 일별 콘텐츠 조회수
           </p>
-          <ChartPane spec={trendSpec} className="mt-3" heightPx={260} />
+          <ChartPane spec={trendSpec} className="mt-3" heightPx={152} />
         </div>
-        <div className="border-border bg-card rounded-lg border p-4">
+        <div className="border-border bg-card rounded-lg border p-3">
           <h2 className="text-foreground text-[13px] font-semibold">
             유입 경로 분포
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs">
             조회수 기준 상위 유입 경로 비중
           </p>
-          <ChartPane spec={donutSpec} className="mt-3" heightPx={260} />
+          <ChartPane spec={donutSpec} className="mt-3" heightPx={152} />
         </div>
         <div className="border-border bg-card rounded-lg border p-4 xl:col-span-2">
           <h2 className="text-foreground text-[13px] font-semibold">
@@ -335,33 +335,33 @@ export function ContentUsageStatsPage() {
               <p className="text-muted-foreground mb-1 text-xs font-medium">
                 브라우저별 비중
               </p>
-              <ChartPane spec={deviceSpec} heightPx={240} />
+              <ChartPane spec={deviceSpec} heightPx={140} />
             </div>
             <div>
               <p className="text-muted-foreground mb-1 text-xs font-medium">
                 모바일/PC 비중
               </p>
-              <ChartPane spec={mobileSpec} heightPx={240} />
+              <ChartPane spec={mobileSpec} heightPx={140} />
             </div>
           </div>
         </div>
-        <div className="border-border bg-card rounded-lg border p-4">
+        <div className="border-border bg-card rounded-lg border p-3">
           <h2 className="text-foreground text-[13px] font-semibold">
             템플릿별 조회수
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs">
             선택 기간 템플릿별 누적 조회수
           </p>
-          <ChartPane spec={templateSpec} className="mt-3" heightPx={260} />
+          <ChartPane spec={templateSpec} className="mt-3" heightPx={152} />
         </div>
-        <div className="border-border bg-card rounded-lg border p-4">
+        <div className="border-border bg-card rounded-lg border p-3">
           <h2 className="text-foreground text-[13px] font-semibold">
             콘텐츠 분류 그룹별 조회수
           </h2>
           <p className="text-muted-foreground mt-0.5 text-xs">
             콘텐츠 분류 그룹 단위 조회수 비교
           </p>
-          <ChartPane spec={taxonomyGroupSpec} className="mt-3" heightPx={260} />
+          <ChartPane spec={taxonomyGroupSpec} className="mt-3" heightPx={152} />
         </div>
         <div className="border-border bg-card rounded-lg border p-4 xl:col-span-2">
           <h2 className="text-foreground text-[13px] font-semibold">
@@ -370,7 +370,7 @@ export function ContentUsageStatsPage() {
           <p className="text-muted-foreground mt-0.5 text-xs">
             그룹 &gt; 1뎁스 &gt; 2뎁스 경로 기준 조회수 비교
           </p>
-          <ChartPane spec={taxonomyPathSpec} className="mt-3" heightPx={320} />
+          <ChartPane spec={taxonomyPathSpec} className="mt-3" heightPx={180} />
         </div>
       </section>
 

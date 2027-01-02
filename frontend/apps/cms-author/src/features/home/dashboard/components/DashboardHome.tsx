@@ -24,7 +24,7 @@ function SectionHeader(
   }>,
 ) {
   return (
-    <div className="mb-3.5 flex items-baseline justify-between gap-2 border-b border-border pb-2.5">
+    <div className="mb-2 flex items-baseline justify-between gap-2 border-b border-border pb-1.5">
       <h2 className="text-sm font-semibold tracking-tight text-foreground">
         {props.title}
       </h2>
@@ -77,7 +77,7 @@ export function DashboardHome() {
         aria-busy
         aria-label="대시보드 로딩 중"
       >
-        <section className="rounded-lg border border-border bg-card p-4">
+        <section className="rounded-lg border border-border bg-card p-3">
           <Skeleton className="h-5 w-28" />
           <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {Array.from({ length: 4 }, (_, i) => (
@@ -88,7 +88,7 @@ export function DashboardHome() {
             ))}
           </div>
         </section>
-        <section className="rounded-lg border border-border bg-card p-4">
+        <section className="rounded-lg border border-border bg-card p-3">
           <Skeleton className="h-5 w-28" />
           <Skeleton className="mt-4 h-56 w-full" />
         </section>
@@ -111,7 +111,7 @@ export function DashboardHome() {
   const assetData = overview?.assets;
 
   return (
-    <div className="space-y-4 pb-6">
+    <div className="space-y-3 pb-4">
       <section>
         <SectionHeader title="핵심 지표" criteria="전체 누적 기준" />
         <DashboardKpiStrip
@@ -127,7 +127,7 @@ export function DashboardHome() {
       </section>
 
       {dash.canDashboard ? (
-        <section className="rounded-lg border border-border bg-card p-4">
+        <section className="rounded-lg border border-border bg-card p-3">
           <SectionHeader title="일별 현황" criteria="최근 7일 기준" />
           <div className="grid gap-3 xl:grid-cols-2">
             <div>
@@ -157,8 +157,8 @@ export function DashboardHome() {
       ) : null}
 
       {dash.canDashboard ? (
-        <div className="grid gap-4 xl:grid-cols-2">
-          <section className="rounded-lg border border-border bg-card p-4">
+        <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
+          <section className="rounded-lg border border-border bg-card p-3">
             <SectionHeader
               title="콘텐츠 등록 현황"
               criteria="전체 콘텐츠 기준"
@@ -169,7 +169,7 @@ export function DashboardHome() {
             />
           </section>
 
-          <section className="rounded-lg border border-border bg-card p-4">
+          <section className="rounded-lg border border-border bg-card p-3">
             <SectionHeader title="자산 등록 현황" criteria="전체 자산 기준" />
             <AssetFacetCharts
               data={assetData}
@@ -177,7 +177,7 @@ export function DashboardHome() {
             />
           </section>
 
-          <section className="rounded-lg border border-border bg-card p-4">
+          <section className="rounded-lg border border-border bg-card p-3">
             <SectionHeader
               title="콘텐츠 발행/취소 현황"
               criteria="현재 요청 상태 기준"
@@ -188,7 +188,7 @@ export function DashboardHome() {
             />
           </section>
 
-          <section className="rounded-lg border border-border bg-card p-4">
+          <section className="rounded-lg border border-border bg-card p-3">
             <SectionHeader
               title="사용자 등록 현황"
               criteria="전체 사용자 기준"
@@ -199,7 +199,7 @@ export function DashboardHome() {
             />
           </section>
 
-          <section className="rounded-lg border border-border bg-card p-4">
+          <section className="rounded-lg border border-border bg-card p-3">
             <SectionHeader
               title="콘텐츠 분류 등록 현황"
               criteria="전체 분류 기준"
@@ -210,7 +210,7 @@ export function DashboardHome() {
             />
           </section>
 
-          <section className="rounded-lg border border-border bg-card p-4">
+          <section className="rounded-lg border border-border bg-card p-3">
             <SectionHeader
               title="콘텐츠 템플릿 등록 현황"
               criteria="전체 템플릿 기준"

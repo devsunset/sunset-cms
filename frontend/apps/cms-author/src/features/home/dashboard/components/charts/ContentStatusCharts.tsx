@@ -142,13 +142,13 @@ export function ContentStatusCharts(
         <p className="text-foreground px-1 text-[13px] font-semibold">
           발행 현황
         </p>
-        <ChartPane spec={serviceSpec} heightPx={180} />
+        <ChartPane spec={serviceSpec} heightPx={112} />
       </div>
       <div className="border-border bg-card rounded-lg border p-3">
         <p className="text-foreground px-1 text-[13px] font-semibold">
           워크플로우 현황
         </p>
-        <ChartPane spec={workflowSpec} heightPx={180} />
+        <ChartPane spec={workflowSpec} heightPx={112} />
       </div>
     </div>
   );

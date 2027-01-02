@@ -70,13 +70,13 @@ export function UserRegistrationCharts(
     <div className="grid gap-3 md:grid-cols-2">
       <div className="border-border bg-card rounded-lg border p-3">
         <p className="text-foreground px-1 text-[13px] font-semibold">역할</p>
-        <ChartPane spec={roleSpec} heightPx={210} />
+        <ChartPane spec={roleSpec} heightPx={112} />
       </div>
       <div className="border-border bg-card rounded-lg border p-3">
         <p className="text-foreground px-1 text-[13px] font-semibold">
           계정 상태
         </p>
-        <ChartPane spec={accountSpec} heightPx={210} />
+        <ChartPane spec={accountSpec} heightPx={112} />
       </div>
     </div>
   );

@@ -12,7 +12,8 @@
 /**
  * 관리자 전용 토큰 오버라이드 (sunset-design.css의 --admin-* 사용).
  * 공개 사이트는 이 파일을 읽지 않으므로 영향이 없다.
- * primary는 잉크, 앰버는 활성 인디케이터만. 스킨(light/dark/sunset)은
+ * GitHub 느낌: 흰 카드, 연한 회색 캔버스, 파란 링크, 초록 주요 버튼.
+ * 앰버는 활성 인디케이터만. 스킨(light/dark/sunset)은
  * html[data-skin] + .dark 클래스로 전환되며 토큰이 전체 화면에 즉시 반영된다.
  */
 :root {
@@ -22,16 +23,17 @@
   --card-foreground: var(--admin-ink);
   --popover: var(--admin-surface);
   --popover-foreground: var(--admin-ink);
-  --primary: 240 6% 10%;
+  /* GitHub 라이트: 주요 버튼 초록 #1f883d, 링크·포커스 파랑 #0969da */
+  --primary: 140 61% 33%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 240 5% 94%;
-  --secondary-foreground: 240 6% 16%;
-  --muted: 240 5% 95%;
-  --muted-foreground: 240 4% 42%;
-  --accent: 240 5% 93%;
-  --accent-foreground: 240 6% 14%;
+  --secondary: 210 17% 93%;
+  --secondary-foreground: 213 13% 14%;
+  --muted: 210 29% 97%;
+  --muted-foreground: 213 10% 38%;
+  --accent: 203 100% 93%;
+  --accent-foreground: 212 92% 35%;
   --border: var(--admin-border);
-  --input: 240 6% 83%;
+  --input: 212 12% 85%;
   --ring: 212 92% 45%;
   --sunset-shadow: 240 6% 12%;
 }
@@ -42,8 +44,9 @@
   --card-foreground: var(--admin-ink);
   --popover: 240 5% 12%;
   --popover-foreground: var(--admin-ink);
-  --primary: 210 17% 92%;
-  --primary-foreground: 212 29% 7%;
+  /* GitHub 다크: 주요 버튼 초록 #238636 */
+  --primary: 131 55% 36%;
+  --primary-foreground: 0 0% 100%;
   --secondary: 215 15% 16%;
   --secondary-foreground: 210 17% 92%;
   --muted: 215 15% 15%;
